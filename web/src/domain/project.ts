@@ -1,0 +1,206 @@
+// Modelo de un proyecto. Documentado en docs/formato-proyecto.md.
+// Todo es inmutable: los cambios crean objetos nuevos, y de ello dependen deshacer y el guardado.
+
+export type TeamId = 'A' | 'B';
+
+export type PerTeam<T> = { readonly [team in TeamId]: T };
+
+/** Puntos de un set o sets ganados, por equipo. */
+export type Score = PerTeam<number>;
+
+/** Entero, en milisegundos desde el inicio del vídeo. */
+export type Milliseconds = number;
+
+/** Fecha y hora ISO 8601 en UTC. */
+export type Timestamp = string;
+
+export interface Project {
+  readonly id: string;
+  readonly createdAt: Timestamp;
+  readonly updatedAt: Timestamp;
+  readonly match: MatchInfo;
+  readonly teams: PerTeam<Team>;
+  readonly rules: MatchRules;
+  readonly initialState: InitialState;
+  /** El orden de la lista determina el marcador; el tiempo, cuándo se ve (D5). */
+  readonly events: readonly MatchEvent[];
+  readonly overlay: OverlayVisibility;
+  /** Al menos uno. */
+  readonly designs: readonly ScoreboardDesign[];
+  readonly activeDesignId: string;
+}
+
+export interface MatchInfo {
+  readonly name: string;
+  /** AAAA-MM-DD, o vacío. */
+  readonly date: string;
+  readonly competition: string;
+  readonly category: string;
+  readonly videoDurationMs: Milliseconds | null;
+}
+
+// --- Equipos ---
+
+export interface Team {
+  readonly name: string;
+  readonly abbreviation: string;
+  /** Nombre para el marcador; vacío si no se usa. */
+  readonly shortName: string;
+  readonly colors: TeamColors;
+  readonly logo: TeamLogo | null;
+}
+
+/** Color `#rrggbb`. */
+export type Color = string;
+
+export interface TeamColors {
+  readonly primary: Color;
+  readonly secondary: Color;
+  readonly text: Color;
+}
+
+/** Escudo ya convertido a PNG, de 1024 px como máximo (D9). */
+export interface TeamLogo {
+  readonly png: Uint8Array<ArrayBuffer>;
+  readonly width: number;
+  readonly height: number;
+}
+
+// --- Reglas y sets ---
+
+export type BestOf = 3 | 5;
+
+export interface SetRules {
+  readonly targetPoints: number;
+  readonly minLead: number;
+}
+
+export interface MatchRules {
+  readonly bestOf: BestOf;
+  /** Reglas propuestas para cada set; tiene `bestOf` elementos. Al empezar un set prevalece su `set_start`. */
+  readonly sets: readonly SetRules[];
+}
+
+/** Desde dónde empieza el proyecto. */
+export interface InitialState {
+  readonly setNumber: number;
+  readonly previousSets: PreviousSets;
+  /** Marcador y saque con los que empieza el primer set del proyecto. */
+  readonly score: Score;
+  readonly serving: TeamId;
+}
+
+/** Sets jugados antes de este proyecto: con su resultado, o solo cuántos ganó cada equipo. */
+export type PreviousSets =
+  | { readonly kind: 'results'; readonly results: readonly Score[] }
+  | { readonly kind: 'won'; readonly won: Score };
+
+// --- Eventos (D6) ---
+
+interface EventBase {
+  readonly id: string;
+  /** `null` si está pendiente de completar. */
+  readonly videoTimeMs: Milliseconds | null;
+  readonly recordedAt: Timestamp;
+}
+
+type EmptyPayload = Readonly<Record<string, never>>;
+
+export interface SetStartEvent extends EventBase {
+  readonly type: 'set_start';
+  readonly payload: SetRules & {
+    readonly setNumber: number;
+    readonly score: Score;
+    readonly serving: TeamId;
+  };
+}
+
+export interface PointEvent extends EventBase {
+  readonly type: 'point';
+  /** Equipo que anota. */
+  readonly team: TeamId;
+  readonly payload: EmptyPayload;
+}
+
+export interface ServeChangeEvent extends EventBase {
+  readonly type: 'serve_change';
+  /** Equipo que pasa a sacar. */
+  readonly team: TeamId;
+  readonly payload: EmptyPayload;
+}
+
+export interface ScoreCorrectionEvent extends EventBase {
+  readonly type: 'score_correction';
+  /** Marcador absoluto. */
+  readonly payload: { readonly score: Score };
+}
+
+/** Cierra el set en juego. El ganador se calcula del marcador. */
+export interface SetEndEvent extends EventBase {
+  readonly type: 'set_end';
+  readonly payload: EmptyPayload;
+}
+
+export type MatchEvent =
+  | SetStartEvent
+  | PointEvent
+  | ServeChangeEvent
+  | ScoreCorrectionEvent
+  | SetEndEvent;
+
+export type MatchEventType = MatchEvent['type'];
+
+// --- Marcador gráfico ---
+
+export interface OverlayVisibility {
+  readonly start: 'video_start' | 'first_set_start';
+  /** `null`: hasta el final del vídeo. */
+  readonly endMs: Milliseconds | null;
+}
+
+/** Lista cerrada: son las familias de `fonts/` (D2). */
+export const FONT_FAMILIES = ['Inter', 'Oswald', 'Barlow Condensed', 'Rajdhani'] as const;
+export type FontFamily = (typeof FONT_FAMILIES)[number];
+
+export type VerticalAnchor = 'top' | 'middle' | 'bottom';
+export type HorizontalAnchor = 'left' | 'center' | 'right';
+export type Anchor = `${VerticalAnchor}-${HorizontalAnchor}`;
+
+/** Medidas en unidades de diseño: el lado corto del vídeo mide 1080 (D8). */
+export interface ScoreboardDesign {
+  readonly id: string;
+  readonly name: string;
+  readonly layout: 'horizontal' | 'compact';
+  readonly visible: {
+    readonly name: PerTeam<boolean>;
+    readonly logo: PerTeam<boolean>;
+    readonly score: boolean;
+    readonly setsWon: boolean;
+    readonly serve: boolean;
+  };
+  readonly colors: {
+    readonly primary: Color;
+    readonly secondary: Color;
+    readonly background: Color;
+    readonly text: Color;
+  };
+  readonly useTeamColors: boolean;
+  readonly fontFamily: FontFamily;
+  readonly sizes: {
+    readonly score: number;
+    readonly name: number;
+    readonly logo: number;
+  };
+  /** De 0 a 1. */
+  readonly opacity: number;
+  readonly border: { readonly width: number; readonly color: Color };
+  readonly radius: number;
+  readonly gap: number;
+  readonly position: {
+    readonly anchor: Anchor;
+    readonly marginX: number;
+    readonly marginY: number;
+  };
+  /** 1 es el tamaño normal. */
+  readonly scale: number;
+}

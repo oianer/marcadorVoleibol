@@ -14,8 +14,8 @@ Hito: MVP · Etiquetas: web, testing
 
 Hito: MVP · Etiquetas: web, enhancement
 
-- [ ] 2.1 Definir los tipos de proyecto, equipos, sets, eventos y diseños (D6, D7); verificar con la comprobación de tipos y documentar en `docs/formato-proyecto.md`
-- [ ] 2.2 Implementar el almacén IndexedDB con guardado automático y aviso de fallo; verificar con pruebas sobre `fake-indexeddb`
+- [x] 2.1 Definir los tipos de proyecto, equipos, sets, eventos y diseños (D6, D7); verificar con la comprobación de tipos y documentar en `docs/formato-proyecto.md`
+- [x] 2.2 Implementar el almacén IndexedDB con guardado automático y aviso de fallo; verificar con pruebas sobre `fake-indexeddb`
 
 ## 3. [SONNET] Fase 1: Navegación y gestión de proyectos
 
