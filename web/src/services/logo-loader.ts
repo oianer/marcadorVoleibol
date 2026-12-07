@@ -1,0 +1,65 @@
+// Carga segura de escudos (D9): el archivo se decodifica en un `<img>`, donde un SVG no ejecuta
+// código ni carga recursos externos, y solo se guarda el PNG redibujado.
+import type { TeamLogo } from '../domain/project';
+import { logoFileType, logoSize, MAX_LOGO_BYTES } from '../domain/team-logo';
+
+export type LogoResult =
+  | { readonly ok: true; readonly logo: TeamLogo }
+  | { readonly ok: false; readonly error: string };
+
+/** Convierte una imagen en un PNG; falla si no se puede decodificar. */
+export type Rasterize = (image: Blob) => Promise<TeamLogo>;
+
+export async function loadLogo(
+  file: Blob,
+  rasterize: Rasterize = rasterizeInBrowser,
+): Promise<LogoResult> {
+  const rejected = (error: string): LogoResult => ({ ok: false, error });
+  if (file.size > MAX_LOGO_BYTES) return rejected('La imagen supera el máximo de 10 MB.');
+
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = logoFileType(bytes);
+    if (!type) return rejected('El archivo no es una imagen PNG, JPEG, WebP o SVG.');
+    // El tipo es el del contenido, no el que sugiera el nombre.
+    return { ok: true, logo: await rasterize(new Blob([bytes], { type })) };
+  } catch (error) {
+    console.error('No se ha podido leer el escudo', error);
+    return rejected('No se ha podido leer la imagen; puede que esté dañada.');
+  }
+}
+
+async function rasterizeInBrowser(image: Blob): Promise<TeamLogo> {
+  const source = await decode(image);
+  const { width, height } = logoSize(
+    source.naturalWidth,
+    source.naturalHeight,
+    image.type === 'image/svg+xml',
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('El navegador no permite dibujar la imagen.');
+  context.drawImage(source, 0, 0, width, height);
+
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!png) throw new Error('El navegador no ha podido generar el PNG.');
+  return { png: new Uint8Array(await png.arrayBuffer()), width, height };
+}
+
+/** Con una URL `data:` y no `blob:`, para que ningún SVG deje el lienzo sin poder leerse. */
+async function decode(image: Blob): Promise<HTMLImageElement> {
+  const url = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(image);
+  });
+  return new Promise((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('La imagen no se puede decodificar.'));
+    element.src = url;
+  });
+}
