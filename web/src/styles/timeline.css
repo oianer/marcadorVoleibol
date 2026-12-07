@@ -1,0 +1,91 @@
+.timeline-view {
+  display: grid;
+  /* Que una tabla ancha se desplace en su caja y no ensanche la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.timeline-view > p {
+  margin: 0;
+}
+
+.timeline-view > p:empty {
+  position: absolute;
+}
+
+.timeline-view > .actions {
+  margin-top: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.toolbar label {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.25rem;
+}
+
+.sort-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sort-warning p {
+  margin: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.timeline {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline th,
+.timeline td {
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.timeline tbody tr:not(.issues),
+.timeline thead tr {
+  border-top: 1px solid var(--border);
+}
+
+.timeline input[type='checkbox'] {
+  width: 1.1rem;
+  min-height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.timeline .row-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.timeline .row-actions button {
+  min-width: 2.5rem;
+  padding: 0.25rem;
+}
+
+.timeline .issues td {
+  padding-top: 0;
+  color: var(--accent);
+  white-space: normal;
+}
+
+.event-dialog {
+  width: min(30rem, calc(100% - 2rem));
+}

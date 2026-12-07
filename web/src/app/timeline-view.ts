@@ -1,0 +1,351 @@
+import { element } from '../components/element';
+import { EVENT_LABELS, eventDialog } from '../components/event-dialog';
+import { errorMessage, field } from '../components/field';
+import { checkEvents, type CheckedStep } from '../domain/event-issues';
+import {
+  createEvent,
+  idsFrom,
+  insertEvent,
+  moveEvent,
+  removeEvents,
+  replaceEvent,
+  shiftEvents,
+  sortByTime,
+  type NewEvent,
+} from '../domain/event-list';
+import { searchEvents } from '../domain/event-search';
+import { currentState } from '../domain/match-state';
+import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/project';
+import { formatTime, parseOffset } from '../domain/video-time';
+import { nextSetNumber, proposeSet } from '../domain/volleyball-rules';
+import type { ProjectStore } from '../services/project-store';
+
+const TEAMS: readonly TeamId[] = ['A', 'B'];
+const COLUMNS = ['Tiempo', 'Tipo', 'Equipo', 'Set', 'Marcador', 'Saque', 'Acciones'];
+
+/** Cronología: todos los eventos con su resultado, para revisarlos y corregirlos. */
+export function createTimelineView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+  const { id: projectId, teams, rules } = store.state.project!;
+  const selected = new Set<string>();
+  let steps: CheckedStep[] = [];
+  let visible: CheckedStep[] = [];
+
+  const project = () => store.state.project!;
+  const message = element('p', { className: 'muted', role: 'status' });
+
+  /** Todo cambio pasa por aquí, y así se puede deshacer. */
+  const change = (events: (current: Project) => readonly MatchEvent[]) => {
+    message.textContent = '';
+    store.updateEvents(events);
+  };
+
+  // --- Edición ---
+
+  const edit = async (event: MatchEvent) => {
+    const edited = await eventDialog({ title: 'Editar evento', teams, drafts: [event], signal });
+    if (!edited) return;
+    const next = { ...event, ...edited } as MatchEvent;
+    if (JSON.stringify(next) === JSON.stringify(event)) return;
+    change((current) => replaceEvent(current, next));
+  };
+
+  const insert = async (index: number) => {
+    const created = await eventDialog({
+      title: index < project().events.length ? `Insertar en la posición ${index + 1}` : 'Añadir al final',
+      teams,
+      drafts: draftsAt(project(), index),
+      signal,
+    });
+    if (created) change((current) => insertEvent(current, index, createEvent(created)));
+  };
+
+  const remove = (ids: Iterable<string>) => change((current) => removeEvents(current, ids));
+
+  // --- Búsqueda ---
+
+  const typeFilter = select('Todos', Object.entries(EVENT_LABELS));
+  const teamFilter = select('Todos', TEAMS.map((team) => [team, teams[team].name]));
+  const setFilter = select('Todos', rules.sets.map((_, index) => [String(index + 1), `Set ${index + 1}`]));
+  const textFilter = element('input', { type: 'search', autocomplete: 'off', placeholder: '18:30 o 18-20' });
+  const textError = errorMessage('timeline-search-error', textFilter);
+  const filters = element(
+    'form',
+    { className: 'toolbar', role: 'search' },
+    field('Tipo', typeFilter),
+    field('Equipo', teamFilter),
+    field('Set', setFilter),
+    field('Tiempo o marcador', textFilter),
+  );
+  filters.addEventListener('submit', (event) => event.preventDefault());
+  filters.addEventListener('input', () => showRows());
+
+  const filtering = () => [typeFilter, teamFilter, setFilter, textFilter].some((c) => c.value.trim());
+
+  // --- Desplazar ---
+
+  const amount = element('input', { autocomplete: 'off', placeholder: '1,5 o -2' });
+  const amountError = errorMessage('timeline-shift-error', amount);
+  const scope = element(
+    'select',
+    {},
+    element('option', { value: 'selected' }, 'Los marcados'),
+    element('option', { value: 'from' }, 'Desde el primero marcado'),
+    element('option', { value: 'all' }, 'Todos'),
+  );
+  const shiftForm = element(
+    'form',
+    { className: 'toolbar', noValidate: true },
+    field('Desplazar (segundos)', amount),
+    field('Eventos', scope),
+    element('button', {}, 'Desplazar'),
+  );
+  shiftForm.addEventListener('submit', (submit) => {
+    submit.preventDefault();
+    message.textContent = '';
+    const offset = parseOffset(amount.value);
+    if (!offset.ok) return amountError(offset.error);
+    const { events } = project();
+    const marked = events.filter((event) => selected.has(event.id));
+    if (scope.value !== 'all' && marked.length === 0) {
+      return amountError('Marca antes algún evento en la tabla.');
+    }
+    const ids =
+      scope.value === 'all'
+        ? events.map((event) => event.id)
+        : scope.value === 'from'
+          ? idsFrom(events, marked[0]!.id)
+          : marked.map((event) => event.id);
+    const result = shiftEvents(events, ids, offset.ms);
+    if (!result.ok) return amountError(result.error);
+    amountError('');
+    if (result.events === events) return;
+    const moved = result.events.filter((event, index) => event !== events[index]).length;
+    change(() => result.events);
+    message.textContent = `Eventos desplazados: ${moved}.`;
+  });
+  amount.addEventListener('input', () => amountError(''));
+
+  // --- Acciones generales ---
+
+  const undoButton = button('Deshacer', () => {
+    message.textContent = '';
+    store.undo();
+  });
+  const redoButton = button('Rehacer', () => {
+    message.textContent = '';
+    store.redo();
+  });
+  const removeButton = button('', () => remove(selected));
+  removeButton.className = 'danger';
+  const addButton = button('Añadir al final', () => void insert(project().events.length));
+
+  const outOfOrder = element('p');
+  const sortWarning = element(
+    'div',
+    { className: 'card sort-warning' },
+    outOfOrder,
+    button('Ordenar por tiempo', () => change(sortByTime)),
+  );
+  const summary = element('p', { className: 'muted', role: 'status' });
+
+  // --- Tabla ---
+
+  const selectAll = element('input', { type: 'checkbox', ariaLabel: 'Marcar todos los que se muestran' });
+  selectAll.addEventListener('change', () => {
+    for (const { event } of visible) {
+      if (selectAll.checked) selected.add(event.id);
+      else selected.delete(event.id);
+    }
+    showRows();
+  });
+  const body = element('tbody');
+  const table = element(
+    'table',
+    { className: 'timeline' },
+    element(
+      'thead',
+      {},
+      element(
+        'tr',
+        {},
+        element('th', {}, selectAll),
+        ...COLUMNS.map((column) => element('th', { scope: 'col' }, column)),
+      ),
+    ),
+    body,
+  );
+  const empty = element('p', { className: 'muted' });
+
+  const showSelection = () => {
+    removeButton.textContent = `Eliminar marcados (${selected.size})`;
+    removeButton.disabled = selected.size === 0;
+    const marked = visible.filter(({ event }) => selected.has(event.id)).length;
+    selectAll.checked = marked > 0 && marked === visible.length;
+    selectAll.indeterminate = marked > 0 && marked < visible.length;
+  };
+
+  const showRows = () => {
+    const search = searchEvents({
+      type: (typeFilter.value || null) as MatchEventType | null,
+      team: (teamFilter.value || null) as TeamId | null,
+      setNumber: setFilter.value ? Number(setFilter.value) : null,
+      text: textFilter.value,
+    });
+    textError(search.error);
+    visible = steps.filter(search.matches);
+
+    // La tabla se rehace entera: hay que devolver el foco al control que lo tenía.
+    const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+    body.replaceChildren(...visible.flatMap(rowsFor));
+    if (focused) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+
+    table.hidden = visible.length === 0;
+    empty.textContent =
+      steps.length === 0
+        ? 'Todavía no hay eventos. Regístralos en Marcador o añádelos aquí.'
+        : visible.length === 0
+          ? 'Ningún evento coincide con la búsqueda.'
+          : '';
+    showSelection();
+  };
+
+  function rowsFor(step: CheckedStep): HTMLTableRowElement[] {
+    const { event, state, issues } = step;
+    const { set } = state;
+    const index = steps.indexOf(step);
+    const name = `evento ${index + 1}`;
+
+    const check = element('input', {
+      type: 'checkbox',
+      checked: selected.has(event.id),
+      ariaLabel: `Marcar el ${name}`,
+    });
+    check.dataset.key = `check:${event.id}`;
+    check.addEventListener('change', () => {
+      if (check.checked) selected.add(event.id);
+      else selected.delete(event.id);
+      showSelection();
+    });
+
+    const action = (key: string, symbol: string, label: string, onClick: () => void) => {
+      const node = button(symbol, onClick);
+      node.ariaLabel = `${label} el ${name}`;
+      node.title = label;
+      node.dataset.key = `${key}:${event.id}`;
+      return node;
+    };
+    const up = action('up', '↑', 'Subir', () => change((c) => moveEvent(c, event.id, index - 1)));
+    const down = action('down', '↓', 'Bajar', () => change((c) => moveEvent(c, event.id, index + 1)));
+    // Con una búsqueda, el vecino puede estar oculto y parecería que no pasa nada.
+    up.disabled = filtering() || index === 0;
+    down.disabled = filtering() || index === steps.length - 1;
+
+    const row = element(
+      'tr',
+      { className: issues.length ? 'has-issues' : '' },
+      element('td', {}, check),
+      element('td', {}, event.videoTimeMs === null ? '—' : formatTime(event.videoTimeMs)),
+      element('td', {}, describeType(event)),
+      element('td', {}, 'team' in event ? teams[event.team].name : '—'),
+      element('td', {}, set ? String(set.setNumber) : '—'),
+      element('td', {}, set ? `${set.score.A}-${set.score.B}` : '—'),
+      element('td', {}, set ? teams[set.serving].name : '—'),
+      element(
+        'td',
+        { className: 'row-actions' },
+        action('edit', '✎', 'Editar', () => void edit(event)),
+        action('insert', '＋', 'Insertar antes de', () => void insert(index)),
+        up,
+        down,
+        action('remove', '✕', 'Eliminar', () => remove([event.id])),
+      ),
+    );
+    if (issues.length === 0) return [row];
+    const cell = element(
+      'td',
+      { colSpan: COLUMNS.length },
+      ...issues.map((issue) => element('div', {}, `⚠ ${issue.message}`)),
+    );
+    return [row, element('tr', { className: 'issues' }, element('td'), cell)];
+  }
+
+  let shown: Project | null = null;
+  const showTimeline = () => {
+    const current = store.state.project;
+    // El almacén también avisa al terminar de guardar.
+    if (!current || current.id !== projectId || current === shown) return;
+    shown = current;
+    steps = checkEvents(current);
+
+    const ids = new Set(current.events.map((event) => event.id));
+    for (const id of selected) if (!ids.has(id)) selected.delete(id);
+
+    const disordered = steps.filter((s) => s.issues.some((i) => i.code === 'time_out_of_order')).length;
+    sortWarning.hidden = disordered === 0;
+    outOfOrder.textContent = `⚠ Eventos con un tiempo anterior al que les precede: ${disordered}.`;
+
+    const flagged = steps.filter((step) => step.issues.length > 0).length;
+    summary.textContent = `Eventos: ${steps.length}. Con avisos: ${flagged}.`;
+    undoButton.disabled = !store.canUndo;
+    redoButton.disabled = !store.canRedo;
+    showRows();
+  };
+
+  const unsubscribe = store.subscribe(showTimeline);
+  signal.addEventListener('abort', unsubscribe);
+  showTimeline();
+
+  return element(
+    'div',
+    { className: 'timeline-view' },
+    element('div', { className: 'card' }, filters, textError.node),
+    element('div', { className: 'card' }, shiftForm, amountError.node),
+    sortWarning,
+    element('div', { className: 'actions' }, undoButton, redoButton, addButton, removeButton),
+    summary,
+    message,
+    element('div', { className: 'table-scroll' }, table),
+    empty,
+  );
+}
+
+/** Valores propuestos para cada tipo de evento al insertarlo en `index`. */
+function draftsAt(project: Project, index: number): NewEvent[] {
+  const log = { ...project, events: project.events.slice(0, index) };
+  const { set, setsWon } = currentState(log);
+  const setNumber = nextSetNumber(setsWon, project.rules.bestOf) ?? project.rules.bestOf;
+  const videoTimeMs = null;
+  return [
+    { type: 'point', team: 'A', videoTimeMs, payload: {} },
+    { type: 'serve_change', team: set?.serving === 'A' ? 'B' : 'A', videoTimeMs, payload: {} },
+    {
+      type: 'score_correction',
+      videoTimeMs,
+      payload: { score: set?.score ?? project.initialState.score },
+    },
+    { type: 'set_start', videoTimeMs, payload: proposeSet(log, setNumber) },
+    { type: 'set_end', videoTimeMs, payload: {} },
+  ];
+}
+
+function describeType(event: MatchEvent): string {
+  const label = EVENT_LABELS[event.type];
+  if (event.type !== 'score_correction') return label;
+  return `${label} a ${event.payload.score.A}-${event.payload.score.B}`;
+}
+
+/** Desplegable de filtro: la primera opción no filtra. */
+function select(all: string, options: readonly (readonly [string, string])[]): HTMLSelectElement {
+  return element(
+    'select',
+    {},
+    element('option', { value: '' }, all),
+    ...options.map(([value, label]) => element('option', { value }, label)),
+  );
+}
+
+function button(label: string, onClick: () => void): HTMLButtonElement {
+  const node = element('button', { type: 'button' }, label);
+  node.addEventListener('click', onClick);
+  return node;
+}

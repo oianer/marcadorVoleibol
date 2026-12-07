@@ -29,6 +29,21 @@ export function parseTime(text: string): ParsedTime {
   return { ok: true, ms: ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms };
 }
 
+/**
+ * Cuánto desplazar: `1,5`, `-2` o `+90` son segundos; con dos puntos, como un tiempo (`-1:30`).
+ */
+export function parseOffset(text: string): ParsedTime {
+  const [, sign, amount = ''] = /^([+\-−]?)\s*(.*)$/.exec(text.trim())!;
+  const seconds = /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(amount);
+  const parsed: ParsedTime | null = seconds
+    ? { ok: true, ms: Number(seconds[1]) * 1000 + Number((seconds[2] ?? '').padEnd(3, '0')) }
+    : amount.includes(':')
+      ? parseTime(amount)
+      : null;
+  if (!parsed?.ok) return invalid('Escribe cuánto desplazar, como 1,5 o -2 (segundos) o 1:30.');
+  return { ok: true, ms: sign === '-' || sign === '−' ? -parsed.ms : parsed.ms };
+}
+
 /** `18:30.000` o `1:18:30.250`. */
 export function formatTime(time: Milliseconds): string {
   const total = Math.abs(time);

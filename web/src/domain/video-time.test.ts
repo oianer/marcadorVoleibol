@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, parseTime } from './video-time';
+import { formatTime, parseOffset, parseTime } from './video-time';
 
 const ms = (h: number, m: number, s: number, milli = 0) => ((h * 60 + m) * 60 + s) * 1000 + milli;
 
@@ -52,5 +52,22 @@ describe('formatTime', () => {
   ])('%i es %s', (time, text) => {
     expect(formatTime(time)).toBe(text);
     if (time >= 0) expect(parseTime(text)).toEqual({ ok: true, ms: time });
+  });
+});
+
+describe('parseOffset', () => {
+  it.each([
+    ['1,5', 1500],
+    ['+1.5', 1500],
+    ['-2', -2000],
+    ['−0,25', -250],
+    ['90', ms(0, 1, 30)],
+    ['-1:30', -ms(0, 1, 30)],
+  ])('%s', (text, expected) => {
+    expect(parseOffset(text)).toEqual({ ok: true, ms: expected });
+  });
+
+  it.each(['', '-', 'abc', '1:75', '--1', '1,2345'])('rechaza «%s»', (text) => {
+    expect(parseOffset(text).ok).toBe(false);
   });
 });
