@@ -2,7 +2,10 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
-import type { Project } from '../domain/project';
+import { appendEvent, removeEvents, replaceEvent } from '../domain/event-list';
+import { point, s, serve, setStart } from '../domain/match-log.testing';
+import { currentState } from '../domain/match-state';
+import type { MatchEvent, Project } from '../domain/project';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
 import { ProjectStore } from './project-store';
 
@@ -184,5 +187,94 @@ describe('abrir y eliminar', () => {
     expect(store.state).toMatchObject({ unsaved: true, saveFailed: true });
     await store.open(id);
     expect(store.state.project?.match.name).toBe('Sin guardar');
+  });
+});
+
+describe('deshacer y rehacer', () => {
+  const add = (event: MatchEvent) => store.updateEvents((project) => appendEvent(project, event));
+  const state = () => {
+    if (!store.state.project) throw new Error('No hay proyecto');
+    return currentState(store.state.project);
+  };
+  const start = () => add(setStart({ score: s(24, 23) }));
+
+  it('deshace y rehace un cambio de saque', async () => {
+    await addProject();
+    start();
+    add(serve('B'));
+    expect(state().set?.serving).toBe('B');
+    store.undo();
+    expect(state().set?.serving).toBe('A');
+    store.redo();
+    expect(state().set?.serving).toBe('B');
+  });
+
+  it('deshace el punto final en una sola acción', async () => {
+    await addProject();
+    start();
+    add(point('A'));
+    expect(state()).toMatchObject({ closed: true, setsWon: s(1, 0) });
+    store.undo();
+    expect(state()).toMatchObject({ inPlay: true, setsWon: s(0, 0) });
+    expect(store.state.project?.events).toHaveLength(1);
+    store.redo();
+    expect(state()).toMatchObject({ closed: true, setsWon: s(1, 0) });
+  });
+
+  it('deshace ediciones y eliminaciones', async () => {
+    await addProject();
+    start();
+    add(point('B', 10));
+    const before = store.state.project?.events;
+    const target = before?.[1];
+    if (!target) throw new Error('Falta el punto');
+    store.updateEvents((project) => replaceEvent(project, { ...target, videoTimeMs: 99 }));
+    store.updateEvents((project) => removeEvents(project, [target.id]));
+    store.undo();
+    expect(store.state.project?.events[1]?.videoTimeMs).toBe(99);
+    store.undo();
+    expect(store.state.project?.events).toBe(before);
+  });
+
+  it('tras una acción nueva no se puede rehacer', async () => {
+    await addProject();
+    start();
+    store.undo();
+    expect([store.canUndo, store.canRedo]).toEqual([false, true]);
+    start();
+    expect([store.canUndo, store.canRedo]).toEqual([true, false]);
+    const { project } = store.state;
+    store.redo();
+    expect(store.state.project).toBe(project);
+  });
+
+  it('un cambio sin efecto no se puede deshacer ni impide rehacer', async () => {
+    await addProject();
+    start();
+    store.undo();
+    store.updateEvents((project) => project.events);
+    expect([store.canUndo, store.canRedo]).toEqual([false, true]);
+  });
+
+  it('solo afecta a los eventos, y cada proyecto tiene su historial', async () => {
+    const first = await addProject();
+    start();
+    store.update(rename('Nuevo'));
+    await addProject('Otro');
+    expect(store.canUndo).toBe(false);
+    await store.open(first.id);
+    store.undo();
+    expect(store.state.project).toMatchObject({ events: [], match: { name: 'Nuevo' } });
+  });
+
+  it('avisa a los suscriptores con el historial ya actualizado y guarda', async () => {
+    const { id } = await addProject();
+    start();
+    const seen: boolean[] = [];
+    store.subscribe(() => seen.push(store.canRedo));
+    store.undo();
+    expect(seen[0]).toBe(true);
+    await store.flush();
+    expect((await new IndexedDbProjectRepository().get(id))?.events).toEqual([]);
   });
 });

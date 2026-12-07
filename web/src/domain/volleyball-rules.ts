@@ -195,6 +195,6 @@ function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value >= 1;
 }
 
-function isValidScore(score: Score): boolean {
+export function isValidScore(score: Score): boolean {
   return [score.A, score.B].every((value) => Number.isInteger(value) && value >= 0);
 }
