@@ -2,7 +2,15 @@ import { element } from '../components/element';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import { createHomeView } from './home-view';
+import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
+import { createSetsView } from './sets-view';
+
+/** Las secciones ya disponibles. Cada vista parte del proyecto abierto. */
+const VIEWS: Partial<Record<SectionId, (store: ProjectStore) => HTMLElement>> = {
+  match: createMatchView,
+  sets: createSetsView,
+};
 
 /** Cabecera, navegación y la vista que indique la dirección. */
 export function startApp(root: HTMLElement, store: ProjectStore): void {
@@ -78,9 +86,12 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
     current = route.section;
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
+    const view = VIEWS[route.section];
     main.replaceChildren(
       element('h2', {}, label),
-      element('p', { className: 'muted' }, 'Esta sección todavía no está disponible.'),
+      view
+        ? view(store)
+        : element('p', { className: 'muted' }, 'Esta sección todavía no está disponible.'),
     );
   };
 

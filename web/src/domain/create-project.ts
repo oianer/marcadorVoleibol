@@ -1,6 +1,7 @@
 import type {
   BestOf,
   MatchInfo,
+  MatchRules,
   Project,
   ScoreboardDesign,
   SetRules,
@@ -53,6 +54,19 @@ export function defaultSetRules(bestOf: BestOf): SetRules[] {
     targetPoints: index === bestOf - 1 ? 15 : 25,
     minLead: 2,
   }));
+}
+
+/**
+ * Cambia el formato conservando las reglas ya puestas: las de los sets que no deciden siguen en su
+ * posición y las del decisivo pasan al nuevo decisivo.
+ */
+export function withBestOf(rules: MatchRules, bestOf: BestOf): MatchRules {
+  if (bestOf === rules.bestOf) return rules;
+  const sets = defaultSetRules(bestOf).map((byDefault, index) => {
+    if (index === bestOf - 1) return rules.sets[rules.bestOf - 1] ?? byDefault;
+    return (index < rules.bestOf - 1 ? rules.sets[index] : undefined) ?? byDefault;
+  });
+  return { bestOf, sets };
 }
 
 export function createDesign(name: string): ScoreboardDesign {
