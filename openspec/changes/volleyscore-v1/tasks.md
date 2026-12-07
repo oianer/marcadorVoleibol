@@ -29,7 +29,7 @@ Hito: MVP · Etiquetas: web
 Hito: MVP · Etiquetas: volleyball, testing
 
 - [ ] 4.1 Implementar formato, sets, estado inicial, sets anteriores y final de set; verificar con todas las pruebas del apartado 12.1 de los requisitos
-- [ ] 4.2 Implementar el saque; verificar con pruebas de saque propio, del receptor y cambio manual
+- [x] 4.2 Implementar el saque; verificar con pruebas de saque propio, del receptor y cambio manual
 
 ## 5. [OPUS] Fase 2: Historial de eventos, deshacer y rehacer
 
