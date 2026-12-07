@@ -29,11 +29,11 @@ El sistema MUST permitir registrar un punto y su tiempo sin ratón: tiempo en un
 - **THEN** no se registra el punto y se señala el error
 
 #### Scenario: Campo vacío
-- **WHEN** se suma un punto con el campo vacío
+- **WHEN** se suma un punto con el campo vacío y sin el cronómetro iniciado
 - **THEN** el punto se registra sin tiempo y queda señalado como pendiente
 
 ### Requirement: Atajos configurables
-El sistema MUST permitir cambiar los atajos de punto A, punto B, deshacer, rehacer y cambiar saque, y conservarlos en el navegador.
+El sistema MUST permitir cambiar los atajos de punto A, punto B, deshacer, rehacer, cambiar saque y cronómetro, y conservarlos en el navegador.
 
 #### Scenario: Conflicto
 - **WHEN** se asigna a una acción una tecla ya usada por otra o necesaria para escribir tiempos

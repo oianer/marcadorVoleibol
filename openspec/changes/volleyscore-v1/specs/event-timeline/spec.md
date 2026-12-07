@@ -7,11 +7,37 @@ Situar cada evento en el tiempo del vídeo y permitir revisar, corregir y valida
 ## ADDED Requirements
 
 ### Requirement: Tiempo manual
-El sistema MUST obtener los tiempos solo de lo que introduce el usuario y MUST NOT aparentar sincronización con un reproductor externo.
+El sistema MUST obtener los tiempos solo de lo que escribe el usuario o del cronómetro que maneja, y MUST NOT aparentar sincronización con un reproductor externo.
 
 #### Scenario: Registrar
 - **WHEN** el usuario va a registrar un punto
-- **THEN** la interfaz le pide el tiempo que ve en el reproductor
+- **THEN** puede escribir el tiempo que ve en el reproductor o usar el cronómetro manual
+
+### Requirement: Cronómetro manual
+El sistema MUST ofrecer un cronómetro que el usuario inicia, pausa, pone a cero y ajusta a un tiempo concreto, también con atajo para iniciar y pausar, y MUST indicar que no está conectado al reproductor.
+
+#### Scenario: Ajustar
+- **WHEN** el usuario ajusta el cronómetro a `12:30` y lo inicia
+- **THEN** avanza desde 12:30
+
+#### Scenario: Pausar
+- **WHEN** el usuario pausa el cronómetro y lo reanuda un minuto después
+- **THEN** continúa desde el tiempo en que se pausó
+
+#### Scenario: Pestaña en segundo plano
+- **WHEN** la pestaña pasa diez minutos en segundo plano con el cronómetro en marcha
+- **THEN** al volver ha avanzado diez minutos, sin retraso acumulado
+
+### Requirement: Registrar con el cronómetro
+Con el cronómetro iniciado o en pausa, el sistema MUST asignar su tiempo, con milisegundos, a todo evento que se registre desde el panel sin tiempo escrito.
+
+#### Scenario: Punto
+- **WHEN** el cronómetro marca 18:30.200, el campo de tiempo está vacío y se suma un punto
+- **THEN** el punto se registra en 18:30.200
+
+#### Scenario: Tiempo escrito
+- **WHEN** el cronómetro está en marcha y el usuario ha escrito un tiempo
+- **THEN** prevalece el escrito y el cronómetro no cambia
 
 ### Requirement: Formatos de tiempo
 El sistema MUST aceptar horas, minutos, segundos y milisegundos, y una forma rápida solo con cifras en la que las dos últimas son segundos, las dos anteriores minutos y el resto horas.

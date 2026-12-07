@@ -63,6 +63,8 @@ El MP4 se compone directamente desde los PNG; nunca pasa por el MOV.
 
 El tiempo es un entero en milisegundos desde el inicio del vídeo. El cambio se ve en el primer fotograma cuyo instante es igual o posterior. Cada estado tiene tiempo absoluto y las duraciones se calculan por diferencia de enteros, así que no hay error acumulado. Con varios eventos en el mismo instante se ve el último según el orden de la lista.
 
+El cronómetro manual calcula su tiempo por diferencia de reloj (`performance.now()`), no contando ticks, porque el navegador ralentiza los temporizadores en segundo plano. Al recargar la página vuelve a estar sin iniciar.
+
 ### D5. Orden y tiempo de los eventos son cosas distintas
 
 El **orden de la lista** determina el marcador; el **tiempo** determina cuándo se ve. Si no concuerdan se avisa, y "ordenar cronológicamente" es una acción explícita. Un evento puede quedar sin tiempo (`null`) y completarse después.
@@ -134,7 +136,7 @@ Cada grupo de `tasks.md` es una incidencia, con `[OPUS]` o `[SONNET]` en el tít
 ## Risks / Trade-offs
 
 - **[Drive muestra segundos, no milisegundos]** → El error de lectura, de hasta 1 s, domina sobre el técnico. Se admiten milisegundos y desplazar en bloque. Para afinar se puede abrir el archivo descargado en un reproductor con más precisión.
-- **[Introducir unos 180 tiempos por partido es lento]** → Un solo campo y una tecla por punto, sin ratón: `1830` y la tecla del equipo.
+- **[Introducir unos 180 tiempos por partido es lento]** → Cronómetro manual, o un solo campo y una tecla por punto: `1830` y la tecla del equipo. Las teclas solo llegan a la ventana activa, así que Studio y el vídeo se usan en ventanas contiguas, con Studio activa.
 - **[El MOV ocupa mucho]** → Medido: unos 65 MB/min a 1080p30, 7,7 GB en dos horas; bastante más en 4K. Se estima y se comprueba el espacio libre antes de empezar.
 - **[Codificar tarda]** → Medido a 1080p30: 2,25x con `veryfast` y 0,9x con `medium`, con vídeo sintético. Una cámara real y 4K irán más lentos.
 - **[El navegador puede borrar IndexedDB]** → Se solicita almacenamiento persistente y se recomienda exportar.
