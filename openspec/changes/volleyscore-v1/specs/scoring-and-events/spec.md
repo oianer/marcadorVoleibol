@@ -1,0 +1,80 @@
+# Spec Delta
+
+## Purpose
+
+Registrar con rapidez y sin riesgo lo que ocurre en el partido, con el historial de eventos como única fuente de verdad del marcador.
+
+## ADDED Requirements
+
+### Requirement: Panel de control
+El panel MUST mostrar marcador, sets ganados y saque, y ofrecer botones grandes para sumar un punto a cada equipo, además de cambiar el saque, corregir el marcador, deshacer y rehacer.
+
+#### Scenario: Sumar punto
+- **WHEN** el usuario pulsa el botón del equipo A con un set en juego
+- **THEN** se añade un punto de A con el tiempo indicado y se actualizan marcador y saque
+
+#### Scenario: Sin set en juego
+- **WHEN** no hay ningún set en juego
+- **THEN** no se pueden sumar puntos y se indica cómo continuar
+
+### Requirement: Registro rápido con teclado
+El sistema MUST permitir registrar un punto y su tiempo sin ratón: tiempo en un único campo y una tecla por equipo, con el campo listo para el siguiente.
+
+#### Scenario: Punto completo
+- **WHEN** el usuario escribe `1830` y pulsa la tecla del equipo B
+- **THEN** se registra un punto de B en 18:30.000 y el campo queda vacío y activo
+
+#### Scenario: Tiempo no válido
+- **WHEN** el tiempo escrito no es válido
+- **THEN** no se registra el punto y se señala el error
+
+#### Scenario: Campo vacío
+- **WHEN** se suma un punto con el campo vacío
+- **THEN** el punto se registra sin tiempo y queda señalado como pendiente
+
+### Requirement: Atajos configurables
+El sistema MUST permitir cambiar los atajos de punto A, punto B, deshacer, rehacer y cambiar saque, y conservarlos en el navegador.
+
+#### Scenario: Conflicto
+- **WHEN** se asigna a una acción una tecla ya usada por otra o necesaria para escribir tiempos
+- **THEN** se rechaza y se indica el conflicto
+
+#### Scenario: Escribir en otro campo
+- **WHEN** el usuario escribe en un campo distinto del tiempo rápido
+- **THEN** los atajos no modifican el marcador
+
+### Requirement: Eventos registrados
+El sistema MUST registrar inicio de set, punto, cambio manual de saque, corrección y final de set, cada uno con identificador único, tipo, equipo si procede, tiempo de vídeo, fecha de registro y los datos para reconstruir el estado.
+
+#### Scenario: Partido registrado
+- **WHEN** se juega un set con un cambio manual de saque y una corrección
+- **THEN** la cronología contiene todos esos eventos, incluidos inicio y final
+
+### Requirement: Fuente de verdad
+El marcador MUST obtenerse siempre de la configuración inicial y la lista ordenada de eventos, y recalcularse al cambiar cualquiera de ellos.
+
+#### Scenario: Eliminar un punto intermedio
+- **WHEN** se elimina un punto de A en mitad del set
+- **THEN** se recalculan marcador, saque y sets de todos los eventos posteriores
+
+### Requirement: Corrección de marcador
+El sistema MUST permitir fijar el marcador del set en un valor concreto mediante un evento, sin borrar el historial.
+
+#### Scenario: Corregir
+- **WHEN** el marcador es 10-8 y el usuario lo corrige a 9-9
+- **THEN** pasa a 9-9 desde ese evento y los anteriores se conservan
+
+### Requirement: Deshacer y rehacer
+El sistema MUST permitir deshacer y rehacer, durante la sesión, cualquier cambio en los eventos, incluidas ediciones y eliminaciones.
+
+#### Scenario: Deshacer un cambio de saque
+- **WHEN** el usuario cambia el saque y deshace
+- **THEN** el saque vuelve al equipo anterior, y rehacer lo cambia de nuevo
+
+#### Scenario: Deshacer el punto final
+- **WHEN** se deshace el punto que cerró un set
+- **THEN** en una sola acción el set vuelve a estar en juego y se restauran los sets ganados
+
+#### Scenario: Acción nueva tras deshacer
+- **WHEN** se registra una acción nueva después de deshacer
+- **THEN** ya no se puede rehacer lo deshecho

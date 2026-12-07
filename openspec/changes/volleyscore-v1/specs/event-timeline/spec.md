@@ -1,0 +1,95 @@
+# Spec Delta
+
+## Purpose
+
+Situar cada evento en el tiempo del vídeo y permitir revisar, corregir y validar toda la cronología.
+
+## ADDED Requirements
+
+### Requirement: Tiempo manual
+El sistema MUST obtener los tiempos solo de lo que introduce el usuario y MUST NOT aparentar sincronización con un reproductor externo.
+
+#### Scenario: Registrar
+- **WHEN** el usuario va a registrar un punto
+- **THEN** la interfaz le pide el tiempo que ve en el reproductor
+
+### Requirement: Formatos de tiempo
+El sistema MUST aceptar horas, minutos, segundos y milisegundos, y una forma rápida solo con cifras en la que las dos últimas son segundos, las dos anteriores minutos y el resto horas.
+
+#### Scenario: Formato completo
+- **WHEN** el usuario escribe `00:18.500`
+- **THEN** se interpreta como 18 segundos y 500 milisegundos
+
+#### Scenario: Formato con horas
+- **WHEN** el usuario escribe `1:02:03.250`
+- **THEN** se interpreta como 1 hora, 2 minutos, 3 segundos y 250 milisegundos
+
+#### Scenario: Formato rápido
+- **WHEN** el usuario escribe `18`, `1830` o `11830`
+- **THEN** se interpreta como 18 s, 18 min 30 s o 1 h 18 min 30 s
+
+#### Scenario: No válido
+- **WHEN** el usuario escribe `12:75` o un valor negativo
+- **THEN** se rechaza y se explica
+
+### Requirement: Vista de cronología
+El sistema MUST mostrar por cada evento su tiempo, tipo, equipo, marcador resultante y saque.
+
+#### Scenario: Consultar
+- **WHEN** el usuario abre la cronología
+- **THEN** ve los eventos en orden con el marcador y saque tras cada uno
+
+### Requirement: Editar eventos
+El sistema MUST permitir editar tiempo y datos de un evento, insertar eventos en cualquier posición, eliminarlos y cambiar su orden.
+
+#### Scenario: Insertar
+- **WHEN** el usuario inserta un punto de B entre dos eventos
+- **THEN** aparece en esa posición y se recalcula todo lo posterior
+
+#### Scenario: Cambiar el tiempo
+- **WHEN** el usuario modifica el tiempo de un evento
+- **THEN** cambia el tiempo sin alterar el orden
+
+### Requirement: Desplazar en bloque
+El sistema MUST permitir sumar o restar un tiempo a los eventos seleccionados, a todos, o desde uno en adelante.
+
+#### Scenario: Retrasar
+- **WHEN** se desplazan +1,5 s todos los eventos desde uno dado
+- **THEN** ese y los posteriores con tiempo se retrasan 1,5 s y los demás no cambian
+
+#### Scenario: Resultado negativo
+- **WHEN** el desplazamiento dejaría un tiempo negativo
+- **THEN** no se aplica a ninguno y se explica
+
+### Requirement: Ordenar cronológicamente
+El sistema MUST ofrecer ordenar los eventos por tiempo, conservando el orden relativo de los simultáneos y dejando los que no tienen tiempo tras el evento al que siguen.
+
+#### Scenario: Ordenar
+- **WHEN** hay eventos fuera de orden y el usuario los ordena
+- **THEN** quedan en orden de tiempo y se recalcula el marcador
+
+### Requirement: Buscar eventos
+El sistema MUST permitir localizar eventos por tipo, equipo, set, tiempo o marcador.
+
+#### Scenario: Por marcador
+- **WHEN** el usuario busca `18-20`
+- **THEN** se muestran los eventos con ese marcador resultante
+
+### Requirement: Inconsistencias
+El sistema MUST señalar en el evento afectado los tiempos ausentes, negativos, fuera de orden o posteriores a la duración del vídeo si se indicó, y los eventos incoherentes con las reglas.
+
+#### Scenario: Fuera de orden
+- **WHEN** un evento tiene un tiempo anterior al que le precede
+- **THEN** se señala y se ofrece ordenar
+
+#### Scenario: Posterior al final
+- **WHEN** la duración indicada es 1:30:00 y un evento está en 1:31:00
+- **THEN** se señala
+
+#### Scenario: Punto tras el final del set
+- **WHEN** una edición deja puntos después de que el set esté ganado
+- **THEN** se señalan y no alteran el marcador
+
+#### Scenario: Final de set sin efecto
+- **WHEN** una edición hace que un set con final registrado ya no esté ganado
+- **THEN** se señala el final y no cuenta como set ganado
