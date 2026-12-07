@@ -44,8 +44,8 @@ Hito: MVP · Etiquetas: volleyball, testing
 
 Hito: MVP · Etiquetas: web, volleyball
 
-- [ ] 6.1 Crear la pantalla de partido (datos, formato, duración opcional del vídeo); verificar que persiste al recargar
-- [ ] 6.2 Crear la pantalla de sets (reglas, estado inicial, sets anteriores, set aislado); verificar en navegador los escenarios de `volleyball-rules`
+- [x] 6.1 Crear la pantalla de partido (datos, formato, duración opcional del vídeo); verificar que persiste al recargar
+- [x] 6.2 Crear la pantalla de sets (reglas, estado inicial, sets anteriores, set aislado); verificar en navegador los escenarios de `volleyball-rules`
 
 ## 7. [OPUS] Fase 3: Panel de control del marcador
 

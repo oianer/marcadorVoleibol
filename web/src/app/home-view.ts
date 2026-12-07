@@ -1,5 +1,6 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
+import { field } from '../components/field';
 import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
@@ -90,9 +91,6 @@ function createForm(store: ProjectStore): HTMLFormElement {
   const competition = element('input', { name: 'competition' });
   const category = element('input', { name: 'category' });
   const error = element('p', { id: 'name-error', className: 'error', role: 'alert' });
-
-  const field = (label: string, input: HTMLInputElement) =>
-    element('label', {}, element('span', {}, label), input);
 
   const form = element(
     'form',
