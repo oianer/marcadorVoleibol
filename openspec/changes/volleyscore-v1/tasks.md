@@ -60,8 +60,8 @@ Hito: MVP · Etiquetas: web, volleyball
 
 Hito: MVP · Etiquetas: web
 
-- [ ] 8.1 Crear la tabla con marcador, saque e inconsistencias; verificar que coincide con el motor
-- [ ] 8.2 Añadir edición, inserción, borrado, reordenación, ordenar, desplazar y buscar; verificar los escenarios de `event-timeline` y que todo se puede deshacer
+- [x] 8.1 Crear la tabla con marcador, saque e inconsistencias; verificar que coincide con el motor
+- [x] 8.2 Añadir edición, inserción, borrado, reordenación, ordenar, desplazar y buscar; verificar los escenarios de `event-timeline` y que todo se puede deshacer
 
 ## 9. [SONNET] Fase 4: Equipos y escudos
 

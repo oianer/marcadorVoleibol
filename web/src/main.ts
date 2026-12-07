@@ -1,6 +1,7 @@
 import './styles/fonts.css';
 import './styles/base.css';
 import './styles/scoreboard.css';
+import './styles/timeline.css';
 import './styles/save-warning.css';
 import { startApp } from './app/app';
 import { createSaveWarning } from './components/save-warning';
