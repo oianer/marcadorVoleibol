@@ -38,6 +38,10 @@ Al exportar, la web recorre los eventos y escribe en el ZIP el resultado ya calc
 
 `resvg` lee el mismo SVG que el navegador y produce PNG con alfa real (comprobado). Ambas aplicaciones usan los mismos archivos de `fonts/` (licencia OFL) y no se cargan fuentes del sistema; por eso la tipografía se elige de una lista cerrada. El SVG se limita a rectángulos, textos, imágenes embebidas y transformaciones. El ancho de los textos se mide y ajusta en la web, y queda fijado en el SVG. Pillow solo se usa en pruebas.
 
+Comprobado con `scripts/compare_svg.py` (Chrome frente a `resvg_py` 0.5.0):
+- `resvg` deja dentadas las imágenes que reduce mucho: los escudos se incrustan ya reducidos (`withScoreboardLogos`).
+- Los parámetros `width` y `height` de `resvg_py` pueden desviarse un píxel: el tamaño se fija en los atributos del `<svg>`.
+
 ### D3. Superponer PNG con `ffconcat`, a precisión de milisegundo
 
 Una imagen por estado y una lista `ffconcat` con duraciones, en un único filtro `overlay`. Ni un filtro por punto ni una imagen por fotograma.

@@ -74,9 +74,9 @@ Hito: MVP · Etiquetas: web
 
 Hito: MVP · Etiquetas: overlay, web
 
-- [ ] 10.1 Implementar el SVG horizontal y el compacto como función pura; verificar con pruebas de elementos ocultos, sin escudo y nombre largo
-- [ ] 10.2 Implementar posición y escala (D8); verificar con casos en `fixtures/` reutilizables desde Python
-- [ ] 10.3 Comprobar que `resvg` produce la misma imagen que el navegador en ambos diseños y todas las fuentes; verificar por comparación de imágenes
+- [x] 10.1 Implementar el SVG horizontal y el compacto como función pura; verificar con pruebas de elementos ocultos, sin escudo y nombre largo
+- [x] 10.2 Implementar posición y escala (D8); verificar con casos en `fixtures/` reutilizables desde Python
+- [x] 10.3 Comprobar que `resvg` produce la misma imagen que el navegador en ambos diseños y todas las fuentes; verificar por comparación de imágenes
 
 ## 11. [SONNET] Fase 4: Pantalla del diseñador
 
