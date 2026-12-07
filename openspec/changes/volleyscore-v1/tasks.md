@@ -82,8 +82,8 @@ Hito: MVP · Etiquetas: overlay, web
 
 Hito: MVP · Etiquetas: web, overlay
 
-- [ ] 11.1 Crear los controles y la vista previa en tres resoluciones; verificar que todo cambio se refleja al instante
-- [ ] 11.2 Añadir varios diseños, inicio y fin del marcador y elección del momento; verificar los escenarios de `scoreboard-designer`
+- [x] 11.1 Crear los controles y la vista previa en tres resoluciones; verificar que todo cambio se refleja al instante
+- [x] 11.2 Añadir varios diseños, inicio y fin del marcador y elección del momento; verificar los escenarios de `scoreboard-designer`
 
 ## 12. [OPUS] Fase 5: Exportación e importación
 

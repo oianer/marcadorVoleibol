@@ -1,6 +1,7 @@
 import { element } from '../components/element';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
+import { createDesignView } from './design-view';
 import { createHomeView } from './home-view';
 import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
@@ -19,6 +20,7 @@ const VIEWS: Partial<Record<SectionId, View>> = {
   sets: createSetsView,
   scoreboard: createScoreboardView,
   timeline: createTimelineView,
+  design: createDesignView,
 };
 
 /** Cabecera, navegación y la vista que indique la dirección. */

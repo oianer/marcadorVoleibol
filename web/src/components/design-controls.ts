@@ -1,0 +1,204 @@
+// Los ajustes de un diseño. Cada cambio válido se aplica al momento.
+import {
+  FONT_FAMILIES,
+  type FontFamily,
+  type HorizontalAnchor,
+  type PerTeam,
+  type ScoreboardDesign,
+  type Team,
+  type TeamId,
+  type VerticalAnchor,
+} from '../domain/project';
+import { element } from './element';
+import { choice, errorMessage, field, group, numberInput, radio, readNumber } from './field';
+
+type Change = (change: (design: ScoreboardDesign) => Partial<ScoreboardDesign>) => void;
+
+const TEAMS: readonly TeamId[] = ['A', 'B'];
+
+const LAYOUTS = [
+  { value: 'horizontal', label: 'Horizontal' },
+  { value: 'compact', label: 'Compacto' },
+] as const;
+
+const COLORS = [
+  { key: 'primary', label: 'Principal' },
+  { key: 'secondary', label: 'Secundario' },
+  { key: 'background', label: 'Fondo' },
+  { key: 'text', label: 'Texto' },
+] as const;
+
+const VERTICAL: Record<VerticalAnchor, string> = {
+  top: 'Arriba',
+  middle: 'En medio',
+  bottom: 'Abajo',
+};
+const HORIZONTAL: Record<HorizontalAnchor, string> = {
+  left: 'a la izquierda',
+  center: 'en el centro',
+  right: 'a la derecha',
+};
+
+/** `design` da los valores de partida; los cambios se piden a `change`. */
+export function createDesignControls(
+  teams: PerTeam<Team>,
+  design: ScoreboardDesign,
+  change: Change,
+): HTMLElement[] {
+  const check = (label: string, checked: boolean, apply: (checked: boolean) => void) => {
+    const input = element('input', { type: 'checkbox', checked });
+    input.addEventListener('change', () => apply(input.checked));
+    return choice(input, label);
+  };
+
+  const color = (label: string, value: string, apply: (value: string) => void) => {
+    const input = element('input', { type: 'color', value });
+    input.addEventListener('input', () => apply(input.value));
+    return field(label, input);
+  };
+
+  const number = (
+    key: string,
+    label: string,
+    value: number,
+    [min, max]: readonly [number, number],
+    apply: (value: number) => void,
+  ) => {
+    const input = numberInput(value, min);
+    input.max = String(max);
+    const error = errorMessage(`design-${key}-error`, input);
+    input.addEventListener('input', () => {
+      const typed = readNumber(input);
+      const valid = typed >= min && typed <= max;
+      error(valid ? '' : `Entre ${min} y ${max}.`);
+      if (valid) apply(typed);
+    });
+    return element('div', {}, field(label, input), error.node);
+  };
+
+  const layouts = LAYOUTS.map(({ value, label }) => {
+    const input = radio('design-layout', design.layout === value);
+    input.addEventListener('change', () => change(() => ({ layout: value })));
+    return choice(input, label);
+  });
+
+  const perTeam = (key: 'name' | 'logo', label: string) =>
+    TEAMS.map((id) =>
+      check(`${label} de ${teams[id].name}`, design.visible[key][id], (checked) =>
+        change(({ visible }) => ({
+          visible: { ...visible, [key]: { ...visible[key], [id]: checked } },
+        })),
+      ),
+    );
+
+  const whole = (key: 'score' | 'setsWon' | 'serve', label: string) =>
+    check(label, design.visible[key], (checked) =>
+      change(({ visible }) => ({ visible: { ...visible, [key]: checked } })),
+    );
+
+  const font = element(
+    'select',
+    {},
+    ...FONT_FAMILIES.map((family) => element('option', { value: family }, family)),
+  );
+  font.value = design.fontFamily;
+  font.addEventListener('change', () => change(() => ({ fontFamily: font.value as FontFamily })));
+
+  const size = (key: keyof ScoreboardDesign['sizes'], label: string, min: number, max: number) =>
+    number(`size-${key}`, label, design.sizes[key], [min, max], (value) =>
+      change(({ sizes }) => ({ sizes: { ...sizes, [key]: value } })),
+    );
+
+  const margin = (key: 'marginX' | 'marginY', label: string) =>
+    number(key, label, design.position[key], [0, 500], (value) =>
+      change(({ position }) => ({ position: { ...position, [key]: value } })),
+    );
+
+  const anchors = (Object.keys(VERTICAL) as VerticalAnchor[]).flatMap((vertical) =>
+    (Object.keys(HORIZONTAL) as HorizontalAnchor[]).map((horizontal) => {
+      const anchor = `${vertical}-${horizontal}` as const;
+      const input = radio('design-anchor', design.position.anchor === anchor);
+      input.ariaLabel = input.title = `${VERTICAL[vertical]} ${HORIZONTAL[horizontal]}`;
+      input.addEventListener('change', () =>
+        change(({ position }) => ({ position: { ...position, anchor } })),
+      );
+      return input;
+    }),
+  );
+
+  const section = (title: string, ...children: HTMLElement[]) =>
+    element(
+      'form',
+      { className: 'card form', noValidate: true, onsubmit: (event) => event.preventDefault() },
+      element('h3', {}, title),
+      ...children,
+    );
+
+  return [
+    section(
+      'Formato y elementos',
+      group('Formato', ...layouts),
+      group(
+        'Se muestra',
+        ...perTeam('name', 'Nombre'),
+        ...perTeam('logo', 'Escudo'),
+        whole('score', 'Puntuaciones'),
+        whole('setsWon', 'Sets ganados'),
+        whole('serve', 'Saque'),
+      ),
+    ),
+    section(
+      'Colores y letra',
+      check('Usar los colores de cada equipo', design.useTeamColors, (useTeamColors) =>
+        change(() => ({ useTeamColors })),
+      ),
+      element(
+        'p',
+        { className: 'muted' },
+        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto.',
+      ),
+      group(
+        'Colores generales',
+        ...COLORS.map(({ key, label }) =>
+          color(label, design.colors[key], (value) =>
+            change(({ colors }) => ({ colors: { ...colors, [key]: value } })),
+          ),
+        ),
+      ),
+      field('Tipografía', font),
+      group(
+        'Tamaños',
+        size('score', 'Números', 12, 200),
+        size('name', 'Nombres', 8, 150),
+        size('logo', 'Escudos', 8, 250),
+      ),
+    ),
+    section(
+      'Acabado',
+      group(
+        'Caja',
+        number('opacity', 'Opacidad (%)', Math.round(design.opacity * 100), [0, 100], (value) =>
+          change(() => ({ opacity: value / 100 })),
+        ),
+        number('radius', 'Radio de las esquinas', design.radius, [0, 100], (radius) =>
+          change(() => ({ radius })),
+        ),
+        number('gap', 'Separación', design.gap, [0, 60], (gap) => change(() => ({ gap }))),
+        number('border', 'Grosor del borde', design.border.width, [0, 20], (width) =>
+          change(({ border }) => ({ border: { ...border, width } })),
+        ),
+        color('Color del borde', design.border.color, (value) =>
+          change(({ border }) => ({ border: { ...border, color: value } })),
+        ),
+      ),
+    ),
+    section(
+      'Posición y escala',
+      group('Posición', element('div', { className: 'anchor-grid' }, ...anchors)),
+      group('Márgenes', margin('marginX', 'Horizontal'), margin('marginY', 'Vertical')),
+      number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
+        change(() => ({ scale: value / 100 })),
+      ),
+    ),
+  ];
+}
