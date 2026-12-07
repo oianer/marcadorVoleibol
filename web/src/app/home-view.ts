@@ -1,0 +1,137 @@
+import { confirmDialog } from '../components/confirm-dialog';
+import { element } from '../components/element';
+import { createProject } from '../domain/create-project';
+import { duplicateProject } from '../domain/duplicate-project';
+import type { Project } from '../domain/project';
+import type { ProjectStore } from '../services/project-store';
+import { projectHash } from './routes';
+
+const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
+
+/** Pantalla de inicio: crear un proyecto y gestionar los guardados. */
+export function createHomeView(store: ProjectStore): HTMLElement {
+  const list = element('section', { ariaLabel: 'Proyectos guardados' });
+  const status = element('p', { className: 'error', role: 'alert' });
+
+  const refresh = async () => {
+    try {
+      list.replaceChildren(projectList(await store.list()));
+    } catch (error) {
+      console.error('No se han podido leer los proyectos', error);
+      status.textContent = 'No se han podido leer los proyectos guardados en este navegador.';
+    }
+  };
+
+  const projectList = (projects: Project[]): HTMLElement =>
+    projects.length === 0
+      ? element('p', { className: 'empty' }, 'Todavía no hay proyectos. Crea el primero.')
+      : element('ul', { className: 'project-list' }, ...projects.map(projectItem));
+
+  const projectItem = (project: Project): HTMLElement => {
+    const { name, date, competition, category } = project.match;
+
+    const duplicate = element('button', { type: 'button' }, 'Duplicar');
+    duplicate.addEventListener('click', () => {
+      duplicate.disabled = true;
+      // Si el guardado falla, la copia sigue en la lista y lo avisa el aviso de guardado.
+      void store.add(duplicateProject(project)).then(refresh);
+    });
+
+    const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
+    remove.addEventListener('click', async () => {
+      const confirmed = await confirmDialog(
+        `¿Eliminar el proyecto «${name}»? No se puede deshacer.`,
+        'Eliminar',
+      );
+      if (!confirmed) return;
+      status.textContent = '';
+      try {
+        await store.delete(project.id);
+      } catch (error) {
+        console.error('No se ha podido eliminar el proyecto', error);
+        status.textContent = `No se ha podido eliminar «${name}».`;
+      }
+      await refresh();
+    });
+
+    const details = [formatDate(date), competition, category].filter(Boolean).join(' · ');
+    return element(
+      'li',
+      { className: 'card' },
+      element('h3', {}, name),
+      ...(details ? [element('p', { className: 'muted' }, details)] : []),
+      element(
+        'div',
+        { className: 'actions' },
+        element('a', { className: 'button primary', href: projectHash(project.id) }, 'Abrir'),
+        duplicate,
+        remove,
+      ),
+    );
+  };
+
+  void refresh();
+
+  return element(
+    'div',
+    {},
+    element('h2', {}, 'Nuevo proyecto'),
+    createForm(store),
+    element('h2', {}, 'Proyectos'),
+    status,
+    list,
+  );
+}
+
+function createForm(store: ProjectStore): HTMLFormElement {
+  const name = element('input', { name: 'name', autocomplete: 'off' });
+  name.setAttribute('aria-describedby', 'name-error');
+  const date = element('input', { name: 'date', type: 'date' });
+  const competition = element('input', { name: 'competition' });
+  const category = element('input', { name: 'category' });
+  const error = element('p', { id: 'name-error', className: 'error', role: 'alert' });
+
+  const field = (label: string, input: HTMLInputElement) =>
+    element('label', {}, element('span', {}, label), input);
+
+  const form = element(
+    'form',
+    { className: 'card form', noValidate: true },
+    field('Nombre del partido (obligatorio)', name),
+    error,
+    field('Fecha', date),
+    field('Competición', competition),
+    field('Categoría', category),
+    element('button', { className: 'primary' }, 'Crear proyecto'),
+  );
+
+  const showNameError = (message: string) => {
+    error.textContent = message;
+    name.ariaInvalid = message ? 'true' : null;
+  };
+  name.addEventListener('input', () => showNameError(''));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!name.value.trim()) {
+      showNameError(NAME_REQUIRED);
+      name.focus();
+      return;
+    }
+    const project = createProject({
+      name: name.value,
+      date: date.value,
+      competition: competition.value.trim(),
+      category: category.value.trim(),
+    });
+    void store.add(project);
+    location.hash = projectHash(project.id);
+  });
+
+  return form;
+}
+
+/** `AAAA-MM-DD` como `DD/MM/AAAA`, sin pasar por `Date` para no cambiar de día por la zona horaria. */
+function formatDate(date: string): string {
+  return date.split('-').reverse().join('/');
+}

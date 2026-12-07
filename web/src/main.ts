@@ -1,7 +1,8 @@
 import './styles/fonts.css';
+import './styles/base.css';
 import './styles/save-warning.css';
+import { startApp } from './app/app';
 import { createSaveWarning } from './components/save-warning';
-import { APP_NAME } from './domain/app-info';
 import { ProjectStore } from './services/project-store';
 import { IndexedDbProjectRepository } from './storage/project-repository';
 
@@ -17,8 +18,4 @@ window.addEventListener('beforeunload', (event) => {
 document.body.prepend(createSaveWarning(store));
 
 const root = document.querySelector<HTMLDivElement>('#app');
-if (root) {
-  const title = document.createElement('h1');
-  title.textContent = APP_NAME;
-  root.append(title);
-}
+if (root) startApp(root, store);
