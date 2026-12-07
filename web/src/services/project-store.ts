@@ -1,3 +1,12 @@
+import {
+  EMPTY_HISTORY,
+  redo,
+  remember,
+  undo,
+  type EventHistory,
+  type HistoryMove,
+} from '../domain/event-history';
+import type { EventList } from '../domain/event-list';
 import type { Project } from '../domain/project';
 import type { ProjectRepository } from '../storage/project-repository';
 
@@ -18,6 +27,8 @@ export class ProjectStore {
   readonly #listeners = new Set<Listener>();
   /** Última versión sin guardar de cada proyecto; si el guardado falla, no se pierde al abrir otro. */
   readonly #pending = new Map<string, Project>();
+  /** Para deshacer y rehacer, por proyecto y mientras dure la sesión. */
+  readonly #histories = new Map<string, EventHistory>();
   #saving: Promise<void> | null = null;
   #opening = 0;
   #state: ProjectStoreState = { project: null, unsaved: false, saveFailed: false };
@@ -74,6 +85,33 @@ export class ProjectStore {
     void this.#change({ ...changed, id: current.id, updatedAt: new Date().toISOString() });
   }
 
+  get canUndo(): boolean {
+    return this.#history.past.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.#history.future.length > 0;
+  }
+
+  /** Modifica los eventos del proyecto abierto; se puede deshacer. */
+  updateEvents(change: (project: Project) => EventList): void {
+    this.update((project) => {
+      const events = change(project);
+      if (events === project.events) return project;
+      this.#histories.set(project.id, remember(this.#history, project.events));
+      return { ...project, events };
+    });
+  }
+
+  /** Deshace el último cambio en los eventos; si no hay ninguno, no hace nada. */
+  undo(): void {
+    this.#moveInHistory(undo);
+  }
+
+  redo(): void {
+    this.#moveInHistory(redo);
+  }
+
   /** Si falla, el proyecto se conserva, pero queda cerrado. */
   async delete(id: string): Promise<void> {
     if (this.#state.project?.id === id) this.close();
@@ -83,6 +121,7 @@ export class ProjectStore {
     await this.#saving;
     try {
       await this.#repository.delete(id);
+      this.#histories.delete(id);
     } catch (error) {
       if (unsaved && !this.#pending.has(id)) this.#pending.set(id, unsaved);
       throw error;
@@ -95,6 +134,20 @@ export class ProjectStore {
   flush(): Promise<void> {
     if (this.#pending.size === 0) return this.#saving ?? Promise.resolve();
     return (this.#saving ??= this.#savePending());
+  }
+
+  get #history(): EventHistory {
+    const id = this.#state.project?.id;
+    return (id !== undefined && this.#histories.get(id)) || EMPTY_HISTORY;
+  }
+
+  #moveInHistory(move: (history: EventHistory, current: EventList) => HistoryMove | null): void {
+    this.update((project) => {
+      const moved = move(this.#history, project.events);
+      if (!moved) return project;
+      this.#histories.set(project.id, moved.history);
+      return { ...project, events: moved.events };
+    });
   }
 
   #change(project: Project): Promise<void> {

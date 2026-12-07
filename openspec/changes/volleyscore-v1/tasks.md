@@ -35,10 +35,10 @@ Hito: MVP · Etiquetas: volleyball, testing
 
 Hito: MVP · Etiquetas: volleyball, testing
 
-- [ ] 5.1 Implementar la reconstrucción del estado desde los eventos, incluidos `set_end` y corrección absoluta; verificar con pruebas de recálculo
-- [ ] 5.2 Implementar edición, inserción, borrado, reordenación y desplazamiento como operaciones puras; verificar con pruebas de cada una
-- [ ] 5.3 Implementar deshacer/rehacer; verificar con los escenarios de `scoring-and-events`
-- [ ] 5.4 Implementar la detección de inconsistencias y el análisis de tiempos; verificar con pruebas de desorden, negativos, fuera de duración y todos los formatos
+- [x] 5.1 Implementar la reconstrucción del estado desde los eventos, incluidos `set_end` y corrección absoluta; verificar con pruebas de recálculo
+- [x] 5.2 Implementar edición, inserción, borrado, reordenación y desplazamiento como operaciones puras; verificar con pruebas de cada una
+- [x] 5.3 Implementar deshacer/rehacer; verificar con los escenarios de `scoring-and-events`
+- [x] 5.4 Implementar la detección de inconsistencias y el análisis de tiempos; verificar con pruebas de desorden, negativos, fuera de duración y todos los formatos
 
 ## 6. [SONNET] Fase 3: Configuración de partido y sets
 
