@@ -6,9 +6,9 @@ Cada grupo es una incidencia de GitHub con el mismo título; la etiqueta indica 
 
 Hito: MVP · Etiquetas: web, testing
 
-- [ ] 1.1 Crear `web/` con Vite, TypeScript estricto, Vitest y ESLint (con `domain/` aislado de la interfaz); verificar que `npm run build`, `test` y `lint` pasan
-- [ ] 1.2 Crear el flujo de GitHub Actions web (tipos, linter, pruebas, build) y `openspec validate --all --strict`; verificar que sale en verde en un PR
-- [ ] 1.3 Añadir `fonts/` con tipografías OFL y sus licencias; verificar que la web las carga
+- [x] 1.1 Crear `web/` con Vite, TypeScript estricto, Vitest y ESLint (con `domain/` aislado de la interfaz); verificar que `npm run build`, `test` y `lint` pasan
+- [x] 1.2 Crear el flujo de GitHub Actions web (tipos, linter, pruebas, build) y `openspec validate --all --strict`; verificar que sale en verde en un PR
+- [x] 1.3 Añadir `fonts/` con tipografías OFL y sus licencias; verificar que la web las carga
 
 ## 2. [OPUS] Fase 1: Modelo de datos y persistencia
 
