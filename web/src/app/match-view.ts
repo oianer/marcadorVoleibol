@@ -1,5 +1,5 @@
 import { element } from '../components/element';
-import { field } from '../components/field';
+import { errorMessage, field } from '../components/field';
 import { withBestOf } from '../domain/create-project';
 import type { BestOf, MatchInfo } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
@@ -86,15 +86,4 @@ export function createMatchView(store: ProjectStore): HTMLElement {
   );
   form.addEventListener('submit', (event) => event.preventDefault());
   return form;
-}
-
-/** Mensaje de error de un control: lo muestra y marca el control como no válido. */
-function errorMessage(id: string, control: HTMLElement) {
-  const node = element('p', { id, className: 'error', role: 'alert' });
-  control.setAttribute('aria-describedby', id);
-  const show = (message: string) => {
-    node.textContent = message;
-    control.ariaInvalid = message ? 'true' : null;
-  };
-  return Object.assign(show, { node });
 }

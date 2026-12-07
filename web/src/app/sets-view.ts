@@ -1,5 +1,5 @@
 import { element } from '../components/element';
-import { field } from '../components/field';
+import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
 import { previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
@@ -188,33 +188,4 @@ function hasEmptyField({ rules, initialState }: { rules: MatchRules; initialStat
     ...rules.sets.flatMap((set) => [set.targetPoints, set.minLead]),
     ...scores.flatMap(({ A, B }) => [A, B]),
   ].some(Number.isNaN);
-}
-
-function numberInput(value: number | undefined, min: number): HTMLInputElement {
-  return element('input', {
-    type: 'number',
-    min: String(min),
-    step: '1',
-    inputMode: 'numeric',
-    value: value === undefined ? '' : String(value),
-  });
-}
-
-function readNumber(input: HTMLInputElement): number {
-  return input.value === '' ? NaN : Number(input.value);
-}
-
-function radio(name: string, checked: boolean): HTMLInputElement {
-  return element('input', { type: 'radio', name, checked });
-}
-
-function choice(input: HTMLInputElement, label: string): HTMLLabelElement {
-  return element('label', { className: 'choice' }, input, element('span', {}, label));
-}
-
-/** Controles relacionados bajo un mismo título, en fila. */
-function group(title: string, ...controls: HTMLElement[]): HTMLElement {
-  const node = element('div', { className: 'group', role: 'group', ariaLabel: title });
-  node.append(element('span', { className: 'group-title' }, title), ...controls);
-  return node;
 }
