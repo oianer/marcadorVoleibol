@@ -6,6 +6,7 @@ import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
 import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
+import { createTeamsView } from './teams-view';
 import { createTimelineView } from './timeline-view';
 
 /** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
@@ -14,6 +15,7 @@ type View = (store: ProjectStore, signal: AbortSignal) => HTMLElement;
 /** Las secciones ya disponibles. */
 const VIEWS: Partial<Record<SectionId, View>> = {
   match: createMatchView,
+  teams: createTeamsView,
   sets: createSetsView,
   scoreboard: createScoreboardView,
   timeline: createTimelineView,

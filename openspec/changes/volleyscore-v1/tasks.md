@@ -67,8 +67,8 @@ Hito: MVP · Etiquetas: web
 
 Hito: MVP · Etiquetas: web
 
-- [ ] 9.1 Crear la pantalla de equipos; verificar que nombres y colores persisten
-- [ ] 9.2 Implementar la carga segura de escudos (D9); verificar con pruebas de archivo falso y SVG con script
+- [x] 9.1 Crear la pantalla de equipos; verificar que nombres y colores persisten
+- [x] 9.2 Implementar la carga segura de escudos (D9); verificar con pruebas de archivo falso y SVG con script
 
 ## 10. [OPUS] Fase 4: Dibujo SVG del marcador
 
