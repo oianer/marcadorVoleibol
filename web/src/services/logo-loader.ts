@@ -30,7 +30,7 @@ export async function loadLogo(
 }
 
 async function rasterizeInBrowser(image: Blob): Promise<TeamLogo> {
-  const source = await decode(image);
+  const source = await decodeImage(image);
   const { width, height } = logoSize(
     source.naturalWidth,
     source.naturalHeight,
@@ -49,7 +49,7 @@ async function rasterizeInBrowser(image: Blob): Promise<TeamLogo> {
 }
 
 /** Con una URL `data:` y no `blob:`, para que ningún SVG deje el lienzo sin poder leerse. */
-async function decode(image: Blob): Promise<HTMLImageElement> {
+export async function decodeImage(image: Blob): Promise<HTMLImageElement> {
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);

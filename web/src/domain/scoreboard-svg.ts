@@ -1,0 +1,352 @@
+// Dibujo del marcador: la misma imagen para la vista previa y para el vídeo (D1, D2). Función pura.
+//
+// Solo usa rectángulos, textos e imágenes embebidas, que el navegador y resvg dibujan igual. En el
+// navegador debe insertarse en la página: dentro de un <img> no tendría acceso a las tipografías.
+import type { MatchLog, MatchState } from './match-state';
+import type {
+  Color,
+  FontFamily,
+  PerTeam,
+  Score,
+  ScoreboardDesign,
+  Team,
+  TeamId,
+  TeamLogo,
+} from './project';
+
+/** Lo que cambia en el marcador durante el partido. */
+export interface ScoreboardState {
+  readonly score: Score;
+  readonly setsWon: Score;
+  readonly serving: TeamId;
+}
+
+/** Ancho de un texto en negrita, en proporción al tamaño de letra. */
+export type TextMeasurer = (text: string, fontFamily: FontFamily) => number;
+
+export interface ScoreboardDrawing {
+  readonly svg: string;
+  /** En unidades de diseño. No depende del estado: todas las imágenes de un diseño miden igual. */
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Altura de las mayúsculas y las cifras respecto al tamaño de letra; es la de cada archivo. */
+const CAP_HEIGHT: Record<FontFamily, number> = {
+  Inter: 0.728,
+  Oswald: 0.81,
+  'Barlow Condensed': 0.7,
+  Rajdhani: 0.643,
+};
+
+/** Hueco entre los elementos de una celda y hasta sus lados. */
+const PADDING = 12;
+const PADDING_Y = 8;
+/** Ancho máximo del nombre y lado de la marca de saque, respecto al tamaño de letra del nombre. */
+const NAME_MAX_WIDTH = 10;
+const SERVE_SIZE = 0.4;
+/** Tamaño de los sets ganados respecto al de los puntos. */
+const SETS_SIZE = 0.75;
+
+const TEAM_IDS = ['A', 'B'] as const;
+
+/** Lo que muestra el marcador en un momento. Antes del primer set, el estado inicial. */
+export function scoreboardState(
+  { initialState }: Pick<MatchLog, 'initialState'>,
+  { set, setsWon }: MatchState,
+): ScoreboardState {
+  const { score, serving } = set ?? initialState;
+  return { score, setsWon, serving };
+}
+
+/** Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. */
+export function drawScoreboard(
+  design: ScoreboardDesign,
+  teams: PerTeam<Team>,
+  state: ScoreboardState,
+  measure: TextMeasurer,
+): ScoreboardDrawing {
+  const rows = layOut(design, teams, state, measure).filter((row) => row.length > 0);
+  if (rows.length === 0) return wrap(1, 1, '');
+
+  const { border, radius, gap } = design;
+  const inset = border.width + gap;
+  const rowHeight = heightOfRow(design, teams);
+  const rowWidth = (row: readonly Cell[]) =>
+    row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
+  const width = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
+  const height = Math.ceil(rows.length * (rowHeight + gap) - gap + inset * 2);
+
+  const parts = [
+    tag('rect', { x: 0, y: 0, width, height, rx: radius, fill: design.colors.background }),
+  ];
+  // Esquinas concéntricas con las del fondo.
+  const cellRadius = Math.max(0, radius - inset);
+  rows.forEach((row, index) => {
+    const y = inset + index * (rowHeight + gap);
+    let x = inset;
+    for (const cell of row) {
+      if (cell.fill !== null) {
+        const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
+        parts.push(tag('rect', { ...box, fill: cell.fill }));
+      }
+      parts.push(cell.draw(x, y + rowHeight / 2));
+      x += cell.width + gap;
+    }
+  });
+  if (border.width > 0) {
+    const half = border.width / 2;
+    parts.push(
+      tag('rect', {
+        x: half,
+        y: half,
+        width: width - border.width,
+        height: height - border.width,
+        rx: Math.max(0, radius - half),
+        fill: 'none',
+        stroke: border.color,
+        'stroke-width': border.width,
+      }),
+    );
+  }
+  return wrap(width, height, tag('g', { opacity: design.opacity }, parts.join('')));
+}
+
+// --- Distribución ---
+
+interface Item {
+  readonly width: number;
+  readonly draw: (x: number, centerY: number) => string;
+}
+
+interface Cell extends Item {
+  /** `null`: se ve el fondo del marcador. */
+  readonly fill: Color | null;
+}
+
+/** Filas de celdas: una en el horizontal, con B en espejo, y una por equipo en el compacto. */
+function layOut(
+  design: ScoreboardDesign,
+  teams: PerTeam<Team>,
+  state: ScoreboardState,
+  measure: TextMeasurer,
+): Cell[][] {
+  const { visible, fontFamily, sizes, colors } = design;
+  const compact = design.layout === 'compact';
+  const teamColors = (id: TeamId) => (design.useTeamColors ? teams[id].colors : colors);
+
+  const names = { A: scoreboardName(teams.A, compact), B: scoreboardName(teams.B, compact) };
+  const nameSlot = Math.min(
+    sizes.name * NAME_MAX_WIDTH,
+    Math.max(
+      0,
+      ...TEAM_IDS.filter((id) => visible.name[id]).map(
+        (id) => measure(names[id], fontFamily) * sizes.name,
+      ),
+    ),
+  );
+
+  const logoItem = (logo: TeamLogo): Item => ({
+    width: sizes.logo,
+    draw: (x, y) =>
+      tag('image', {
+        x,
+        y: y - sizes.logo / 2,
+        width: sizes.logo,
+        height: sizes.logo,
+        href: logoUrl(logo),
+      }),
+  });
+
+  const nameItem = (name: string, color: Color): Item => {
+    const size = fit(sizes.name, nameSlot, measure(name, fontFamily));
+    return {
+      width: nameSlot,
+      draw: (x, y) =>
+        compact
+          ? label(name, x, y, size, fontFamily, color, 'start')
+          : label(name, x + nameSlot / 2, y, size, fontFamily, color, 'middle'),
+    };
+  };
+
+  /** Ocupa su sitio aunque el equipo no saque. */
+  const serveItem = (id: TeamId, color: Color): Item => {
+    const side = sizes.name * SERVE_SIZE;
+    return {
+      width: side,
+      draw: (x, y) =>
+        state.serving === id
+          ? tag('rect', { x, y: y - side / 2, width: side, height: side, rx: side / 2, fill: color })
+          : '',
+    };
+  };
+
+  const teamItems = (id: TeamId): Item[] => {
+    const { logo } = teams[id];
+    const { text } = teamColors(id);
+    return [
+      ...(visible.logo[id] && logo ? [logoItem(logo)] : []),
+      ...(visible.name[id] && names[id] ? [nameItem(names[id], text)] : []),
+      ...(visible.serve ? [serveItem(id, text)] : []),
+    ];
+  };
+  const items = { A: teamItems('A'), B: teamItems('B') };
+  const naturalWidth = (id: TeamId) =>
+    items[id].reduce((sum, item) => sum + item.width + PADDING, PADDING);
+  const widest = Math.max(naturalWidth('A'), naturalWidth('B'));
+
+  const teamCell = (id: TeamId, mirrored: boolean): Cell => {
+    // En el compacto las dos filas van alineadas.
+    const width = compact ? widest : naturalWidth(id);
+    const ordered = mirrored ? [...items[id]].reverse() : items[id];
+    return {
+      width,
+      fill: teamColors(id).primary,
+      draw: (x, y) => {
+        let left = x + PADDING;
+        return ordered
+          .map((item, index) => {
+            // El saque es el último; en el compacto va pegado a la derecha.
+            const toRight = compact && visible.serve && index === ordered.length - 1;
+            const drawn = item.draw(toRight ? x + width - PADDING - item.width : left, y);
+            left += item.width + PADDING;
+            return drawn;
+          })
+          .join('');
+      },
+    };
+  };
+
+  // Los números tienen un ancho fijo para que el marcador no cambie de tamaño durante el partido.
+  const digitWidth = Math.max(...[...'0123456789'].map((digit) => measure(digit, fontFamily)));
+  const numberCell = (
+    value: number,
+    digits: number,
+    size: number,
+    fill: Color | null,
+    color: Color,
+  ): Cell => {
+    const slot = digitWidth * digits * size;
+    const width = slot + PADDING * 2;
+    const text = String(value);
+    const fitted = fit(size, slot, measure(text, fontFamily));
+    return {
+      width,
+      fill,
+      draw: (x, y) => label(text, x + width / 2, y, fitted, fontFamily, color, 'middle'),
+    };
+  };
+
+  const teamCells = (id: TeamId, mirrored: boolean): Cell[] => {
+    const { secondary, text } = teamColors(id);
+    const hasItems = items[id].length > 0 || (compact && (items.A.length || items.B.length) > 0);
+    const cells = [
+      ...(hasItems ? [teamCell(id, mirrored)] : []),
+      ...(visible.setsWon
+        ? [numberCell(state.setsWon[id], 1, sizes.score * SETS_SIZE, secondary, text)]
+        : []),
+      ...(visible.score ? [numberCell(state.score[id], 2, sizes.score, null, colors.text)] : []),
+    ];
+    return mirrored ? cells.reverse() : cells;
+  };
+
+  return compact
+    ? [teamCells('A', false), teamCells('B', false)]
+    : [[...teamCells('A', false), ...teamCells('B', true)]];
+}
+
+function heightOfRow({ visible, sizes }: ScoreboardDesign, teams: PerTeam<Team>): number {
+  const heights = [0];
+  if (TEAM_IDS.some((id) => visible.logo[id] && teams[id].logo)) heights.push(sizes.logo);
+  if (TEAM_IDS.some((id) => visible.name[id])) heights.push(sizes.name * 1.2);
+  if (visible.score) heights.push(sizes.score * 1.1);
+  if (visible.setsWon) heights.push(sizes.score * SETS_SIZE * 1.1);
+  if (visible.serve) heights.push(sizes.name * SERVE_SIZE);
+  return Math.max(...heights) + PADDING_Y * 2;
+}
+
+/** Sin los caracteres que XML no admite ni espacios repetidos, que el SVG no muestra. */
+function scoreboardName(team: Team, compact: boolean): string {
+  return (team.shortName || (compact ? team.abbreviation : team.name))
+    .replace(/[^\t\n\r\u{20}-\u{d7ff}\u{e000}-\u{fffd}\u{10000}-\u{10ffff}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Tamaño de letra con el que el texto cabe en el ancho dado. */
+function fit(size: number, maxWidth: number, textWidth: number): number {
+  return textWidth * size > maxWidth ? maxWidth / textWidth : size;
+}
+
+// --- SVG ---
+
+function wrap(width: number, height: number, content: string): ScoreboardDrawing {
+  const svg = tag(
+    'svg',
+    { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: `0 0 ${width} ${height}` },
+    content,
+  );
+  return { svg, width, height };
+}
+
+function label(
+  text: string,
+  x: number,
+  centerY: number,
+  size: number,
+  fontFamily: FontFamily,
+  fill: Color,
+  anchor: 'start' | 'middle',
+): string {
+  return tag(
+    'text',
+    {
+      x,
+      // Se calcula la línea base porque resvg y los navegadores no la alinean igual.
+      y: centerY + (size * CAP_HEIGHT[fontFamily]) / 2,
+      'font-family': fontFamily,
+      'font-weight': '700',
+      'font-size': size,
+      'text-anchor': anchor,
+      // Sin ajuste a píxeles: el ancho es el medido, a cualquier resolución.
+      'text-rendering': 'geometricPrecision',
+      fill,
+    },
+    escapeXml(text),
+  );
+}
+
+/** Los atributos se escapan aquí; el contenido ya debe ser SVG. */
+function tag(
+  name: string,
+  attributes: Readonly<Record<string, string | number>>,
+  content = '',
+): string {
+  const list = Object.entries(attributes).map(([key, value]) => {
+    const text = typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : value;
+    return ` ${key}="${escapeXml(text)}"`;
+  });
+  return content ? `<${name}${list.join('')}>${content}</${name}>` : `<${name}${list.join('')}/>`;
+}
+
+function escapeXml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+const logoUrls = new WeakMap<TeamLogo, string>();
+
+/** Se recuerda porque la vista previa se redibuja con cada cambio. */
+function logoUrl(logo: TeamLogo): string {
+  let url = logoUrls.get(logo);
+  if (url === undefined) {
+    let binary = '';
+    for (const byte of logo.png) binary += String.fromCharCode(byte);
+    url = `data:image/png;base64,${btoa(binary)}`;
+    logoUrls.set(logo, url);
+  }
+  return url;
+}
