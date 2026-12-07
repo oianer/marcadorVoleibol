@@ -1,0 +1,85 @@
+import type {
+  BestOf,
+  MatchInfo,
+  Project,
+  ScoreboardDesign,
+  SetRules,
+  Team,
+  TeamColors,
+} from './project';
+
+export type NewProject = Pick<MatchInfo, 'name'> &
+  Partial<Pick<MatchInfo, 'date' | 'competition' | 'category'>>;
+
+/** Crea un proyecto con los valores por defecto. Lanza un error si falta el nombre. */
+export function createProject(input: NewProject, now = new Date()): Project {
+  const name = input.name.trim();
+  if (!name) throw new Error('El nombre del partido es obligatorio.');
+
+  const timestamp = now.toISOString();
+  const design = createDesign('Marcador');
+  return {
+    id: crypto.randomUUID(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    match: {
+      name,
+      date: input.date ?? '',
+      competition: input.competition ?? '',
+      category: input.category ?? '',
+      videoDurationMs: null,
+    },
+    teams: {
+      A: createTeam('Equipo A', 'A', { primary: '#1d4ed8', secondary: '#1e3a8a', text: '#ffffff' }),
+      B: createTeam('Equipo B', 'B', { primary: '#b91c1c', secondary: '#7f1d1d', text: '#ffffff' }),
+    },
+    rules: { bestOf: 5, sets: defaultSetRules(5) },
+    initialState: {
+      setNumber: 1,
+      previousSets: { kind: 'results', results: [] },
+      score: { A: 0, B: 0 },
+      serving: 'A',
+    },
+    events: [],
+    overlay: { start: 'first_set_start', endMs: null },
+    designs: [design],
+    activeDesignId: design.id,
+  };
+}
+
+/** 25 puntos y diferencia de 2; el set decisivo, a 15. */
+export function defaultSetRules(bestOf: BestOf): SetRules[] {
+  return Array.from({ length: bestOf }, (_, index) => ({
+    targetPoints: index === bestOf - 1 ? 15 : 25,
+    minLead: 2,
+  }));
+}
+
+export function createDesign(name: string): ScoreboardDesign {
+  return {
+    id: crypto.randomUUID(),
+    name,
+    layout: 'horizontal',
+    visible: {
+      name: { A: true, B: true },
+      logo: { A: true, B: true },
+      score: true,
+      setsWon: true,
+      serve: true,
+    },
+    colors: { primary: '#1e293b', secondary: '#f59e0b', background: '#0f172a', text: '#ffffff' },
+    useTeamColors: true,
+    fontFamily: 'Barlow Condensed',
+    sizes: { score: 48, name: 36, logo: 48 },
+    opacity: 1,
+    border: { width: 0, color: '#ffffff' },
+    radius: 8,
+    gap: 8,
+    position: { anchor: 'top-left', marginX: 40, marginY: 40 },
+    scale: 1,
+  };
+}
+
+function createTeam(name: string, abbreviation: string, colors: TeamColors): Team {
+  return { name, abbreviation, shortName: '', colors, logo: null };
+}

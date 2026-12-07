@@ -1,0 +1,56 @@
+// Contenido de los archivos del ZIP (D7). Documentado en docs/formato-proyecto.md.
+import type { Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
+
+export const SCHEMA_VERSION = 1;
+
+/** `project.json`: el proyecto, con los escudos y los diseños en sus propios archivos. */
+export type ProjectFile = Omit<Project, 'teams' | 'designs'> & {
+  readonly teams: PerTeam<TeamFile>;
+};
+
+export type TeamFile = Omit<Team, 'logo'> & {
+  readonly logo: {
+    readonly file: 'assets/team_a_logo.png' | 'assets/team_b_logo.png';
+    readonly width: number;
+    readonly height: number;
+  } | null;
+};
+
+/** `design/scoreboard.json` */
+export interface ScoreboardFile {
+  readonly designs: readonly ScoreboardDesign[];
+}
+
+/** `overlay/timeline.json`: derivado; lo único que necesita el renderer (D1). */
+export interface TimelineFile {
+  readonly renderable: boolean;
+  /** Por qué no es apto para vídeo; vacío si lo es. */
+  readonly problems: readonly string[];
+  /** Tamaño de todos los SVG, en unidades de diseño. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly position: ScoreboardDesign['position'];
+  readonly scale: number;
+  /** En orden de tiempo. Antes del primero no se ve el marcador. */
+  readonly states: readonly TimelineState[];
+  /** Cuándo desaparece; `null`: al final del vídeo. */
+  readonly endMs: Milliseconds | null;
+  /** SHA-256 en hexadecimal de los archivos de los que deriva. */
+  readonly sources: {
+    readonly 'project.json': string;
+    readonly 'design/scoreboard.json': string;
+  };
+}
+
+export interface TimelineState {
+  readonly fromMs: Milliseconds;
+  /** Ruta en el ZIP, p. ej. `overlay/frames/0001.svg`. */
+  readonly frame: string;
+}
+
+/** `metadata/version.json` */
+export interface VersionFile {
+  readonly schema_version: number;
+  readonly application: string;
+  readonly version: string;
+  readonly createdAt: Timestamp;
+}
