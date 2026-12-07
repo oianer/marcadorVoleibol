@@ -21,8 +21,8 @@ Hito: MVP · Etiquetas: web, enhancement
 
 Hito: MVP · Etiquetas: web
 
-- [ ] 3.1 Crear estilos base, enrutado por hash y navegación; verificar que recargar conserva la sección y que es usable a 400 px
-- [ ] 3.2 Crear inicio con crear, abrir, duplicar y eliminar con confirmación; verificar los escenarios de `project-management`
+- [x] 3.1 Crear estilos base, enrutado por hash y navegación; verificar que recargar conserva la sección y que es usable a 400 px
+- [x] 3.2 Crear inicio con crear, abrir, duplicar y eliminar con confirmación; verificar los escenarios de `project-management`
 
 ## 4. [OPUS] Fase 2: Motor de reglas de voleibol
 

@@ -1,0 +1,90 @@
+import { element } from '../components/element';
+import { APP_NAME } from '../domain/app-info';
+import type { ProjectStore } from '../services/project-store';
+import { createHomeView } from './home-view';
+import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
+
+/** Cabecera, navegación y la vista que indique la dirección. */
+export function startApp(root: HTMLElement, store: ProjectStore): void {
+  const home = element('a', { href: HOME_HASH }, 'Inicio');
+  const projectName = element('p', { className: 'project-name' });
+  const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
+  const sections = element('div', { className: 'sections' }, ...links.map(({ link }) => link));
+  const main = element('main');
+
+  root.replaceChildren(
+    element(
+      'header',
+      { className: 'app-header' },
+      element('h1', {}, APP_NAME),
+      projectName,
+      element('nav', { ariaLabel: 'Secciones' }, home, sections),
+    ),
+    main,
+  );
+
+  let renders = 0;
+  let current: SectionId | null = null;
+
+  const showProjectName = () => {
+    const name = current ? (store.state.project?.match.name ?? '') : '';
+    projectName.textContent = name;
+    const section = SECTIONS.find(({ id }) => id === current)?.label;
+    document.title = [section, name, APP_NAME].filter(Boolean).join(' · ');
+  };
+
+  const showNavigation = (projectId: string | null) => {
+    sections.hidden = !projectId;
+    home.ariaCurrent = current ? null : 'page';
+    for (const { id, link } of links) {
+      if (projectId) link.href = projectHash(projectId, id);
+      link.ariaCurrent = id === current ? 'page' : null;
+    }
+    showProjectName();
+  };
+
+  const render = async () => {
+    const rendering = ++renders;
+    const route = parseHash(location.hash);
+
+    if (route.kind === 'home') {
+      store.close();
+      current = null;
+      showNavigation(null);
+      main.replaceChildren(createHomeView(store));
+      return;
+    }
+
+    let found: boolean;
+    try {
+      found = await store.open(route.projectId);
+    } catch (error) {
+      console.error('No se ha podido abrir el proyecto', error);
+      if (rendering !== renders) return;
+      current = null;
+      showNavigation(null);
+      main.replaceChildren(
+        element('p', { className: 'error', role: 'alert' }, 'No se ha podido abrir el proyecto.'),
+      );
+      return;
+    }
+    // Mientras se leía se ha podido navegar a otra parte.
+    if (rendering !== renders) return;
+    if (!found) {
+      // Se sustituye la entrada del historial para que «atrás» no vuelva al proyecto que no existe.
+      location.replace(HOME_HASH);
+      return;
+    }
+    current = route.section;
+    showNavigation(route.projectId);
+    const { label } = SECTIONS.find(({ id }) => id === route.section)!;
+    main.replaceChildren(
+      element('h2', {}, label),
+      element('p', { className: 'muted' }, 'Esta sección todavía no está disponible.'),
+    );
+  };
+
+  store.subscribe(showProjectName);
+  window.addEventListener('hashchange', () => void render());
+  void render();
+}
