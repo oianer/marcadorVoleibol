@@ -4,12 +4,17 @@ import type { ProjectStore } from '../services/project-store';
 import { createHomeView } from './home-view';
 import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
+import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
 
-/** Las secciones ya disponibles. Cada vista parte del proyecto abierto. */
-const VIEWS: Partial<Record<SectionId, (store: ProjectStore) => HTMLElement>> = {
+/** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
+type View = (store: ProjectStore, signal: AbortSignal) => HTMLElement;
+
+/** Las secciones ya disponibles. */
+const VIEWS: Partial<Record<SectionId, View>> = {
   match: createMatchView,
   sets: createSetsView,
+  scoreboard: createScoreboardView,
 };
 
 /** Cabecera, navegación y la vista que indique la dirección. */
@@ -33,6 +38,7 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
 
   let renders = 0;
   let current: SectionId | null = null;
+  let leaving = new AbortController();
 
   const showProjectName = () => {
     const name = current ? (store.state.project?.match.name ?? '') : '';
@@ -53,6 +59,9 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
 
   const render = async () => {
     const rendering = ++renders;
+    leaving.abort();
+    leaving = new AbortController();
+    const { signal } = leaving;
     const route = parseHash(location.hash);
 
     if (route.kind === 'home') {
@@ -90,7 +99,7 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
     main.replaceChildren(
       element('h2', {}, label),
       view
-        ? view(store)
+        ? view(store, signal)
         : element('p', { className: 'muted' }, 'Esta sección todavía no está disponible.'),
     );
   };

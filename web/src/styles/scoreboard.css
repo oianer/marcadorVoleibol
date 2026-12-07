@@ -1,0 +1,92 @@
+.control-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.control-panel .form {
+  max-width: none;
+}
+
+.control-panel summary {
+  cursor: pointer;
+}
+
+.control-panel details > form {
+  margin-top: 0.75rem;
+}
+
+.notice {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.notice:empty {
+  position: absolute;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.teams section {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.teams h4,
+.teams p {
+  margin: 0;
+}
+
+.teams .score {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.teams .serving {
+  color: var(--accent);
+}
+
+.teams .point {
+  width: 100%;
+  min-height: 6rem;
+  margin-top: auto;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.quick-time {
+  font-size: 1.5rem;
+}
+
+.clock {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stopwatch-adjust {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.stopwatch-adjust label {
+  width: 10rem;
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

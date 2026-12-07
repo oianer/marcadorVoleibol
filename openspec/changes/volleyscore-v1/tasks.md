@@ -51,10 +51,10 @@ Hito: MVP · Etiquetas: web, volleyball
 
 Hito: MVP · Etiquetas: web, volleyball
 
-- [ ] 7.1 Crear el panel con botones grandes, saque, corrección, deshacer/rehacer y fin e inicio de set; verificar en navegador registrando un set completo
-- [ ] 7.2 Crear el campo de tiempo rápido y el registro por teclado; verificar registrando puntos sin ratón
-- [ ] 7.3 Crear la configuración de atajos con detección de conflictos; verificar que escribir en otros campos no altera el marcador
-- [ ] 7.4 Crear el cronómetro manual y su uso al registrar; verificar con pruebas de pausa, ajuste, segundo plano y tiempo escrito
+- [x] 7.1 Crear el panel con botones grandes, saque, corrección, deshacer/rehacer y fin e inicio de set; verificar en navegador registrando un set completo
+- [x] 7.2 Crear el campo de tiempo rápido y el registro por teclado; verificar registrando puntos sin ratón
+- [x] 7.3 Crear la configuración de atajos con detección de conflictos; verificar que escribir en otros campos no altera el marcador
+- [x] 7.4 Crear el cronómetro manual y su uso al registrar; verificar con pruebas de pausa, ajuste, segundo plano y tiempo escrito
 
 ## 8. [SONNET] Fase 3: Vista de cronología
 
