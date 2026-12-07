@@ -1,0 +1,40 @@
+# Node / Vite
+node_modules/
+dist/
+*.tsbuildinfo
+.vercel/
+coverage/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# PyInstaller / distribución
+renderer/build/
+renderer/dist/
+renderer/vendor/
+
+# Vídeo y resultados (nunca al repositorio)
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.mts
+*.partial.*
+
+# Secretos y entorno
+.env
+.env.*
+!.env.example
+
+# Sistema / editor
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
