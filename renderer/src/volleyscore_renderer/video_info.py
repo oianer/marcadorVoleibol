@@ -13,6 +13,7 @@ _TIMEOUT = 60
 # A video file must not make FFmpeg open network addresses.
 LOCAL_ONLY = ("-protocol_whitelist", "file")
 _HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}
+_INTERLACED_ORDERS = {"tt", "bb", "tb", "bt"}
 _DEEP_PIXELS = re.compile(r"(?:p0|p2|p4|p|gray|x2rgb|x2bgr)(?:10|12|14|16)(?:le|be)$")
 # Seconds of video that are looked at, at the start and in the middle, for a variable frame rate.
 _SAMPLE_SECONDS = 5
@@ -41,6 +42,7 @@ class VideoInfo:
     # More than 8 bits per channel.
     deep_color: bool
     square_pixels: bool
+    interlaced: bool
     # Codec of each audio stream; empty if there is no audio.
     audio_codecs: tuple[str, ...]
 
@@ -97,6 +99,7 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
         deep_color=bool(_DEEP_PIXELS.search(stream.get("pix_fmt", ""))),
         # "0:1" and no value mean unknown.
         square_pixels=_fraction(stream.get("sample_aspect_ratio")) in (None, 1),
+        interlaced=stream.get("field_order") in _INTERLACED_ORDERS,
         audio_codecs=tuple(
             item.get("codec_name", "") for item in streams if item.get("codec_type") == "audio"
         ),
