@@ -7,18 +7,18 @@ El programa no está firmado (firmarlo cuesta dinero), así que SmartScreen avis
 Para comprobar que el ZIP no se ha alterado, compara el resultado de esta orden de PowerShell con el contenido del archivo `.sha256` publicado junto a él:
 
 ```powershell
-Get-FileHash .\VolleyScore-Renderer-1.0.0-windows-x64.zip
+Get-FileHash .\VolleyScore-1.0.0-windows-x64.zip
 ```
 
 Si un antivirus borra el programa o alguno de sus archivos, vuelve a extraer el ZIP completo y añade la carpeta a sus excepciones.
 
 ## El programa no arranca: «Failed to load Python DLL»
 
-Falta la carpeta `_internal`, que tiene que estar junto a `VolleyScore Renderer.exe`. Pasa si se abre el programa desde dentro del ZIP o si se mueve solo el `.exe`. Extrae todo y, si quieres un icono en el escritorio, crea un acceso directo.
+Falta la carpeta `_internal`, que tiene que estar junto a `VolleyScore.exe`. Pasa si se abre el programa desde dentro del ZIP o si se mueve solo el `.exe`. Extrae todo y, si quieres un icono en el escritorio, crea un acceso directo.
 
 ## No se encuentra FFmpeg
 
-`ffmpeg.exe` y `ffprobe.exe` tienen que estar en la misma carpeta que `VolleyScore Renderer.exe`. Si faltan (por ejemplo, porque los ha borrado un antivirus), vuelve a extraer el ZIP completo.
+`ffmpeg.exe` y `ffprobe.exe` tienen que estar en la misma carpeta que `VolleyScore.exe`. Si faltan (por ejemplo, porque los ha borrado un antivirus), vuelve a extraer el ZIP completo.
 
 ## Cuánto ocupa
 

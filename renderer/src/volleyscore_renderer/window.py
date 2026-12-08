@@ -31,7 +31,7 @@ from .render_job import (
 
 _log = logging.getLogger(__name__)
 
-TITLE = "VolleyScore Renderer"
+TITLE = "VolleyScore: generar el vídeo"
 _POLL_MS = 100
 _NOT_CHOSEN = "Sin elegir"
 _UNEXPECTED = "Se ha producido un error inesperado. El registro contiene los detalles."

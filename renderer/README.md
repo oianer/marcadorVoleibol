@@ -1,10 +1,12 @@
-# VolleyScore Renderer
+# VolleyScore para Windows
 
-Programa para Windows que lee el ZIP de VolleyScore Studio y genera el vídeo con el marcador.
+Abre en una ventana la interfaz de `web/` y genera el vídeo con el marcador.
 
 ## Requisitos
 
 - Python 3.12.
+- Node.js, para compilar la interfaz.
+- WebView2, incluido en Windows 11.
 - FFmpeg y ffprobe en el PATH, con `libx264` (por ejemplo, las compilaciones de <https://www.gyan.dev/ffmpeg/builds/>).
 
 ## Preparar y comprobar
@@ -26,24 +28,28 @@ Las pruebas fallan, no se omiten, si falta FFmpeg. Las de la ventana necesitan u
 Con el entorno anterior activado, desde `renderer/`:
 
 ```powershell
+npm ci --prefix ../web
+npm run build --prefix ../web
 $env:PYTHONPATH = "src"
 python -m volleyscore_renderer
 ```
 
-Se eligen el ZIP, el vídeo y la carpeta de destino (por defecto, la del vídeo). Los archivos se llaman como el partido, con ` - marcador` al final.
+Los proyectos y los atajos se guardan en `%LOCALAPPDATA%\VolleyScore`.
 
-El registro técnico se guarda en `%LOCALAPPDATA%\VolleyScore Renderer\registro.txt` y se abre desde la ventana.
+Por ahora el vídeo se genera en otra ventana, que se abre desde **Exportación** o con `--generator`. En ella se eligen el ZIP, el vídeo y la carpeta de destino (por defecto, la del vídeo). Los archivos se llaman como el partido, con ` - marcador` al final.
+
+El registro técnico se guarda en `%LOCALAPPDATA%\VolleyScore\registro.txt`; el del generador, en `registro-generador.txt`.
 
 ## Generar el ejecutable
 
-Con Python 3.12, PowerShell 7 y conexión, desde `renderer/`:
+Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 
 ```powershell
 ./build.ps1
 ./smoke-test.ps1
 ```
 
-`build.ps1` descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` genera un vídeo con ese programa sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia.
+`build.ps1` compila la interfaz, descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` genera un vídeo y abre la interfaz con ese programa sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia.
 
 ## Publicar una versión
 
@@ -54,8 +60,12 @@ Con Python 3.12, PowerShell 7 y conexión, desde `renderer/`:
 ## Estructura
 
 - `src/volleyscore_renderer/`: el programa.
-  - `app.py` y `window.py`: arranque, registro y ventana.
-  - `self_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
+  - `app.py`: arranque y registro.
+  - `desktop.py`, `bridge.py` y `local_server.py`: la ventana, lo que la interfaz puede pedir a Python y el servidor que la sirve.
+  - `storage.py`: proyectos y preferencias en el disco.
+  - `single_instance.py` y `webview2.py`: una sola ventana y aviso si falta WebView2.
+  - `window.py`: ventana del generador.
+  - `self_test.py` e `interface_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
   - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
@@ -66,4 +76,4 @@ Con Python 3.12, PowerShell 7 y conexión, desde `renderer/`:
   - `result_check.py`: comprobación de los archivos generados.
 - `tests/`: pruebas con `pytest`.
 - `requirements*.txt`: versiones exactas.
-- `bundle/`: aviso que acompaña al programa y notas de la release.
+- `bundle/`: licencias y aviso que acompañan al programa y notas de la release.

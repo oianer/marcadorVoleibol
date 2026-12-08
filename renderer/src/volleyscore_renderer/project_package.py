@@ -25,7 +25,7 @@ _TIMELINE = "overlay/timeline.json"
 _FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
 _ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
 _MAX_SIDE = 20_000
-_EXPORT_AGAIN = "Vuelve a exportar el proyecto desde VolleyScore Studio."
+_EXPORT_AGAIN = "Vuelve a exportar el proyecto desde VolleyScore."
 
 
 @dataclass(frozen=True)
@@ -150,7 +150,7 @@ def _read(entries: _Entries) -> ProjectPackage:
     if not timeline.flag("renderable"):
         reasons = timeline.texts("problems") or ["El proyecto está incompleto."]
         raise RendererError(
-            "El proyecto no está listo para generar el vídeo. Complétalo en VolleyScore Studio y "
+            "El proyecto no está listo para generar el vídeo. Complétalo en VolleyScore y "
             "vuelve a exportarlo:\n" + "\n".join(f"- {reason}" for reason in reasons)
         )
 
@@ -187,8 +187,8 @@ def _check_version(content: object) -> None:
         raise RendererError(f"El paquete no indica una versión válida. {_EXPORT_AGAIN}")
     if version > SCHEMA_VERSION:
         raise RendererError(
-            "El paquete se creó con una versión posterior de VolleyScore Studio. "
-            "Actualiza VolleyScore Renderer para poder usarlo."
+            "El paquete se creó con una versión posterior de VolleyScore. "
+            "Actualiza el programa para poder usarlo."
         )
     if version < SCHEMA_VERSION:
         raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_EXPORT_AGAIN}")

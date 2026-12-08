@@ -46,7 +46,7 @@ describe('contenido', () => {
     const { json } = await pack(sampleProject());
     expect(json<VersionFile>('metadata/version.json')).toEqual({
       schema_version: 2,
-      application: 'VolleyScore Studio',
+      application: 'VolleyScore',
       version: expect.any(String),
       createdAt: '2026-12-07T20:00:00.000Z',
     });

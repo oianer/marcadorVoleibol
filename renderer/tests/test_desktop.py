@@ -1,0 +1,261 @@
+"""What surrounds the interface: bridge, closing, only one window and WebView2.
+
+The interface itself is opened in the self-test of the packaged program.
+"""
+
+import base64
+import inspect
+import re
+import sys
+import threading
+import time
+import uuid
+import winreg
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from volleyscore_renderer import app, bridge, desktop, webview2
+from volleyscore_renderer.bridge import Bridge
+from volleyscore_renderer.desktop import DesktopWindow
+from volleyscore_renderer.errors import RendererError
+from volleyscore_renderer.single_instance import SingleInstance
+from volleyscore_renderer.storage import Storage
+
+DESKTOP_TS = Path(__file__).resolve().parents[2] / "web/src/services/desktop.ts"
+
+
+def wait(condition):
+    deadline = time.monotonic() + 10
+    while not condition():
+        assert time.monotonic() < deadline, "Too slow"
+        time.sleep(0.01)
+
+
+# --- Bridge ---
+
+
+def make_bridge(folder, chosen=None, asked=None):
+    def ask(name):
+        if asked is not None:
+            asked.append(name)
+        return chosen
+
+    return Bridge(Storage(folder), ask, lambda: None, lambda: None)
+
+
+def test_the_interface_knows_the_same_functions():
+    declared = re.search(r"interface PythonApi \{(.*?)\n\}", DESKTOP_TS.read_text(encoding="utf-8"), re.S)[1]
+    in_typescript = {
+        name: len(re.findall(r"\w+:", params)) for name, params in re.findall(r"(\w+)\(([^)]*)\)", declared)
+    }
+    in_python = {
+        name: len(inspect.signature(method).parameters) - 1
+        for name, method in inspect.getmembers(Bridge, inspect.isfunction)
+        if not name.startswith("_")
+    }
+    assert in_typescript == in_python
+
+
+def test_bridge_stores_projects(tmp_path):
+    api = make_bridge(tmp_path)
+    api.save_project("a", "{}")
+    assert api.list_projects() == [{"id": "a", "content": "{}"}] and api.read_project("a") == "{}"
+    api.delete_project("a")
+    assert api.read_project("a") is None
+    with pytest.raises(ValueError):
+        api.save_project("../a", "{}")
+
+
+def test_save_zip(tmp_path):
+    target, asked = tmp_path / "Peñón.zip", []
+    data = bytes(range(256))
+    api = make_bridge(tmp_path, str(target), asked)
+    assert api.save_zip("..\\..\\Peñón.zip", base64.b64encode(data).decode()) == str(target)
+    assert asked == ["Peñón.zip"] and target.read_bytes() == data
+
+
+def test_save_zip_cancelled_or_failed(tmp_path):
+    assert make_bridge(tmp_path).save_zip("a.zip", "AAAA") is None
+    with pytest.raises(ValueError):
+        make_bridge(tmp_path, str(tmp_path / "a.zip")).save_zip("a.zip", "no!")
+    blocked = tmp_path / "file"
+    blocked.write_bytes(b"")
+    with pytest.raises(OSError):
+        make_bridge(tmp_path, str(blocked / "a.zip")).save_zip("a.zip", "AAAA")
+    assert list(tmp_path.iterdir()) == [blocked]
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_generator(tmp_path, monkeypatch, frozen):
+    commands = []
+    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
+    monkeypatch.setattr(bridge.subprocess, "Popen", lambda command, env: commands.append(command))
+    make_bridge(tmp_path).open_generator()
+    module = [] if frozen else ["-m", "volleyscore_renderer"]
+    assert commands == [[sys.executable, *module, "--generator"]]
+
+
+# --- Window ---
+
+
+class FakeWindow:
+    def __init__(self):
+        self.handlers = []
+        self.events = SimpleNamespace(closing=self)
+        self.scripts = []
+        self.answer = True
+        self.closed = False
+        self.frozen = threading.Event()
+
+    def __iadd__(self, handler):
+        self.handlers.append(handler)
+        return self
+
+    def evaluate_js(self, script):
+        self.scripts.append(script)
+        if self.answer is None:
+            self.frozen.wait(10)
+        return self.answer
+
+    def destroy(self):
+        # Closing asks, as in pywebview.
+        if all(handler() for handler in self.handlers):
+            self.closed = True
+
+
+@pytest.fixture
+def opened(tmp_path, monkeypatch):
+    interface = tmp_path / "interface"
+    interface.mkdir()
+    (interface / "index.html").write_text("")
+    fake = FakeWindow()
+    monkeypatch.setattr(desktop, "interface_folder", lambda: interface)
+    monkeypatch.setattr(desktop.webview, "create_window", lambda *args, **options: fake)
+    monkeypatch.setattr(desktop, "_ANSWER_SECONDS", 0.3)
+    window = DesktopWindow(tmp_path / "data")
+    yield SimpleNamespace(desktop=window, window=fake)
+    fake.frozen.set()
+    window.server.close()
+
+
+def test_closing_before_the_page_is_ready(opened):
+    opened.window.destroy()
+    assert opened.window.closed
+
+
+def test_closing_asks_the_page(opened):
+    opened.desktop._page_is_ready()
+    opened.window.destroy()
+    wait(lambda: opened.window.scripts)
+    assert "volleyscore-close" in opened.window.scripts[0]
+    time.sleep(0.5)
+    assert not opened.window.closed
+    opened.desktop._close()
+    wait(lambda: opened.window.closed)
+
+
+def test_closing_when_the_page_does_not_answer(opened):
+    opened.desktop._page_is_ready()
+    opened.window.answer = None
+    opened.window.destroy()
+    assert not opened.window.closed
+    wait(lambda: opened.window.closed)
+
+
+def test_without_the_interface(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    with pytest.raises(RendererError, match="Falta la interfaz"):
+        desktop.interface_folder()
+
+
+# --- Only one window ---
+
+
+def test_second_instance_calls_the_first():
+    name = f"Local\\VolleyScore-test-{uuid.uuid4()}"
+    first, second = SingleInstance(name), SingleInstance(name)
+    called = threading.Event()
+    assert first.is_first and not second.is_first
+    first.on_call(called.set)
+    second.call_first()
+    assert called.wait(5)
+    second.close()
+
+
+@pytest.fixture
+def start(monkeypatch, tmp_path):
+    """The program, without showing anything."""
+    done = []
+    instance = SimpleNamespace(
+        is_first=True,
+        on_call=lambda action: None,
+        close=lambda: None,
+        call_first=lambda: done.append("called"),
+    )
+    window = SimpleNamespace(run=lambda: done.append("opened"), handle=None)
+    monkeypatch.setattr(app, "SingleInstance", lambda: instance)
+    monkeypatch.setattr(app, "DesktopWindow", lambda folder: window)
+    monkeypatch.setattr(app, "data_folder", lambda: tmp_path)
+    monkeypatch.setattr(app, "start_log", lambda *args: None)
+    monkeypatch.setattr(webview2, "explain_missing", lambda: done.append("explained"))
+    monkeypatch.setattr(app, "_show_error", lambda message: done.append(message))
+    monkeypatch.setattr(sys, "argv", ["VolleyScore.exe"])
+    return SimpleNamespace(done=done, instance=instance, window=window)
+
+
+def test_start(start):
+    app.main()
+    assert start.done == ["opened"]
+
+
+def test_start_twice(start):
+    start.instance.is_first = False
+    app.main()
+    assert start.done == ["called"]
+
+
+def test_start_without_webview2(start, monkeypatch):
+    monkeypatch.setattr(webview2, "is_installed", lambda: False)
+    app.main()
+    assert start.done == ["explained"]
+
+
+def test_start_fails(start):
+    def fail():
+        raise ValueError
+
+    start.window.run = fail
+    with pytest.raises(SystemExit):
+        app.main()
+    assert "No se ha podido abrir" in start.done[0]
+
+
+# --- WebView2 ---
+
+
+@pytest.mark.parametrize("version, expected", [
+    ("143.0.3650.80", True), ("0.0.0.0", False), ("", False), (None, False),
+])  # fmt: skip
+def test_webview2(monkeypatch, version, expected):
+    path = rf"Software\VolleyScoreTest-{uuid.uuid4()}"
+    monkeypatch.setattr(webview2, "_KEYS", ((winreg.HKEY_CURRENT_USER, path),))
+    if version is None:
+        assert not webview2.is_installed()
+        return
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:
+        winreg.SetValueEx(key, "pv", 0, winreg.REG_SZ, version)
+    try:
+        assert webview2.is_installed() is expected
+    finally:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+
+
+def test_webview2_is_in_this_computer():
+    assert webview2.is_installed()
+
+
+def test_the_explanation_says_where_to_download_it():
+    assert webview2.DOWNLOAD in webview2.MISSING

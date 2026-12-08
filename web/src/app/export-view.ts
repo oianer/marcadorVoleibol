@@ -4,10 +4,12 @@ import type { Project } from '../domain/project';
 import { timelineProblems } from '../domain/timeline';
 import { exportFileName, exportProject } from '../export/export-project';
 import type { ProjectStore } from '../services/project-store';
+import type { Desktop } from '../services/desktop';
 import { loadTextMeasurer } from '../services/text-measurer';
+import type { AppContext } from './app-context';
 
 /** Descargar el proyecto como ZIP, avisando de lo que impide generar el vídeo, e importar otro. */
-export function createExportView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createExportView(store: ProjectStore, signal: AbortSignal, { desktop }: AppContext): HTMLElement {
   const project = store.state.project!;
   const problems = timelineProblems(project);
 
@@ -38,8 +40,8 @@ export function createExportView(store: ProjectStore, signal: AbortSignal): HTML
     error.textContent = '';
     progress.textContent = 'Preparando el archivo…';
     try {
-      const name = await download(project);
-      progress.textContent = `Se ha descargado «${name}».`;
+      const path = await (desktop ? saveWithDialog(project, desktop) : download(project));
+      progress.textContent = path === null ? '' : `Se ha guardado «${path}».`;
     } catch (cause) {
       console.error('No se ha podido exportar el proyecto', cause);
       progress.textContent = '';
@@ -59,19 +61,51 @@ export function createExportView(store: ProjectStore, signal: AbortSignal): HTML
         'p',
         { className: 'muted' },
         'El ZIP contiene el proyecto completo. Sirve de copia de seguridad, para llevarlo a otro ' +
-          'navegador y para generar el vídeo con VolleyScore Renderer.',
+          'equipo y para generar el vídeo.',
       ),
       readiness,
       element('div', { className: 'actions' }, button),
       progress,
       error,
     ),
+    ...(desktop ? [generatorCard(desktop)] : []),
     createImportForm(store, signal),
   );
 }
 
+/** Hasta que la propia interfaz genere el vídeo. */
+function generatorCard(desktop: Desktop): HTMLElement {
+  const error = element('p', { className: 'error', role: 'alert' });
+  const button = element('button', { type: 'button' }, 'Abrir el generador');
+  button.addEventListener('click', async () => {
+    error.textContent = '';
+    try {
+      await desktop.openGenerator();
+    } catch (cause) {
+      console.error('No se ha podido abrir el generador', cause);
+      error.textContent = 'No se ha podido abrir el generador.';
+    }
+  });
+  return element(
+    'section',
+    { className: 'card' },
+    element('h3', {}, 'Generar el vídeo'),
+    element('p', { className: 'muted' }, 'Exporta el ZIP y ábrelo en el generador junto con el vídeo.'),
+    element('div', { className: 'actions' }, button),
+    error,
+  );
+}
+
+async function createPackage(project: Project): Promise<Blob> {
+  return exportProject(project, { measure: await loadTextMeasurer() });
+}
+
+async function saveWithDialog(project: Project, desktop: Desktop): Promise<string | null> {
+  return desktop.saveZip(exportFileName(project), await createPackage(project));
+}
+
 async function download(project: Project): Promise<string> {
-  const zip = await exportProject(project, { measure: await loadTextMeasurer() });
+  const zip = await createPackage(project);
   const name = exportFileName(project);
   const url = URL.createObjectURL(zip);
   element('a', { href: url, download: name }).click();

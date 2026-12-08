@@ -23,7 +23,7 @@ import {
   type SetStart,
 } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
-import { loadShortcuts, saveShortcuts } from '../storage/shortcut-storage';
+import type { AppContext } from './app-context';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -33,9 +33,13 @@ type WithoutTime<E> = E extends NewEvent ? Omit<E, 'videoTimeMs'> : never;
 const stopwatches = new Map<string, Stopwatch>();
 
 /** Panel de control: registra lo que ocurre en el partido, con ratón o con teclado. */
-export function createScoreboardView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createScoreboardView(
+  store: ProjectStore,
+  signal: AbortSignal,
+  context: AppContext,
+): HTMLElement {
   const { id: projectId, teams } = store.state.project!;
-  let shortcuts = loadShortcuts();
+  let shortcuts = context.shortcuts.load();
 
   // --- Tiempo y registro ---
 
@@ -347,7 +351,7 @@ export function createScoreboardView(store: ProjectStore, signal: AbortSignal): 
   const settings = createShortcutSettings(shortcuts, (changed) => {
     shortcuts = changed;
     showShortcuts();
-    return saveShortcuts(changed);
+    return context.shortcuts.save(changed);
   });
 
   const unsubscribe = store.subscribe(showMatch);

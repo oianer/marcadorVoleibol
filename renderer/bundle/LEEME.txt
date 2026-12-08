@@ -1,21 +1,26 @@
-VolleyScore Renderer
-====================
+VolleyScore
+===========
 
-Añade al vídeo de un partido el marcador preparado en VolleyScore Studio
-(https://volleyscore-studio.vercel.app).
+Para anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo.
 
 Cómo usarlo
 -----------
 
 1. Descomprime todo el ZIP en una carpeta. No lo ejecutes desde dentro del ZIP ni separes el
    programa del resto de archivos.
-2. Abre "VolleyScore Renderer.exe". No hace falta instalar Python ni FFmpeg.
-3. Elige el ZIP del proyecto, el vídeo y la carpeta de destino, y pulsa generar.
+2. Abre "VolleyScore.exe". No hace falta instalar Python ni FFmpeg.
+3. Crea un proyecto o importa el ZIP de otro y anota el partido.
+4. En "Exportación", guarda el ZIP y pulsa "Abrir el generador". Elige en él el ZIP, el vídeo y la
+   carpeta de destino, y pulsa generar.
+
+Los proyectos se guardan en tu equipo, en %LOCALAPPDATA%\VolleyScore. Para pasar a una versión nueva,
+sustituye la carpeta del programa; los proyectos se conservan.
 
 El programa no está firmado: la primera vez, Windows puede mostrar "Windows protegió su PC".
 Pulsa "Más información" y "Ejecutar de todas formas".
 
-Requisitos: Windows 10 u 11 de 64 bits.
+Requisitos: Windows 10 u 11 de 64 bits, con WebView2 de Microsoft. Windows 11 y casi todos los
+Windows 10 ya lo incluyen; si falta, el programa indica de dónde descargarlo.
 
 Licencias
 ---------
@@ -23,10 +28,12 @@ Licencias
 Los textos completos están en la carpeta "licencias".
 
 - FFmpeg (ffmpeg.exe y ffprobe.exe) se distribuye sin modificar, bajo la GNU GPL versión 3.
-  Es un programa independiente que VolleyScore Renderer ejecuta. Compilación de
+  Es un programa independiente que VolleyScore ejecuta. Compilación de
   https://www.gyan.dev/ffmpeg/builds/ ; la versión y las bibliotecas incluidas figuran en
   "licencias/FFmpeg-compilacion.txt". Código fuente de FFmpeg:
   https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
 - Python, Tcl y Tk: licencia PSF y licencias asociadas.
-- resvg_py: licencia incluida.
+- resvg_py, pywebview, pythonnet, clr_loader, bottle, proxy_tools, cffi, pycparser y
+  typing_extensions: licencias incluidas.
+- Componentes de WebView2 (Microsoft): licencia incluida.
 - Tipografías Inter, Oswald, Barlow Condensed y Rajdhani: SIL Open Font License 1.1.

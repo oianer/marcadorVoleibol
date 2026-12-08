@@ -5,12 +5,14 @@
 | | Para | Versión |
 |---|---|---|
 | Git | Todo | |
-| Node.js | La web | 24 (mínimo 22.12) |
+| Node.js | La interfaz y el ejecutable | 24 (mínimo 22.12) |
 | Python | El renderer | 3.12 |
 | PowerShell | El renderer y su ejecutable | 7 |
 | FFmpeg y ffprobe | Probar y ejecutar el renderer desde el código | Con `libx264` |
 
-## La web
+## La interfaz
+
+Es la de la aplicación de Windows y también funciona sola en un navegador, que guarda sus propios proyectos.
 
 Desde `web/`:
 
@@ -23,7 +25,7 @@ npm test
 npm run build       # resultado en web/dist
 ```
 
-`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación, en [`despliegue.md`](despliegue.md).
+`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web, ahora congelada, en [`despliegue.md`](despliegue.md).
 
 ## El renderer
 

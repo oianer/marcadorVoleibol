@@ -21,9 +21,13 @@ No hacen falta reglas de reescritura: la navegación usa `#hash`.
 
 <https://volleyscore-studio.vercel.app>, proyecto `volleyscore-studio` del equipo `rotamos`.
 
+## Congelada
+
+La web sigue publicada como estaba el 2026-12-08, pero ya no recibe cambios: lo nuevo va a la aplicación de Windows. `vercel.json` desactiva los despliegues automáticos (`git.deploymentEnabled`), así que ni las fusiones ni los PR publican nada.
+
 ## Publicar
 
-El repositorio está conectado al proyecto de Vercel: cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
+Solo si se descongela: con `deploymentEnabled`, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
 
 Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcador` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
 

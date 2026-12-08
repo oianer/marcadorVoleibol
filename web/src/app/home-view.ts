@@ -17,12 +17,21 @@ export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLEl
 
   const refresh = async () => {
     try {
-      list.replaceChildren(projectList(await store.list()));
+      const projects = await store.list();
+      list.replaceChildren(...store.unreadable.map(unreadableNotice), projectList(projects));
     } catch (error) {
       console.error('No se han podido leer los proyectos', error);
-      status.textContent = 'No se han podido leer los proyectos guardados en este navegador.';
+      status.textContent = 'No se han podido leer los proyectos guardados.';
     }
   };
+
+  const unreadableNotice = (id: string): HTMLElement =>
+    element(
+      'p',
+      { className: 'error' },
+      `El proyecto guardado en «${id}.json» está dañado o es de una versión posterior y no se puede ` +
+        'abrir. No se ha borrado. Si tienes una copia en ZIP, puedes importarla.',
+    );
 
   const projectList = (projects: Project[]): HTMLElement =>
     projects.length === 0

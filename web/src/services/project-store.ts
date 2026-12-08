@@ -54,6 +54,11 @@ export class ProjectStore {
     return [...projects.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  /** Identificadores de los proyectos que `list` no ha podido leer. */
+  get unreadable(): readonly string[] {
+    return this.#repository.unreadable ?? [];
+  }
+
   /** La última versión, aunque no se haya podido guardar. */
   async get(id: string): Promise<Project | undefined> {
     return this.#pending.get(id) ?? (await this.#repository.get(id));

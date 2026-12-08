@@ -8,6 +8,15 @@ export interface ProjectRepository {
   get(id: string): Promise<Project | undefined>;
   save(project: Project): Promise<void>;
   delete(id: string): Promise<void>;
+  /** Identificadores de los que `list` no ha podido leer. Siguen guardados. */
+  readonly unreadable?: readonly string[];
+}
+
+/** El proyecto existe, pero está dañado o es de una versión posterior. */
+export class UnreadableProjectError extends Error {
+  constructor(id: string, options?: ErrorOptions) {
+    super(`No se puede leer el proyecto ${id}.`, options);
+  }
 }
 
 /** La del esquema: al subir, los proyectos guardados pasan por las mismas migraciones que los paquetes. */

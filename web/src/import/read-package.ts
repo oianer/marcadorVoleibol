@@ -2,7 +2,7 @@
 import { SCHEMA_VERSION, type TeamFile } from '../domain/package-format';
 import type { Project, Team, TeamLogo } from '../domain/project';
 import { LOGO_MAX_SIDE, logoFileType } from '../domain/team-logo';
-import { migrate } from './migrations';
+import { migrate, type RawPackage } from './migrations';
 import { PackageError } from './package-error';
 import { parseProjectFile, parseScoreboardFile } from './project-parser';
 import { openZip, type ZipReader } from './zip-reader';
@@ -28,34 +28,45 @@ export async function readPackage(
 }
 
 async function read(zip: ZipReader): Promise<Project> {
-  const version = await readVersion(zip);
-  const raw = migrate(
-    {
+  const file = (await readJson(zip, 'metadata/version.json')) as { schema_version?: unknown } | null;
+  return buildProject(
+    file?.schema_version,
+    async () => ({
       project: await readJson(zip, 'project.json'),
       scoreboard: await readJson(zip, 'design/scoreboard.json'),
-    },
-    version,
+    }),
+    (name) => readRequired(zip, name),
   );
+}
+
+type ReadFile = (name: string) => Promise<Uint8Array<ArrayBuffer>>;
+
+/** Migra y valida un proyecto, venga de un paquete o del disco. */
+export async function buildProject(
+  schemaVersion: unknown,
+  readSources: () => Promise<RawPackage>,
+  readFile: ReadFile,
+): Promise<Project> {
+  // Antes que nada: el resto de uno más nuevo puede ser irreconocible.
+  const version = checkVersion(schemaVersion);
+  const raw = migrate(await readSources(), version);
   const { teams, ...project } = parseProjectFile(raw.project);
   const { designs } = parseScoreboardFile(raw.scoreboard, project.activeDesignId);
   return {
     ...project,
-    teams: { A: await readTeam(zip, teams.A), B: await readTeam(zip, teams.B) },
+    teams: { A: await readTeam(readFile, teams.A), B: await readTeam(readFile, teams.B) },
     designs,
   };
 }
 
-/** Se mira antes que nada: el resto de un paquete más nuevo puede ser irreconocible. */
-async function readVersion(zip: ZipReader): Promise<number> {
-  const file = (await readJson(zip, 'metadata/version.json')) as { schema_version?: unknown } | null;
-  const version = file?.schema_version;
+function checkVersion(version: unknown): number {
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
     throw new PackageError('El paquete no indica una versión válida.');
   }
   if (version > SCHEMA_VERSION) {
     throw new PackageError(
-      'El paquete se creó con una versión posterior de VolleyScore Studio y hace falta una ' +
-        'aplicación más reciente. Recarga la página para actualizarla.',
+      'El paquete se creó con una versión posterior de VolleyScore y hace falta una ' +
+        'aplicación más reciente.',
     );
   }
   return version;
@@ -80,15 +91,15 @@ async function readRequired(zip: ZipReader, name: string): Promise<Uint8Array<Ar
   return bytes;
 }
 
-async function readTeam(zip: ZipReader, team: TeamFile): Promise<Team> {
-  return { ...team, logo: team.logo && (await readLogo(zip, team.logo)) };
+async function readTeam(readFile: ReadFile, team: TeamFile): Promise<Team> {
+  return { ...team, logo: team.logo && (await readLogo(readFile, team.logo)) };
 }
 
 async function readLogo(
-  zip: ZipReader,
+  readFile: ReadFile,
   { file, width, height }: NonNullable<TeamFile['logo']>,
 ): Promise<TeamLogo> {
-  const png = await readRequired(zip, file);
+  const png = await readFile(file);
   // Las dimensiones de un PNG van tras la firma y la cabecera del primer bloque.
   const header = new DataView(png.buffer);
   const valid =

@@ -90,7 +90,7 @@ export function exportFileName({ match }: Pick<Project, 'match'>): string {
   return `${short || 'partido'}.zip`;
 }
 
-function toProjectFile(project: Project): ProjectFile {
+export function toProjectFile(project: Project): ProjectFile {
   const { id, createdAt, updatedAt, match, teams, rules } = project;
   const { initialState, events, overlay, activeDesignId } = project;
   return {

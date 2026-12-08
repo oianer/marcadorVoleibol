@@ -11,6 +11,10 @@ Versión de esquema: **2**. La definición exacta son los tipos de [`project.ts`
 - **Colores**: `#rrggbb`.
 - **Medidas del diseño**: unidades en las que el lado corto del vídeo mide 1080. La posición, en cambio, va en porcentaje del vídeo.
 
+## En el disco
+
+La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\projects\<id>.json`: `schema_version`, `project` (como `project.json` del ZIP), `scoreboard` (como `design/scoreboard.json`) y `logos` (los PNG en base64, por el nombre que tienen en el ZIP). Los atajos están aparte, en `settings.json`, y no viajan en el ZIP.
+
 ## Proyecto
 
 | Campo | Contenido |
