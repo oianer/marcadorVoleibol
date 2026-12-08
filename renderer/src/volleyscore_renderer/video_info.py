@@ -33,6 +33,8 @@ class VideoInfo:
     # The average one if it is variable.
     frame_rate: Fraction
     variable_frame_rate: bool
+    # FFmpeg's name; `None` if the file does not say it.
+    color_matrix: str | None
     hdr: bool
     # More than 8 bits per channel.
     deep_color: bool
@@ -86,6 +88,7 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
         rotation=rotation,
         frame_rate=rate,
         variable_frame_rate=_is_variable(path, index, duration, average, tools),
+        color_matrix=stream.get("color_space") if stream.get("color_space") != "unknown" else None,
         hdr=stream.get("color_transfer") in _HDR_TRANSFERS or any("DOVI" in kind for kind in side_data),
         deep_color=bool(_DEEP_PIXELS.search(stream.get("pix_fmt", ""))),
         # "0:1" and no value mean unknown.

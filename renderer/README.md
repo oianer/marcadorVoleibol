@@ -1,6 +1,6 @@
 # VolleyScore Renderer
 
-Programa para Windows que lee el ZIP de VolleyScore Studio y genera el vídeo con el marcador. Por ahora lee el paquete, analiza el vídeo y comprueba que son compatibles; todavía no genera nada.
+Programa para Windows que lee el ZIP de VolleyScore Studio y genera el vídeo con el marcador. Por ahora lee el paquete, comprueba que es compatible con el vídeo y genera el marcador transparente; todavía no compone el vídeo final.
 
 ## Requisitos
 
@@ -27,5 +27,7 @@ Las pruebas fallan, no se omiten, si falta FFmpeg.
   - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
+  - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
+  - `overlay.py`: imágenes y lista temporal para FFmpeg, filtro de composición y MOV transparente.
 - `tests/`: pruebas con `pytest`.
 - `requirements.txt` y `requirements-dev.txt`: versiones exactas.

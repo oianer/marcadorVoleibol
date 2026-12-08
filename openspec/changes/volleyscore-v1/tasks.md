@@ -120,9 +120,9 @@ Hito: Renderer MVP · Etiquetas: renderer, export-import
 
 Hito: Renderer MVP · Etiquetas: renderer, overlay, testing
 
-- [ ] 16.1 Implementar la rasterización y la posición; verificar con los casos compartidos, incluido vertical
-- [ ] 16.2 Implementar la lista temporal y el filtro (D3); verificar fotograma a fotograma a 25, 29,97, 30, 50, 60 fps y VFR
-- [ ] 16.3 Implementar el MOV ProRes 4444; verificar el alfa dentro y fuera del marcador y su composición sobre otro fondo
+- [x] 16.1 Implementar la rasterización y la posición; verificar con los casos compartidos, incluido vertical
+- [x] 16.2 Implementar la lista temporal y el filtro (D3); verificar fotograma a fotograma a 25, 29,97, 30, 50, 60 fps y VFR
+- [x] 16.3 Implementar el MOV ProRes 4444; verificar el alfa dentro y fuera del marcador y su composición sobre otro fondo
 
 ## 17. [OPUS] Fase 6: Composición del vídeo final
 

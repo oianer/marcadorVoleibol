@@ -44,7 +44,9 @@ def _folders(program_dir: Path | None, search_path: str) -> Iterable[Path]:
             yield folder
 
 
-def run_tool(program: Path, *args: str, timeout: float) -> subprocess.CompletedProcess[str]:
+def run_tool(
+    program: Path, *args: str, timeout: float | None, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
     """Without a console window. Raises `RendererError` if it cannot be run or does not finish."""
     try:
         return subprocess.run(
@@ -54,6 +56,7 @@ def run_tool(program: Path, *args: str, timeout: float) -> subprocess.CompletedP
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
+            cwd=cwd,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except subprocess.TimeoutExpired as error:

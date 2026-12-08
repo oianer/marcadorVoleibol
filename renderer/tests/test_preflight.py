@@ -23,8 +23,8 @@ def probe(monkeypatch):
     def use(**changes):
         info = VideoInfo(
             path=VIDEO, stream_index=0, duration_ms=60_000, width=1920, height=1080, rotation=0,
-            frame_rate=Fraction(25), variable_frame_rate=False, hdr=False, deep_color=False,
-            square_pixels=True, audio_codecs=("aac",),
+            frame_rate=Fraction(25), variable_frame_rate=False, color_matrix="bt709", hdr=False,
+            deep_color=False, square_pixels=True, audio_codecs=("aac",),
         )  # fmt: skip
         monkeypatch.setattr(preflight, "probe_video", lambda path, tools: replace(info, **changes))
 
