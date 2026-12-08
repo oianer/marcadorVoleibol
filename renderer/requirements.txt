@@ -1,0 +1,2 @@
+# Dependencias de ejecución, con versión exacta.
+resvg_py==0.5.0
