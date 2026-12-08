@@ -33,10 +33,21 @@
 - [ ] 5.2 Añadir el selector de nombre, la etiqueta «Apilado» y las casillas de marcas y letrero; verificar la vista previa en un tiempo muerto
 - [ ] 5.3 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en el navegador
 
-## 6. [OPUS] Verificación integral
+## 6. [SONNET] Reproductor de vídeo
 
-- [ ] 6.1 Ampliar las pruebas integrales con tiempos muertos, apilado y posición arrastrada, del proyecto al MP4; verificar tiempos, posición y alfa
-- [ ] 6.2 Seguir el recorrido completo en la web desplegada y con el ejecutable: partir de un proyecto anterior al cambio, anotar, mover, exportar y generar. La persona usuaria sigue a mano el apartado «Usarlo» de la guía, pendiente de la tarea 21.1 de `volleyscore-v1`
+No depende de los grupos anteriores.
+
+- [ ] 6.1 Abrir un vídeo local con sus controles y teclas en **Marcador** y **Cronología** (E9); verificar que conserva la posición, explica un formato no reproducible y no hace peticiones de red
+- [ ] 6.2 Tomar del vídeo el tiempo de los eventos; probar la preferencia entre tiempo escrito, vídeo y cronómetro
+- [ ] 6.3 Mostrar el marcador sobre el vídeo; probar el estado en un instante, con eventos sin tiempo, y comparar con un MP4 generado en los mismos instantes
+- [ ] 6.4 Completar tiempos pendientes e ir al momento de un evento; verificar con un proyecto sin tiempos, incluidos un final de set y deshacer
+- [ ] 6.5 Usar un fotograma del vídeo como fondo en **Diseño**; verificar con un vídeo horizontal y otro vertical
+- [ ] 6.6 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en el navegador
+
+## 7. [OPUS] Verificación integral
+
+- [ ] 7.1 Ampliar las pruebas integrales con tiempos muertos, apilado y posición arrastrada, del proyecto al MP4; verificar tiempos, posición y alfa
+- [ ] 7.2 Seguir el recorrido completo en la web desplegada y con el ejecutable: partir de un proyecto anterior al cambio, anotar con el reproductor, mover, exportar y generar. La persona usuaria sigue a mano el apartado «Usarlo» de la guía, pendiente de la tarea 21.1 de `volleyscore-v1`
 
 ## Workflow follow-up
 
