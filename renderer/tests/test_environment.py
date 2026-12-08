@@ -50,7 +50,7 @@ def test_resvg_draws_text_with_the_bundled_fonts_on_a_transparent_background(fam
     assert image.getchannel("A").getextrema() == (0, 255)
 
 
-@pytest.mark.parametrize("encoder", ["libx264", "prores_ks", "aac"])
+@pytest.mark.parametrize("encoder", ["libx264", "aac"])
 def test_ffmpeg_has_the_encoder(encoder):
     rows = [line.split() for line in run("ffmpeg", "-hide_banner", "-encoders").splitlines()]
     assert encoder in [row[1] for row in rows if len(row) > 1]

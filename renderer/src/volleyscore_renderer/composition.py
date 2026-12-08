@@ -15,18 +15,17 @@ _AUDIO_KBPS = 256
 
 @dataclass(frozen=True)
 class Quality:
-    # Both are shown to the user.
-    label: str
-    description: str
+    # The interface knows it by this name.
+    name: str
     preset: str
     crf: int
     # Of an ordinary video, to estimate the size.
     bits_per_pixel: float
 
 
-FAST = Quality("Rápida", "Tarda menos, con algo menos de calidad.", "veryfast", 21, 0.18)
-BALANCED = Quality("Equilibrada", "Buena calidad en un tiempo razonable. Recomendada.", "faster", 20, 0.2)
-HIGH = Quality("Alta", "La mejor calidad de las tres. Tarda bastante más y ocupa más.", "medium", 18, 0.28)
+FAST = Quality("fast", "veryfast", 21, 0.18)
+BALANCED = Quality("balanced", "faster", 20, 0.2)
+HIGH = Quality("high", "medium", 18, 0.28)
 QUALITIES = (FAST, BALANCED, HIGH)
 
 

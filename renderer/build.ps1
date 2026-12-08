@@ -29,6 +29,7 @@ $python = Join-Path $venv "Scripts/python.exe"
 & $python -m PyInstaller --noconfirm --onedir --windowed --log-level WARN `
     --name "VolleyScore" `
     --paths "$renderer/src" `
+    --exclude-module tkinter `
     --add-data "$repository/fonts;fonts" `
     --add-data "$repository/web/dist;interface" `
     --distpath $dist --workpath "$build/pyinstaller" --specpath $build `
@@ -42,7 +43,7 @@ $licenses = New-Item -ItemType Directory "$app/licencias"
 Copy-Item "$ffmpeg/LICENSE" "$licenses/FFmpeg-GPL.txt"
 Copy-Item "$ffmpeg/README.txt" "$licenses/FFmpeg-compilacion.txt"
 $base = & $python -c "import sys; print(sys.base_prefix)"
-Copy-Item "$base/LICENSE.txt" "$licenses/Python-Tcl-Tk.txt"
+Copy-Item "$base/LICENSE.txt" "$licenses/Python.txt"
 # Las de requirements.txt, que van dentro del ejecutable. Las que no traen su texto están en bundle/licencias.
 $packages = Get-Content "$renderer/requirements.txt" | Select-String '^(\w+)==' | ForEach-Object { $_.Matches[0].Groups[1].Value }
 foreach ($package in $packages) {

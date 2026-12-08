@@ -5,6 +5,7 @@ The interface itself is opened in the self-test of the packaged program.
 
 import base64
 import inspect
+import logging
 import re
 import sys
 import threading
@@ -15,8 +16,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from webview.util import parse_file_type
 
-from volleyscore_renderer import app, bridge, desktop, webview2
+from volleyscore_renderer import app, desktop, webview2
 from volleyscore_renderer.bridge import Bridge
 from volleyscore_renderer.desktop import DesktopWindow
 from volleyscore_renderer.errors import RendererError
@@ -42,7 +44,7 @@ def make_bridge(folder, chosen=None, asked=None):
             asked.append(name)
         return chosen
 
-    return Bridge(Storage(folder), ask, lambda: None, lambda: None)
+    return Bridge(Storage(folder), None, SimpleNamespace(ask_where_to_save=ask), None)
 
 
 def test_the_interface_knows_the_same_functions():
@@ -87,21 +89,13 @@ def test_save_zip_cancelled_or_failed(tmp_path):
     assert list(tmp_path.iterdir()) == [blocked]
 
 
-@pytest.mark.parametrize("frozen", [False, True])
-def test_generator(tmp_path, monkeypatch, frozen):
-    commands = []
-    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
-    monkeypatch.setattr(bridge.subprocess, "Popen", lambda command, env: commands.append(command))
-    make_bridge(tmp_path).open_generator()
-    module = [] if frozen else ["-m", "volleyscore_renderer"]
-    assert commands == [[sys.executable, *module, "--generator"]]
-
-
 # --- Window ---
 
 
 class FakeWindow:
     def __init__(self):
+        self.dialogs = []
+        self.chosen = None
         self.handlers = []
         self.events = SimpleNamespace(closing=self)
         self.scripts = []
@@ -119,6 +113,10 @@ class FakeWindow:
             self.frozen.wait(10)
         return self.answer
 
+    def create_file_dialog(self, kind, **options):
+        self.dialogs.append((kind, options))
+        return self.chosen
+
     def destroy(self):
         # Closing asks, as in pywebview.
         if all(handler() for handler in self.handlers):
@@ -134,7 +132,7 @@ def opened(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "interface_folder", lambda: interface)
     monkeypatch.setattr(desktop.webview, "create_window", lambda *args, **options: fake)
     monkeypatch.setattr(desktop, "_ANSWER_SECONDS", 0.3)
-    window = DesktopWindow(tmp_path / "data")
+    window = DesktopWindow(tmp_path / "data", None)
     yield SimpleNamespace(desktop=window, window=fake)
     fake.frozen.set()
     window.server.close()
@@ -146,22 +144,63 @@ def test_closing_before_the_page_is_ready(opened):
 
 
 def test_closing_asks_the_page(opened):
-    opened.desktop._page_is_ready()
+    opened.desktop.page_is_ready()
     opened.window.destroy()
     wait(lambda: opened.window.scripts)
     assert "volleyscore-close" in opened.window.scripts[0]
     time.sleep(0.5)
     assert not opened.window.closed
-    opened.desktop._close()
+    opened.desktop.close()
     wait(lambda: opened.window.closed)
 
 
 def test_closing_when_the_page_does_not_answer(opened):
-    opened.desktop._page_is_ready()
+    opened.desktop.page_is_ready()
     opened.window.answer = None
     opened.window.destroy()
     assert not opened.window.closed
     wait(lambda: opened.window.closed)
+
+
+def test_dialogs(opened, tmp_path):
+    host, window = opened.desktop, opened.window
+    assert host.ask_video(tmp_path) is None and host.ask_folder(tmp_path / "missing") is None
+    (video, video_options), (folder, folder_options) = window.dialogs
+    assert video == desktop.webview.FileDialog.OPEN and video_options["directory"] == str(tmp_path)
+    assert folder == desktop.webview.FileDialog.FOLDER and folder_options["directory"] == ""
+    # pywebview rejects the ones it does not understand.
+    names = [parse_file_type(kind)[0] for kind in video_options["file_types"]]
+    assert names == ["Vídeos", "Todos los archivos"]
+    window.chosen = ("C:\\Peñón.mp4",)
+    assert host.ask_video(None) == "C:\\Peñón.mp4"
+
+
+def test_the_video_stops_with_the_window(opened, monkeypatch):
+    done = []
+    monkeypatch.setattr(desktop.webview, "start", lambda *args, **options: done.append("window"))
+    monkeypatch.setattr(opened.desktop.jobs, "close", lambda: done.append("jobs"))
+    opened.desktop.run()
+    assert done == ["window", "jobs"]
+
+
+def test_log(tmp_path):
+    logger = logging.getLogger()
+    handlers, level = list(logger.handlers), logger.level
+    try:
+        path = app.start_log(tmp_path / "Peñón")
+        logging.getLogger("volleyscore_renderer").info("Vídeo")
+        assert "Vídeo" in path.read_text(encoding="utf-8")
+    finally:
+        for handler in [item for item in logger.handlers if item not in handlers]:
+            logger.removeHandler(handler)
+            handler.close()
+        logger.setLevel(level)
+
+
+def test_without_log(tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_bytes(b"")
+    assert app.start_log(blocked / "folder") is None
 
 
 def test_without_the_interface(monkeypatch, tmp_path):
@@ -197,7 +236,7 @@ def start(monkeypatch, tmp_path):
     )
     window = SimpleNamespace(run=lambda: done.append("opened"), handle=None)
     monkeypatch.setattr(app, "SingleInstance", lambda: instance)
-    monkeypatch.setattr(app, "DesktopWindow", lambda folder: window)
+    monkeypatch.setattr(app, "DesktopWindow", lambda folder, log: window)
     monkeypatch.setattr(app, "data_folder", lambda: tmp_path)
     monkeypatch.setattr(app, "start_log", lambda *args: None)
     monkeypatch.setattr(webview2, "explain_missing", lambda: done.append("explained"))

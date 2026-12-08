@@ -83,8 +83,8 @@ def _check_video(video: VideoInfo) -> list[str]:
     warnings = []
     if video.variable_frame_rate:
         warnings.append(
-            "El vídeo tiene una frecuencia de fotogramas variable. El vídeo final la conserva, pero el "
-            "overlay independiente tendrá frecuencia constante."
+            "El vídeo tiene una frecuencia de fotogramas variable, algo habitual en los móviles. El "
+            "resultado la conserva, pero algunos editores de vídeo no la admiten bien."
         )
     if video.hdr:
         warnings.append("El vídeo es HDR. El resultado no lo será y los colores pueden cambiar.")

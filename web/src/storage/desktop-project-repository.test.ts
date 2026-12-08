@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
+import { duplicateProject } from '../domain/duplicate-project';
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts';
 import { exportProject } from '../export/export-project';
 import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from '../export/sample-project.testing';
@@ -12,7 +13,9 @@ import { createDesktop, type PythonApi } from '../services/desktop';
 import { ProjectStore } from '../services/project-store';
 import { DesktopProjectRepository } from './desktop-project-repository';
 import { UnreadableProjectError } from './project-repository';
+import { DesktopSettings } from './desktop-settings';
 import { desktopShortcuts } from './shortcut-storage';
+import { VideoSettings } from './video-settings';
 
 /** Lo que guardaría Python, en memoria. */
 let files: Map<string, string | null>;
@@ -32,7 +35,15 @@ beforeEach(() => {
     read_settings: async () => settings,
     save_settings: async (content) => void (settings = content),
     save_zip: async (name) => `C:\\Copias\\${name}`,
-    open_generator: async () => {},
+    choose_video: async () => null,
+    choose_folder: async () => null,
+    check_video: async () => Promise.reject(new Error()),
+    prepare_video: async () => ({ id: '1', errors: [], warnings: [], existing: null }),
+    start_video: async () => {},
+    video_status: async () => ({ state: 'idle' }),
+    cancel_video: async () => {},
+    open_result_folder: async () => {},
+    open_log: async () => {},
     page_ready: async () => {},
     close_window: async () => {},
   };
@@ -154,29 +165,31 @@ describe('proyectos en disco', () => {
   });
 });
 
+const openSettings = () => DesktopSettings.load(createDesktop(api));
+
 describe('atajos en disco', () => {
   const changed = { ...DEFAULT_SHORTCUTS, pointA: 'q' };
 
   it('se conservan, sin perder otras preferencias', async () => {
     settings = '{"videos":{"a":"C:\\\\v.mp4"}}';
-    const shortcuts = await desktopShortcuts(createDesktop(api));
+    const shortcuts = desktopShortcuts(await openSettings());
     expect(shortcuts.load()).toEqual(DEFAULT_SHORTCUTS);
     expect(await shortcuts.save(changed)).toBe(true);
     expect(shortcuts.load()).toEqual(changed);
-    expect((await desktopShortcuts(createDesktop(api))).load()).toEqual(changed);
+    expect(desktopShortcuts(await openSettings()).load()).toEqual(changed);
     expect(JSON.parse(settings)).toMatchObject({ videos: { a: 'C:\\v.mp4' } });
   });
 
   it.each(['{', 'null', '[]', '{"shortcuts":3}'])('dañados: %s', async (content) => {
     settings = content;
-    expect((await desktopShortcuts(createDesktop(api))).load()).toEqual(DEFAULT_SHORTCUTS);
+    expect(desktopShortcuts(await openSettings()).load()).toEqual(DEFAULT_SHORTCUTS);
   });
 
   it('avisa si no se pueden guardar', async () => {
     api.save_settings = async () => {
       throw new Error('No space left');
     };
-    expect(await (await desktopShortcuts(createDesktop(api))).save(changed)).toBe(false);
+    expect(await desktopShortcuts(await openSettings()).save(changed)).toBe(false);
   });
 });
 
@@ -185,4 +198,67 @@ it('guardar el ZIP pasa su contenido en base64', async () => {
   const zip = new Blob([new Uint8Array([0, 255, 128])]);
   expect(await createDesktop(api).saveZip('a.zip', zip)).toBe('C:\\Copias\\a.zip');
   expect(save).toHaveBeenCalledWith('a.zip', 'AP+A');
+});
+
+describe('vídeo de cada proyecto', () => {
+  const NOTHING = { video: null, folder: null, quality: 'balanced' };
+  const openVideos = async () => new VideoSettings(await openSettings());
+
+  it('se recuerda al reabrir, sin perder los atajos', async () => {
+    const opened = await openSettings();
+    const videos = new VideoSettings(opened);
+    expect(videos.get('a')).toEqual(NOTHING);
+    await Promise.all([
+      videos.set('a', { video: 'C:\\Peñón.mp4' }),
+      desktopShortcuts(opened).save({ ...DEFAULT_SHORTCUTS, pointA: 'q' }),
+      videos.set('a', { folder: 'D:\\', quality: 'high' }),
+    ]);
+    const choice = { video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high' };
+    expect(videos.get('a')).toEqual(choice);
+    expect((await openVideos()).get('a')).toEqual(choice);
+    expect(desktopShortcuts(await openSettings()).load().pointA).toBe('q');
+  });
+
+  it('no pasa a la copia de un proyecto', async () => {
+    const videos = await openVideos();
+    const project = sampleProject();
+    await videos.set(project.id, { video: 'C:\\v.mp4' });
+    expect(videos.get(duplicateProject(project).id)).toEqual(NOTHING);
+  });
+
+  it('se olvida al eliminar el proyecto', async () => {
+    const videos = await openVideos();
+    await videos.set('a', { video: 'C:\\a.mp4' });
+    await videos.set('b', { video: 'C:\\b.mp4' });
+    await videos.delete('a');
+    const reopened = await openVideos();
+    expect(reopened.get('a')).toEqual(NOTHING);
+    expect(reopened.get('b').video).toBe('C:\\b.mp4');
+  });
+
+  it.each(['{"videos":3}', '{"videos":{"a":null}}', '{"videos":{"a":{"video":3,"quality":"x"}}}'])(
+    'dañado: %s',
+    async (content) => {
+      settings = content;
+      expect((await openVideos()).get('a')).toEqual(NOTHING);
+    },
+  );
+
+  it('si no se puede guardar, falla, pero vale para la sesión y se puede reintentar', async () => {
+    const save = vi.spyOn(api, 'save_settings').mockRejectedValueOnce(new Error('No space left'));
+    const videos = await openVideos();
+    await expect(videos.set('a', { video: 'C:\\a.mp4' })).rejects.toThrow();
+    expect(videos.get('a').video).toBe('C:\\a.mp4');
+    await videos.set('a', { quality: 'fast' });
+    expect(save).toHaveBeenCalledTimes(2);
+    expect((await openVideos()).get('a')).toEqual({ ...NOTHING, video: 'C:\\a.mp4', quality: 'fast' });
+  });
+});
+
+it('para generar se pasa el ZIP en base64', async () => {
+  const prepare = vi.spyOn(api, 'prepare_video');
+  const zip = new Blob([new Uint8Array([0, 255, 128])]);
+  const options = { video: 'C:\\v.mp4', folder: 'C:\\', quality: 'fast' } as const;
+  await createDesktop(api).prepareVideo('a', zip, options);
+  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast');
 });

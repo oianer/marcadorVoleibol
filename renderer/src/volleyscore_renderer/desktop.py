@@ -12,12 +12,17 @@ from .bridge import Bridge
 from .errors import RendererError
 from .local_server import LocalServer
 from .storage import Storage
+from .video_job import VideoJobs
 
 _log = logging.getLogger(__name__)
 TITLE = "VolleyScore"
 _CLOSE_EVENT = "volleyscore-close"
 _ANSWER_SECONDS = 5
 _CLOSE_DELAY_SECONDS = 0.2
+_VIDEO_TYPES = (
+    "Vídeos (*.mp4;*.mov;*.mkv;*.mts;*.m2ts;*.m4v;*.avi;*.webm)",
+    "Todos los archivos (*.*)",
+)
 
 
 def interface_folder() -> Path:
@@ -32,9 +37,10 @@ def interface_folder() -> Path:
 
 
 class DesktopWindow:
-    def __init__(self, data_folder: Path, hidden: bool = False):
+    def __init__(self, data_folder: Path, log_file: Path | None, hidden: bool = False):
         self.server = LocalServer(interface_folder())
-        bridge = Bridge(Storage(data_folder), self._ask_where_to_save, self._page_is_ready, self._close)
+        self.jobs = VideoJobs()
+        bridge = Bridge(Storage(data_folder), self.jobs, self, log_file)
         self._page_ready = False
         self._can_close = False
         self.window = webview.create_window(
@@ -55,6 +61,7 @@ class DesktopWindow:
         try:
             webview.start(started, gui="edgechromium")
         finally:
+            self.jobs.close()
             self.server.close()
 
     @property
@@ -62,17 +69,28 @@ class DesktopWindow:
         native = self.window.native
         return native.Handle.ToInt64() if native else None
 
-    def _ask_where_to_save(self, name: str) -> str | None:
-        chosen = self.window.create_file_dialog(
+    # --- Dialogs of Windows ---
+
+    def ask_where_to_save(self, name: str) -> str | None:
+        return self._ask(
             webview.FileDialog.SAVE, save_filename=name, file_types=("Proyecto de VolleyScore (*.zip)",)
         )
+
+    def ask_video(self, folder: Path | None) -> str | None:
+        return self._ask(webview.FileDialog.OPEN, directory=_existing(folder), file_types=_VIDEO_TYPES)
+
+    def ask_folder(self, folder: Path | None) -> str | None:
+        return self._ask(webview.FileDialog.FOLDER, directory=_existing(folder))
+
+    def _ask(self, kind, **options) -> str | None:
+        chosen = self.window.create_file_dialog(kind, **options)
         if not chosen:
             return None
         return chosen if isinstance(chosen, str) else chosen[0]
 
     # --- Closing ---
 
-    def _page_is_ready(self) -> None:
+    def page_is_ready(self) -> None:
         self._page_ready = True
 
     def _closing(self) -> bool:
@@ -92,11 +110,15 @@ class DesktopWindow:
         Thread(target=ask, daemon=True).start()
         if not answered.wait(_ANSWER_SECONDS):
             _log.error("The page does not answer; closing")
-            self._close()
+            self.close()
 
-    def _close(self) -> None:
+    def close(self) -> None:
         self._can_close = True
         # A little later, once the call of the page that asks for it has been answered.
         timer = Timer(_CLOSE_DELAY_SECONDS, self.window.destroy)
         timer.daemon = True
         timer.start()
+
+
+def _existing(folder: Path | None) -> str:
+    return str(folder) if folder and folder.is_dir() else ""

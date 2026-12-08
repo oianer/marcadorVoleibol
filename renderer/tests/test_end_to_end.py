@@ -1,4 +1,4 @@
-"""From the package exported by the web and a video to the finished MOV and MP4, as the program does it.
+"""From the package exported by the web and a video to the finished MP4, as the program does it.
 
 The sample project is that of web/src/export/sample-project.testing.ts; the tests of the web check that
 `match.zip` is what it exports.
@@ -79,10 +79,10 @@ def result(tools, tmp_path_factory):
     checks = check_inputs(FIXTURES / "match.zip", original, lambda: tools)
     assert checks.errors == checks.warnings == ()
     job = RenderJob(
-        checks.package, checks.video, checks.tools, folder, "Final - marcador", mov=True, quality=FAST
+        checks.package, checks.video, checks.tools, folder, "Final - marcador", quality=FAST
     )
-    mov, mp4 = render(job).files
-    return SimpleNamespace(package=checks.package, original=original, before=before, mov=mov, mp4=mp4)
+    mp4 = render(job).file
+    return SimpleNamespace(package=checks.package, original=original, before=before, mp4=mp4)
 
 
 @pytest.fixture(scope="module")
@@ -136,37 +136,10 @@ def test_times_of_the_mp4(result, pictures, tools):
     assert found == [said_at(time) for time in times]
 
 
-def test_times_of_the_overlay(result, pictures, tools):
-    """As an editor would put it, over the original video."""
-    inputs = ("-i", result.original, "-i", result.mov)
-    found = seen(tools, pictures, inputs, "[0:v][1:v]overlay=shortest=1:format=yuv420,")
-    assert found == [said_at(number / Fraction(RATE)) for number in range(1799)]
-
-
 def test_instants(result, tools):
     old, new = instants(result.original, tools), instants(result.mp4, tools)
     assert len(new) == len(old)
     assert max(abs(a - b) for a, b in zip(old, new, strict=True)) < Fraction(1, 1000)
-
-
-def test_alpha(result, pictures, tools):
-    (stream,) = streams(result.mov, tools, "video")
-    assert stream["codec_name"] == "prores" and stream["pix_fmt"].startswith("yuva444p")
-    for number, (from_ms, said) in enumerate(TIMELINE):
-        until_ms = TIMELINE[number + 1][0] if number + 1 < len(TIMELINE) else SECONDS * 1000
-        raw = subprocess.run(
-            [tools.ffmpeg, "-v", "error", "-ss", f"{(from_ms + until_ms) / 2000}", "-i", result.mov,
-             "-frames:v", "1", "-vf", "alphaextract,format=gray", "-f", "rawvideo", "-"],
-            check=True, capture_output=True, timeout=60,
-        ).stdout  # fmt: skip
-        alpha = Image.frombytes("L", (WIDTH, HEIGHT), raw)
-        # Fully transparent around it, or everywhere if it is not visible.
-        assert alpha.getbbox() == ((X, Y, X + W, Y + H) if said else None)
-        if said:
-            inside = alpha.crop((X, Y, X + W, Y + H))
-            assert difference(inside, pictures[said].getchannel("A")) < 1
-            # The opacity of the design is 0.9.
-            assert inside.getpixel((W // 2, H // 2)) == pytest.approx(0.9 * 255, abs=2)
 
 
 def test_audio(result, tools):
@@ -176,11 +149,10 @@ def test_audio(result, tools):
     assert float(new["start_time"]) == pytest.approx(float(old["start_time"]), abs=0.001)
     packets = audio_packets(result.original, tools)
     assert len(packets) > 2000 and audio_packets(result.mp4, tools) == packets
-    assert streams(result.mov, tools, "audio") == []
 
 
 def test_resolution(result, tools):
-    for path in (result.original, result.mp4, result.mov):
+    for path in (result.original, result.mp4):
         (stream,) = streams(path, tools, "video")
         assert (stream["width"], stream["height"], stream["avg_frame_rate"]) == (WIDTH, HEIGHT, RATE)
         assert stream["nb_read_frames"] == "1799"
@@ -188,4 +160,4 @@ def test_resolution(result, tools):
 
 def test_original_untouched(result):
     assert digest(result.original) == result.before
-    assert sorted(result.original.parent.iterdir()) == sorted([result.original, result.mov, result.mp4])
+    assert sorted(result.original.parent.iterdir()) == sorted([result.original, result.mp4])
