@@ -1,6 +1,8 @@
 import { element } from '../components/element';
 import { EVENT_LABELS, eventDialog } from '../components/event-dialog';
 import { errorMessage, field } from '../components/field';
+import { keepFocusOnClick } from '../components/keyboard';
+import { createPlayerPanel } from '../components/player-panel';
 import { checkEvents, type CheckedStep } from '../domain/event-issues';
 import {
   createEvent,
@@ -19,13 +21,21 @@ import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/proj
 import { formatTime, parseOffset } from '../domain/video-time';
 import { nextSetNumber, proposeSet } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
+import type { AppContext } from './app-context';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
+/** Antes del evento, para ver la jugada. */
+const LEAD_MS = 5000;
 const COLUMNS = ['Tiempo', 'Tipo', 'Equipo', 'Set', 'Marcador', 'Saque', 'Acciones'];
 
 /** Cronología: todos los eventos con su resultado, para revisarlos y corregirlos. */
-export function createTimelineView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createTimelineView(
+  store: ProjectStore,
+  signal: AbortSignal,
+  { player }: AppContext,
+): HTMLElement {
   const { id: projectId, teams, rules } = store.state.project!;
+  const playerPanel = player && createPlayerPanel(store, signal, player);
   const selected = new Set<string>();
   let steps: CheckedStep[] = [];
   let visible: CheckedStep[] = [];
@@ -253,6 +263,7 @@ export function createTimelineView(store: ProjectStore, signal: AbortSignal): HT
       element(
         'td',
         { className: 'row-actions' },
+        ...watchButton(event, action),
         action('edit', '✎', 'Editar', () => void edit(event)),
         action('insert', '＋', 'Insertar antes de', () => void insert(index)),
         up,
@@ -267,6 +278,15 @@ export function createTimelineView(store: ProjectStore, signal: AbortSignal): HT
       ...issues.map((issue) => element('div', {}, `⚠ ${issue.message}`)),
     );
     return [row, element('tr', { className: 'issues' }, element('td'), cell)];
+  }
+
+  /** Con un vídeo abierto, para ir al momento del evento. */
+  function watchButton(
+    { videoTimeMs }: MatchEvent,
+    action: (key: string, symbol: string, label: string, onClick: () => void) => HTMLButtonElement,
+  ): HTMLButtonElement[] {
+    if (player?.status !== 'ready' || videoTimeMs === null) return [];
+    return [action('watch', '▶', 'Ver en el vídeo', () => player.seek(videoTimeMs - LEAD_MS))];
   }
 
   let shown: Project | null = null;
@@ -292,12 +312,17 @@ export function createTimelineView(store: ProjectStore, signal: AbortSignal): HT
   };
 
   const unsubscribe = store.subscribe(showTimeline);
-  signal.addEventListener('abort', unsubscribe);
+  const unsubscribePlayer = player?.subscribe(showRows);
+  signal.addEventListener('abort', () => {
+    unsubscribe();
+    unsubscribePlayer?.();
+  });
   showTimeline();
 
-  return element(
+  const node = element(
     'div',
     { className: 'timeline-view' },
+    ...(playerPanel ? [playerPanel] : []),
     element('div', { className: 'card' }, filters, textError.node),
     element('div', { className: 'card' }, shiftForm, amountError.node),
     sortWarning,
@@ -307,6 +332,8 @@ export function createTimelineView(store: ProjectStore, signal: AbortSignal): HT
     element('div', { className: 'table-scroll' }, table),
     empty,
   );
+  if (player) keepFocusOnClick(node);
+  return node;
 }
 
 /** Valores propuestos para cada tipo de evento al insertarlo en `index`. */

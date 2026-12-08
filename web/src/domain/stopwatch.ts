@@ -46,7 +46,16 @@ export type EventTime =
   | { readonly ok: true; readonly ms: Milliseconds | null }
   | { readonly ok: false; readonly error: string };
 
-/** Tiempo de un evento nuevo: el escrito; si no hay, el del cronómetro; si tampoco, pendiente. */
-export function eventTime(written: string, stopwatch: Stopwatch, now: number): EventTime {
-  return written.trim() ? parseTime(written) : { ok: true, ms: stopwatchTime(stopwatch, now) };
+/**
+ * Tiempo de un evento nuevo: el escrito; si no hay, el del vídeo abierto (`videoMs`, `null` si no
+ * lo hay); si tampoco, el del cronómetro; y si no está iniciado, pendiente.
+ */
+export function eventTime(
+  written: string,
+  videoMs: Milliseconds | null,
+  stopwatch: Stopwatch,
+  now: number,
+): EventTime {
+  if (written.trim()) return parseTime(written);
+  return { ok: true, ms: videoMs ?? stopwatchTime(stopwatch, now) };
 }

@@ -5,6 +5,7 @@ import './styles/teams.css';
 import './styles/timeline.css';
 import './styles/design.css';
 import './styles/video.css';
+import './styles/player.css';
 import './styles/save-warning.css';
 import { startApp } from './app/app';
 import { confirmDialog } from './components/confirm-dialog';
@@ -12,6 +13,7 @@ import { createSaveWarning } from './components/save-warning';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
+import { VideoPlayer } from './services/video-player';
 import { DesktopProjectRepository } from './storage/desktop-project-repository';
 import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbProjectRepository } from './storage/project-repository';
@@ -26,6 +28,7 @@ async function start(): Promise<void> {
   const settings = desktop && (await DesktopSettings.load(desktop));
   const shortcuts = settings ? desktopShortcuts(settings) : browserShortcuts;
   const videos = settings && new VideoSettings(settings);
+  const player = desktop && videos ? new VideoPlayer(desktop, videos) : null;
 
   if (desktop) {
     const guard = createCloseGuard(
@@ -50,7 +53,7 @@ async function start(): Promise<void> {
 
   document.body.prepend(createSaveWarning(store));
   const root = document.querySelector<HTMLDivElement>('#app');
-  if (root) startApp(root, store, { desktop, shortcuts, videos });
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player });
 }
 
 void start();

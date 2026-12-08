@@ -19,6 +19,7 @@ class Host(Protocol):
     def ask_where_to_save(self, name: str) -> str | None: ...
     def ask_video(self, folder: Path | None) -> str | None: ...
     def ask_folder(self, folder: Path | None) -> str | None: ...
+    def play(self, video: Path) -> str: ...
     def page_is_ready(self) -> None: ...
     def close(self) -> None: ...
 
@@ -76,6 +77,11 @@ class Bridge:
 
     def choose_folder(self, current):
         return self._host.ask_folder(_path(current) if current else None)
+
+    def play_video(self, path):
+        """The address from which the window can play it, or `None` if it is not there."""
+        video = _path(path)
+        return self._host.play(video) if video.is_file() else None
 
     def check_video(self, path):
         return check_video(_path(path))

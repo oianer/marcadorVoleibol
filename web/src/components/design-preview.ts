@@ -1,4 +1,5 @@
-// Vista previa: un fotograma a la resolución elegida con el marcador donde irá en el vídeo.
+// Vista previa: un fotograma, del vídeo del proyecto o a la resolución elegida, con el marcador
+// donde irá.
 import { initialMatchState, replay } from '../domain/match-state';
 import type { MatchEvent, PerTeam, Project, ScoreboardDesign, Team } from '../domain/project';
 import {
@@ -15,11 +16,11 @@ import {
   type ScoreboardState,
 } from '../domain/scoreboard-svg';
 import { formatTime } from '../domain/video-time';
-import { withScoreboardLogos } from '../services/scoreboard-logos';
-import { loadTextMeasurer } from '../services/text-measurer';
+import type { VideoPlayer } from '../services/video-player';
 import { element } from './element';
 import { EVENT_LABELS } from './event-dialog';
 import { field } from './field';
+import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 
 const RESOLUTIONS = [
   { width: 1280, height: 720 },
@@ -28,6 +29,8 @@ const RESOLUTIONS = [
 ] as const;
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** Valor de «Resolución» para ver el marcador sobre el vídeo. */
+const FRAME = 'video';
 
 const ARROWS: Readonly<Record<string, readonly [x: number, y: number]>> = {
   ArrowLeft: [-1, 0],
@@ -51,6 +54,7 @@ interface Moves {
 export function createDesignPreview(
   project: Project,
   signal: AbortSignal,
+  player: VideoPlayer | null,
   { moving, moved }: Moves,
 ) {
   const { teams } = project;
@@ -88,27 +92,28 @@ export function createDesignPreview(
   frame.append(picture, handle);
   const caption = element('p', { className: 'muted', role: 'status' });
 
-  const screen = element('div', { className: 'preview-screen' });
-  screen.append(frame);
+  const stack = element('div', { className: 'preview-stack' });
+  stack.append(frame);
+  const screen = element('div', { className: 'preview-screen' }, stack);
 
-  const measurer = loadTextMeasurer();
-  /** Reducir los escudos es lento: se guardan por tamaño. */
-  const logos = new Map<number, Promise<PerTeam<Team>>>();
-  const logosFor = (design: ScoreboardDesign) => {
-    const key = design.sizes.logo * design.scale;
-    let reduced = logos.get(key);
-    if (!reduced) logos.set(key, (reduced = withScoreboardLogos(teams, design)));
-    return reduced;
-  };
-
+  const assetsFor = scoreboardAssets(teams);
   let design: ScoreboardDesign;
-  let loaded: { measure: Awaited<typeof measurer>; teams: PerTeam<Team> } | undefined;
+  let loaded: Awaited<ReturnType<typeof assetsFor>> | undefined;
   /** Dónde ha quedado el marcador, sin la franja del letrero, en píxeles del vídeo. */
   let shown: { video: Size; board: Placement } | undefined;
 
   const render = () => {
     if (!loaded) return;
-    const video = RESOLUTIONS[Number(resolution.value)]!;
+    const onVideo = resolution.value === FRAME;
+    const video = onVideo
+      ? { width: player!.media.videoWidth, height: player!.media.videoHeight }
+      : RESOLUTIONS[Number(resolution.value)]!;
+    // El vídeo va debajo; si no, la cuadrícula.
+    if (onVideo) stack.prepend(player!.media);
+    else player?.media.remove();
+    stack.style.aspectRatio = `${video.width} / ${video.height}`;
+    stack.style.setProperty('--ratio', String(video.width / video.height));
+    stack.classList.toggle('on-video', onVideo);
     const { state } = moments[Number(moment.value)]!;
     const drawing = drawScoreboard(design, loaded.teams, state, loaded.measure, markSlots);
     const place = placeScoreboard(drawing, design, video);
@@ -121,11 +126,8 @@ export function createDesignPreview(
     };
     shown = { video, board };
 
-    const parsed = new DOMParser().parseFromString(drawing.svg, 'image/svg+xml');
-    const scoreboard = document.importNode(parsed.documentElement, true);
-    for (const [key, value] of Object.entries(place)) scoreboard.setAttribute(key, String(value));
     frame.setAttribute('viewBox', `0 0 ${video.width} ${video.height}`);
-    picture.replaceChildren(scoreboard);
+    picture.replaceChildren(placedScoreboard(drawing, place));
     for (const [key, value] of Object.entries(board)) handle.setAttribute(key, String(value));
     caption.textContent =
       `En un vídeo de ${video.width} × ${video.height}, el marcador ` +
@@ -139,10 +141,10 @@ export function createDesignPreview(
   const draw = async () => {
     const request = ++draws;
     try {
-      const [measure, teams] = await Promise.all([measurer, logosFor(design)]);
+      const assets = await assetsFor(design);
       // Solo vale el último cambio.
       if (signal.aborted || request !== draws) return;
-      loaded = { measure, teams };
+      loaded = assets;
       render();
     } catch (error) {
       console.error('No se ha podido dibujar la vista previa', error);
@@ -232,6 +234,25 @@ export function createDesignPreview(
   resolution.addEventListener('change', () => void draw());
   moment.addEventListener('change', () => void draw());
 
+  // --- El fotograma del vídeo ---
+
+  /** En cuanto se abre, se ofrece y se elige. */
+  const offerFrame = () => {
+    if (player?.status !== 'ready' || resolution.querySelector(`[value="${FRAME}"]`)) return;
+    const { videoWidth, videoHeight } = player.media;
+    const label = `Fotograma del vídeo (${videoWidth} × ${videoHeight})`;
+    resolution.prepend(element('option', { value: FRAME }, label));
+    resolution.value = FRAME;
+    void draw();
+  };
+  if (player) {
+    // Quieto en el momento en que estaba.
+    player.media.pause();
+    const unsubscribe = player.subscribe(offerFrame);
+    signal.addEventListener('abort', unsubscribe);
+    void player.open(project.id);
+  }
+
   return {
     /** Sueltos, para que el fotograma pueda quedarse fijo al desplazar la página. */
     nodes: [
@@ -242,6 +263,7 @@ export function createDesignPreview(
     show(next: ScoreboardDesign) {
       design = next;
       drag = null;
+      offerFrame();
       void draw();
     },
   };

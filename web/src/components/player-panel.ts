@@ -1,0 +1,271 @@
+// El vídeo del proyecto con el marcador encima, sus controles y los tiempos que faltan (G7).
+import { activeDesign } from '../domain/designs';
+import { checkEvents } from '../domain/event-issues';
+import { replaceEvent } from '../domain/event-list';
+import type { Project } from '../domain/project';
+import { placeScoreboard } from '../domain/scoreboard-placement';
+import { drawScoreboard, mostTimeouts, type ScoreboardState } from '../domain/scoreboard-svg';
+import { scoreboardPreview } from '../domain/timeline';
+import { formatTime } from '../domain/video-time';
+import type { ProjectStore } from '../services/project-store';
+import type { PlayerStatus, VideoPlayer } from '../services/video-player';
+import { describeEvent } from './describe-event';
+import { element } from './element';
+import { isTyping, keepFocusOnClick } from './keyboard';
+import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
+
+const SKIP_MS = 5000;
+const SVG = 'http://www.w3.org/2000/svg';
+
+const MESSAGES: Record<PlayerStatus, string> = {
+  none: 'Elige el vídeo del partido para verlo aquí y tomar de él los tiempos. También puedes anotar sin él.',
+  loading: 'Abriendo el vídeo…',
+  ready: '',
+  missing: 'El vídeo ya no está donde estaba. Si lo has movido o le has cambiado el nombre, elígelo de nuevo.',
+  unplayable:
+    'Este vídeo no se puede ver aquí. Puedes anotar escribiendo los tiempos y generarlo igualmente en «Vídeo».',
+};
+
+/** Para todas las vistas, hasta cerrar la aplicación. */
+let showScoreboard = true;
+
+export function createPlayerPanel(
+  store: ProjectStore,
+  signal: AbortSignal,
+  player: VideoPlayer,
+): HTMLElement {
+  const { id: projectId, teams } = store.state.project!;
+  const project = () => store.state.project!;
+  const { media } = player;
+
+  const message = element('p', { className: 'muted', role: 'status' });
+  const error = element('p', { className: 'error', role: 'alert' });
+  const choose = button('', () => {
+    error.textContent = '';
+    player.choose().catch((cause: unknown) => {
+      console.error('No se ha podido elegir el vídeo', cause);
+      error.textContent = 'No se ha podido elegir o recordar el vídeo.';
+    });
+  });
+
+  // --- Imagen y marcador ---
+
+  const overlay = document.createElementNS(SVG, 'svg');
+  overlay.setAttribute('class', 'player-scoreboard');
+  overlay.setAttribute('aria-hidden', 'true');
+  const screen = element('div', { className: 'player-screen' }, media);
+  screen.append(overlay);
+  screen.addEventListener('click', () => player.toggle());
+
+  const assetsFor = scoreboardAssets(teams);
+  let assets: Awaited<ReturnType<typeof assetsFor>> | null = null;
+  let stateAt: (timeMs: number) => ScoreboardState | null = () => null;
+  let drawn = '';
+
+  const draw = () => {
+    const timeMs = player.timeMs;
+    const state = showScoreboard && timeMs !== null && assets ? stateAt(timeMs) : null;
+    const size = { width: media.videoWidth, height: media.videoHeight };
+    // Se llama en cada fotograma: solo se redibuja si cambia algo.
+    const key = state ? JSON.stringify([state, size]) : '';
+    if (key === drawn) return;
+    drawn = key;
+    if (!state || !assets) return overlay.replaceChildren();
+    const current = project();
+    const design = activeDesign(current);
+    const marks = mostTimeouts(current);
+    const drawing = drawScoreboard(design, assets.teams, state, assets.measure, marks);
+    overlay.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
+    overlay.replaceChildren(placedScoreboard(drawing, placeScoreboard(drawing, design, size)));
+  };
+
+  assetsFor(activeDesign(project())).then(
+    (loaded) => {
+      assets = loaded;
+    },
+    (cause: unknown) => {
+      console.error('No se ha podido dibujar el marcador', cause);
+      error.textContent = 'No se ha podido dibujar el marcador sobre el vídeo.';
+    },
+  );
+
+  // --- Controles ---
+
+  const playButton = button('', () => player.toggle());
+  const back = button('−5 s', () => player.skip(-SKIP_MS));
+  back.title = 'Flecha izquierda';
+  const forward = button('+5 s', () => player.skip(SKIP_MS));
+  forward.title = 'Flecha derecha';
+  const slider = element('input', {
+    type: 'range',
+    min: '0',
+    step: '1',
+    ariaLabel: 'Momento del vídeo',
+  });
+  slider.addEventListener('input', () => player.seek(Number(slider.value)));
+  const clock = element('span', { className: 'player-time' });
+  const visible = element('input', { type: 'checkbox', checked: showScoreboard });
+  visible.addEventListener('change', () => {
+    showScoreboard = visible.checked;
+    draw();
+  });
+  const controls = element(
+    'div',
+    { className: 'player-controls' },
+    playButton,
+    back,
+    forward,
+    slider,
+    clock,
+    element('label', {}, visible, 'Marcador'),
+  );
+
+  const showMoment = () => {
+    const timeMs = player.timeMs ?? 0;
+    const label = media.paused ? 'Reproducir' : 'Pausar';
+    if (playButton.textContent !== label) playButton.textContent = label;
+    const text = `${formatTime(timeMs)} / ${formatTime(player.durationMs ?? 0)}`;
+    if (clock.textContent !== text) clock.textContent = text;
+    slider.value = String(timeMs);
+    draw();
+  };
+
+  // --- Tiempos pendientes ---
+
+  const provisional = element('p', { className: 'notice' });
+  const pendingText = element('p', { role: 'status' });
+  const assign = button('Ponerle este momento', () => {
+    const timeMs = player.timeMs;
+    const next = project().events.find((event) => event.videoTimeMs === null);
+    if (timeMs === null || !next) return;
+    store.updateEvents((current) => replaceEvent(current, { ...next, videoTimeMs: timeMs }));
+  });
+  const pending = element('div', { className: 'player-pending' }, pendingText, assign);
+
+  const showEvents = (current: Project) => {
+    stateAt = scoreboardPreview(current);
+    drawn = '';
+
+    const steps = checkEvents(current);
+    const missing = steps.filter(({ event }) => event.videoTimeMs === null);
+    const disordered = steps.some((step) =>
+      step.issues.some((issue) => issue.code === 'time_out_of_order'),
+    );
+    const doubts = [
+      missing.length > 0 && 'quedan eventos sin tiempo',
+      disordered && 'hay tiempos desordenados',
+    ].filter(Boolean);
+    provisional.textContent = doubts.length && player.status === 'ready'
+      ? `⚠ El marcador mostrado puede no ser el definitivo: ${doubts.join(' y ')}.`
+      : '';
+
+    const next = missing[0];
+    pending.hidden = !next || player.status !== 'ready';
+    if (!next) return;
+    const { set } = next.state;
+    const after = set ? ` (set ${set.setNumber}, ${set.score.A}-${set.score.B})` : '';
+    pendingText.textContent =
+      `Sin tiempo: ${missing.length}. Toca el ${describeEvent(next.event, current)}${after}.`;
+  };
+
+  // --- Estado ---
+
+  const showStatus = () => {
+    const { status } = player;
+    const ready = status === 'ready';
+    message.textContent = MESSAGES[status];
+    choose.textContent = status === 'none' ? 'Elegir vídeo…' : 'Elegir otro vídeo…';
+    screen.hidden = !ready;
+    controls.hidden = !ready;
+    if (ready) {
+      screen.style.aspectRatio = `${media.videoWidth} / ${media.videoHeight}`;
+      screen.style.setProperty('--ratio', String(media.videoWidth / media.videoHeight));
+      slider.max = String(player.durationMs ?? 0);
+      saveDuration();
+    }
+    showEvents(project());
+    showMoment();
+  };
+
+  /** La duración del proyecto es la de su vídeo. */
+  const saveDuration = () => {
+    const videoDurationMs = player.durationMs;
+    if (videoDurationMs === null || project().match.videoDurationMs === videoDurationMs) return;
+    store.update((current) => ({ ...current, match: { ...current.match, videoDurationMs } }));
+  };
+
+  // --- Teclado ---
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (player.status !== 'ready' || document.querySelector('dialog[open]')) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const { target, key } = event;
+      const action =
+        key === ' '
+          ? () => player.toggle()
+          : key === 'ArrowLeft'
+            ? () => player.skip(-SKIP_MS)
+            : key === 'ArrowRight'
+              ? () => player.skip(SKIP_MS)
+              : null;
+      if (!action || isOwnKey(target, key)) return;
+      event.preventDefault();
+      // Que el control con el foco no haga además lo suyo.
+      event.stopPropagation();
+      if (key !== ' ' || !event.repeat) action();
+    },
+    { signal, capture: true },
+  );
+
+  // --- Ciclo de vida ---
+
+  let shown: Project | null = null;
+  const unsubscribeStore = store.subscribe(({ project: current }) => {
+    if (!current || current.id !== projectId || current === shown) return;
+    shown = current;
+    showEvents(current);
+  });
+  const unsubscribePlayer = player.subscribe(showStatus);
+  let frame = requestAnimationFrame(function follow() {
+    showMoment();
+    frame = requestAnimationFrame(follow);
+  });
+  signal.addEventListener('abort', () => {
+    unsubscribeStore();
+    unsubscribePlayer();
+    cancelAnimationFrame(frame);
+  });
+
+  const node = element(
+    'section',
+    { className: 'card player', ariaLabel: 'Vídeo del partido' },
+    message,
+    screen,
+    controls,
+    provisional,
+    pending,
+    error,
+    element('div', { className: 'actions' }, choose),
+  );
+  keepFocusOnClick(node);
+  // Primero, para que el reproductor ya sea el de este proyecto.
+  void player.open(projectId);
+  showStatus();
+  return node;
+}
+
+/** Una tecla que se queda quien tiene el foco. */
+function isOwnKey(target: EventTarget | null, key: string): boolean {
+  if (!(target instanceof Element)) return false;
+  // Con el foco puesto con el teclado, `Espacio` pulsa el botón o marca la casilla.
+  if (key === ' ' && target.closest('button, summary, a, input[type=checkbox]')) return true;
+  return isTyping(target);
+}
+
+function button(label: string, onClick: () => void): HTMLButtonElement {
+  const node = element('button', { type: 'button' }, label);
+  node.addEventListener('click', onClick);
+  return node;
+}

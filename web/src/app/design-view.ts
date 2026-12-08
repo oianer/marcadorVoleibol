@@ -14,13 +14,18 @@ import {
 } from '../domain/designs';
 import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
+import type { AppContext } from './app-context';
 
 /** Diseño del marcador: los guardados, sus ajustes, la vista previa y cuándo se ve. */
-export function createDesignView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createDesignView(
+  store: ProjectStore,
+  signal: AbortSignal,
+  { player }: AppContext,
+): HTMLElement {
   const project = () => store.state.project!;
   const controls = element('div', { className: 'design-controls' });
   let showPosition: ReturnType<typeof createDesignControls>['showPosition'];
-  const preview = createDesignPreview(project(), signal, {
+  const preview = createDesignPreview(project(), signal, player, {
     moving: (position) => showPosition(position),
     moved: (position) => {
       store.update((current) => updateActiveDesign(current, () => ({ position })));

@@ -289,3 +289,21 @@ describe('deshacer y rehacer', () => {
     expect((await new IndexedDbProjectRepository().get(id))?.events).toEqual([]);
   });
 });
+
+describe('completar tiempos pendientes', () => {
+  it('el punto que cierra el set da su tiempo al final, y deshacer los deja sin él', async () => {
+    await addProject();
+    for (const event of [setStart({ score: s(24, 23) }, 0), point('A', null)]) {
+      store.updateEvents((project) => appendEvent(project, event));
+    }
+    const times = () => store.state.project!.events.map((event) => event.videoTimeMs);
+    expect(times()).toEqual([0, null, null]);
+
+    const next = store.state.project!.events[1]!;
+    store.updateEvents((project) => replaceEvent(project, { ...next, videoTimeMs: 190_000 }));
+    expect(times()).toEqual([0, 190_000, 190_000]);
+
+    store.undo();
+    expect(times()).toEqual([0, null, null]);
+  });
+});

@@ -41,11 +41,24 @@
   background: var(--background);
 }
 
-/* Cuadrícula en el sitio del vídeo, para distinguir lo transparente. */
-.preview-frame {
-  width: min(100%, 40vh * 16 / 9);
+/* Las proporciones, las del vídeo o la resolución elegida; sin vídeo, cuadrícula en su sitio. */
+.preview-stack {
+  position: relative;
+  width: min(100%, 40vh * var(--ratio, 1.7778));
   aspect-ratio: 16 / 9;
   background: repeating-conic-gradient(#64748b 0 25%, #94a3b8 0 50%) 0 0 / 1.5rem 1.5rem;
+}
+
+.preview-stack.on-video {
+  background: #000;
+}
+
+.preview-stack video,
+.preview-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .preview-handle {

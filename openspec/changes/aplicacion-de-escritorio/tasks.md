@@ -18,12 +18,12 @@
 
 ## 3. [SONNET] Reproductor de vídeo
 
-- [ ] 3.1 Reproducir el vídeo del proyecto, con controles y teclas, en **Marcador** y **Cronología** (G7); verificar que conserva la posición y explica un formato no reproducible
-- [ ] 3.2 Tomar del vídeo el tiempo de los eventos; probar la preferencia entre tiempo escrito, vídeo y cronómetro
-- [ ] 3.3 Mostrar el marcador sobre el vídeo; probar el estado en un instante, con eventos sin tiempo, y comparar con un MP4 generado en los mismos instantes
-- [ ] 3.4 Completar tiempos pendientes e ir al momento de un evento; verificar con un proyecto sin tiempos, incluidos un final de set y deshacer
-- [ ] 3.5 Usar un fotograma del vídeo como fondo en **Diseño**; verificar con un vídeo horizontal y otro vertical
-- [ ] 3.6 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en la aplicación
+- [x] 3.1 Reproducir el vídeo del proyecto, con controles y teclas, en **Marcador** y **Cronología** (G7); verificar que conserva la posición y explica un formato no reproducible
+- [x] 3.2 Tomar del vídeo el tiempo de los eventos; probar la preferencia entre tiempo escrito, vídeo y cronómetro
+- [x] 3.3 Mostrar el marcador sobre el vídeo; probar el estado en un instante, con eventos sin tiempo, y comparar con un MP4 generado en los mismos instantes
+- [x] 3.4 Completar tiempos pendientes e ir al momento de un evento; verificar con un proyecto sin tiempos, incluidos un final de set y deshacer
+- [x] 3.5 Usar un fotograma del vídeo como fondo en **Diseño**; verificar con un vídeo horizontal y otro vertical
+- [x] 3.6 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en la aplicación
 
 ## 4. [OPUS] Verificación integral
 

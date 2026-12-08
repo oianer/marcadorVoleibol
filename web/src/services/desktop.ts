@@ -77,6 +77,8 @@ export interface Desktop {
   chooseVideo(current: string | null): Promise<string | null>;
   chooseFolder(current: string | null): Promise<string | null>;
   checkVideo(path: string): Promise<VideoCheck>;
+  /** Dirección desde la que reproducirlo, o `null` si no está. Solo se sirve el último pedido. */
+  playVideo(path: string): Promise<string | null>;
   /** `zip` es el proyecto exportado: lo que se edite después no cuenta (G5). */
   prepareVideo(
     projectId: string,
@@ -106,6 +108,7 @@ export interface PythonApi {
   choose_video(current: string | null): Promise<string | null>;
   choose_folder(current: string | null): Promise<string | null>;
   check_video(path: string): Promise<VideoCheck>;
+  play_video(path: string): Promise<string | null>;
   prepare_video(
     id: string,
     base64: string,
@@ -151,6 +154,7 @@ export function createDesktop(api: PythonApi): Desktop {
     chooseVideo: (current) => api.choose_video(current),
     chooseFolder: (current) => api.choose_folder(current),
     checkVideo: (path) => api.check_video(path),
+    playVideo: (path) => api.play_video(path),
     prepareVideo: async (projectId, zip, { video, folder, quality }) =>
       api.prepare_video(projectId, await encode(zip), video, folder, quality),
     startVideo: (id, overwrite) => api.start_video(id, overwrite),

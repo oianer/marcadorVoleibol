@@ -53,8 +53,10 @@ export function timelineProblems(project: TimelineSource): string[] {
  * último de la lista. El final del letrero de un tiempo muerto es un cambio sin evento (E2). Solo
  * tiene sentido si no hay `timelineProblems`.
  */
-export function scoreboardChanges(project: TimelineSource): ScoreboardChange[] {
-  const start = overlayStartMs(project);
+export function scoreboardChanges(
+  project: TimelineSource,
+  start = overlayStartMs(project),
+): ScoreboardChange[] {
   if (start === null) return [];
   const { endMs } = project.overlay;
 
@@ -91,6 +93,22 @@ export function scoreboardChanges(project: TimelineSource): ScoreboardChange[] {
   }
   expireNotice(Infinity);
   return changes.filter(({ fromMs }) => endMs === null || fromMs < endMs);
+}
+
+/**
+ * Qué se ve en cada instante, para comprobarlo antes de generar (G7); `null`, nada. Con todos los
+ * tiempos es lo mismo que en el vídeo. Un evento sin tiempo se nota a partir del siguiente que lo
+ * tiene, y si le falta al inicio de set con el que aparece el marcador, se ve desde el principio.
+ */
+export function scoreboardPreview(
+  project: TimelineSource,
+): (timeMs: Milliseconds) => ScoreboardState | null {
+  const changes = scoreboardChanges(project, overlayStartMs(project) ?? 0).reverse();
+  const { endMs } = project.overlay;
+  return (timeMs) => {
+    if (endMs !== null && timeMs >= endMs) return null;
+    return changes.find(({ fromMs }) => fromMs <= timeMs)?.state ?? null;
+  };
 }
 
 /** Pone fin a un tiempo muerto. Un inicio de set cuenta aunque sea incoherente: empieza igual. */
