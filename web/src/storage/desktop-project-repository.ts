@@ -1,0 +1,98 @@
+import {
+  LOGO_FILES,
+  SCHEMA_VERSION,
+  type ProjectFile,
+  type ScoreboardFile,
+} from '../domain/package-format';
+import type { Project } from '../domain/project';
+import { toProjectFile } from '../export/export-project';
+import { PackageError } from '../import/package-error';
+import { buildProject } from '../import/read-package';
+import { fromBase64, toBase64 } from '../services/base64';
+import type { Desktop } from '../services/desktop';
+import { UnreadableProjectError, type ProjectRepository } from './project-repository';
+
+/** Un proyecto en el disco (G4): lo mismo que el paquete, con los escudos en base64. */
+interface DiskProject {
+  readonly schema_version: number;
+  readonly project: ProjectFile;
+  readonly scoreboard: ScoreboardFile;
+  readonly logos: Readonly<Record<string, string>>;
+}
+
+/** En `%LOCALAPPDATA%\VolleyScore\projects`, a través de Python. */
+export class DesktopProjectRepository implements ProjectRepository {
+  readonly #desktop: Desktop;
+  #unreadable: readonly string[] = [];
+
+  constructor(desktop: Desktop) {
+    this.#desktop = desktop;
+  }
+
+  get unreadable(): readonly string[] {
+    return this.#unreadable;
+  }
+
+  async list(): Promise<Project[]> {
+    const projects: Project[] = [];
+    const unreadable: string[] = [];
+    for (const { id, content } of await this.#desktop.listProjects()) {
+      try {
+        projects.push(await parse(id, content));
+      } catch (error) {
+        console.error(`No se puede leer el proyecto ${id}`, error);
+        unreadable.push(id);
+      }
+    }
+    this.#unreadable = unreadable;
+    return projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async get(id: string): Promise<Project | undefined> {
+    const content = await this.#desktop.readProject(id);
+    return content === null ? undefined : parse(id, content);
+  }
+
+  async save(project: Project): Promise<void> {
+    await this.#desktop.saveProject(project.id, serialize(project));
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.#desktop.deleteProject(id);
+  }
+}
+
+function serialize(project: Project): string {
+  const logos: Record<string, string> = {};
+  for (const team of ['A', 'B'] as const) {
+    const { logo } = project.teams[team];
+    if (logo) logos[LOGO_FILES[team]] = toBase64(logo.png);
+  }
+  const file: DiskProject = {
+    schema_version: SCHEMA_VERSION,
+    project: toProjectFile(project),
+    scoreboard: { designs: project.designs },
+    logos,
+  };
+  return JSON.stringify(file);
+}
+
+async function parse(id: string, content: string | null): Promise<Project> {
+  try {
+    const file = JSON.parse(content ?? '') as Partial<DiskProject> | null;
+    const project = await buildProject(
+      file?.schema_version,
+      async () => ({ project: file?.project, scoreboard: file?.scoreboard }),
+      async (name) => {
+        const logo = file?.logos?.[name];
+        if (typeof logo !== 'string') throw new PackageError(`Falta el escudo ${name}.`);
+        return fromBase64(logo);
+      },
+    );
+    // Con otro, al guardarlo se crearía un segundo archivo.
+    if (project.id !== id) throw new PackageError('El identificador no es el del archivo.');
+    return project;
+  } catch (error) {
+    throw new UnreadableProjectError(id, { cause: error });
+  }
+}

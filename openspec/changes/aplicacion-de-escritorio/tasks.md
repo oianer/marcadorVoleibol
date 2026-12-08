@@ -3,9 +3,9 @@
 ## 1. [OPUS] La interfaz en la aplicación de Windows
 
 - [ ] 1.1 Desactivar los despliegues automáticos de la web y guardar en `fixtures/` un ZIP de la versión publicada (G8); verificar que fusionar no despliega, que la web sigue en línea y que una prueba importa ese ZIP
-- [ ] 1.2 Abrir la interfaz en una ventana con el servidor local (G1, G2); probar el código de acceso, `Host`, rutas fuera de la carpeta y fragmentos de un archivo. Hasta el grupo 2, la ventana de Tkinter sigue accesible para generar
-- [ ] 1.3 Guardar proyectos y preferencias en disco mediante el puente (G3, G4); probar ida y vuelta con escudos, corte a mitad de escritura, archivo dañado, disco lleno e identificador malicioso
-- [ ] 1.4 Importar y exportar ZIP, una sola ventana y cierre con cambios sin guardar; verificar en la aplicación
+- [x] 1.2 Abrir la interfaz en una ventana con el servidor local (G1, G2); probar el código de acceso, `Host`, rutas fuera de la carpeta y fragmentos de un archivo. Hasta el grupo 2, la ventana de Tkinter sigue accesible para generar
+- [x] 1.3 Guardar proyectos y preferencias en disco mediante el puente (G3, G4); probar ida y vuelta con escudos, corte a mitad de escritura, archivo dañado, disco lleno e identificador malicioso
+- [x] 1.4 Importar y exportar ZIP, una sola ventana y cierre con cambios sin guardar; verificar en la aplicación
 - [ ] 1.5 Incluir la interfaz en el ejecutable, con el nombre y las licencias nuevos, y compilarla en CI; verificar el autodiagnóstico del empaquetado y el aviso sin WebView2
 
 ## 2. [OPUS] Generar el vídeo desde la aplicación

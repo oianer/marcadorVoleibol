@@ -58,7 +58,7 @@ def test_package_of_version_1():
 def test_explains_what_is_missing_in_an_incomplete_project():
     message = error_of(FIXTURES / "incomplete.zip")
 
-    assert "Complétalo en VolleyScore Studio" in message
+    assert "Complétalo en VolleyScore" in message
     assert "- 1 evento no tiene tiempo." in message
     assert "- 1 evento tiene un tiempo negativo." in message
 
@@ -116,7 +116,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (3, "Actualiza VolleyScore Renderer"),
+    (3, "Actualiza el programa"),
     (0, "Vuelve a exportar"),
     (None, "Vuelve a exportar"),
     (True, "Vuelve a exportar"),

@@ -37,7 +37,7 @@ def find_ffmpeg(program_dir: Path | None = None, search_path: str | None = None)
             return tools
     raise RendererError(
         "No se encuentra FFmpeg, necesario para procesar el vídeo. Copia ffmpeg.exe y ffprobe.exe en la "
-        "carpeta de VolleyScore Renderer. Se descargan de https://www.gyan.dev/ffmpeg/builds/"
+        "carpeta de VolleyScore. Se descargan de https://www.gyan.dev/ffmpeg/builds/"
     )
 
 

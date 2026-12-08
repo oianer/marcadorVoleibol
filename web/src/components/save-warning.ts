@@ -8,7 +8,7 @@ export function createSaveWarning(store: ProjectStore): HTMLElement {
 
   const text = document.createElement('p');
   text.textContent =
-    'No se han podido guardar los últimos cambios en este navegador. ' +
+    'No se han podido guardar los últimos cambios en este equipo. ' +
     'Exporta el proyecto para no perderlos.';
   const retry = document.createElement('button');
   retry.type = 'button';

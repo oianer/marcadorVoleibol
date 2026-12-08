@@ -67,9 +67,9 @@ Necesitas Windows 10 u 11 de 64 bits. No hay que instalar Python ni FFmpeg.
 
 ### Descargarlo
 
-1. En la [página de versiones](https://github.com/oianer/marcador/releases), descarga `VolleyScore-Renderer-…-windows-x64.zip`. El repositorio es privado: hace falta una cuenta de GitHub con acceso, o que alguien que lo tenga te pase el ZIP.
+1. En la [página de versiones](https://github.com/oianer/marcador/releases), descarga `VolleyScore-…-windows-x64.zip`. El repositorio es privado: hace falta una cuenta de GitHub con acceso, o que alguien que lo tenga te pase el ZIP.
 2. Haz clic derecho sobre él y elige **Extraer todo**. No abras el programa desde dentro del ZIP.
-3. Abre `VolleyScore Renderer.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
+3. Abre `VolleyScore.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
 
 ### Usarlo
 

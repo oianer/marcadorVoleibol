@@ -10,7 +10,7 @@ import { element } from './element';
 /** Configuración de los atajos. `onChange` devuelve si se han podido guardar. */
 export function createShortcutSettings(
   initial: Shortcuts,
-  onChange: (shortcuts: Shortcuts) => boolean,
+  onChange: (shortcuts: Shortcuts) => Promise<boolean>,
 ): HTMLElement {
   let shortcuts = initial;
   let waiting: ShortcutAction | null = null;
@@ -55,10 +55,11 @@ export function createShortcutSettings(
   const apply = (changed: Shortcuts) => {
     waiting = null;
     shortcuts = changed;
-    error.textContent = onChange(changed)
-      ? ''
-      : 'El navegador no permite guardar los atajos; se perderán al salir de esta pantalla.';
+    error.textContent = '';
     show();
+    void onChange(changed).then((saved) => {
+      if (!saved) error.textContent = 'No se han podido guardar los atajos; se perderán al salir.';
+    });
   };
 
   const show = () => {

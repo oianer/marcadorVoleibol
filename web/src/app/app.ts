@@ -1,6 +1,7 @@
 import { element } from '../components/element';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
+import type { AppContext } from './app-context';
 import { createDesignView } from './design-view';
 import { createExportView } from './export-view';
 import { createHomeView } from './home-view';
@@ -12,7 +13,7 @@ import { createTeamsView } from './teams-view';
 import { createTimelineView } from './timeline-view';
 
 /** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
-type View = (store: ProjectStore, signal: AbortSignal) => HTMLElement;
+type View = (store: ProjectStore, signal: AbortSignal, context: AppContext) => HTMLElement;
 
 const VIEWS: Record<SectionId, View> = {
   match: createMatchView,
@@ -25,7 +26,7 @@ const VIEWS: Record<SectionId, View> = {
 };
 
 /** Cabecera, navegación y la vista que indique la dirección. */
-export function startApp(root: HTMLElement, store: ProjectStore): void {
+export function startApp(root: HTMLElement, store: ProjectStore, context: AppContext): void {
   const home = element('a', { href: HOME_HASH }, 'Inicio');
   const projectName = element('p', { className: 'project-name' });
   const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
@@ -102,7 +103,7 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
     current = route.section;
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
-    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal));
+    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal, context));
   };
 
   store.subscribe(showProjectName);
