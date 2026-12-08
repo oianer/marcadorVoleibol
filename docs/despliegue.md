@@ -23,7 +23,13 @@ No hacen falta reglas de reescritura: la navegación usa `#hash`.
 
 ## Publicar
 
-Con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
+El repositorio está conectado al proyecto de Vercel: cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
+
+Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcador` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
+
+### A mano
+
+Si hace falta publicar sin pasar por GitHub: con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
 
 ```bash
 npx vercel link --project volleyscore-studio --scope rotamos   # solo la primera vez
@@ -31,12 +37,6 @@ npx vercel deploy --prod --scope rotamos
 ```
 
 Se sube la carpeta local, también lo que esté sin confirmar. `link` crea un `.env.local` que no hace falta.
-
-## Publicar automáticamente (pendiente)
-
-El repositorio todavía no está conectado a Vercel: el intento desde la línea de órdenes falló. Para conectarlo, en el proyecto de Vercel ir a **Settings** → **Git** y elegir `oianer/marcador`, dando antes a Vercel acceso a ese repositorio en GitHub. Hacerlo con `vercel.json` ya en `main`.
-
-Una vez conectado, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
 
 ## Comprobar
 
