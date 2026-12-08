@@ -143,8 +143,8 @@ Hito: Renderer MVP · Etiquetas: renderer
 
 Hito: v1.0 · Etiquetas: testing
 
-- [ ] 19.1 Automatizar proyecto de ejemplo, ZIP, overlay y MP4 con vídeo sintético; verificar tiempos, alfa, audio y resolución
-- [ ] 19.2 Recorrer en navegador y Windows los criterios de aceptación 1 a 20; verificar con el resultado anotado en la incidencia
+- [x] 19.1 Automatizar proyecto de ejemplo, ZIP, overlay y MP4 con vídeo sintético; verificar tiempos, alfa, audio y resolución
+- [x] 19.2 Recorrer en navegador y Windows los criterios de aceptación 1 a 20; verificar con el resultado anotado en la incidencia
 
 ## 20. [SONNET] Fase 8: Ejecutable de Windows
 
