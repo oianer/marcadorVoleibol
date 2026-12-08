@@ -93,6 +93,11 @@ def _check_video(video: VideoInfo) -> list[str]:
             "El vídeo tiene más de 8 bits de color. El resultado tendrá 8 y los degradados pueden perder "
             "calidad."
         )
+    if video.interlaced:
+        warnings.append(
+            "El vídeo es entrelazado. El resultado se tratará como progresivo y pueden verse líneas en los "
+            "movimientos rápidos."
+        )
     if not video.square_pixels:
         warnings.append("El vídeo tiene píxeles no cuadrados. El marcador puede verse estirado.")
     return warnings

@@ -25,7 +25,8 @@ def probe(monkeypatch):
             path=VIDEO, stream_index=0, duration_ms=60_000, exact_duration=True, width=1920, height=1080,
             rotation=0,
             frame_rate=Fraction(25), variable_frame_rate=False, color_matrix="bt709", hdr=False,
-            deep_color=False, square_pixels=True, audio_codecs=("aac",),
+            deep_color=False, square_pixels=True, interlaced=False,
+            audio_codecs=("aac",),
         )  # fmt: skip
         monkeypatch.setattr(preflight, "probe_video", lambda path, tools: replace(info, **changes))
 
@@ -37,6 +38,16 @@ def test_everything_right(make_video):
     assert (result.errors, result.warnings) == ((), ())
     assert result.can_start()
     assert result.package and result.video and result.tools
+
+
+def test_real_interlaced_video(make_video):
+    video = make_video("a.mp4", "-vf", "setfield=tff", "-flags", "+ildct+ilme", seconds=60)
+    result = check_inputs(MATCH, video)
+    assert result.errors == ()
+    (warning,) = result.warnings
+    assert "entrelazado" in warning
+    assert not result.can_start()
+    assert result.can_start(warnings_accepted=True)
 
 
 def test_real_video_shorter_than_the_match(make_video):
@@ -92,6 +103,7 @@ def test_scoreboard_without_changes(probe, make_package):
     ({"hdr": True, "deep_color": True}, "HDR"),
     ({"deep_color": True}, "más de 8 bits"),
     ({"square_pixels": False}, "píxeles no cuadrados"),
+    ({"interlaced": True}, "entrelazado"),
 ])  # fmt: skip
 def test_delicate_features(probe, change, expected):
     probe(**change)

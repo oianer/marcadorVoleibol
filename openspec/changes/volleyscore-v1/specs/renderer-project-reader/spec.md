@@ -54,6 +54,14 @@ El programa MUST mostrar los problemas antes de comenzar; los errores críticos 
 - **WHEN** el vídeo tiene frecuencia variable, HDR o píxeles no cuadrados
 - **THEN** se advierte de su posible efecto
 
+#### Scenario: Vídeo entrelazado
+- **WHEN** el vídeo indica que es entrelazado
+- **THEN** se advierte de que pueden verse líneas en los movimientos rápidos y se puede continuar
+
+#### Scenario: Sin indicación de entrelazado
+- **WHEN** el vídeo es progresivo o no indica el orden de campos
+- **THEN** no se advierte de entrelazado
+
 #### Scenario: Sin FFmpeg
 - **WHEN** no se encuentra FFmpeg
 - **THEN** es un error crítico con instrucciones

@@ -25,6 +25,7 @@ def test_constant_frame_rate(make_video, tools, extension, rate):
     assert not info.hdr
     assert not info.deep_color
     assert info.square_pixels
+    assert not info.interlaced
     assert info.audio_codecs == ()
 
 
@@ -76,6 +77,14 @@ def test_video_is_not_the_first_stream(make_video, tools):
 
 def test_non_square_pixels(make_video, tools):
     assert not probe_video(make_video("a.mp4", "-vf", "setsar=4/3"), tools).square_pixels
+
+
+# Matroska says it differently from the others.
+@pytest.mark.parametrize("extension", ["mp4", "mov", "mkv", "mts", "avi"])
+@pytest.mark.parametrize("order", ["tff", "bff"])
+def test_interlaced(make_video, tools, extension, order):
+    video = make_video(f"a.{extension}", "-vf", f"setfield={order}", "-flags", "+ildct+ilme", "-bf", "0")
+    assert probe_video(video, tools).interlaced
 
 
 @pytest.mark.parametrize("transfer, hdr", [("smpte2084", True), ("arib-std-b67", True), ("bt709", False)])
