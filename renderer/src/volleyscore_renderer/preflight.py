@@ -26,9 +26,14 @@ class Preflight:
 
 
 def check_inputs(
-    package_path: Path, video_path: Path, find_tools: Callable[[], FFmpegTools] = find_ffmpeg
+    package_path: Path | None,
+    video_path: Path | None,
+    find_tools: Callable[[], FFmpegTools] = find_ffmpeg,
 ) -> Preflight:
-    """Reports all the problems at once. Does not raise `RendererError`."""
+    """Reports all the problems at once. Does not raise `RendererError`.
+
+    A path not chosen yet is `None`: the other one is checked on its own.
+    """
     errors: list[str] = []
 
     def attempt[T](action: Callable[[], T]) -> T | None:
@@ -39,8 +44,8 @@ def check_inputs(
             return None
 
     tools = attempt(find_tools)
-    package = attempt(lambda: read_package(package_path))
-    video = attempt(lambda: probe_video(video_path, tools)) if tools else None
+    package = attempt(lambda: read_package(package_path)) if package_path else None
+    video = attempt(lambda: probe_video(video_path, tools)) if tools and video_path else None
 
     warnings: list[str] = []
     if package and video:
