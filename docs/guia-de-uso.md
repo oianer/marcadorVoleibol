@@ -23,7 +23,7 @@ En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre al vídeo) y
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en la pantalla de inicio para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** es opcional y sirve para avisar de tiempos que se salen de él.
-- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El marcador muestra el **Nombre corto** si lo rellenas; si no, el nombre.
+- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve.
 - **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras. Cada equipo tiene por defecto 2 **Tiempos muertos** por set (de 0 a 5); si el vídeo empieza con alguno ya pedido, anótalo en **Tiempos muertos ya pedidos**.
 
 Todo se guarda solo, según lo escribes.
@@ -54,7 +54,16 @@ Aquí están todos los eventos, tiempos muertos incluidos. Puedes buscarlos, edi
 
 ## 4. Diseñar el marcador en **Diseño**
 
-La vista previa enseña el marcador mientras eliges formato (horizontal o compacto), qué se muestra, colores, tipografía, tamaños, posición y escala. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
+La vista previa enseña el marcador mientras lo ajustas. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
+
+- **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
+- **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
+- **Se muestra**: marca solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
+- También puedes cambiar colores, tipografía, tamaños, acabado y **Escala**.
+
+Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y la **Distancia al borde**. Al soltarlo cerca del centro, queda centrado.
+
+Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Tiempo muerto». En el vídeo, el letrero dura 30 segundos, o menos si antes hay un punto o empieza o termina un set. Sale debajo del marcador si está arriba, y encima si está abajo.
 
 En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde el principio del vídeo, y si desaparece antes de que acabe.
 

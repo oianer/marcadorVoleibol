@@ -29,9 +29,9 @@
 
 ## 5. [SONNET] Diseñador: arrastrar y opciones nuevas
 
-- [ ] 5.1 Implementar el arrastre y las flechas (E5); probar la función de posición y verificar en el navegador, con ratón, teclado y pantalla táctil simulada, que los campos coinciden
-- [ ] 5.2 Añadir el selector de nombre, la etiqueta «Apilado» y las casillas de marcas y letrero; verificar la vista previa en un tiempo muerto
-- [ ] 5.3 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en el navegador
+- [x] 5.1 Implementar el arrastre y las flechas (E5); probar la función de posición y verificar en el navegador, con ratón, teclado y pantalla táctil simulada, que los campos coinciden
+- [x] 5.2 Añadir el selector de nombre, la etiqueta «Apilado» y las casillas de marcas y letrero; verificar la vista previa en un tiempo muerto
+- [x] 5.3 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en el navegador
 
 ## Workflow follow-up
 

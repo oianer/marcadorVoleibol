@@ -48,6 +48,22 @@
   background: repeating-conic-gradient(#64748b 0 25%, #94a3b8 0 50%) 0 0 / 1.5rem 1.5rem;
 }
 
+.preview-handle {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  outline: none;
+  cursor: move;
+  touch-action: none;
+}
+
+.preview-handle:hover,
+.preview-handle:focus {
+  stroke: var(--accent);
+  stroke-dasharray: 6 4;
+}
+
 .design-view > p {
   margin: 0;
 }

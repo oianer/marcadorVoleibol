@@ -46,6 +46,20 @@ Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede s
 
 Comprueba también que el vídeo es el mismo sobre el que anotaste: si se ha recortado después, los tiempos cambian.
 
+## Salen cuadraditos bajo los equipos
+
+Son las marcas de tiempos muertos. Para quitarlas, desmarca **Marcas de tiempos muertos** en **Diseño**. Los proyectos creados antes de que existieran las muestran apagadas aunque no se anotara ninguno.
+
+## No sale el letrero de tiempo muerto
+
+- En **Diseño**, comprueba que **Letrero de tiempo muerto** está marcado.
+- En **Cronología**, un tiempo muerto con ⚠ no cuenta: suele ser que supera el máximo del set.
+- El letrero desaparece con el siguiente punto o con el inicio o el final de un set: si están muy seguidos, apenas se ve.
+
+## Un equipo sale con un nombre más largo que el otro
+
+No tiene el nombre elegido en **Nombre que se muestra**, así que sale el completo. Rellénalo en **Equipos** o elige **Abreviatura**.
+
 ## No se puede generar el vídeo
 
 - **Eventos sin tiempo o desordenados**: complétalos en **Cronología**. La sección **Vídeo** dice qué falta.
