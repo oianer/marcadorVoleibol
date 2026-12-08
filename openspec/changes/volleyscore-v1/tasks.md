@@ -150,8 +150,8 @@ Hito: v1.0 · Etiquetas: testing
 
 Hito: v1.0 · Etiquetas: renderer
 
-- [ ] 20.1 Crear el script de PyInstaller con FFmpeg, fuentes y licencias; verificar sin Python ni FFmpeg en el PATH
-- [ ] 20.2 Preparar la publicación como GitHub Release; verificar descargando y ejecutando el archivo
+- [x] 20.1 Crear el script de PyInstaller con FFmpeg, fuentes y licencias; verificar sin Python ni FFmpeg en el PATH
+- [x] 20.2 Preparar la publicación como GitHub Release; verificar descargando y ejecutando el archivo
 
 ## 21. [SONNET] Fase 8: Documentación de uso
 

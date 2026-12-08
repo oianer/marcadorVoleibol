@@ -1,0 +1,63 @@
+name: Ejecutable de Windows
+
+# En un PR que toque el programa, comprueba que se puede empaquetar. Con una etiqueta `v*`, además
+# deja una GitHub Release en borrador, para revisarla antes de publicarla.
+on:
+  pull_request:
+    paths: [renderer/**, fonts/**, fixtures/match.zip, .github/workflows/release.yml]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Empaquetar y probar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Comprobar que la etiqueta es la de la versión
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $code = Get-Content -Raw renderer/src/volleyscore_renderer/__init__.py
+          $version = [regex]::Match($code, '__version__ = "([^"]+)"').Groups[1].Value
+          if (($env:GITHUB_REF_NAME -split "-")[0] -ne "v$version") {
+            throw "La etiqueta $env:GITHUB_REF_NAME no corresponde a la versión $version"
+          }
+      - run: ./renderer/build.ps1
+        shell: pwsh
+      - run: ./renderer/smoke-test.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ejecutable
+          path: renderer/dist/*.zip*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release en borrador
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ejecutable
+          path: ejecutable
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" ejecutable/* --verify-tag --draft $prerelease \
+            --title "VolleyScore Renderer ${GITHUB_REF_NAME#v}" --notes-file renderer/bundle/notas.md
