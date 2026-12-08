@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createDesign, createProject } from './create-project';
 import { logOf, points, s, setStart, timeout } from './match-log.testing';
 import { currentState } from './match-state';
-import type { ScoreboardDesign, Team, TeamLogo } from './project';
-import { drawScoreboard, scoreboardState, type ScoreboardState } from './scoreboard-svg';
+import type { Anchor, ScoreboardDesign, Team, TeamLogo } from './project';
+import { drawScoreboard, mostTimeouts, scoreboardState, type ScoreboardState } from './scoreboard-svg';
 
 const measure = (text: string) => text.length * 0.5;
 const logo: TeamLogo = { png: new Uint8Array([1, 2, 3]), width: 10, height: 20 };
@@ -27,6 +27,8 @@ interface Options {
   A?: Partial<Team>;
   B?: Partial<Team>;
   state?: Partial<ScoreboardState>;
+  /** El mayor máximo de tiempos muertos del proyecto. */
+  slots?: number;
 }
 
 function draw(options: Options = {}) {
@@ -36,11 +38,27 @@ function draw(options: Options = {}) {
     { A: { ...teams.A, ...options.A }, B: { ...teams.B, ...options.B } },
     { ...state, ...options.state },
     measure,
+    options.slots ?? 2,
   );
 }
 
 const texts = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((match) => match[1]);
 const count = (svg: string, name: string) => svg.split(`<${name} `).length - 1;
+
+const rects = (svg: string) =>
+  [...svg.matchAll(/<rect ([^>]*)>/g)].map(([, attributes = '']) => {
+    const get = (key: string) => Number(new RegExp(`(?:^| )${key}="([^"]*)"`).exec(attributes)?.[1]);
+    return {
+      x: get('x'),
+      y: get('y'),
+      width: get('width'),
+      height: get('height'),
+      lit: !attributes.includes('opacity='),
+      square: !attributes.includes('rx='),
+    };
+  });
+/** Las marcas de tiempos muertos: los únicos rectángulos sin esquinas redondeadas. */
+const marks = (svg: string) => rects(svg).filter(({ square }) => square);
 
 /** Lo que ocupa cada texto, imagen y marca de saque. */
 function contentBoxes(svg: string) {
@@ -214,6 +232,142 @@ describe.each(['horizontal', 'compact'] as const)('marcador %s', (layout) => {
     const b = serveOf('B')!;
     if (layout === 'horizontal') expect(a.left).toBeLessThan(b.left);
     else expect(a.top).toBeLessThan(b.top);
+  });
+});
+
+describe.each(['horizontal', 'compact'] as const)('marcas de tiempos muertos en el %s', (layout) => {
+  const inLayout = (options: Options = {}) =>
+    draw({ ...options, design: { layout, ...options.design } });
+  const hidden = { timeouts: false };
+
+  it.each([0, 2, 5])('con máximo %d, una por tiempo muerto y equipo', (maxTimeouts) => {
+    const timeouts = s(Math.min(1, maxTimeouts), maxTimeouts);
+    const { svg, width } = inLayout({ slots: maxTimeouts, state: { maxTimeouts, timeouts } });
+    const drawn = marks(svg);
+    expect(drawn).toHaveLength(maxTimeouts * 2);
+    // Primero las de A; de izquierda a derecha, las pedidas.
+    expect(drawn.map(({ lit }) => lit)).toEqual(
+      Array.from({ length: maxTimeouts * 2 }, (_, i) => i < timeouts.A || i >= maxTimeouts),
+    );
+    expect(width).toBe(inLayout({ visible: hidden }).width);
+  });
+
+  it.each([0, 2, 5])('con máximo %d y todo lo demás a la vista, nada se solapa', (maxTimeouts) => {
+    const { svg, width, height } = inLayout({ slots: maxTimeouts, state: { maxTimeouts } });
+    const boxes = [
+      ...contentBoxes(svg),
+      ...marks(svg).map(({ x, y, width: w, height: h }) => ({ left: x, right: x + w, top: y, bottom: y + h })),
+    ];
+    for (const [index, a] of boxes.entries()) {
+      expect(Math.min(a.left, a.top)).toBeGreaterThanOrEqual(0);
+      expect(a.right).toBeLessThanOrEqual(width);
+      expect(a.bottom).toBeLessThanOrEqual(height);
+      for (const b of boxes.slice(index + 1)) {
+        expect(
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('el tamaño no cambia entre sets con máximos distintos', () => {
+    const { width, height } = inLayout({ slots: 5, state: { maxTimeouts: 5 } });
+    const sides = new Set<number>();
+    for (const maxTimeouts of [0, 1, 2, 5]) {
+      const drawing = inLayout({ slots: 5, state: { maxTimeouts } });
+      expect(drawing).toMatchObject({ width, height });
+      for (const mark of marks(drawing.svg)) sides.add(mark.width);
+    }
+    expect(sides.size).toBe(1);
+  });
+
+  it('ocultas, o si ningún set los admite, no dejan hueco', () => {
+    const drawing = inLayout({ visible: hidden });
+    expect(marks(drawing.svg)).toEqual([]);
+    expect(inLayout({ slots: 0, state: { maxTimeouts: 0 } })).toEqual(drawing);
+  });
+
+  it('se reducen para caber en una celda estrecha', () => {
+    const none = { A: false, B: false };
+    const visible = { name: none, logo: none };
+    const options = { slots: 5, state: { maxTimeouts: 5 } };
+    const drawing = inLayout({ ...options, visible });
+    expect(drawing.width).toBe(inLayout({ visible: { ...visible, ...hidden } }).width);
+    expect(marks(drawing.svg)).toHaveLength(10);
+    expect(marks(drawing.svg)[0]!.width).toBeLessThan(marks(inLayout(options).svg)[0]!.width);
+  });
+
+  it.each([
+    ['los puntos', {}],
+    ['los sets', { score: false }],
+    ['nada', { score: false, setsWon: false }],
+  ])('sin celda de equipo, se ven con %s', (_, rest) => {
+    const none = { A: false, B: false };
+    const visible = { name: none, logo: none, serve: false, ...rest };
+    const { svg, width } = inLayout({ visible });
+    expect(marks(svg)).toHaveLength(4);
+    for (const mark of marks(svg)) expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+  });
+});
+
+describe.each(['top', 'middle', 'bottom'] as const)('letrero con anclaje %s', (vertical) => {
+  const position = { anchor: `${vertical}-left` as Anchor, offsetX: 2, offsetY: 4 };
+  const at = (options: Options = {}) => draw({ ...options, design: { position, ...options.design } });
+  const without = at({ visible: { timeoutNotice: false } });
+  const band = 8 + Math.ceil(36 * 0.7 * 1.6);
+  const top = vertical === 'top' ? 0 : band;
+
+  it('reserva la franja aunque no se vea', () => {
+    const { svg, width, height } = at();
+    expect(width).toBe(without.width);
+    expect(height).toBe(without.height + band * (vertical === 'middle' ? 2 : 1));
+    expect(rects(svg)[0]).toMatchObject({ x: 0, y: top, width, height: without.height });
+    expect(texts(svg)).toHaveLength(6);
+  });
+
+  it('al verse no mueve ni ensancha el marcador', () => {
+    const { svg, ...size } = at();
+    const shown = at({ state: { timeoutNotice: 'A' } });
+    expect(shown).toMatchObject(size);
+    // Lo único que cambia es lo que se añade al final.
+    expect(shown.svg.startsWith(svg.slice(0, -'</svg>'.length))).toBe(true);
+    const notice = rects(shown.svg).at(-1)!;
+    expect(notice).toMatchObject({ x: 0, width: size.width, height: band - 8 });
+    expect(notice.y).toBe(vertical === 'bottom' ? 0 : top + without.height + 8);
+    expect(notice.y + notice.height).toBeLessThanOrEqual(size.height);
+  });
+
+  it('nombra al equipo con el nombre del marcador', () => {
+    const { svg } = at({ design: { nameStyle: 'abbreviation' }, state: { timeoutNotice: 'B' } });
+    expect(texts(svg).at(-1)).toBe('TIEMPO MUERTO · BET');
+  });
+
+  it('oculto, no reserva nada', () => {
+    const visible = { timeoutNotice: false };
+    expect(at({ visible, state: { timeoutNotice: 'A' } })).toEqual(without);
+  });
+
+  it('la opacidad solo afecta al marcador', () => {
+    const { svg } = at({ design: { opacity: 0.5 }, state: { timeoutNotice: 'A' } });
+    expect(svg.slice(svg.indexOf('</g>'))).toContain('TIEMPO MUERTO');
+  });
+
+  it('un nombre largo cabe en el ancho del marcador', () => {
+    const name = 'Nombre larguísimo '.repeat(8).trim();
+    for (const layout of ['horizontal', 'compact'] as const) {
+      const { svg, width } = at({ A: { name }, design: { layout }, state: { timeoutNotice: 'A' } });
+      const box = contentBoxes(svg).at(-1)!;
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  });
+});
+
+describe('mayor máximo de tiempos muertos', () => {
+  it('cuenta las reglas y los sets empezados', () => {
+    expect(mostTimeouts(logOf([]))).toBe(2);
+    expect(mostTimeouts(logOf([setStart({ maxTimeouts: 1 })]))).toBe(2);
+    expect(mostTimeouts(logOf([setStart({ maxTimeouts: 4 })]))).toBe(4);
   });
 });
 

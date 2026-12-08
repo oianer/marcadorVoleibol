@@ -92,7 +92,7 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 - `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué, en frases para el usuario. No sirve si no hay eventos, si alguno tiene el tiempo ausente, negativo o anterior al del evento previo, o si el marcador no llega a verse. Entonces `states` está vacío y no hay imágenes.
 - `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. No todos los estados vienen de un evento: el letrero de un tiempo muerto termina a los 30 segundos, o antes con un punto o con el inicio o el final de un set. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
 - `endMs`: cuándo desaparece; `null`, al final del vídeo.
-- `size`, en unidades de diseño, `position` y `scale`: tamaño y colocación, como en el diseño.
+- `size`, en unidades de diseño, `position` y `scale`: tamaño y colocación, como en el diseño. Todas las imágenes miden igual: si el diseño muestra el letrero de tiempo muerto, `size` incluye su franja, transparente cuando no se ve.
 - `sources`: SHA-256 de los dos archivos de origen, para detectar paquetes editados a mano.
 
 ```json

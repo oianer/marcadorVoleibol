@@ -35,7 +35,7 @@ Ninguna: el proyecto es nuevo.
 
 ## Impact
 
-- **Repositorio** nuevo `oianer/marcador` (monorepo): `web/`, `renderer/`, `fonts/`, `fixtures/`, `docs/`, `openspec/`.
+- **Repositorio** nuevo `oianer/marcadorVoleibol` (monorepo): `web/`, `renderer/`, `fonts/`, `fixtures/`, `docs/`, `openspec/`.
 - **Web**: TypeScript y Vite; única dependencia en ejecución `fflate` (ZIP, MIT).
 - **Renderer**: Python 3.12, `resvg_py` (SVG a PNG), Tkinter y FFmpeg; PyInstaller para distribuir.
 - **Servicios**: GitHub (Issues, Projects, Actions) y Vercel, en sus planes gratuitos.

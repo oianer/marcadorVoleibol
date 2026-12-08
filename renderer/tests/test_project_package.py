@@ -15,7 +15,7 @@ PNG = (
     "data:image/png;base64,"
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )
-WIDTH, HEIGHT = 315, 166
+WIDTH, HEIGHT = 315, 234
 
 
 def svg(content="", attributes=""):
@@ -43,8 +43,9 @@ def test_reads_the_package_exported_by_the_web():
     assert (package.anchor, package.offset_x, package.offset_y) == ("bottom-right", 2.5, 5)
     assert package.end_ms == 55000
     assert [(state.from_ms, state.frame[-8:-4]) for state in package.states] == [
-        (2000, "0001"), (10000, "0002"), (18500, "0003"), (25033, "0004"), (30000, "0005"),
-        (35000, "0006"), (40000, "0007"), (45000, "0008"), (48000, "0009"), (50000, "0008"),
+        (2000, "0001"), (10000, "0002"), (18500, "0003"), (25033, "0004"), (27000, "0005"),
+        (30000, "0006"), (35000, "0007"), (40000, "0008"), (45000, "0009"), (48000, "0010"),
+        (50000, "0009"),
     ]  # fmt: skip
 
 

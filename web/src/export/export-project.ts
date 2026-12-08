@@ -13,7 +13,7 @@ import {
   type VersionFile,
 } from '../domain/package-format';
 import type { PerTeam, Project, ScoreboardDesign, Team, TeamId } from '../domain/project';
-import { drawScoreboard, scoreboardState, type TextMeasurer } from '../domain/scoreboard-svg';
+import { drawScoreboard, mostTimeouts, scoreboardState, type TextMeasurer } from '../domain/scoreboard-svg';
 import { scoreboardChanges, timelineProblems } from '../domain/timeline';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { createZip, type ZipFile } from './zip-writer';
@@ -131,12 +131,13 @@ function drawOverlay(
 ): { size: TimelineFile['size']; states: TimelineState[]; frames: ZipFile[] } {
   const design = activeDesign(project);
   const initial = scoreboardState(project, initialMatchState(project));
-  const { width, height } = drawScoreboard(design, teams, initial, measure);
+  const markSlots = mostTimeouts(project);
+  const { width, height } = drawScoreboard(design, teams, initial, measure, markSlots);
 
   const names = new Map<string, string>();
   const states: TimelineState[] = [];
   for (const { fromMs, state } of renderable ? scoreboardChanges(project) : []) {
-    const { svg } = drawScoreboard(design, teams, state, measure);
+    const { svg } = drawScoreboard(design, teams, state, measure, markSlots);
     const number = String(names.size + 1).padStart(4, '0');
     const frame = names.get(svg) ?? `overlay/frames/${number}.svg`;
     names.set(svg, frame);

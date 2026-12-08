@@ -24,22 +24,25 @@ WIDTH, HEIGHT = 640, 360
 RATE = "30000/1001"
 SECONDS = 60
 BACKGROUND = (0x30, 0x60, 0xA0)
-# Of the active design: 315x166, scale 1.25, bottom right, at 2.5 % and 5 %; short side of 1080.
-X, Y, W, H = 493, 273, 131, 69
-# From each millisecond: sets and points of each team, and whether A serves. `None`: no scoreboard.
+# Of the active design: 315x234, scale 1.25, bottom right, at 2.5 % and 5 %; short side of 1080.
+X, Y, W, H = 493, 245, 131, 97
+# From each millisecond: sets and points of each team, whether A serves and the team of the time-out
+# notice. `None`: no scoreboard.
 TIMELINE = [
     (0, None),
-    (2_000, ((0, 0), (1, 0), True)),
-    (10_000, ((0, 1), (1, 0), True)),
-    (18_500, ((0, 1), (1, 1), False)),
+    (2_000, ((0, 0), (1, 0), True, None)),
+    (10_000, ((0, 1), (1, 0), True, None)),
+    (18_500, ((0, 1), (1, 1), False, None)),
     # Two points at once, the last one of A.
-    (25_033, ((0, 2), (1, 2), True)),
-    (30_000, ((0, 2), (1, 2), False)),
-    (35_000, ((0, 24), (1, 22), False)),
-    (40_000, ((1, 25), (1, 22), True)),
-    (45_000, ((1, 0), (1, 0), False)),
-    (48_000, ((1, 0), (1, 0), True)),
-    (50_000, ((1, 0), (1, 0), False)),
+    (25_033, ((0, 2), (1, 2), True, None)),
+    # A asks for a time-out; the notice lasts until the next point.
+    (27_000, ((0, 2), (1, 2), True, "ÑUÑ")),
+    (30_000, ((0, 2), (1, 2), False, "ÑUÑ")),
+    (35_000, ((0, 24), (1, 22), False, "ÑUÑ")),
+    (40_000, ((1, 25), (1, 22), True, None)),
+    (45_000, ((1, 0), (1, 0), False, None)),
+    (48_000, ((1, 0), (1, 0), True, None)),
+    (50_000, ((1, 0), (1, 0), False, None)),
     (55_000, None),
 ]
 # Of the luminance, out of 255.
@@ -49,12 +52,13 @@ TOLERANCE = 3
 def meaning(svg):
     """What a scoreboard says, in the terms of `TIMELINE`."""
     texts = re.findall(r">([^<>]+)</text>", svg)
-    name_a, sets_a, points_a, name_b, sets_b, points_b = texts
+    name_a, sets_a, points_a, name_b, sets_b, points_b, *notice = texts
     assert (name_a, name_b) == ("ÑUÑ", "TIG")
     # The ball is drawn after the name of who serves.
     (ball,) = re.findall(r'<rect [^>]*rx="7.2"', svg)
     serves_a = svg.index(ball) < svg.index(">TIG<")
-    return (int(sets_a), int(points_a)), (int(sets_b), int(points_b)), serves_a
+    team = notice[0].removeprefix("TIEMPO MUERTO · ") if notice else None
+    return (int(sets_a), int(points_a)), (int(sets_b), int(points_b)), serves_a, team
 
 
 @pytest.fixture(scope="module")

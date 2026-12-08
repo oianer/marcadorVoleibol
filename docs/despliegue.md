@@ -29,7 +29,7 @@ La web sigue publicada como estaba el 2026-12-08, pero ya no recibe cambios: lo 
 
 Solo si se descongela: con `deploymentEnabled`, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
 
-Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcador` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
+Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcadorVoleibol` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
 
 ### A mano
 
