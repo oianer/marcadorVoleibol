@@ -112,9 +112,9 @@ Hito: Renderer MVP · Etiquetas: renderer, testing
 
 Hito: Renderer MVP · Etiquetas: renderer, export-import
 
-- [ ] 15.1 Implementar la lectura segura del ZIP; verificar con `fixtures/` y paquetes corruptos y maliciosos
-- [ ] 15.2 Implementar la localización de FFmpeg y el análisis con ffprobe; verificar con vídeos sintéticos girados, VFR, sin audio e ilegibles
-- [ ] 15.3 Implementar errores críticos y advertencias; verificar cada escenario de `renderer-project-reader`
+- [x] 15.1 Implementar la lectura segura del ZIP; verificar con `fixtures/` y paquetes corruptos y maliciosos
+- [x] 15.2 Implementar la localización de FFmpeg y el análisis con ffprobe; verificar con vídeos sintéticos girados, VFR, sin audio e ilegibles
+- [x] 15.3 Implementar errores críticos y advertencias; verificar cada escenario de `renderer-project-reader`
 
 ## 16. [OPUS] Fase 6: Generación del overlay y sincronización
 

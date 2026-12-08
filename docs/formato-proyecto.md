@@ -107,6 +107,12 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 - Solo se leen los archivos de origen y los escudos, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
 - Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos.
 
+### Al abrir en el renderer
+
+- Solo se admite la versión de esquema conocida. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
+- Las imágenes solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1024 píxeles de lado. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
+
 ## Paquetes de prueba
 
 Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web comprueban que se generan con el mismo contenido y las del renderer los leen. Se regeneran con `npm run fixtures`, en `web/`.

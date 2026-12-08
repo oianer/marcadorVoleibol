@@ -1,0 +1,253 @@
+import json
+import shutil
+import struct
+import warnings
+import zipfile
+
+import pytest
+
+from conftest import FIXTURES
+from volleyscore_renderer.errors import RendererError
+from volleyscore_renderer.project_package import read_package
+
+FRAME = "overlay/frames/0001.svg"
+PNG = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+WIDTH, HEIGHT = 369, 166
+
+
+def svg(content="", attributes=""):
+    size = f'width="{WIDTH}" height="{HEIGHT}"'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" {size} {attributes}>{content}</svg>'
+
+
+def error_of(path, **options):
+    with pytest.raises(RendererError) as caught:
+        read_package(path, **options)
+    return str(caught.value)
+
+
+# --- Contract with VolleyScore Studio ---
+
+
+def test_reads_the_package_exported_by_the_web():
+    package = read_package(FIXTURES / "match.zip")
+
+    with zipfile.ZipFile(FIXTURES / "match.zip") as source:
+        assert package.name == json.loads(source.read("project.json"))["match"]["name"]
+        frames = {name: source.read(name).decode() for name in source.namelist() if name.endswith(".svg")}
+    assert package.frames == frames
+    assert (package.width, package.height, package.scale) == (WIDTH, HEIGHT, 1.25)
+    assert (package.anchor, package.margin_x, package.margin_y) == ("bottom-right", 40, 60)
+    assert package.end_ms == 55000
+    assert [(state.from_ms, state.frame[-8:-4]) for state in package.states] == [
+        (2000, "0001"), (10000, "0002"), (18500, "0003"), (25033, "0004"), (30000, "0005"),
+        (35000, "0006"), (40000, "0007"), (45000, "0008"), (48000, "0009"), (50000, "0008"),
+    ]  # fmt: skip
+
+
+def test_explains_what_is_missing_in_an_incomplete_project():
+    message = error_of(FIXTURES / "incomplete.zip")
+
+    assert "Complétalo en VolleyScore Studio" in message
+    assert "- 1 evento no tiene tiempo." in message
+    assert "- 1 evento tiene un tiempo negativo." in message
+
+
+def test_path_with_special_characters(tmp_path):
+    folder = tmp_path / "Temporada 26" / "Peñón"
+    folder.mkdir(parents=True)
+    read_package(shutil.copy(FIXTURES / "match.zip", folder / "Año ó.zip"))
+
+
+# --- Invalid packages ---
+
+
+@pytest.mark.parametrize("content", [b"", b"not a zip", b"PK\x03\x04"])
+def test_not_a_zip(tmp_path, content):
+    path = tmp_path / "bad.zip"
+    path.write_bytes(content)
+    assert "no es un ZIP" in error_of(path)
+
+
+def test_missing_file_or_folder(tmp_path):
+    assert "No se encuentra" in error_of(tmp_path / "missing.zip")
+    assert "No se ha podido abrir" in error_of(tmp_path)
+
+
+def test_truncated_or_altered_at_any_point_never_crashes(tmp_path):
+    original = (FIXTURES / "match.zip").read_bytes()
+    path = tmp_path / "bad.zip"
+    rejected = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for at in range(0, len(original), 23):
+            path.write_bytes(original[:at])
+            error_of(path)
+            path.write_bytes(original[:at] + bytes([original[at] ^ 0xFF]) + original[at + 1 :])
+            try:
+                read_package(path)
+            except RendererError:
+                rejected += 1
+    # Some bytes, such as dates, do not matter.
+    assert rejected > len(original) / 23 / 2
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["metadata/version.json", "project.json", "design/scoreboard.json", "overlay/timeline.json", FRAME],
+)
+def test_missing_entry(make_package, name):
+    assert f"falta el archivo {name}" in error_of(make_package({name: None}))
+
+
+@pytest.mark.parametrize("content", [b"{", b"\xff", b"[]", b"null", b"[" * 100_000, b"9" * 10_000])
+def test_invalid_json(make_package, content):
+    assert "no es válido" in error_of(make_package({"overlay/timeline.json": content}))
+
+
+@pytest.mark.parametrize("version, expected", [
+    (2, "Actualiza VolleyScore Renderer"),
+    (0, "Vuelve a exportar"),
+    (None, "Vuelve a exportar"),
+    (True, "Vuelve a exportar"),
+    ("1", "Vuelve a exportar"),
+])  # fmt: skip
+def test_unsupported_version(make_package, version, expected):
+    # A newer package may have nothing else that we know.
+    path = make_package({
+        "metadata/version.json": json.dumps({"schema_version": version}), "project.json": None,
+    })  # fmt: skip
+    assert expected in error_of(path)
+
+
+@pytest.mark.parametrize("name", ["project.json", "design/scoreboard.json"])
+def test_edited_by_hand(make_package, name):
+    with zipfile.ZipFile(FIXTURES / "match.zip") as source:
+        content = source.read(name)
+    assert "no corresponde a su proyecto" in error_of(make_package({name: content + b" "}))
+
+
+STATE = {"fromMs": 0, "frame": FRAME}
+
+
+@pytest.mark.parametrize("timeline", [
+    {"renderable": "yes"},
+    {"renderable": False, "problems": [1]},
+    {"size": {"width": 0, "height": HEIGHT}},
+    {"size": {"width": True, "height": HEIGHT}},
+    {"position": {"anchor": "bottom", "marginX": 0, "marginY": 0}},
+    {"position": {"anchor": "top-left", "marginX": -1, "marginY": 0}},
+    {"scale": 0},
+    {"scale": float("nan")},
+    {"scale": float("inf")},
+    {"states": []},
+    {"states": {}},
+    {"states": [STATE, STATE]},
+    {"states": [STATE | {"fromMs": -1}]},
+    {"states": [STATE | {"fromMs": 1.5}]},
+    {"states": [STATE | {"fromMs": None}]},
+    {"states": [STATE | {"frame": "project.json"}]},
+    {"states": [STATE | {"frame": "overlay/frames/../../0001.svg"}]},
+    {"endMs": 50000},
+    {"endMs": "55000"},
+    {"sources": None},
+])  # fmt: skip
+def test_invalid_timeline(make_package, timeline):
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(make_package(timeline=timeline))
+
+
+def test_no_end(make_package):
+    assert read_package(make_package(timeline={"endMs": None})).end_ms is None
+
+
+# --- Safety ---
+
+
+def test_malicious_paths_write_nothing(make_package, tmp_path):
+    path = make_package({"../../evil.txt": "x", "/evil.txt": "x", "C:\\evil.txt": "x"})
+    before = sorted(tmp_path.parent.parent.rglob("*"))
+
+    read_package(path)
+
+    assert sorted(tmp_path.parent.parent.rglob("*")) == before
+
+
+def test_too_big(make_package):
+    path = make_package()
+    assert "ocupa demasiado" in error_of(path, max_bytes=10_000)
+
+
+def test_bomb_that_declares_a_small_size(make_package):
+    path = make_package({FRAME: b" " * 50_000_000})
+    content = path.read_bytes()
+    size = struct.pack("<I", 50_000_000)
+    assert content.count(size) == 2
+    path.write_bytes(content.replace(size, struct.pack("<I", 100)))
+    assert "dañado" in error_of(path)
+
+
+def test_repeated_names(make_package):
+    path = make_package()
+    with pytest.warns(UserWarning), zipfile.ZipFile(path, "a") as archive:
+        archive.writestr(FRAME, svg())
+    assert "nombres repetidos" in error_of(path)
+
+
+def test_encrypted(make_package):
+    path = make_package()
+    content = bytearray(path.read_bytes())
+    at = content.find(b"PK\x01\x02")
+    content[at + 8] |= 1
+    path.write_bytes(content)
+    assert "contraseña" in error_of(path)
+
+
+@pytest.mark.parametrize("content", [
+    svg("<g opacity='0.5'><rect x='0' y='0' width='9' height='9' rx='1' fill='none' stroke='#000000'/></g>"),
+    svg("<text x='1' y='2' font-family='Inter'>A &amp; B url(x) &lt;!DOCTYPE</text>"),
+    svg(f'<image x="0" y="0" width="9" height="9" href="{PNG}"/>'),
+])  # fmt: skip
+def test_accepts_the_svg_that_the_web_draws(make_package, content):
+    assert read_package(make_package({FRAME: content})).frames[FRAME] == content
+
+
+@pytest.mark.parametrize("href", [
+    "file:///C:/Users/secret.png", "C:\\secret.png", "secret.png", "../secret.png", "//host/share/a.png",
+    "https://example.com/a.png", "", "data:image/svg+xml;base64,PHN2Zy8+", PNG + "\n",
+])  # fmt: skip
+def test_rejects_external_images(make_package, href):
+    path = make_package({FRAME: svg(f'<image href="{href}"/>')})
+    assert "La imagen overlay/frames/0001.svg" in error_of(path)
+
+
+@pytest.mark.parametrize("content", [
+    "",
+    "<svg",
+    "<svg/>",
+    svg().replace("svg", "rect"),
+    svg().replace(str(WIDTH), "9999"),
+    '<!DOCTYPE svg [<!ENTITY a SYSTEM "file:///C:/secret">]>' + svg("<text>&a;</text>"),
+    '<?xml-stylesheet href="https://example.com/a.css"?>' + svg(),
+    svg("<style>@import 'https://example.com/a.css';</style>"),
+    svg("<script>1</script>"),
+    svg("<use href='#a'/>"),
+    svg("<foreignObject/>"),
+    svg("<feImage href='a.png'/>"),
+    svg("<x:image xmlns:x='http://example.com'/>"),
+    svg(f"<image xmlns:xlink='http://www.w3.org/1999/xlink' xlink:href='{PNG}'/>"),
+    svg(f"<rect href='{PNG}'/>"),
+    svg("<rect fill='URL(https://example.com)'/>"),
+    svg("<rect style='fill:red'/>"),
+    svg("<rect filter='x'/>"),
+    svg("<rect onclick='x'/>"),
+    # An SVG that says it is a PNG.
+    svg("<image href='data:image/png;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='/>"),
+    # A PNG of 65536 x 65536 pixels.
+    svg("<image href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgABAAAAAQAACAYAAAA='/>"),
+    svg().encode("utf-16"),
+])  # fmt: skip
+def test_rejects_any_other_svg(make_package, content):
+    assert "overlay/frames/0001.svg" in error_of(make_package({FRAME: content}))

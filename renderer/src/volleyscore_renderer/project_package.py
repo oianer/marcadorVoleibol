@@ -1,0 +1,278 @@
+"""Reads the ZIP exported by VolleyScore Studio. Documented in docs/formato-proyecto.md.
+
+Entries are read by name into memory; nothing is extracted, so the paths in the ZIP are harmless (D9).
+"""
+
+import hashlib
+import json
+import math
+import re
+import zipfile
+import zlib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from .errors import RendererError
+from .safe_svg import check_svg
+
+SCHEMA_VERSION = 1
+# Uncompressed, everything that is read. Each frame embeds the team logos.
+MAX_PACKAGE_BYTES = 500 * 1024 * 1024
+
+_SOURCES = ("project.json", "design/scoreboard.json")
+_TIMELINE = "overlay/timeline.json"
+_FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
+_ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
+_MAX_SIDE = 20_000
+_EXPORT_AGAIN = "Vuelve a exportar el proyecto desde VolleyScore Studio."
+
+
+@dataclass(frozen=True)
+class OverlayState:
+    from_ms: int
+    frame: str
+
+
+@dataclass(frozen=True)
+class ProjectPackage:
+    name: str
+    # Of every frame, in design units, like the margins (D8).
+    width: int
+    height: int
+    anchor: str
+    margin_x: float
+    margin_y: float
+    scale: float
+    # In strict time order. Nothing is shown before the first one.
+    states: tuple[OverlayState, ...]
+    # When the scoreboard disappears; `None`: at the end of the video.
+    end_ms: int | None
+    # SVG of each frame, already checked to be safe.
+    frames: Mapping[str, str]
+
+
+def read_package(path: Path, max_bytes: int = MAX_PACKAGE_BYTES) -> ProjectPackage:
+    """Raises `RendererError` if the package cannot be used to generate a video."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return _read(_Entries(archive, max_bytes))
+    except FileNotFoundError as error:
+        raise RendererError("No se encuentra el archivo del proyecto.") from error
+    except zipfile.BadZipFile as error:
+        raise RendererError("El archivo del proyecto no es un ZIP o está dañado.") from error
+    except OSError as error:
+        raise RendererError("No se ha podido abrir el archivo del proyecto.") from error
+    # What `zipfile` raises while opening malformed files.
+    except (ValueError, NotImplementedError, OverflowError) as error:
+        raise RendererError("El archivo del proyecto está dañado.") from error
+
+
+class _Entries:
+    def __init__(self, archive: zipfile.ZipFile, max_bytes: int):
+        self._archive = archive
+        self._available = max_bytes
+        self._infos = {info.filename: info for info in archive.infolist()}
+        # With two entries of the same name, each program could read a different one.
+        if len(self._infos) != len(archive.infolist()):
+            raise RendererError("El archivo del proyecto está dañado: contiene nombres repetidos.")
+
+    def read(self, name: str) -> bytes:
+        info = self._infos.get(name)
+        if info is None:
+            raise RendererError(
+                f"No es un proyecto de VolleyScore o está incompleto: falta el archivo {name}."
+            )
+        if info.flag_bits & 1:
+            raise RendererError("El archivo del proyecto está protegido con contraseña.")
+        damaged = RendererError(f"El archivo {name} del proyecto está dañado. {_EXPORT_AGAIN}")
+        if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise damaged
+        self._available -= info.file_size
+        if self._available < 0:
+            raise RendererError("El contenido del proyecto ocupa demasiado.")
+        try:
+            # `zipfile` never returns more than the declared size, even if it is false, and checks the CRC.
+            with self._archive.open(info) as file:
+                content = file.read(info.file_size)
+                # The CRC is only checked on reaching the end.
+                file.read(1)
+        except (zipfile.BadZipFile, zlib.error, EOFError, OSError, ValueError, RuntimeError) as error:
+            raise damaged from error
+        if len(content) != info.file_size:
+            raise damaged
+        return content
+
+    def text(self, name: str) -> str:
+        return _decode(name, self.read(name))
+
+    def json(self, name: str) -> object:
+        return _parse(name, self.read(name))
+
+
+def _decode(name: str, content: bytes) -> str:
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise _invalid(name) from error
+
+
+def _parse(name: str, content: bytes) -> object:
+    try:
+        return json.loads(_decode(name, content))
+    except (ValueError, RecursionError) as error:
+        raise _invalid(name) from error
+
+
+def _invalid(name: str) -> RendererError:
+    return RendererError(f"El archivo {name} del proyecto no es válido. {_EXPORT_AGAIN}")
+
+
+def _read(entries: _Entries) -> ProjectPackage:
+    # First: the rest of a newer package may be unrecognizable.
+    _check_version(entries.json("metadata/version.json"))
+
+    sources = {name: entries.read(name) for name in _SOURCES}
+    project = _Object(_SOURCES[0], _parse(_SOURCES[0], sources[_SOURCES[0]]))
+    _parse(_SOURCES[1], sources[_SOURCES[1]])
+    name = project.child("match").text("name")
+
+    timeline = _Object(_TIMELINE, entries.json(_TIMELINE))
+    fingerprints = timeline.child("sources")
+    for source, content in sources.items():
+        if fingerprints.text(source) != hashlib.sha256(content).hexdigest():
+            raise RendererError(
+                "El marcador del paquete no corresponde a su proyecto: se ha modificado después de "
+                f"exportarlo. {_EXPORT_AGAIN}"
+            )
+
+    if not timeline.flag("renderable"):
+        reasons = timeline.texts("problems") or ["El proyecto está incompleto."]
+        raise RendererError(
+            "El proyecto no está listo para generar el vídeo. Complétalo en VolleyScore Studio y "
+            "vuelve a exportarlo:\n" + "\n".join(f"- {reason}" for reason in reasons)
+        )
+
+    size = timeline.child("size")
+    width = size.integer("width", 1, _MAX_SIDE)
+    height = size.integer("height", 1, _MAX_SIDE)
+    position = timeline.child("position")
+    anchor = position.text("anchor")
+    if anchor not in _ANCHORS:
+        raise _invalid(_TIMELINE)
+
+    states = _read_states(timeline)
+    end_ms = None if timeline.value("endMs") is None else timeline.integer("endMs", 0)
+    if end_ms is not None and end_ms <= states[-1].from_ms:
+        raise _invalid(_TIMELINE)
+
+    return ProjectPackage(
+        name=name,
+        width=width,
+        height=height,
+        anchor=anchor,
+        margin_x=position.number("marginX", 0),
+        margin_y=position.number("marginY", 0),
+        scale=timeline.number("scale", 0.01, 100),
+        states=states,
+        end_ms=end_ms,
+        frames=_read_frames(entries, states, width, height),
+    )
+
+
+def _check_version(content: object) -> None:
+    version = content.get("schema_version") if isinstance(content, dict) else None
+    if type(version) is not int or version < 1:
+        raise RendererError(f"El paquete no indica una versión válida. {_EXPORT_AGAIN}")
+    if version > SCHEMA_VERSION:
+        raise RendererError(
+            "El paquete se creó con una versión posterior de VolleyScore Studio. "
+            "Actualiza VolleyScore Renderer para poder usarlo."
+        )
+    if version < SCHEMA_VERSION:
+        raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_EXPORT_AGAIN}")
+
+
+def _read_states(timeline: "_Object") -> tuple[OverlayState, ...]:
+    states: list[OverlayState] = []
+    for item in timeline.objects("states"):
+        state = OverlayState(item.integer("fromMs", 0), item.text("frame"))
+        in_order = not states or states[-1].from_ms < state.from_ms
+        if not in_order or not _FRAME_NAME.fullmatch(state.frame):
+            raise _invalid(_TIMELINE)
+        states.append(state)
+    if not states:
+        raise _invalid(_TIMELINE)
+    return tuple(states)
+
+
+def _read_frames(
+    entries: _Entries, states: tuple[OverlayState, ...], width: int, height: int
+) -> dict[str, str]:
+    frames = {}
+    for name in dict.fromkeys(state.frame for state in states):
+        frames[name] = entries.text(name)
+        try:
+            check_svg(frames[name], width, height)
+        except RendererError as error:
+            raise RendererError(f"La imagen {name} del proyecto {error}. {_EXPORT_AGAIN}") from error
+    return frames
+
+
+class _Object:
+    """Typed access to a JSON object; anything unexpected makes the file invalid."""
+
+    def __init__(self, file: str, content: object):
+        self._file = file
+        if not isinstance(content, dict):
+            raise _invalid(file)
+        self._content = content
+
+    def value(self, key: str) -> object:
+        if key not in self._content:
+            raise _invalid(self._file)
+        return self._content[key]
+
+    def child(self, key: str) -> "_Object":
+        return _Object(self._file, self.value(key))
+
+    def objects(self, key: str) -> list["_Object"]:
+        return [_Object(self._file, item) for item in self._list(key)]
+
+    def texts(self, key: str) -> list[str]:
+        items = self._list(key)
+        if not all(isinstance(item, str) for item in items):
+            raise _invalid(self._file)
+        return items
+
+    def text(self, key: str) -> str:
+        value = self.value(key)
+        if not isinstance(value, str) or not value:
+            raise _invalid(self._file)
+        return value
+
+    def flag(self, key: str) -> bool:
+        value = self.value(key)
+        if not isinstance(value, bool):
+            raise _invalid(self._file)
+        return value
+
+    def integer(self, key: str, minimum: int, maximum: float = math.inf) -> int:
+        value = self.value(key)
+        # `type`, because `bool` is also an `int`.
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise _invalid(self._file)
+        return value
+
+    def number(self, key: str, minimum: float, maximum: float = 1e6) -> float:
+        value = self.value(key)
+        # NaN does not pass the comparison.
+        if type(value) not in (int, float) or not minimum <= value <= maximum:
+            raise _invalid(self._file)
+        return value
+
+    def _list(self, key: str) -> list:
+        value = self.value(key)
+        if not isinstance(value, list):
+            raise _invalid(self._file)
+        return value
