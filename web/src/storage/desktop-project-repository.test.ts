@@ -38,6 +38,7 @@ beforeEach(() => {
     choose_video: async () => null,
     choose_folder: async () => null,
     check_video: async () => Promise.reject(new Error()),
+    play_video: async () => null,
     prepare_video: async () => ({ id: '1', errors: [], warnings: [], existing: null }),
     start_video: async () => {},
     video_status: async () => ({ state: 'idle' }),

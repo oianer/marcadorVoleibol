@@ -40,6 +40,16 @@ Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante
 
 Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede seguir usando, aunque irá más lento.
 
+## El vídeo no se ve en **Marcador**
+
+La aplicación muestra los vídeos que entiende el navegador de Windows: los MP4 con H.264 y audio AAC, los habituales en móviles y cámaras, funcionan. Otros (AVI, MTS o algunos HEVC) pueden no verse, o verse sin sonido. El vídeo se puede generar igualmente: anota escribiendo los tiempos o con el cronómetro.
+
+Si dice que el vídeo ya no está donde estaba, se ha movido, borrado o cambiado de nombre, o está en un disco sin conectar. Elígelo de nuevo.
+
+## **Espacio** o las flechas no mueven el vídeo
+
+Mientras escribes en un campo (salvo **Tiempo del vídeo**) o has llegado a un botón con el tabulador, las teclas son suyas. Pulsa sobre el vídeo y vuelve a intentarlo.
+
 ## El marcador cambia antes o después de tiempo
 
 **Cronología** → **Desplazar (segundos)** mueve todos los eventos, o desde uno concreto: `2` los retrasa dos segundos y `-2` los adelanta. Después genera de nuevo el vídeo.
@@ -62,7 +72,7 @@ No tiene el nombre elegido en **Nombre que se muestra**, así que sale el comple
 
 ## No se puede generar el vídeo
 
-- **Eventos sin tiempo o desordenados**: complétalos en **Cronología**. La sección **Vídeo** dice qué falta.
+- **Eventos sin tiempo o desordenados**: complétalos en **Cronología** (con el vídeo abierto, **Ponerle este momento**). La sección **Vídeo** dice qué falta.
 - **El vídeo ya no está ahí**: se ha movido, borrado o cambiado de nombre, o está en un disco que no está conectado. Elígelo de nuevo; el proyecto no pierde nada.
 - **Todos los cambios son posteriores al final del vídeo**: seguramente no es el vídeo de ese partido. Si solo lo son algunos, se puede continuar, pero no se verán: suele pasar cuando el vídeo es solo una parte del partido. Cada archivo necesita su proyecto (ver la [guía](guia-de-uso.md#2-crear-el-proyecto)).
 

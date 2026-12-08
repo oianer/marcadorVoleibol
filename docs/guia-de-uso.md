@@ -22,7 +22,7 @@ En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre al vídeo) y
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en la pantalla de inicio para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
-- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** es opcional y sirve para avisar de tiempos que se salen de él.
+- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** sirve para avisar de tiempos que se salen de él; se rellena sola al abrir el vídeo.
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve.
 - **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras. Cada equipo tiene por defecto 2 **Tiempos muertos** por set (de 0 a 5); si el vídeo empieza con alguno ya pedido, anótalo en **Tiempos muertos ya pedidos**.
 
@@ -30,31 +30,42 @@ Todo se guarda solo, según lo escribes.
 
 ## 3. Anotar el partido en **Marcador**
 
-Abre el vídeo en tu reproductor habitual. El **Tiempo del vídeo** es el que marca el reproductor en ese momento. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
+Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.
 
-1. Busca en el vídeo el comienzo del primer set y escribe su tiempo.
-2. Elige quién saca y pulsa **Empezar el set 1**.
-3. Por cada punto, escribe el tiempo y pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
-4. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Escribe el tiempo en que empieza el siguiente, elige quién saca y pulsa **Empezar el set 2**. Si el último punto estaba mal, **Deshacer** reabre el set.
+- **Espacio** reproduce o pausa y las flechas **←** y **→** retroceden o avanzan 5 segundos. También están los botones y la barra para ir a cualquier momento.
+- Encima del vídeo se ve el marcador como saldrá en ese instante. Desmarca **Marcador** si te tapa algo.
+- Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
 
-Cuando un equipo pida un **tiempo muerto**, escribe el tiempo y pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. Al empezar cada set puedes cambiar el máximo.
+1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1**.
+2. Por cada punto, pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
+3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2**. Si el último punto estaba mal, **Deshacer** reabre el set.
+
+Cuando un equipo pida un **tiempo muerto**, pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. Al empezar cada set puedes cambiar el máximo.
 
 Otras teclas: **Z** deshace, **Y** rehace, **S** cambia el saque y **C** inicia o pausa el cronómetro. Se pueden cambiar en **Atajos de teclado**. Si ya usabas **Q** o **W** para otra cosa, ese tiempo muerto aparece **Sin tecla** hasta que le asignes una.
 
-Si prefieres no escribir cada tiempo, usa el **Cronómetro manual**: ajústalo al tiempo del vídeo, dale a la vez que al reproductor y anota con el campo de tiempo vacío. No está conectado al reproductor: si pausas uno, pausa el otro.
-
 Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a partir de ese momento.
+
+### Escribir los tiempos o usar el cronómetro
+
+Si en **Tiempo del vídeo** escribes un tiempo, vale ese en lugar del momento del vídeo. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
+
+Se puede anotar sin abrir el vídeo aquí (o si [no se puede ver](problemas-frecuentes.md#el-vídeo-no-se-ve-en-marcador)): míralo en tu reproductor habitual y escribe el tiempo de cada cosa, o usa el **Cronómetro manual**: ajústalo al tiempo del vídeo, dale a la vez que al reproductor y anota con el campo de tiempo vacío. No está conectado al reproductor: si pausas uno, pausa el otro.
+
+### Poner los tiempos que faltan
+
+Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo él se indica qué evento toca: ve a su momento y pulsa **Ponerle este momento**; pasa al siguiente. Si te equivocas, **Deshacer**. El final de un set recibe el tiempo del punto que lo cierra.
 
 ### Revisar en **Cronología**
 
-Aquí están todos los eventos, tiempos muertos incluidos. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
+Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo que en **Marcador**. El botón **▶** de un evento lleva el vídeo a 5 segundos antes, para ver la jugada. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
 
 - Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado (por ejemplo, el cronómetro empezó tarde), usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
 
 ## 4. Diseñar el marcador en **Diseño**
 
-La vista previa enseña el marcador mientras lo ajustas. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
+La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en que hayas dejado el vídeo; en **Resolución** puedes verlo también sobre una cuadrícula. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
 
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
 - **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
@@ -69,7 +80,7 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 
 ## 5. Generar el vídeo en **Vídeo**
 
-1. Pulsa **Elegir vídeo…**. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.
+1. Comprueba que es el vídeo del partido; si no habías elegido ninguno, pulsa **Elegir vídeo…**.
 2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
 4. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.

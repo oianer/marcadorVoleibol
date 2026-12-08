@@ -34,11 +34,18 @@ class LocalServer:
         self.interface = interface.resolve()
         # The only file served outside the interface.
         self.video: Path | None = None
+        self._plays = 0
         self.code = secrets.token_urlsafe(32)
         self._server = _Server(self)
         self.host = f"127.0.0.1:{self._server.server_address[1]}"
         self.url = f"http://{self.host}/{self.code}/app/index.html"
         Thread(target=self._server.serve_forever, daemon=True).start()
+
+    def play(self, video: Path) -> str:
+        """Serves this video instead of the previous one. Returns its address, a new one each time."""
+        self.video = video
+        self._plays += 1
+        return f"http://{self.host}/{self.code}/video?{self._plays}"
 
     def close(self) -> None:
         self._server.shutdown()

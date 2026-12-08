@@ -303,3 +303,14 @@ def test_failure(api, ready, folder, opened, tmp_path, monkeypatch, caplog, erro
 ])  # fmt: skip
 def test_output_name(project, expected):
     assert output_name(project) == expected
+
+
+def test_playing_a_video(api, host, tmp_path):
+    host.play = lambda video: f"address of {video.name}"
+    video = tmp_path / "Peñón.mp4"
+    video.write_bytes(b"x")
+    assert api.play_video(str(video)) == "address of Peñón.mp4"
+    assert api.play_video(str(tmp_path / "moved.mp4")) is None
+    assert api.play_video(str(tmp_path)) is None
+    with pytest.raises(ValueError):
+        api.play_video("Peñón.mp4")

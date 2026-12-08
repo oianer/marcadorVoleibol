@@ -1,10 +1,13 @@
+import { describeEvent } from '../components/describe-event';
 import { element } from '../components/element';
 import { choice, errorMessage, field, group, numberInput, radio, readNumber } from '../components/field';
+import { isTyping } from '../components/keyboard';
+import { createPlayerPanel } from '../components/player-panel';
 import { createShortcutSettings } from '../components/shortcut-settings';
 import { checkEvents } from '../domain/event-issues';
 import { appendEvent, createEvent, type NewEvent } from '../domain/event-list';
 import { currentState, type MatchState } from '../domain/match-state';
-import type { MatchEvent, Project, Score, TeamId } from '../domain/project';
+import type { Project, Score, TeamId } from '../domain/project';
 import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import {
@@ -42,6 +45,9 @@ export function createScoreboardView(
   context: AppContext,
 ): HTMLElement {
   const { id: projectId, teams } = store.state.project!;
+  const { player } = context;
+  // Antes que nada: abre en el reproductor el vídeo de este proyecto.
+  const playerPanel = player && createPlayerPanel(store, signal, player);
   let shortcuts = context.shortcuts.load();
 
   // --- Tiempo y registro ---
@@ -58,12 +64,15 @@ export function createScoreboardView(
 
   const focusTime = () => {
     // En pantallas táctiles abriría el teclado en pantalla con cada punto.
-    if (!matchMedia('(pointer: coarse)').matches) timeInput.focus();
+    if (matchMedia('(pointer: coarse)').matches) return;
+    // Con el vídeo delante, anotar no debe desplazar la página.
+    timeInput.focus({ preventScroll: player?.status === 'ready' });
   };
 
   const record = (event: WithoutTime<NewEvent>): void => {
     problem.textContent = '';
-    const time = eventTime(timeInput.value, stopwatch(), performance.now());
+    const videoMs = player?.timeMs ?? null;
+    const time = eventTime(timeInput.value, videoMs, stopwatch(), performance.now());
     if (!time.ok) {
       timeError(time.error);
       timeInput.focus();
@@ -327,7 +336,7 @@ export function createScoreboardView(
     const last = steps.at(-1);
     const pending = project.events.filter((event) => event.videoTimeMs === null).length;
     lastEvent.textContent = [
-      last && `Último evento: ${describeEvent(last.event, project)}.`,
+      last && `Último evento: ${describeEvent(last.event, project)}, ${describeTime(last.event)}.`,
       // Que falte el tiempo ya lo dice la descripción.
       ...(last?.issues ?? []).filter((i) => i.code !== 'time_missing').map((i) => `⚠ ${i.message}`),
       pending > 0 && `⚠ Eventos con el tiempo pendiente: ${pending}.`,
@@ -346,11 +355,21 @@ export function createScoreboardView(
     setShortcutLabel(serveButton, 'Cambiar saque', shortcuts.serve);
     setShortcutLabel(undoButton, 'Deshacer', shortcuts.undo);
     setShortcutLabel(redoButton, 'Rehacer', shortcuts.redo);
-    timeHint.textContent =
-      `Escribe el tiempo que ves en el reproductor (1830 es 18:30) y pulsa ` +
-      `${shortcuts.pointA.toUpperCase()} o ${shortcuts.pointB.toUpperCase()}. ` +
-      'Vacío, se usa el del cronómetro si lo has iniciado.';
+    showTimeSource();
     showStopwatch();
+  };
+
+  const stopwatchHint = element('p', { className: 'muted' });
+  const showTimeSource = () => {
+    const keys = `${shortcuts.pointA.toUpperCase()} o ${shortcuts.pointB.toUpperCase()}`;
+    const watching = player?.status === 'ready';
+    timeHint.textContent = watching
+      ? `Pulsa ${keys}: se toma el momento del vídeo. Si escribes otro tiempo (1830 es 18:30), vale ese.`
+      : `Escribe el tiempo que ves en el reproductor (1830 es 18:30) y pulsa ${keys}. ` +
+        'Vacío, se usa el del cronómetro si lo has iniciado.';
+    stopwatchHint.textContent = watching
+      ? 'Con el vídeo abierto no se usa: los eventos toman el momento del vídeo.'
+      : 'No está conectado al reproductor: inícialo, páusalo y ajústalo a la vez que el vídeo.';
   };
 
   // --- Teclado ---
@@ -371,14 +390,7 @@ export function createScoreboardView(
     (event) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
-      const { target } = event;
-      if (
-        target !== timeInput &&
-        target instanceof Element &&
-        target.closest('input, select, textarea, [contenteditable], .shortcut-settings')
-      ) {
-        return;
-      }
+      if (isTyping(event.target)) return;
       const action = findAction(shortcuts, event.key);
       if (!action) return;
       event.preventDefault();
@@ -395,9 +407,11 @@ export function createScoreboardView(
   });
 
   const unsubscribe = store.subscribe(showMatch);
+  const unsubscribePlayer = player?.subscribe(showTimeSource);
   const timer = setInterval(showStopwatch, 50);
   signal.addEventListener('abort', () => {
     unsubscribe();
+    unsubscribePlayer?.();
     clearInterval(timer);
   });
 
@@ -409,6 +423,7 @@ export function createScoreboardView(
   return element(
     'div',
     { className: 'control-panel' },
+    ...(playerPanel ? [playerPanel] : []),
     heading,
     element('div', { className: 'teams' }, panels.A.node, panels.B.node),
     notice,
@@ -427,11 +442,7 @@ export function createScoreboardView(
       'section',
       { className: 'card', ariaLabel: 'Cronómetro' },
       element('h3', {}, 'Cronómetro manual'),
-      element(
-        'p',
-        { className: 'muted' },
-        'No está conectado al reproductor: inícialo, páusalo y ajústalo a la vez que el vídeo.',
-      ),
+      stopwatchHint,
       clock,
       element('div', { className: 'actions' }, toggleButton, resetButton),
       adjustForm,
@@ -451,22 +462,8 @@ export function createScoreboardView(
   }
 }
 
-function describeEvent(event: MatchEvent, { teams }: Project): string {
-  const time = event.videoTimeMs === null ? 'con el tiempo pendiente' : `en ${formatTime(event.videoTimeMs)}`;
-  switch (event.type) {
-    case 'set_start':
-      return `inicio del set ${event.payload.setNumber}, ${time}`;
-    case 'point':
-      return `punto de ${teams[event.team].name}, ${time}`;
-    case 'timeout':
-      return `tiempo muerto de ${teams[event.team].name}, ${time}`;
-    case 'serve_change':
-      return `saque para ${teams[event.team].name}, ${time}`;
-    case 'score_correction':
-      return `corrección a ${event.payload.score.A}-${event.payload.score.B}, ${time}`;
-    case 'set_end':
-      return `final de set, ${time}`;
-  }
+function describeTime({ videoTimeMs }: { readonly videoTimeMs: number | null }): string {
+  return videoTimeMs === null ? 'con el tiempo pendiente' : `en ${formatTime(videoTimeMs)}`;
 }
 
 function button(label: string, onClick: () => void): HTMLButtonElement {

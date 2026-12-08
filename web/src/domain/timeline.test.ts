@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from './create-project';
 import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import type { InitialState, MatchEvent, OverlayVisibility } from './project';
-import { scoreboardChanges, timelineProblems, type TimelineSource } from './timeline';
+import {
+  scoreboardChanges,
+  scoreboardPreview,
+  timelineProblems,
+  type TimelineSource,
+} from './timeline';
 
 const base = createProject({ name: 'Prueba' });
 const source = (
@@ -220,5 +225,44 @@ describe('timelineProblems', () => {
     ],
   ])('%s', (_, project, expected) => {
     expect(timelineProblems(project)).toEqual(expected);
+  });
+});
+
+describe('scoreboardPreview', () => {
+  const at = (project: TimelineSource, timeMs: number) => {
+    const state = scoreboardPreview(project)(timeMs);
+    return state && `${state.score.A}-${state.score.B}`;
+  };
+
+  it('cambia en el instante del punto y vuelve atrás', () => {
+    const project = source([setStart({}, 2000), point('A', 750_000)]);
+    expect(at(project, 749_999)).toBe('0-0');
+    expect(at(project, 750_000)).toBe('1-0');
+    expect(at(project, 3000)).toBe('0-0');
+  });
+
+  it('respeta cuándo aparece y desaparece', () => {
+    const project = source([setStart({}, 2000)], { endMs: 9000 });
+    expect(at(project, 1999)).toBeNull();
+    expect(at(project, 8999)).toBe('0-0');
+    expect(at(project, 9000)).toBeNull();
+  });
+
+  it('un evento sin tiempo se nota a partir del siguiente que lo tiene', () => {
+    const project = source([setStart({}, 0), point('A', null), point('B', 5000)]);
+    expect(at(project, 4999)).toBe('0-0');
+    expect(at(project, 5000)).toBe('1-1');
+  });
+
+  it('sin el tiempo del inicio de set, o sin eventos, se ve desde el principio', () => {
+    expect(at(source([setStart({}, null), point('A', 5000)]), 0)).toBe('0-0');
+    expect(at(source([setStart({}, null), point('A', 5000)]), 5000)).toBe('1-0');
+    expect(at(source([]), 0)).toBe('0-0');
+  });
+
+  it('muestra el letrero del tiempo muerto mientras dura', () => {
+    const preview = scoreboardPreview(source([setStart({}, 0), timeout('B', 1000)]));
+    expect(preview(1000)?.timeoutNotice).toBe('B');
+    expect(preview(31_000)?.timeoutNotice).toBeNull();
   });
 });

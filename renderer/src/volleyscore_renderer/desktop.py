@@ -69,6 +69,9 @@ class DesktopWindow:
         native = self.window.native
         return native.Handle.ToInt64() if native else None
 
+    def play(self, video: Path) -> str:
+        return self.server.play(video)
+
     # --- Dialogs of Windows ---
 
     def ask_where_to_save(self, name: str) -> str | None:

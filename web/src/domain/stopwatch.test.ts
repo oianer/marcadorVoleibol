@@ -47,19 +47,30 @@ describe('tiempo de un evento nuevo', () => {
   const running = adjustStopwatch(toggleStopwatch(IDLE_STOPWATCH, 0), 1_110_200, 0);
 
   it('es el del cronómetro, con milisegundos, si no se escribe otro', () => {
-    expect(eventTime(' ', running, 0)).toEqual({ ok: true, ms: 1_110_200 });
-    expect(eventTime('', toggleStopwatch(running, 0), 500)).toEqual({ ok: true, ms: 1_110_200 });
+    expect(eventTime(' ', null, running, 0)).toEqual({ ok: true, ms: 1_110_200 });
+    expect(eventTime('', null, toggleStopwatch(running, 0), 500)).toEqual({ ok: true, ms: 1_110_200 });
   });
 
   it('prevalece el escrito', () => {
-    expect(eventTime('1830', running, 0)).toEqual({ ok: true, ms: 1_110_000 });
+    expect(eventTime('1830', null, running, 0)).toEqual({ ok: true, ms: 1_110_000 });
   });
 
   it('queda pendiente sin cronómetro ni tiempo escrito', () => {
-    expect(eventTime('', IDLE_STOPWATCH, 0)).toEqual({ ok: true, ms: null });
+    expect(eventTime('', null, IDLE_STOPWATCH, 0)).toEqual({ ok: true, ms: null });
   });
 
   it('un tiempo no válido no se sustituye por el del cronómetro', () => {
-    expect(eventTime('12:75', running, 0).ok).toBe(false);
+    expect(eventTime('12:75', null, running, 0).ok).toBe(false);
+    expect(eventTime('12:75', 5000, running, 0).ok).toBe(false);
+  });
+
+  it('con un vídeo abierto es su momento, aunque el cronómetro esté en marcha', () => {
+    expect(eventTime('', 2_000_200, running, 0)).toEqual({ ok: true, ms: 2_000_200 });
+    // El principio del vídeo también es un momento.
+    expect(eventTime('', 0, running, 0)).toEqual({ ok: true, ms: 0 });
+  });
+
+  it('el escrito prevalece sobre el del vídeo', () => {
+    expect(eventTime('1830', 2_000_200, running, 0)).toEqual({ ok: true, ms: 1_110_000 });
   });
 });

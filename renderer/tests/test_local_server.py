@@ -149,3 +149,14 @@ def test_empty_video(server, video):
     server.video.write_bytes(b"")
     assert get(server, video)[0].status == 200
     assert get(server, video, Range="bytes=0-")[0].status == 416
+
+
+def test_playing_another_video(server, folder):
+    first, second = folder / "Peñón.mp4", folder / "set 2.mp4"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    old = server.play(first)
+    new = server.play(second)
+    # A new address each time, so that the window loads it again.
+    assert old != new
+    assert get(server, new.removeprefix(f"http://{server.host}"))[1] == b"second"
