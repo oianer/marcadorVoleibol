@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { appendEvent, removeEvents, replaceEvent } from '../domain/event-list';
-import { point, s, serve, setStart } from '../domain/match-log.testing';
+import { point, s, serve, setStart, timeout } from '../domain/match-log.testing';
 import { currentState } from '../domain/match-state';
 import type { MatchEvent, Project } from '../domain/project';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
@@ -207,6 +207,17 @@ describe('deshacer y rehacer', () => {
     expect(state().set?.serving).toBe('A');
     store.redo();
     expect(state().set?.serving).toBe('B');
+  });
+
+  it('deshace y rehace un tiempo muerto', async () => {
+    await addProject();
+    start();
+    add(timeout('B'));
+    expect(state().set?.timeouts).toEqual(s(0, 1));
+    store.undo();
+    expect(state().set?.timeouts).toEqual(s(0, 0));
+    store.redo();
+    expect(state().set?.timeouts).toEqual(s(0, 1));
   });
 
   it('deshace el punto final en una sola acción', async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { correction, logOf, point, points, s, serve, setEnd, setStart } from './match-log.testing';
+import { correction, logOf, point, points, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import { currentState, replay } from './match-state';
 import type { InitialState, MatchEvent } from './project';
+import { proposeSet } from './volleyball-rules';
 
 const state = (...events: MatchEvent[]) => currentState(logOf(events));
 const codes = (events: MatchEvent[], initial?: Partial<InitialState>) =>
@@ -48,6 +49,50 @@ describe('reconstrucción del estado', () => {
   it('suma los sets a los anteriores', () => {
     const log = logOf(quickSet(5, 'B'), { previousSets: { kind: 'won', won: s(2, 2) }, setNumber: 5 });
     expect(currentState(log)).toMatchObject({ setsWon: s(2, 3), matchWinner: 'B' });
+  });
+});
+
+describe('tiempos muertos', () => {
+  const used = (events: MatchEvent[], initial?: Partial<InitialState>) =>
+    currentState(logOf(events, initial)).set?.timeouts;
+
+  it('cuentan para quien los pide y no alteran nada más', () => {
+    const before = state(setStart(), ...points('AB'));
+    const after = state(setStart(), ...points('AB'), timeout('A'));
+    expect(after).toEqual({ ...before, set: { ...before.set, timeouts: s(1, 0) } });
+  });
+
+  it('el que pasa del máximo se señala según el orden de la lista y no cuenta', () => {
+    const events = [setStart(), timeout('A', 30), timeout('B', 40), timeout('A', 20), timeout('A', 10)];
+    expect(codes(events)).toEqual(['', '', '', '', 'no_timeouts_left']);
+    expect(used(events)).toEqual(s(2, 1));
+    expect(codes([setStart({ maxTimeouts: 0 }), timeout('B')])[1]).toBe('no_timeouts_left');
+  });
+
+  it('en un set nuevo vuelven a estar todos, con el máximo de ese set', () => {
+    const second = setStart({ setNumber: 2, maxTimeouts: 1 });
+    const first = [at24(), timeout('A'), timeout('A'), point('A'), setEnd()];
+    expect(used([...first, second])).toEqual(s(0, 0));
+    expect(codes([...first, second, timeout('A'), timeout('A')]).slice(-2)).toEqual(['', 'no_timeouts_left']);
+  });
+
+  it('una corrección los conserva', () => {
+    expect(used([setStart(), timeout('B'), correction(9, 9)])).toEqual(s(0, 1));
+  });
+
+  it('los ya pedidos al empezar cuentan', () => {
+    const initial = { timeouts: s(1, 0) };
+    const log = logOf([], initial);
+    const events = [setStart(proposeSet(log, 1)), timeout('A'), timeout('A')];
+    expect(codes(events, initial)).toEqual(['', '', 'no_timeouts_left']);
+    expect(used(events, initial)).toEqual(s(2, 0));
+  });
+
+  it('solo con un set en juego', () => {
+    expect(codes([timeout('A')])).toEqual(['no_set']);
+    const events = [at24(), point('A'), timeout('A'), setEnd(), timeout('B')];
+    expect(codes(events)).toEqual(['', '', 'set_finished', '', 'set_finished']);
+    expect(used(events)).toEqual(s(0, 0));
   });
 });
 

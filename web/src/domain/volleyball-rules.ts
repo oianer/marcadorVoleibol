@@ -11,6 +11,9 @@ import type {
   TeamId,
 } from './project';
 
+/** Tiempos muertos por equipo que se pueden permitir en un set, como mucho. */
+export const MAX_TIMEOUTS = 5;
+
 /** Con qué empieza un set. */
 export type SetStart = SetStartEvent['payload'];
 
@@ -20,13 +23,15 @@ export interface SetState {
   readonly rules: SetRules;
   readonly score: Score;
   readonly serving: TeamId;
+  /** Tiempos muertos pedidos. */
+  readonly timeouts: Score;
 }
 
 // --- Set ---
 
 export function startSet(start: SetStart): SetState {
-  const { setNumber, score, serving, targetPoints, minLead, maxTimeouts } = start;
-  return { setNumber, score, serving, rules: { targetPoints, minLead, maxTimeouts } };
+  const { setNumber, score, serving, timeouts, targetPoints, minLead, maxTimeouts } = start;
+  return { setNumber, score, serving, timeouts, rules: { targetPoints, minLead, maxTimeouts } };
 }
 
 /** Quien ha alcanzado el objetivo con la diferencia mínima, o `null` si el set continúa. */
@@ -44,6 +49,15 @@ export function addPoint(set: SetState, team: TeamId): SetState {
 
 export function changeServe(set: SetState, serving: TeamId): SetState {
   return { ...set, serving };
+}
+
+export function hasTimeoutsLeft(set: SetState, team: TeamId): boolean {
+  return set.timeouts[team] < set.rules.maxTimeouts;
+}
+
+/** Suma un tiempo muerto. Si al equipo no le quedan, el set no cambia. */
+export function addTimeout(set: SetState, team: TeamId): SetState {
+  return hasTimeoutsLeft(set, team) ? { ...set, timeouts: addOne(set.timeouts, team) } : set;
 }
 
 // --- Partido ---
@@ -119,6 +133,10 @@ export function validateSetRules(rules: SetRules): string[] {
   if (!isPositiveInteger(rules.minLead)) {
     errors.push('La diferencia mínima debe ser un número entero mayor o igual que 1.');
   }
+  const { maxTimeouts } = rules;
+  if (!Number.isInteger(maxTimeouts) || maxTimeouts < 0 || maxTimeouts > MAX_TIMEOUTS) {
+    errors.push(`El máximo de tiempos muertos debe ser un número entero entre 0 y ${MAX_TIMEOUTS}.`);
+  }
   return errors;
 }
 
@@ -126,6 +144,12 @@ export function validateSetStart(start: SetStart): string[] {
   const errors = validateSetRules(start);
   if (!isValidScore(start.score)) {
     errors.push('El marcador inicial debe tener números enteros mayores o iguales que 0.');
+  }
+  const { timeouts, maxTimeouts } = start;
+  if (!isValidScore(timeouts)) {
+    errors.push('Los tiempos muertos ya pedidos deben ser números enteros mayores o iguales que 0.');
+  } else if (Math.max(timeouts.A, timeouts.B) > maxTimeouts) {
+    errors.push(`Los tiempos muertos ya pedidos no pueden superar el máximo del set (${maxTimeouts}).`);
   }
   if (errors.length === 0 && setWinner(start.score, start)) {
     errors.push(

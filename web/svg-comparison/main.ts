@@ -39,7 +39,14 @@ for (const fontFamily of FONT_FAMILIES) {
         },
         B: { ...teams.B, name: 'Güímar “Tyfi”', abbreviation: 'GÜÍ', logo: logos.B },
       };
-      const state = { score: { A: 24, B: 17 }, setsWon: { A: 2, B: 0 }, serving: 'A' } as const;
+      const state = {
+        score: { A: 24, B: 17 },
+        setsWon: { A: 2, B: 0 },
+        serving: 'A',
+        timeouts: { A: 1, B: 0 },
+        maxTimeouts: 2,
+        timeoutNotice: null,
+      } as const;
       const drawing = drawScoreboard(
         design,
         await withScoreboardLogos(named, design),

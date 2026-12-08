@@ -13,7 +13,7 @@ import {
   type SetRules,
   type TeamId,
 } from '../domain/project';
-import { validateInitialState } from '../domain/volleyball-rules';
+import { MAX_TIMEOUTS, validateInitialState } from '../domain/volleyball-rules';
 import { PackageError } from './package-error';
 
 export function parseProjectFile(value: unknown): ProjectFile {
@@ -104,8 +104,12 @@ function number(min: number, max: number): Parser<number> {
   return check((value) => typeof value === 'number' && value >= min && value <= max);
 }
 
-function integer(min: number): Parser<number> {
-  return check((value) => Number.isSafeInteger(value) && (value as number) >= min);
+function integer(min: number, max = Number.MAX_SAFE_INTEGER): Parser<number> {
+  const inRange = number(min, max);
+  return (value, path) => {
+    if (!Number.isSafeInteger(value)) throw invalid(path);
+    return inRange(value, path);
+  };
 }
 
 function perTeam<T>(parse: Parser<T>): Parser<PerTeam<T>> {
@@ -146,7 +150,11 @@ const teamFile = (team: TeamId) =>
     ),
   });
 
-const setRules = { targetPoints: integer(1), minLead: integer(1), maxTimeouts: integer(0) };
+const setRules = {
+  targetPoints: integer(1),
+  minLead: integer(1),
+  maxTimeouts: integer(0, MAX_TIMEOUTS),
+};
 
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 
@@ -173,6 +181,12 @@ const event = variant<MatchEvent>('type', {
   point: object<EventOf<'point'>>({
     ...eventBase,
     type: oneOf('point'),
+    team: teamId,
+    payload: noPayload,
+  }),
+  timeout: object<EventOf<'timeout'>>({
+    ...eventBase,
+    type: oneOf('timeout'),
     team: teamId,
     payload: noPayload,
   }),

@@ -26,6 +26,8 @@ export const setStart = (over: Partial<SetStartEvent['payload']> = {}, videoTime
   });
 export const point = (team: TeamId, videoTimeMs: Time = 0) =>
   build({ type: 'point', team, videoTimeMs, payload: {} });
+export const timeout = (team: TeamId, videoTimeMs: Time = 0) =>
+  build({ type: 'timeout', team, videoTimeMs, payload: {} });
 export const serve = (team: TeamId) =>
   build({ type: 'serve_change', team, videoTimeMs: 0, payload: {} });
 export const correction = (A: number, B: number) =>

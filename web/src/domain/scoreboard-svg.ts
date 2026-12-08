@@ -20,6 +20,11 @@ export interface ScoreboardState {
   readonly score: Score;
   readonly setsWon: Score;
   readonly serving: TeamId;
+  /** Tiempos muertos pedidos en el set y máximo por equipo. */
+  readonly timeouts: Score;
+  readonly maxTimeouts: number;
+  /** Equipo que nombra el letrero de tiempo muerto; `null` si no se ve. */
+  readonly timeoutNotice: TeamId | null;
 }
 
 /** Ancho de un texto en negrita, en proporción al tamaño de letra. */
@@ -53,11 +58,13 @@ const TEAM_IDS = ['A', 'B'] as const;
 
 /** Lo que muestra el marcador en un momento. Antes del primer set, el estado inicial. */
 export function scoreboardState(
-  { initialState }: Pick<MatchLog, 'initialState'>,
+  { rules, initialState }: Pick<MatchLog, 'rules' | 'initialState'>,
   { set, setsWon }: MatchState,
+  timeoutNotice: TeamId | null = null,
 ): ScoreboardState {
-  const { score, serving } = set ?? initialState;
-  return { score, setsWon, serving };
+  const { score, serving, timeouts } = set ?? initialState;
+  const { maxTimeouts } = set?.rules ?? rules.sets[initialState.setNumber - 1]!;
+  return { score, setsWon, serving, timeouts, maxTimeouts, timeoutNotice };
 }
 
 /** Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. */

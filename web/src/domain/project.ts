@@ -128,6 +128,13 @@ export interface PointEvent extends EventBase {
   readonly payload: EmptyPayload;
 }
 
+export interface TimeoutEvent extends EventBase {
+  readonly type: 'timeout';
+  /** Equipo que lo pide. */
+  readonly team: TeamId;
+  readonly payload: EmptyPayload;
+}
+
 export interface ServeChangeEvent extends EventBase {
   readonly type: 'serve_change';
   /** Equipo que pasa a sacar. */
@@ -150,6 +157,7 @@ export interface SetEndEvent extends EventBase {
 export type MatchEvent =
   | SetStartEvent
   | PointEvent
+  | TimeoutEvent
   | ServeChangeEvent
   | ScoreCorrectionEvent
   | SetEndEvent;

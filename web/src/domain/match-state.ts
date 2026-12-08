@@ -3,7 +3,9 @@ import type { MatchEvent, Project, Score, TeamId } from './project';
 import {
   addPoint,
   addSetResult,
+  addTimeout,
   changeServe,
+  hasTimeoutsLeft,
   isValidScore,
   matchWinner,
   nextSetNumber,
@@ -35,6 +37,7 @@ export interface MatchState {
 export type RuleIssueCode =
   | 'no_set'
   | 'set_finished'
+  | 'no_timeouts_left'
   | 'set_end_without_winner'
   | 'invalid_correction'
   | 'invalid_set_start'
@@ -98,6 +101,14 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
   switch (event.type) {
     case 'point':
       return state.inPlay ? next(addPoint(set, event.team)) : finished();
+    case 'timeout':
+      if (!state.inPlay) return finished();
+      return hasTimeoutsLeft(set, event.team)
+        ? next(addTimeout(set, event.team))
+        : ignored(
+            'no_timeouts_left',
+            'Al equipo no le quedan tiempos muertos en este set; no tiene efecto.',
+          );
     case 'serve_change':
       return state.inPlay ? next(changeServe(set, event.team)) : finished();
     case 'score_correction':

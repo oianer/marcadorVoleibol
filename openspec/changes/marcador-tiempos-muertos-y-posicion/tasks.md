@@ -10,9 +10,9 @@
 
 ## 2. [OPUS] Tiempos muertos: reglas y línea temporal
 
-- [ ] 2.1 Añadir el evento `timeout`, su validación y la cuenta por set (E1); probar máximo, set nuevo, corrección, estado inicial y deshacer
-- [ ] 2.2 Añadir a la línea temporal el fin del letrero (E2); probar los 30 s, el corte por punto o set, dos seguidos y el final del marcador
-- [ ] 2.3 Documentar el evento en `docs/formato-proyecto.md` y verificar que un proyecto con tiempos muertos se exporta e importa idéntico
+- [x] 2.1 Añadir el evento `timeout`, su validación y la cuenta por set (E1); probar máximo, set nuevo, corrección, estado inicial y deshacer
+- [x] 2.2 Añadir a la línea temporal el fin del letrero (E2); probar los 30 s, el corte por punto o set, dos seguidos y el final del marcador
+- [x] 2.3 Documentar el evento en `docs/formato-proyecto.md` y verificar que un proyecto con tiempos muertos se exporta e importa idéntico
 
 ## 3. [OPUS] Tiempos muertos: marcas y letrero
 
