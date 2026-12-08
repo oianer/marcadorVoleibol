@@ -8,7 +8,7 @@ Ante "implementa la #N":
 
 1. `gh issue view N -R oianer/marcador`. Si el título dice `[OPUS]` o `[SONNET]` y el modelo en uso es otro, avisar y parar: se cambia con `/model`.
 2. Comprobar que las incidencias de las que depende están cerradas.
-3. Leer solo lo necesario de `openspec/changes/volleyscore-v1/`: el grupo en `tasks.md` (grupo = N - 1), las especificaciones enlazadas y las decisiones de `design.md` que afecten.
+3. La incidencia indica el cambio de `openspec/changes/` y el grupo de su `tasks.md`; si no tiene grupo, las tareas están en ella. Leer solo ese grupo, las especificaciones enlazadas y las decisiones de `design.md` que afecten.
 4. `bash scripts/estado.sh N "In progress"` y rama `feature/N-descripcion` desde `main` actualizado.
 5. Implementar y probar solo ese grupo. Marcar una tarea en `tasks.md` únicamente si está verificada.
 6. Abrir el PR con `Closes #N` y pasar a `Review`. Fusionar solo si la persona usuaria lo aprueba y CI está en verde.
