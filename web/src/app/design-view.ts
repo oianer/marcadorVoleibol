@@ -1,0 +1,94 @@
+import { confirmDialog } from '../components/confirm-dialog';
+import { element } from '../components/element';
+import { createDesignControls } from '../components/design-controls';
+import { createDesignPreview } from '../components/design-preview';
+import { errorMessage, field } from '../components/field';
+import { createOverlayVisibility } from '../components/overlay-visibility';
+import {
+  activeDesign,
+  addDesign,
+  duplicateActiveDesign,
+  removeDesign,
+  selectDesign,
+  updateActiveDesign,
+} from '../domain/designs';
+import type { Project } from '../domain/project';
+import type { ProjectStore } from '../services/project-store';
+
+/** Diseño del marcador: los guardados, sus ajustes, la vista previa y cuándo se ve. */
+export function createDesignView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+  const project = () => store.state.project!;
+  const preview = createDesignPreview(project(), signal);
+  const controls = element('div', { className: 'design-controls' });
+
+  const saved = element('select');
+  const name = element('input', { autocomplete: 'off' });
+  const nameError = errorMessage('design-name-error', name);
+  const add = element('button', { type: 'button' }, 'Nuevo');
+  const duplicate = element('button', { type: 'button' }, 'Duplicar');
+  const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
+
+  const showNames = () => {
+    const { designs, activeDesignId } = project();
+    saved.replaceChildren(
+      ...designs.map((design) => element('option', { value: design.id }, design.name)),
+    );
+    saved.value = activeDesignId;
+  };
+
+  /** Al cambiar de diseño hay que rehacer los controles con sus valores. */
+  const showDesign = () => {
+    const design = activeDesign(project());
+    showNames();
+    name.value = design.name;
+    nameError('');
+    remove.disabled = project().designs.length === 1;
+    remove.title = remove.disabled ? 'Es el único diseño: no se puede eliminar.' : '';
+    controls.replaceChildren(
+      ...createDesignControls(project().teams, design, (change) => {
+        store.update((current) => updateActiveDesign(current, change));
+        preview.show(activeDesign(project()));
+      }),
+    );
+    preview.show(design);
+  };
+
+  const apply = (change: (current: Project) => Project) => {
+    store.update(change);
+    showDesign();
+  };
+
+  saved.addEventListener('change', () => apply((current) => selectDesign(current, saved.value)));
+  add.addEventListener('click', () => apply(addDesign));
+  duplicate.addEventListener('click', () => apply(duplicateActiveDesign));
+  remove.addEventListener('click', async () => {
+    const design = activeDesign(project());
+    const confirmed = await confirmDialog(`¿Eliminar el diseño «${design.name}»?`, 'Eliminar');
+    if (!confirmed || signal.aborted) return;
+    apply((current) => removeDesign(current, design.id));
+  });
+  name.addEventListener('input', () => {
+    const value = name.value.trim();
+    nameError(value ? '' : 'El nombre es obligatorio; se conserva el anterior.');
+    if (!value) return;
+    store.update((current) => updateActiveDesign(current, () => ({ name: value })));
+    showNames();
+  });
+
+  showDesign();
+  return element(
+    'div',
+    { className: 'design-view' },
+    element(
+      'form',
+      { className: 'card form', onsubmit: (event) => event.preventDefault() },
+      field('Diseño en uso', saved),
+      field('Nombre del diseño', name),
+      nameError.node,
+      element('div', { className: 'actions' }, add, duplicate, remove),
+    ),
+    ...preview.nodes,
+    controls,
+    createOverlayVisibility(store),
+  );
+}
