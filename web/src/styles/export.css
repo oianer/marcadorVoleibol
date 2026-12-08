@@ -1,0 +1,13 @@
+.export-view {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.export-warning {
+  margin-top: 0.75rem;
+  color: var(--accent);
+}
+
+.export-warning p {
+  margin: 0;
+}

@@ -8,3 +8,5 @@ Añade un marcador gráfico a grabaciones de partidos de voleibol.
 Los vídeos nunca salen del ordenador del usuario.
 
 Los requisitos están en `openspec/`; el estado del trabajo, en el tablero de GitHub Projects.
+
+La web está en <https://volleyscore-studio.vercel.app>. Cómo se publica: [`docs/despliegue.md`](docs/despliegue.md).

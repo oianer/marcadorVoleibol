@@ -2,6 +2,7 @@ import { element } from '../components/element';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import { createDesignView } from './design-view';
+import { createExportView } from './export-view';
 import { createHomeView } from './home-view';
 import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
@@ -13,14 +14,14 @@ import { createTimelineView } from './timeline-view';
 /** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
 type View = (store: ProjectStore, signal: AbortSignal) => HTMLElement;
 
-/** Las secciones ya disponibles. */
-const VIEWS: Partial<Record<SectionId, View>> = {
+const VIEWS: Record<SectionId, View> = {
   match: createMatchView,
   teams: createTeamsView,
   sets: createSetsView,
   scoreboard: createScoreboardView,
   timeline: createTimelineView,
   design: createDesignView,
+  export: createExportView,
 };
 
 /** Cabecera, navegación y la vista que indique la dirección. */
@@ -74,7 +75,7 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
       store.close();
       current = null;
       showNavigation(null);
-      main.replaceChildren(createHomeView(store));
+      main.replaceChildren(createHomeView(store, signal));
       return;
     }
 
@@ -101,13 +102,7 @@ export function startApp(root: HTMLElement, store: ProjectStore): void {
     current = route.section;
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
-    const view = VIEWS[route.section];
-    main.replaceChildren(
-      element('h2', {}, label),
-      view
-        ? view(store, signal)
-        : element('p', { className: 'muted' }, 'Esta sección todavía no está disponible.'),
-    );
+    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal));
   };
 
   store.subscribe(showProjectName);

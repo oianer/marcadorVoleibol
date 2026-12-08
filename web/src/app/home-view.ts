@@ -1,6 +1,7 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { field } from '../components/field';
+import { createImportForm } from '../components/import-form';
 import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
@@ -10,7 +11,7 @@ import { projectHash } from './routes';
 const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
 
 /** Pantalla de inicio: crear un proyecto y gestionar los guardados. */
-export function createHomeView(store: ProjectStore): HTMLElement {
+export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLElement {
   const list = element('section', { ariaLabel: 'Proyectos guardados' });
   const status = element('p', { className: 'error', role: 'alert' });
 
@@ -78,6 +79,8 @@ export function createHomeView(store: ProjectStore): HTMLElement {
     {},
     element('h2', {}, 'Nuevo proyecto'),
     createForm(store),
+    element('h2', {}, 'Importar'),
+    createImportForm(store, signal),
     element('h2', {}, 'Proyectos'),
     status,
     list,

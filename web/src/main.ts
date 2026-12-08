@@ -4,6 +4,7 @@ import './styles/scoreboard.css';
 import './styles/teams.css';
 import './styles/timeline.css';
 import './styles/design.css';
+import './styles/export.css';
 import './styles/save-warning.css';
 import { startApp } from './app/app';
 import { createSaveWarning } from './components/save-warning';
