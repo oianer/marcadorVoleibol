@@ -61,6 +61,10 @@ Configuración elegida:
 - `overlay=...:shortest=1:eof_action=repeat`, con la última imagen prolongada más allá del final, para no añadir fotogramas.
 - `-fps_mode passthrough -enc_time_base:v 1:90000 -video_track_timescale 90000`, para conservar VFR sin desfase.
 
+- `-safe 0`, porque las listas "seguras" no admiten opciones, y FFmpeg se ejecuta en la carpeta de las imágenes.
+
+`overlay` en yuv420 solo coloca en posiciones pares: si la del marcador es impar, se le añade un píxel transparente. FFmpeg convierte los colores del marcador según la matriz del vídeo; si un vídeo HD no la indica, se le asigna bt709.
+
 El MP4 se compone directamente desde los PNG; nunca pasa por el MOV.
 
 ### D4. Significado del tiempo
