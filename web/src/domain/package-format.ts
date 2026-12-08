@@ -3,6 +3,11 @@ import type { Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp 
 
 export const SCHEMA_VERSION = 1;
 
+export const LOGO_FILES = {
+  A: 'assets/team_a_logo.png',
+  B: 'assets/team_b_logo.png',
+} as const;
+
 /** `project.json`: el proyecto, con los escudos y los diseños en sus propios archivos. */
 export type ProjectFile = Omit<Project, 'teams' | 'designs'> & {
   readonly teams: PerTeam<TeamFile>;
@@ -10,7 +15,7 @@ export type ProjectFile = Omit<Project, 'teams' | 'designs'> & {
 
 export type TeamFile = Omit<Team, 'logo'> & {
   readonly logo: {
-    readonly file: 'assets/team_a_logo.png' | 'assets/team_b_logo.png';
+    readonly file: (typeof LOGO_FILES)[keyof typeof LOGO_FILES];
     readonly width: number;
     readonly height: number;
   } | null;

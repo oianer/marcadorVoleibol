@@ -1,0 +1,160 @@
+// Paquete ZIP de un proyecto (D7). Documentado en docs/formato-proyecto.md.
+import { APP_NAME, APP_VERSION } from '../domain/app-info';
+import { activeDesign } from '../domain/designs';
+import { initialMatchState } from '../domain/match-state';
+import {
+  LOGO_FILES,
+  SCHEMA_VERSION,
+  type ProjectFile,
+  type ScoreboardFile,
+  type TeamFile,
+  type TimelineFile,
+  type TimelineState,
+  type VersionFile,
+} from '../domain/package-format';
+import type { PerTeam, Project, ScoreboardDesign, Team, TeamId } from '../domain/project';
+import { drawScoreboard, scoreboardState, type TextMeasurer } from '../domain/scoreboard-svg';
+import { scoreboardChanges, timelineProblems } from '../domain/timeline';
+import { withScoreboardLogos } from '../services/scoreboard-logos';
+import { createZip, type ZipFile } from './zip-writer';
+
+export interface ExportOptions {
+  readonly measure: TextMeasurer;
+  readonly now?: Date;
+  /** Prepara los escudos para el marcador. */
+  readonly reduceLogos?: (
+    teams: PerTeam<Team>,
+    design: ScoreboardDesign,
+  ) => Promise<PerTeam<Team>>;
+}
+
+/**
+ * Exporta también los proyectos incompletos, marcados como no aptos para vídeo: antes de llamar,
+ * hay que avisar de los `timelineProblems`.
+ */
+export async function exportProject(project: Project, options: ExportOptions): Promise<Blob> {
+  return createZip(await packageFiles(project, options));
+}
+
+export async function packageFiles(
+  project: Project,
+  { measure, now = new Date(), reduceLogos = withScoreboardLogos }: ExportOptions,
+): Promise<ZipFile[]> {
+  const design = activeDesign(project);
+  const scoreboard: ScoreboardFile = { designs: project.designs };
+  const version: VersionFile = {
+    schema_version: SCHEMA_VERSION,
+    application: APP_NAME,
+    version: APP_VERSION,
+    createdAt: now.toISOString(),
+  };
+  const projectFile = json('project.json', toProjectFile(project));
+  const scoreboardFile = json('design/scoreboard.json', scoreboard);
+
+  const problems = timelineProblems(project);
+  const renderable = problems.length === 0;
+  const teams = await reduceLogos(project.teams, design);
+  const { size, states, frames } = drawOverlay(project, teams, renderable, measure);
+  const timeline: TimelineFile = {
+    renderable,
+    problems,
+    size,
+    position: design.position,
+    scale: design.scale,
+    states,
+    endMs: project.overlay.endMs,
+    sources: {
+      'project.json': await sha256(projectFile.bytes),
+      'design/scoreboard.json': await sha256(scoreboardFile.bytes),
+    },
+  };
+
+  return [
+    json('metadata/version.json', version),
+    projectFile,
+    scoreboardFile,
+    ...logoFiles(project.teams),
+    json('overlay/timeline.json', timeline),
+    ...frames,
+  ];
+}
+
+/** Nombre para el archivo, válido en Windows: `2026-12-07 Final.zip`. */
+export function exportFileName({ match }: Pick<Project, 'match'>): string {
+  const name = `${match.date} ${match.name}`
+    .replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Por caracteres completos, para no partir un emoji.
+  const short = [...name].slice(0, 80).join('').trim();
+  return `${short || 'partido'}.zip`;
+}
+
+function toProjectFile(project: Project): ProjectFile {
+  const { id, createdAt, updatedAt, match, teams, rules } = project;
+  const { initialState, events, overlay, activeDesignId } = project;
+  return {
+    id,
+    createdAt,
+    updatedAt,
+    match,
+    teams: { A: toTeamFile(teams.A, 'A'), B: toTeamFile(teams.B, 'B') },
+    rules,
+    initialState,
+    events,
+    overlay,
+    activeDesignId,
+  };
+}
+
+function toTeamFile(team: Team, id: TeamId): TeamFile {
+  const { logo } = team;
+  return {
+    ...team,
+    logo: logo && { file: LOGO_FILES[id], width: logo.width, height: logo.height },
+  };
+}
+
+function logoFiles(teams: PerTeam<Team>): ZipFile[] {
+  return (['A', 'B'] as const).flatMap((id) => {
+    const { logo } = teams[id];
+    return logo ? [{ name: LOGO_FILES[id], bytes: logo.png }] : [];
+  });
+}
+
+/** Una imagen por marcador distinto. Si no es apto para vídeo, ninguna. */
+function drawOverlay(
+  project: Project,
+  teams: PerTeam<Team>,
+  renderable: boolean,
+  measure: TextMeasurer,
+): { size: TimelineFile['size']; states: TimelineState[]; frames: ZipFile[] } {
+  const design = activeDesign(project);
+  const initial = scoreboardState(project, initialMatchState(project));
+  const { width, height } = drawScoreboard(design, teams, initial, measure);
+
+  const names = new Map<string, string>();
+  const states: TimelineState[] = [];
+  for (const { fromMs, state } of renderable ? scoreboardChanges(project) : []) {
+    const { svg } = drawScoreboard(design, teams, state, measure);
+    const number = String(names.size + 1).padStart(4, '0');
+    const frame = names.get(svg) ?? `overlay/frames/${number}.svg`;
+    names.set(svg, frame);
+    if (states.at(-1)?.frame !== frame) states.push({ fromMs, frame });
+  }
+  const frames = [...names].map(([svg, name]) => ({ name, bytes: encode(svg) }));
+  return { size: { width, height }, states, frames };
+}
+
+function json(name: string, content: object): ZipFile {
+  return { name, bytes: encode(`${JSON.stringify(content, null, 2)}\n`) };
+}
+
+function encode(text: string): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(text);
+}
+
+async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}

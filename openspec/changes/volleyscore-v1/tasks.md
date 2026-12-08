@@ -89,10 +89,10 @@ Hito: MVP · Etiquetas: web, overlay
 
 Hito: MVP · Etiquetas: export-import, testing
 
-- [ ] 12.1 Implementar la línea temporal calculada (D1); verificar con pruebas de simultáneos, inicio, fin y proyecto incompleto
-- [ ] 12.2 Implementar la exportación ZIP; verificar contenido y huellas
-- [ ] 12.3 Implementar importación con validación, migraciones y conflicto; verificar ida y vuelta, corruptos y versión futura
-- [ ] 12.4 Generar los paquetes de `fixtures/` y completar `docs/formato-proyecto.md`; verificar que las pruebas los regeneran idénticos
+- [x] 12.1 Implementar la línea temporal calculada (D1); verificar con pruebas de simultáneos, inicio, fin y proyecto incompleto
+- [x] 12.2 Implementar la exportación ZIP; verificar contenido y huellas
+- [x] 12.3 Implementar importación con validación, migraciones y conflicto; verificar ida y vuelta, corruptos y versión futura
+- [x] 12.4 Generar los paquetes de `fixtures/` y completar `docs/formato-proyecto.md`; verificar que las pruebas los regeneran idénticos
 
 ## 13. [SONNET] Fase 5: Pantalla de exportación y despliegue en Vercel
 

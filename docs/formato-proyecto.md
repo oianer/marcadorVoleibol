@@ -77,8 +77,42 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 
 `project.json` y `design/scoreboard.json` son la fuente de verdad. `overlay/` se genera a partir de ellos y es lo que usa el renderer, sin aplicar reglas de voleibol:
 
-- `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué.
-- `states`: lista de `{ fromMs, frame }` en orden de tiempo. Antes del primero no se ve el marcador.
+- `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué, en frases para el usuario. No sirve si no hay eventos, si alguno tiene el tiempo ausente, negativo o anterior al del evento previo, o si el marcador no llega a verse. Entonces `states` está vacío y no hay imágenes.
+- `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
 - `endMs`: cuándo desaparece; `null`, al final del vídeo.
 - `size`, `position` y `scale`: tamaño y colocación, en unidades de diseño.
 - `sources`: SHA-256 de los dos archivos de origen, para detectar paquetes editados a mano.
+
+```json
+{
+  "renderable": true,
+  "problems": [],
+  "size": { "width": 250, "height": 152 },
+  "position": { "anchor": "bottom-right", "marginX": 40, "marginY": 60 },
+  "scale": 1.25,
+  "states": [
+    { "fromMs": 2000, "frame": "overlay/frames/0001.svg" },
+    { "fromMs": 18500, "frame": "overlay/frames/0002.svg" }
+  ],
+  "endMs": null,
+  "sources": { "project.json": "9f86d0…", "design/scoreboard.json": "60303a…" }
+}
+```
+
+Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan ZIP64 ni cifrado.
+
+### Al importar en la web
+
+- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts).
+- Solo se leen los archivos de origen y los escudos, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
+- Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos.
+
+## Paquetes de prueba
+
+Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web comprueban que se generan con el mismo contenido y las del renderer los leen. Se regeneran con `npm run fixtures`, en `web/`.
+
+| Archivo | Contenido |
+|---|---|
+| `match.zip` | Apto para vídeo: escudos, dos diseños, todos los tipos de evento, simultáneos, imágenes repetidas y final en 55 s |
+| `incomplete.zip` | No apto: un tiempo pendiente, uno negativo y uno desordenado; sin escudos |
+| `placement.json` | Casos de colocación del marcador |
