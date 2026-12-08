@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from './create-project';
-import { correction, point, s, setEnd, setStart } from './match-log.testing';
+import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import type { InitialState, MatchEvent, OverlayVisibility } from './project';
 import { scoreboardChanges, timelineProblems, type TimelineSource } from './timeline';
 
@@ -87,6 +87,95 @@ describe('scoreboardChanges', () => {
   it('sin saber cuándo aparece, está vacía', () => {
     expect(changes(source([point('A', 100)]))).toEqual([]);
     expect(changes(source([setStart({}, null), point('A', 100)]))).toEqual([]);
+  });
+});
+
+describe('letrero de tiempo muerto', () => {
+  /** `[milisegundo, equipo del letrero, tiempos pedidos]` */
+  const notices = (...args: Parameters<typeof source>) =>
+    scoreboardChanges(source(...args)).map(({ fromMs, state }) => [
+      fromMs,
+      state.timeoutNotice,
+      `${state.timeouts.A}-${state.timeouts.B}`,
+    ]);
+  const start = setStart({ score: s(24, 10) }, 0);
+  const ten = 10_000;
+
+  it('dura 30 s y después quedan las marcas', () => {
+    const expected = [[0, null, '0-0'], [ten, 'A', '1-0'], [40_000, null, '1-0']];
+    expect(notices([start, timeout('A', ten)])).toEqual(expected);
+    const later = point('B', 55_000);
+    expect(notices([start, timeout('A', ten), later])).toEqual([...expected, [55_000, null, '1-0']]);
+  });
+
+  it('termina con un punto', () => {
+    expect(notices([start, timeout('A', ten), point('B', 20_000)])).toEqual([
+      [0, null, '0-0'],
+      [ten, 'A', '1-0'],
+      [20_000, null, '1-0'],
+    ]);
+  });
+
+  it('termina con el inicio o el final de un set', () => {
+    const next = setStart({ setNumber: 2 }, 20_000);
+    expect(notices([start, timeout('A', ten), next]).at(-1)).toEqual([20_000, null, '0-0']);
+    const won = { ...correction(25, 10), videoTimeMs: 15_000 };
+    expect(notices([start, timeout('A', ten), won, setEnd(20_000)]).slice(-2)).toEqual([
+      [15_000, 'A', '1-0'],
+      [20_000, null, '1-0'],
+    ]);
+  });
+
+  it('sigue con un cambio de saque, una corrección o un final de set sin efecto', () => {
+    const events = [
+      { ...serve('B'), videoTimeMs: 20_000 },
+      { ...correction(3, 3), videoTimeMs: 25_000 },
+      setEnd(30_000),
+    ];
+    expect(notices([start, timeout('A', ten), ...events]).slice(2)).toEqual([
+      [20_000, 'A', '1-0'],
+      [25_000, 'A', '1-0'],
+      [30_000, 'A', '1-0'],
+      [40_000, null, '1-0'],
+    ]);
+  });
+
+  it('con dos seguidos, el segundo sustituye al primero y dura sus 30 s', () => {
+    expect(notices([start, timeout('A', ten), timeout('B', 30_000)]).slice(1)).toEqual([
+      [ten, 'A', '1-0'],
+      [30_000, 'B', '1-1'],
+      [60_000, null, '1-1'],
+    ]);
+  });
+
+  it('uno de más no lo muestra ni lo prolonga', () => {
+    const once = setStart({ maxTimeouts: 1 }, 0);
+    expect(notices([once, timeout('A', ten), timeout('A', 20_000), timeout('A', 50_000)])).toEqual([
+      [0, null, '0-0'],
+      [ten, 'A', '1-0'],
+      [20_000, 'A', '1-0'],
+      [40_000, null, '1-0'],
+      [50_000, null, '1-0'],
+    ]);
+  });
+
+  it('un evento en el instante en que termina no lo repite', () => {
+    const at40 = { ...serve('B'), videoTimeMs: 40_000 };
+    expect(notices([start, timeout('A', ten), at40]).slice(1)).toEqual([
+      [ten, 'A', '1-0'],
+      [40_000, null, '1-0'],
+    ]);
+  });
+
+  it('con un punto simultáneo, depende del orden de la lista', () => {
+    expect(notices([start, timeout('A', ten), point('B', ten)]).slice(1)).toEqual([[ten, null, '1-0']]);
+    expect(notices([start, point('B', ten), timeout('A', ten)])[1]).toEqual([ten, 'A', '1-0']);
+  });
+
+  it('no pasa del final del marcador', () => {
+    const events = [start, timeout('A', ten)];
+    expect(notices(events, { endMs: 40_000 })).toEqual([[0, null, '0-0'], [ten, 'A', '1-0']]);
+    expect(notices(events, { endMs: 40_001 }).at(-1)).toEqual([40_000, null, '1-0']);
   });
 });
 

@@ -86,6 +86,27 @@ describe('reglas de cada set', () => {
     ]);
   });
 
+  it.each([-1, 6, 1.5, NaN])('rechaza %d como máximo de tiempos muertos', (maxTimeouts) => {
+    expect(validateSetRules({ ...STANDARD, maxTimeouts })).toEqual([
+      expect.stringContaining('tiempos muertos'),
+    ]);
+  });
+
+  it.each([0, 5])('acepta %d como máximo de tiempos muertos', (maxTimeouts) => {
+    expect(validateSetRules({ ...STANDARD, maxTimeouts })).toEqual([]);
+  });
+
+  it('los tiempos muertos ya pedidos no pueden superar el máximo del set', () => {
+    expect(validateSetStart(start({ timeouts: s(2, 0) }))).toEqual([]);
+    expect(validateSetStart(start({ timeouts: s(0, 3) }))).toEqual([expect.stringContaining('(2)')]);
+    expect(validateSetStart(start({ timeouts: s(0, 1.5) }))).toEqual([
+      expect.stringContaining('enteros'),
+    ]);
+    expect(validateInitialState(match(5), initial({ timeouts: s(3, 0) }))).toEqual([
+      expect.stringContaining('(2)'),
+    ]);
+  });
+
   it('acepta 1 como objetivo y diferencia', () => {
     expect(validateSetRules({ targetPoints: 1, minLead: 1, maxTimeouts: 2 })).toEqual([]);
   });

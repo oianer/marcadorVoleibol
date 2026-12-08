@@ -418,6 +418,8 @@ function describeEvent(event: MatchEvent, { teams }: Project): string {
       return `inicio del set ${event.payload.setNumber}, ${time}`;
     case 'point':
       return `punto de ${teams[event.team].name}, ${time}`;
+    case 'timeout':
+      return `tiempo muerto de ${teams[event.team].name}, ${time}`;
     case 'serve_change':
       return `saque para ${teams[event.team].name}, ${time}`;
     case 'score_correction':

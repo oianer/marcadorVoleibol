@@ -23,7 +23,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `createdAt`, `updatedAt` | Creación y última modificación |
 | `match` | Nombre (obligatorio), fecha, competición, categoría y `videoDurationMs` o `null` |
 | `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores y escudo o `null` |
-| `rules` | `bestOf` (3 o 5) y `sets`: objetivo, diferencia y máximo de tiempos muertos propuestos para cada set |
+| `rules` | `bestOf` (3 o 5) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set |
 | `initialState` | Desde dónde empieza el proyecto |
 | `events` | Lista ordenada de eventos |
 | `overlay` | Cuándo aparece el marcador (`start`: `video_start` o `first_set_start`) y cuándo desaparece (`endMs`; `null`, al final) |
@@ -32,7 +32,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 
 ### Estado inicial
 
-`setNumber`, `score`, `serving` y `timeouts` (tiempos muertos ya pedidos por cada equipo) describen el primer set del proyecto. `previousSets` son los sets ya jugados, de una de estas formas:
+`setNumber`, `score`, `serving` y `timeouts` (tiempos muertos ya pedidos por cada equipo, hasta `maxTimeouts`) describen el primer set del proyecto. `previousSets` son los sets ya jugados, de una de estas formas:
 
 - `{ "kind": "results", "results": [{ "A": 25, "B": 20 }] }`: con sus resultados. Los sets ganados se deducen.
 - `{ "kind": "won", "won": { "A": 1, "B": 1 } }`: set aislado, solo cuántos ganó cada equipo.
@@ -49,6 +49,7 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 |---|---|---|---|
 | `set_start` | — | `setNumber`, `score`, `serving`, `timeouts`, `targetPoints`, `minLead`, `maxTimeouts` | Empieza un set |
 | `point` | Quien anota | `{}` | Suma un punto y le da el saque |
+| `timeout` | Quien lo pide | `{}` | Suma un tiempo muerto, si hay un set en juego y al equipo le quedan; si no, no tiene efecto |
 | `serve_change` | Quien pasa a sacar | `{}` | Cambia el saque |
 | `score_correction` | — | `score` | Fija el marcador, en valor absoluto |
 | `set_end` | — | `{}` | Cierra el set. El ganador se deduce; si el set no está ganado, no tiene efecto |
@@ -89,7 +90,7 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 `project.json` y `design/scoreboard.json` son la fuente de verdad. `overlay/` se genera a partir de ellos y es lo que usa el renderer, sin aplicar reglas de voleibol:
 
 - `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué, en frases para el usuario. No sirve si no hay eventos, si alguno tiene el tiempo ausente, negativo o anterior al del evento previo, o si el marcador no llega a verse. Entonces `states` está vacío y no hay imágenes.
-- `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
+- `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. No todos los estados vienen de un evento: el letrero de un tiempo muerto termina a los 30 segundos, o antes con un punto o con el inicio o el final de un set. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
 - `endMs`: cuándo desaparece; `null`, al final del vídeo.
 - `size`, en unidades de diseño, `position` y `scale`: tamaño y colocación, como en el diseño.
 - `sources`: SHA-256 de los dos archivos de origen, para detectar paquetes editados a mano.

@@ -20,6 +20,8 @@ function expectedProject(): Project {
   const [first, second] = project.designs as [ScoreboardDesign, ScoreboardDesign];
   return {
     ...project,
+    // La versión 1 no tenía tiempos muertos.
+    events: project.events.filter(({ type }) => type !== 'timeout'),
     designs: [
       { ...first, position: position('top-left', 40, 40) },
       // Solo un equipo tiene nombre corto.

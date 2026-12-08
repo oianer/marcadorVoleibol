@@ -1,14 +1,17 @@
 // Línea temporal del marcador: qué se ve desde cada milisegundo (D1, D4). Función pura.
 import { checkEvents, type EventIssue } from './event-issues';
-import { initialMatchState, replay, type MatchState } from './match-state';
+import { initialMatchState, replay, type MatchStep } from './match-state';
 import { overlayStartMs } from './overlay-visibility';
-import type { Milliseconds, Project } from './project';
+import type { Milliseconds, Project, TeamId } from './project';
 import { scoreboardState, type ScoreboardState } from './scoreboard-svg';
 
 export type TimelineSource = Pick<
   Project,
   'rules' | 'initialState' | 'events' | 'overlay' | 'match'
 >;
+
+/** Lo que dura el letrero de un tiempo muerto si el juego no se reanuda antes. */
+export const TIMEOUT_NOTICE_MS: Milliseconds = 30_000;
 
 export interface ScoreboardChange {
   readonly fromMs: Milliseconds;
@@ -47,21 +50,51 @@ export function timelineProblems(project: TimelineSource): string[] {
 
 /**
  * Los cambios del marcador, en orden de tiempo, mientras es visible. De los simultáneos queda el
- * último de la lista. Solo tiene sentido si no hay `timelineProblems`.
+ * último de la lista. El final del letrero de un tiempo muerto es un cambio sin evento (E2). Solo
+ * tiene sentido si no hay `timelineProblems`.
  */
 export function scoreboardChanges(project: TimelineSource): ScoreboardChange[] {
   const start = overlayStartMs(project);
   if (start === null) return [];
   const { endMs } = project.overlay;
-  const show = (state: MatchState) => scoreboardState(project, state);
 
-  const changes: ScoreboardChange[] = [{ fromMs: start, state: show(initialMatchState(project)) }];
-  for (const { event, state } of replay(project)) {
-    if (event.videoTimeMs === null) continue;
+  const changes: ScoreboardChange[] = [];
+  let current = initialMatchState(project);
+  let notice: { readonly team: TeamId; readonly endMs: Milliseconds } | null = null;
+
+  const add = (timeMs: Milliseconds) => {
     // Lo anterior a que aparezca se ve al aparecer.
-    const fromMs = Math.max(start, event.videoTimeMs);
-    if (changes.at(-1)!.fromMs === fromMs) changes.pop();
-    changes.push({ fromMs, state: show(state) });
+    const fromMs = Math.max(start, timeMs);
+    if (changes.at(-1)?.fromMs === fromMs) changes.pop();
+    changes.push({ fromMs, state: scoreboardState(project, current, notice?.team) });
+  };
+  /** Quita el letrero si en ese momento ya ha terminado. */
+  const expireNotice = (timeMs: Milliseconds) => {
+    if (!notice || notice.endMs > timeMs) return;
+    const { endMs: noticeEndMs } = notice;
+    notice = null;
+    add(noticeEndMs);
+  };
+
+  add(start);
+  for (const step of replay(project)) {
+    const { event, state } = step;
+    if (event.videoTimeMs === null) continue;
+    expireNotice(event.videoTimeMs);
+    current = state;
+    if (event.type === 'timeout' && step.issues.length === 0) {
+      notice = { team: event.team, endMs: event.videoTimeMs + TIMEOUT_NOTICE_MS };
+    } else if (resumesPlay(step)) {
+      notice = null;
+    }
+    add(event.videoTimeMs);
   }
+  expireNotice(Infinity);
   return changes.filter(({ fromMs }) => endMs === null || fromMs < endMs);
+}
+
+/** Pone fin a un tiempo muerto. Un inicio de set cuenta aunque sea incoherente: empieza igual. */
+function resumesPlay({ event, issues }: MatchStep): boolean {
+  if (event.type === 'set_start') return true;
+  return (event.type === 'point' || event.type === 'set_end') && issues.length === 0;
 }

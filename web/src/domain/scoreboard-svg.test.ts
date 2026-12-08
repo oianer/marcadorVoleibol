@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDesign, createProject } from './create-project';
-import { logOf, points, s, setStart } from './match-log.testing';
+import { logOf, points, s, setStart, timeout } from './match-log.testing';
 import { currentState } from './match-state';
 import type { ScoreboardDesign, Team, TeamLogo } from './project';
 import { drawScoreboard, scoreboardState, type ScoreboardState } from './scoreboard-svg';
@@ -12,7 +12,14 @@ const teams = {
   A: { ...base.A, name: 'Alfa', abbreviation: 'ALF', logo },
   B: { ...base.B, name: 'Beta', abbreviation: 'BET', logo },
 };
-const state: ScoreboardState = { score: s(21, 19), setsWon: s(2, 1), serving: 'A' };
+const state: ScoreboardState = {
+  score: s(21, 19),
+  setsWon: s(2, 1),
+  serving: 'A',
+  timeouts: s(0, 0),
+  maxTimeouts: 2,
+  timeoutNotice: null,
+};
 
 interface Options {
   design?: Partial<ScoreboardDesign>;
@@ -225,21 +232,31 @@ describe('estado que se muestra', () => {
     const log = logOf([], {
       score: s(3, 4),
       serving: 'B',
+      timeouts: s(1, 0),
       previousSets: { kind: 'won', won: s(1, 0) },
     });
     expect(scoreboardState(log, currentState(log))).toEqual({
       score: s(3, 4),
       setsWon: s(1, 0),
       serving: 'B',
+      timeouts: s(1, 0),
+      maxTimeouts: 2,
+      timeoutNotice: null,
     });
   });
 
   it('después es el del set', () => {
-    const log = logOf([setStart(), ...points('ABB')], { score: s(9, 9) });
-    expect(scoreboardState(log, currentState(log))).toEqual({
+    const log = logOf([setStart({ maxTimeouts: 3 }), timeout('B'), ...points('ABB')], {
+      score: s(9, 9),
+      timeouts: s(2, 2),
+    });
+    expect(scoreboardState(log, currentState(log), 'B')).toEqual({
       score: s(1, 2),
       setsWon: s(0, 0),
       serving: 'B',
+      timeouts: s(0, 1),
+      maxTimeouts: 3,
+      timeoutNotice: 'B',
     });
   });
 });

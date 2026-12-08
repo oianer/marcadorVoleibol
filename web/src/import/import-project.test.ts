@@ -124,6 +124,8 @@ describe('readPackage', () => {
     ['initialState.score.A', -1],
     ['initialState.timeouts', undefined],
     ['rules.sets.0.maxTimeouts', -1],
+    ['rules.sets.0.maxTimeouts', 6],
+    ['events.5.team', undefined],
     ['events.0.payload.timeouts', undefined],
     ['events', {}],
     ['events.0', null],

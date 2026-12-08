@@ -36,8 +36,8 @@ export const SAMPLE_OPTIONS: ExportOptions = {
 export function sampleProject(): Project {
   const base = createProject({ name: 'Final', date: '2026-12-07' }, new Date(RECORDED_AT));
   let count = 0;
-  const common = (videoTimeMs: number) => ({
-    id: uuid(++count),
+  const common = (videoTimeMs: number, id = ++count) => ({
+    id: uuid(id),
     videoTimeMs,
     recordedAt: RECORDED_AT,
   });
@@ -98,6 +98,8 @@ export function sampleProject(): Project {
       // Simultáneos: solo llega a verse el segundo.
       point('B', 25_033),
       point('A', 25_033),
+      // Con identificador propio, para no cambiar los demás: `match-v1.zip` no lo tiene.
+      { ...common(27_000, 0xe1), type: 'timeout', team: 'A', payload: {} },
       serve('B', 30_000),
       { ...common(35_000), type: 'score_correction', payload: { score: { A: 24, B: 22 } } },
       point('A', 40_000),

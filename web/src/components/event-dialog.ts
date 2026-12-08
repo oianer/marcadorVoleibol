@@ -9,6 +9,7 @@ import { choice, field, group, numberInput, radio, readNumber } from './field';
 export const EVENT_LABELS: Record<MatchEventType, string> = {
   set_start: 'Inicio de set',
   point: 'Punto',
+  timeout: 'Tiempo muerto',
   serve_change: 'Cambio de saque',
   score_correction: 'Corrección',
   set_end: 'Final de set',
@@ -52,8 +53,10 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
 
     switch (draft.type) {
       case 'point':
+      case 'timeout':
       case 'serve_change': {
-        const team = teamChoice(draft.type === 'point' ? 'Anota' : 'Pasa a sacar', draft.team);
+        const labels = { point: 'Anota', timeout: 'Lo pide', serve_change: 'Pasa a sacar' };
+        const team = teamChoice(labels[draft.type], draft.team);
         fields.append(team.node);
         read = (videoTimeMs) => ({ ...draft, videoTimeMs, team: team.read() });
         break;
