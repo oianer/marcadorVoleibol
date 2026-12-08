@@ -1,0 +1,113 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { createProject } from '../domain/create-project';
+import type { ProjectFile, TimelineFile, VersionFile } from '../domain/package-format';
+import type { Project } from '../domain/project';
+import { exportFileName, packageFiles } from './export-project';
+import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from './sample-project.testing';
+
+async function pack(project: Project) {
+  const list = await packageFiles(project, SAMPLE_OPTIONS);
+  const files = new Map(list.map(({ name, bytes }) => [name, bytes]));
+  const text = (name: string) => new TextDecoder().decode(files.get(name));
+  const json = <T>(name: string) => JSON.parse(text(name)) as T;
+  const timeline = json<TimelineFile>('overlay/timeline.json');
+  return { names: [...files.keys()], files, text, json, timeline };
+}
+
+const isFrame = (name: string) => name.startsWith('overlay/frames/');
+const texts = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((match) => match[1]);
+
+describe('contenido', () => {
+  it('tiene los archivos del formato', async () => {
+    const { names } = await pack(sampleProject());
+    expect(names.filter((name) => !isFrame(name))).toEqual([
+      'metadata/version.json',
+      'project.json',
+      'design/scoreboard.json',
+      'assets/team_a_logo.png',
+      'assets/team_b_logo.png',
+      'overlay/timeline.json',
+    ]);
+  });
+
+  it('separa los diseños y los escudos del proyecto', async () => {
+    const project = sampleProject();
+    const { files, json } = await pack(project);
+    const file = json<ProjectFile>('project.json');
+    expect(file).not.toHaveProperty('designs');
+    expect(file.teams.B.logo).toEqual({ file: 'assets/team_b_logo.png', width: 12, height: 16 });
+    expect(file.events).toEqual(project.events);
+    expect(json('design/scoreboard.json')).toEqual({ designs: project.designs });
+    expect(files.get('assets/team_a_logo.png')).toEqual(project.teams.A.logo!.png);
+  });
+
+  it('indica la versión', async () => {
+    const { json } = await pack(sampleProject());
+    expect(json<VersionFile>('metadata/version.json')).toEqual({
+      schema_version: 1,
+      application: 'VolleyScore Studio',
+      version: expect.any(String),
+      createdAt: '2026-12-07T20:00:00.000Z',
+    });
+  });
+});
+
+describe('línea temporal', () => {
+  it('apunta a una imagen por marcador distinto, sin sobrar ni faltar ninguna', async () => {
+    const { names, timeline } = await pack(sampleProject());
+    expect(timeline).toMatchObject({ renderable: true, problems: [], endMs: 55_000, scale: 1.25 });
+    expect(timeline.states.map(({ fromMs }) => fromMs)).toEqual([
+      2000, 10_000, 18_500, 25_033, 30_000, 35_000, 40_000, 45_000, 48_000, 50_000,
+    ]);
+    const frames = names.filter(isFrame);
+    expect(frames).toHaveLength(9);
+    expect(new Set(timeline.states.map(({ frame }) => frame))).toEqual(new Set(frames));
+    expect(timeline.states[7]!.frame).toBe(timeline.states[9]!.frame);
+  });
+
+  it('las imágenes son las del diseño activo, con el marcador de cada momento', async () => {
+    const { text, timeline } = await pack(sampleProject());
+    const shown = timeline.states.map(({ frame }) => texts(text(frame)));
+    expect(shown[2]).toEqual(['ÑUÑ', '0', '1', 'Tigres', '1', '1']);
+    expect(shown[6]).toEqual(['ÑUÑ', '1', '25', 'Tigres', '1', '22']);
+    const { width, height } = timeline.size;
+    for (const { frame } of timeline.states) {
+      expect(text(frame)).toContain(` width="${width}" height="${height}" `);
+    }
+  });
+
+  it('lleva las huellas de los archivos de los que deriva', async () => {
+    const { files, timeline } = await pack(sampleProject());
+    expect(Object.keys(timeline.sources)).toEqual(['project.json', 'design/scoreboard.json']);
+    for (const [name, hash] of Object.entries(timeline.sources)) {
+      expect(hash).toBe(createHash('sha256').update(files.get(name)!).digest('hex'));
+    }
+  });
+});
+
+describe('proyectos incompletos', () => {
+  it('se exportan marcados como no aptos para vídeo', async () => {
+    const project = incompleteProject();
+    const { names, json, timeline } = await pack(project);
+    expect(timeline.renderable).toBe(false);
+    expect(timeline.problems).toHaveLength(3);
+    expect(timeline.states).toEqual([]);
+    expect(names.some(isFrame)).toBe(false);
+    expect(json<ProjectFile>('project.json').events).toEqual(project.events);
+  });
+
+  it('también los recién creados', async () => {
+    const { timeline } = await pack(createProject({ name: 'Nuevo' }));
+    expect(timeline).toMatchObject({ renderable: false, states: [] });
+  });
+});
+
+it.each([
+  ['Final', '2026-12-07', '2026-12-07 Final.zip'],
+  ['A/B: "ida" <1>?', '', 'A B ida 1.zip'],
+  ['???', '', 'partido.zip'],
+  ['🏐'.repeat(100), '', `${'🏐'.repeat(80)}.zip`],
+])('nombre de archivo de %s', (name, date, expected) => {
+  expect(exportFileName({ match: { ...sampleProject().match, name, date } })).toBe(expected);
+});

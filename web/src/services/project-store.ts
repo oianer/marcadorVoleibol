@@ -54,11 +54,16 @@ export class ProjectStore {
     return [...projects.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  /** La última versión, aunque no se haya podido guardar. */
+  async get(id: string): Promise<Project | undefined> {
+    return this.#pending.get(id) ?? (await this.#repository.get(id));
+  }
+
   /** Devuelve `false` si no existe. */
   async open(id: string): Promise<boolean> {
     const opening = ++this.#opening;
     if (this.#state.project?.id === id) return true;
-    const project = this.#pending.get(id) ?? (await this.#repository.get(id));
+    const project = await this.get(id);
     if (!project) return false;
     // Mientras se leía se ha podido abrir o cerrar otro.
     if (opening === this.#opening) this.#setState({ project });
@@ -70,9 +75,11 @@ export class ProjectStore {
     this.#setState({ project: null });
   }
 
-  /** Guarda un proyecto nuevo y lo abre. */
+  /** Guarda un proyecto y lo abre. Si ya existía uno con ese identificador, lo reemplaza. */
   add(project: Project): Promise<void> {
     this.#opening++;
+    // Deshacer no debe traer los eventos del reemplazado.
+    this.#histories.delete(project.id);
     return this.#change(project);
   }
 
