@@ -32,6 +32,35 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  renderer:
+    name: Renderer (ruff y pruebas con FFmpeg)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: renderer
+    env:
+      FFMPEG_VERSION: 8.1.2
+      FFMPEG_SHA256: db580001caa24ac104c8cb856cd113a87b0a443f7bdf47d8c12b1d740584a2ec
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: renderer/requirements*.txt
+      - name: Instalar FFmpeg
+        shell: pwsh
+        run: |
+          $name = "ffmpeg-$env:FFMPEG_VERSION-essentials_build"
+          $zip = "$env:RUNNER_TEMP\$name.zip"
+          Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/$env:FFMPEG_VERSION/$name.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:FFMPEG_SHA256) { throw "La huella de FFmpeg no coincide" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\$name\bin" >> $env:GITHUB_PATH
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check
+      - run: pytest -v
+
   openspec:
     name: OpenSpec
     runs-on: ubuntu-latest

@@ -105,8 +105,8 @@ Hito: MVP · Etiquetas: web, export-import, documentation
 
 Hito: Renderer MVP · Etiquetas: renderer, testing
 
-- [ ] 14.1 Crear `renderer/` para Python 3.12 con dependencias fijadas, `pytest` y `ruff`; verificar que ambos pasan
-- [ ] 14.2 Añadir las pruebas Python con FFmpeg a GitHub Actions; verificar que sale en verde en un PR
+- [x] 14.1 Crear `renderer/` para Python 3.12 con dependencias fijadas, `pytest` y `ruff`; verificar que ambos pasan
+- [x] 14.2 Añadir las pruebas Python con FFmpeg a GitHub Actions; verificar que sale en verde en un PR
 
 ## 15. [OPUS] Fase 6: Lectura del proyecto y análisis del vídeo
 
