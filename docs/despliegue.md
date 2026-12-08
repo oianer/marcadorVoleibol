@@ -17,17 +17,26 @@ El directorio raíz del proyecto en Vercel tiene que ser el del repositorio, no 
 
 No hacen falta reglas de reescritura: la navegación usa `#hash`.
 
-## Alta (una sola vez)
+## Dónde está publicada
 
-Hacerlo con `vercel.json` ya en `main`: sin él, Vercel puede publicar tal cual los archivos del repositorio, que es privado.
+<https://volleyscore-studio.vercel.app>, proyecto `volleyscore-studio` del equipo `rotamos`.
 
-1. En <https://vercel.com/new>, entrar con la cuenta de GitHub propietaria del repositorio e importar `marcador`.
-2. Dejar **Root Directory** en la raíz (`./`) y no cambiar los ajustes de compilación: mandan los de `vercel.json`.
-3. Pulsar **Deploy**. La rama de producción es `main`.
+## Publicar
 
-Si el proyecto ya existe en Vercel porque se desplegó con `npx vercel`, no se importa de nuevo: se conecta el repositorio en **Settings** → **Git**.
+Con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
 
-Desde entonces, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
+```bash
+npx vercel link --project volleyscore-studio --scope rotamos   # solo la primera vez
+npx vercel deploy --prod --scope rotamos
+```
+
+Se sube la carpeta local, también lo que esté sin confirmar. `link` crea un `.env.local` que no hace falta.
+
+## Publicar automáticamente (pendiente)
+
+El repositorio todavía no está conectado a Vercel: el intento desde la línea de órdenes falló. Para conectarlo, en el proyecto de Vercel ir a **Settings** → **Git** y elegir `oianer/marcador`, dando antes a Vercel acceso a ese repositorio en GitHub. Hacerlo con `vercel.json` ya en `main`.
+
+Una vez conectado, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
 
 ## Comprobar
 

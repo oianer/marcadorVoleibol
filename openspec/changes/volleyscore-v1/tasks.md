@@ -99,7 +99,7 @@ Hito: MVP · Etiquetas: export-import, testing
 Hito: MVP · Etiquetas: web, export-import, documentation
 
 - [x] 13.1 Crear la pantalla de exportar e importar con avisos; verificar en navegador
-- [ ] 13.2 Configurar Vercel como sitio estático y documentarlo; verificar que la URL pública funciona
+- [x] 13.2 Configurar Vercel como sitio estático y documentarlo; verificar que la URL pública funciona
 
 ## 14. [SONNET] Fase 6: Base del renderer
 

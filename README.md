@@ -9,4 +9,4 @@ Los vídeos nunca salen del ordenador del usuario.
 
 Los requisitos están en `openspec/`; el estado del trabajo, en el tablero de GitHub Projects.
 
-Cómo se publica la web: [`docs/despliegue.md`](docs/despliegue.md).
+La web está en <https://volleyscore-studio.vercel.app>. Cómo se publica: [`docs/despliegue.md`](docs/despliegue.md).
