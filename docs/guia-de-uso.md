@@ -22,7 +22,7 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 ### Partido, equipos y sets
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** es opcional y sirve para avisar de tiempos que se salen de él.
-- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El marcador muestra el **Nombre corto** si lo rellenas; si no, el nombre en el formato horizontal y la abreviatura en el compacto.
+- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El marcador muestra el **Nombre corto** si lo rellenas; si no, el nombre.
 - **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras.
 
 Todo se guarda solo, según lo escribes.

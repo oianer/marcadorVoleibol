@@ -1,7 +1,7 @@
 // Contenido de los archivos del ZIP (D7). Documentado en docs/formato-proyecto.md.
 import type { Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const LOGO_FILES = {
   A: 'assets/team_a_logo.png',

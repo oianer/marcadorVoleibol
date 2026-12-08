@@ -24,8 +24,9 @@ export interface SetState {
 
 // --- Set ---
 
-export function startSet({ setNumber, score, serving, targetPoints, minLead }: SetStart): SetState {
-  return { setNumber, score, serving, rules: { targetPoints, minLead } };
+export function startSet(start: SetStart): SetState {
+  const { setNumber, score, serving, targetPoints, minLead, maxTimeouts } = start;
+  return { setNumber, score, serving, rules: { targetPoints, minLead, maxTimeouts } };
 }
 
 /** Quien ha alcanzado el objetivo con la diferencia mínima, o `null` si el set continúa. */
@@ -104,6 +105,7 @@ export function proposeSet(
     setNumber,
     score: isFirst ? initialState.score : { A: 0, B: 0 },
     serving: initialState.serving,
+    timeouts: isFirst ? initialState.timeouts : { A: 0, B: 0 },
   };
 }
 

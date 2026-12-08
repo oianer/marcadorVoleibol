@@ -56,7 +56,15 @@ export function sampleProject(): Project {
   const setStart = (setNumber: number, serving: TeamId, time: number): MatchEvent => ({
     ...common(time),
     type: 'set_start',
-    payload: { setNumber, score: { A: 0, B: 0 }, serving, targetPoints: 25, minLead: 2 },
+    payload: {
+      setNumber,
+      score: { A: 0, B: 0 },
+      serving,
+      timeouts: { A: 0, B: 0 },
+      targetPoints: 25,
+      minLead: 2,
+      maxTimeouts: 2,
+    },
   });
 
   return {
@@ -110,9 +118,10 @@ export function sampleProject(): Project {
         ...createDesign('Compacto'),
         id: uuid(0xd2),
         layout: 'compact',
+        nameStyle: 'abbreviation',
         opacity: 0.9,
         border: { width: 2, color: '#ffffff' },
-        position: { anchor: 'bottom-right', marginX: 40, marginY: 60 },
+        position: { anchor: 'bottom-right', offsetX: 2.5, offsetY: 5 },
         scale: 1.25,
       },
     ],

@@ -229,13 +229,13 @@ def test_colors(run, tools, compose, folder, tmp_path, size, matrix, tags):
     assert image.getpixel((600, 500)) == pytest.approx(BLUE, abs=4)
 
 
-@pytest.mark.parametrize("margins", [(40, 30), (41, 30), (40, 31), (41, 31)])
-def test_position_in_odd_pixels(run, compose, folder, tmp_path, margins):
+@pytest.mark.parametrize("pixels", [(40, 30), (41, 30), (40, 31), (41, 31)])
+def test_position_in_odd_pixels(run, compose, folder, tmp_path, pixels):
     original = plain_video(run, tmp_path / "a.mp4", size="1920x1080", matrix="bt709")
-    x, y = margins
-    composed = compose(red_project(margin_x=x, margin_y=y), original, folder)
-    pixels = run("-i", composed, "-frames:v", "1", "-vf", "extractplanes=y", "-f", "rawvideo", "-")
-    luma = Image.frombytes("L", (1920, 1080), pixels)
+    x, y = pixels
+    composed = compose(red_project(offset_x=x / 19.2, offset_y=y / 10.8), original, folder)
+    plane = run("-i", composed, "-frames:v", "1", "-vf", "extractplanes=y", "-f", "rawvideo", "-")
+    luma = Image.frombytes("L", (1920, 1080), plane)
     background = luma.getpixel((1000, 900))
     box = luma.point(lambda value: 255 if abs(value - background) > 5 else 0).getbbox()
     assert box == (x, y, x + 80, y + 40)
@@ -254,11 +254,12 @@ def test_resolution_and_orientation(run, compose, folder, tmp_path, size, rotati
         rotated = tmp_path / "rotated.mp4"
         run("-display_rotation", rotation, "-i", original, "-c", "copy", rotated)
         original = rotated
-    package = red_project(anchor="bottom-right", margin_x=54, margin_y=108, scale=2)
+    package = red_project(anchor="bottom-right", offset_x=5, offset_y=10, scale=2)
     image = picture(run, compose(package, original, folder), tmp_path)
 
     unit = min(seen) / 1080
-    expected = (seen[0] - 214 * unit, seen[1] - 188 * unit, seen[0] - 54 * unit, seen[1] - 108 * unit)
+    right, bottom = seen[0] * 0.95, seen[1] * 0.9
+    expected = (right - 160 * unit, bottom - 80 * unit, right, bottom)
     assert image.size == seen
     assert red_box(image) == pytest.approx(expected, abs=2)
 
@@ -339,7 +340,7 @@ def test_mov_transparency(make_mov, run, tmp_path):
     original = plain_video(run, tmp_path / "a.mp4", size="1920x1080", matrix="bt709")
     # Half the scoreboard is translucent and the rest, solid.
     frames = {"overlay/frames/0001.svg": svg(HALF + SOLID, 160, 40)}
-    package = make_project(width=160, height=40, frames=frames, margin_x=41, margin_y=31)
+    package = make_project(width=160, height=40, frames=frames, offset_x=41 / 19.2, offset_y=31 / 10.8)
     mov = make_mov(package, original)
 
     filters = "format=yuva444p16le,extractplanes=a,format=gray16le"
@@ -359,7 +360,8 @@ def test_mov_transparency(make_mov, run, tmp_path):
 def test_mov_over_another_video(make_mov, run, tmp_path, background):
     original = plain_video(run, tmp_path / "a.mp4", size="1920x1080", matrix="bt709")
     frames = {"overlay/frames/0001.svg": svg(HALF + SOLID, 160, 40)}
-    mov = make_mov(make_project(width=160, height=40, frames=frames, margin_x=40, margin_y=30), original)
+    package = make_project(width=160, height=40, frames=frames, offset_x=40 / 19.2, offset_y=30 / 10.8)
+    mov = make_mov(package, original)
     color = "0x{:02x}{:02x}{:02x}".format(*background)
     run("-f", "lavfi", "-i", f"color={color}:size=1920x1080,format=gbrp", "-i", mov, "-filter_complex",
         "[0][1]overlay=format=gbrp", "-frames:v", "1", tmp_path / "over.png")  # fmt: skip

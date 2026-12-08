@@ -87,7 +87,7 @@ describe('readPackage', () => {
 
   it('versión futura, aunque el resto sea irreconocible', async () => {
     const file = await packWith({
-      'metadata/version.json': '{"schema_version": 2}',
+      'metadata/version.json': '{"schema_version": 3}',
       'project.json': null,
     });
     expect(await errorOf(file)).toContain('aplicación más reciente');
@@ -122,6 +122,9 @@ describe('readPackage', () => {
     ['initialState.serving', 'C'],
     ['initialState.previousSets.kind', 'toString'],
     ['initialState.score.A', -1],
+    ['initialState.timeouts', undefined],
+    ['rules.sets.0.maxTimeouts', -1],
+    ['events.0.payload.timeouts', undefined],
     ['events', {}],
     ['events.0', null],
     ['events.0.type', 'otro'],
@@ -142,6 +145,10 @@ describe('readPackage', () => {
     ['designs.0.opacity', 2],
     ['designs.0.sizes.score', null],
     ['designs.0.position.anchor', 'top'],
+    ['designs.0.position.offsetX', -1],
+    ['designs.0.position.offsetY', 100.5],
+    ['designs.0.nameStyle', 'otro'],
+    ['designs.0.visible.timeouts', undefined],
     ['designs.0.scale', 0],
   ])('design/scoreboard.json con %s = %j', async (path, value) => {
     const error = await errorOf(await packSetting('design/scoreboard.json', path, value));

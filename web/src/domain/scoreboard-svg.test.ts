@@ -63,7 +63,7 @@ describe.each(['horizontal', 'compact'] as const)('marcador %s', (layout) => {
     expect(texts(svg)).toEqual(
       layout === 'horizontal'
         ? ['Alfa', '2', '21', '19', '1', 'Beta']
-        : ['ALF', '2', '21', 'BET', '1', '19'],
+        : ['Alfa', '2', '21', 'Beta', '1', '19'],
     );
     expect(count(svg, 'image')).toBe(2);
     expect(contentBoxes(svg)).toHaveLength(9);
@@ -97,7 +97,7 @@ describe.each(['horizontal', 'compact'] as const)('marcador %s', (layout) => {
   it('con todo oculto es una imagen vacía pero válida', () => {
     const none = { A: false, B: false };
     const drawing = inLayout({
-      visible: { name: none, logo: none, score: false, setsWon: false, serve: false },
+      visible: { name: none, logo: none, score: false, setsWon: false, serve: false, timeouts: false, timeoutNotice: false },
     });
     expect(drawing).toMatchObject({ width: 1, height: 1 });
     expect(count(drawing.svg, 'rect')).toBe(0);
@@ -136,8 +136,25 @@ describe.each(['horizontal', 'compact'] as const)('marcador %s', (layout) => {
     }
   });
 
-  it('usa el nombre corto si lo hay', () => {
-    expect(texts(inLayout({ A: { shortName: 'Corto' } }).svg)).toContain('Corto');
+  it.each([
+    ['full', 'Alfa'],
+    ['short', 'Corto'],
+    ['abbreviation', 'ALF'],
+  ] as const)('muestra el nombre elegido: %s', (nameStyle, expected) => {
+    const { svg } = inLayout({ design: { nameStyle }, A: { shortName: 'Corto' } });
+    expect(texts(svg)[0]).toBe(expected);
+  });
+
+  it.each(['', ' \u0000 '])('si el elegido está vacío (%j), muestra el completo', (empty) => {
+    for (const nameStyle of ['short', 'abbreviation'] as const) {
+      const { svg } = inLayout({ design: { nameStyle }, A: { shortName: empty, abbreviation: empty } });
+      expect(texts(svg)[0]).toBe('Alfa');
+    }
+  });
+
+  it('con la abreviatura es más estrecho', () => {
+    const { width } = inLayout({ design: { nameStyle: 'abbreviation' } });
+    expect(width).toBeLessThan(inLayout({ design: { nameStyle: 'full' } }).width);
   });
 
   it('usa los colores de equipo o los generales', () => {

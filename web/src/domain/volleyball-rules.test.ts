@@ -19,12 +19,13 @@ import {
 } from './volleyball-rules';
 
 const s = (A: number, B: number): Score => ({ A, B });
-const STANDARD = { targetPoints: 25, minLead: 2 };
+const STANDARD = { targetPoints: 25, minLead: 2, maxTimeouts: 2 };
 const start = (over: Partial<SetStart> = {}): SetStart => ({
   ...STANDARD,
   setNumber: 1,
   score: s(0, 0),
   serving: 'A',
+  timeouts: s(0, 0),
   ...over,
 });
 const play = (from: SetStart, teams: string) =>
@@ -55,38 +56,38 @@ describe('formato de partido', () => {
 describe('reglas de cada set', () => {
   it.each([3, 5] as const)('el decisivo al mejor de %i se propone a 15 con diferencia 2', (bestOf) => {
     const project = { rules: match(bestOf), initialState: initial() };
-    expect(proposeSet(project, bestOf)).toMatchObject({ targetPoints: 15, minLead: 2 });
+    expect(proposeSet(project, bestOf)).toMatchObject({ targetPoints: 15, minLead: 2, maxTimeouts: 2 });
     expect(proposeSet(project, bestOf - 1)).toMatchObject(STANDARD);
   });
 
-  it('el marcador inicial solo se propone en el primer set del proyecto', () => {
+  it('el marcador y los tiempos muertos iniciales solo se proponen en el primer set del proyecto', () => {
     const project = {
       rules: match(5),
-      initialState: initial({ setNumber: 2, score: s(12, 15), serving: 'B' }),
+      initialState: initial({ setNumber: 2, score: s(12, 15), serving: 'B', timeouts: s(1, 2) }),
     };
     expect(proposeSet(project, 2)).toEqual(
-      start({ setNumber: 2, score: s(12, 15), serving: 'B' }),
+      start({ setNumber: 2, score: s(12, 15), serving: 'B', timeouts: s(1, 2) }),
     );
-    expect(proposeSet(project, 3).score).toEqual(s(0, 0));
+    expect(proposeSet(project, 3)).toMatchObject({ score: s(0, 0), timeouts: s(0, 0) });
     expect(() => proposeSet(project, 6)).toThrow('set 6');
   });
 
   it('admite reglas personalizadas', () => {
-    expect(setWinner(s(21, 20), { targetPoints: 21, minLead: 1 })).toBe('A');
-    expect(setWinner(s(21, 21), { targetPoints: 21, minLead: 1 })).toBeNull();
+    expect(setWinner(s(21, 20), { targetPoints: 21, minLead: 1, maxTimeouts: 2 })).toBe('A');
+    expect(setWinner(s(21, 21), { targetPoints: 21, minLead: 1, maxTimeouts: 2 })).toBeNull();
   });
 
   it.each([0, -1, 1.5, NaN])('rechaza %d como objetivo o diferencia', (value) => {
-    expect(validateSetRules({ targetPoints: value, minLead: 2 })).toEqual([
+    expect(validateSetRules({ targetPoints: value, minLead: 2, maxTimeouts: 2 })).toEqual([
       expect.stringContaining('objetivo'),
     ]);
-    expect(validateSetRules({ targetPoints: 25, minLead: value })).toEqual([
+    expect(validateSetRules({ targetPoints: 25, minLead: value, maxTimeouts: 2 })).toEqual([
       expect.stringContaining('diferencia'),
     ]);
   });
 
   it('acepta 1 como objetivo y diferencia', () => {
-    expect(validateSetRules({ targetPoints: 1, minLead: 1 })).toEqual([]);
+    expect(validateSetRules({ targetPoints: 1, minLead: 1, maxTimeouts: 2 })).toEqual([]);
   });
 });
 
@@ -102,7 +103,7 @@ describe('final de set', () => {
   });
 
   it('un set decisivo termina 15-13, pero no 15-14', () => {
-    const rules = { targetPoints: 15, minLead: 2 };
+    const rules = { targetPoints: 15, minLead: 2, maxTimeouts: 2 };
     expect(setWinner(s(15, 13), rules)).toBe('A');
     expect(setWinner(s(15, 14), rules)).toBeNull();
   });
@@ -174,7 +175,7 @@ describe('estado inicial', () => {
   });
 
   it('rechaza reglas no válidas en cualquier set, o que falten', () => {
-    const sets = [...defaultSetRules(3).slice(0, 2), { targetPoints: 0, minLead: 2 }];
+    const sets = [...defaultSetRules(3).slice(0, 2), { targetPoints: 0, minLead: 2, maxTimeouts: 2 }];
     expect(validateInitialState({ bestOf: 3, sets }, initial())).toEqual([
       expect.stringMatching(/^Set 3: .*objetivo/),
     ]);

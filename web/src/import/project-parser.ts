@@ -125,6 +125,7 @@ const teamId = oneOf('A', 'B');
 const score = perTeam(integer(0));
 /** Los límites del diseñador son más estrechos; este solo evita disparates. */
 const measure = number(0, 10_000);
+const percent = number(0, 100);
 
 // --- project.json ---
 
@@ -145,7 +146,7 @@ const teamFile = (team: TeamId) =>
     ),
   });
 
-const setRules = { targetPoints: integer(1), minLead: integer(1) };
+const setRules = { targetPoints: integer(1), minLead: integer(1), maxTimeouts: integer(0) };
 
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 
@@ -166,6 +167,7 @@ const event = variant<MatchEvent>('type', {
       setNumber: integer(1),
       score,
       serving: teamId,
+      timeouts: score,
     }),
   }),
   point: object<EventOf<'point'>>({
@@ -212,6 +214,7 @@ const projectFile = object<ProjectFile>({
     }),
     score,
     serving: teamId,
+    timeouts: score,
   }),
   events: listById(event),
   overlay: object<ProjectFile['overlay']>({
@@ -239,12 +242,15 @@ const design = object<ScoreboardDesign>({
   id,
   name: text,
   layout: oneOf('horizontal', 'compact'),
+  nameStyle: oneOf('full', 'short', 'abbreviation'),
   visible: object<ScoreboardDesign['visible']>({
     name: perTeam(flag),
     logo: perTeam(flag),
     score: flag,
     setsWon: flag,
     serve: flag,
+    timeouts: flag,
+    timeoutNotice: flag,
   }),
   colors: object<ScoreboardDesign['colors']>({
     primary: color,
@@ -259,7 +265,7 @@ const design = object<ScoreboardDesign>({
   border: object<ScoreboardDesign['border']>({ width: measure, color }),
   radius: measure,
   gap: measure,
-  position: object<ScoreboardDesign['position']>({ anchor, marginX: measure, marginY: measure }),
+  position: object<ScoreboardDesign['position']>({ anchor, offsetX: percent, offsetY: percent }),
   scale: number(0.01, 100),
 });
 

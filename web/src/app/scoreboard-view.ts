@@ -201,7 +201,7 @@ export function createScoreboardView(store: ProjectStore, signal: AbortSignal): 
     () => {
       if (!proposal) return;
       const payload: SetStart = {
-        setNumber: proposal.setNumber,
+        ...proposal,
         targetPoints: readNumber(start.targetPoints),
         minLead: readNumber(start.minLead),
         score: start.score.read(),

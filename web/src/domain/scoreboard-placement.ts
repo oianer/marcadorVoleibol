@@ -15,8 +15,6 @@ export interface Placement extends Size {
 
 /** Lado corto del vídeo, en unidades de diseño. */
 const DESIGN_SHORT_SIDE = 1080;
-/** Margen máximo respecto a su lado del vídeo, para que siempre quede sitio. */
-const MAX_MARGIN = 0.45;
 
 export function placeScoreboard(
   size: Size,
@@ -24,20 +22,15 @@ export function placeScoreboard(
   video: Size,
 ): Placement {
   const unit = Math.min(video.width, video.height) / DESIGN_SHORT_SIDE;
-  const marginX = Math.min(position.marginX * unit, video.width * MAX_MARGIN);
-  const marginY = Math.min(position.marginY * unit, video.height * MAX_MARGIN);
-  const factor = Math.min(
-    unit * scale,
-    (video.width - marginX * 2) / size.width,
-    (video.height - marginY * 2) / size.height,
-  );
+  // La posición no interviene en el tamaño.
+  const factor = Math.min(unit * scale, video.width / size.width, video.height / size.height);
   const width = Math.max(1, round(size.width * factor));
   const height = Math.max(1, round(size.height * factor));
 
   const [vertical, horizontal] = position.anchor.split('-') as [VerticalAnchor, HorizontalAnchor];
   return {
-    x: offset(horizontal, video.width, width, marginX),
-    y: offset(vertical, video.height, height, marginY),
+    x: offset(horizontal, video.width, width, position.offsetX),
+    y: offset(vertical, video.height, height, position.offsetY),
     width,
     height,
   };
@@ -47,18 +40,21 @@ function offset(
   anchor: VerticalAnchor | HorizontalAnchor,
   total: number,
   length: number,
-  margin: number,
+  percent: number,
 ): number {
+  const free = total - length;
+  // Si se saldría, se queda pegado al borde contrario.
+  const distance = Math.min(round((total * percent) / 100), free);
   switch (anchor) {
     case 'left':
     case 'top':
-      return round(margin);
+      return distance;
     case 'right':
     case 'bottom':
-      return total - round(margin) - length;
+      return free - distance;
     case 'center':
     case 'middle':
-      return round((total - length) / 2);
+      return round(free / 2);
   }
 }
 

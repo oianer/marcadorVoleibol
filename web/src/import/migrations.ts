@@ -11,7 +11,7 @@ export interface RawPackage {
 export type Migration = (raw: RawPackage) => RawPackage;
 
 /** La primera lleva de la versión 1 a la 2, y así sucesivamente. */
-const MIGRATIONS: readonly Migration[] = [];
+const MIGRATIONS: readonly Migration[] = [toVersion2];
 
 export function migrate(
   raw: RawPackage,
@@ -20,4 +20,76 @@ export function migrate(
   to = SCHEMA_VERSION,
 ): RawPackage {
   return migrations.slice(from - 1, to - 1).reduce((current, step) => step(current), raw);
+}
+
+/** Lo mismo para un proyecto guardado en el navegador, que lleva dentro sus diseños. */
+export function migrateStored(project: unknown, from: number): unknown {
+  return edit(project, ({ designs, ...rest }) => {
+    const migrated = migrate({ project: rest, scoreboard: { designs } }, from);
+    return { ...(migrated.project as Fields), ...(migrated.scoreboard as Fields) };
+  });
+}
+
+/** Tiempos muertos, nombre que se muestra y posición en porcentaje. */
+function toVersion2({ project, scoreboard }: RawPackage): RawPackage {
+  const timeouts = { A: 0, B: 0 };
+  const maxTimeouts = 2;
+
+  let hasShortName = false;
+  edit(project, ({ teams }) =>
+    edit(teams, ({ A, B }) => {
+      for (const team of [A, B]) edit(team, ({ shortName }) => (hasShortName ||= !!shortName));
+    }),
+  );
+
+  return {
+    project: edit(project, (fields) => ({
+      ...fields,
+      rules: edit(fields.rules, (rules) => ({
+        ...rules,
+        sets: editEach(rules.sets, (set) => ({ ...set, maxTimeouts })),
+      })),
+      initialState: edit(fields.initialState, (initial) => ({ ...initial, timeouts })),
+      events: editEach(fields.events, (event) =>
+        event.type === 'set_start'
+          ? { ...event, payload: edit(event.payload, (start) => ({ ...start, maxTimeouts, timeouts })) }
+          : event,
+      ),
+    })),
+    scoreboard: edit(scoreboard, (file) => ({
+      ...file,
+      designs: editEach(file.designs, (design) => ({
+        ...design,
+        // El compacto mostraba la abreviatura de los equipos sin nombre corto.
+        nameStyle: design.layout === 'compact' && !hasShortName ? 'abbreviation' : 'short',
+        visible: edit(design.visible, (visible) => ({
+          ...visible,
+          timeouts: true,
+          timeoutNotice: true,
+        })),
+        position: edit(design.position, ({ marginX, marginY, ...position }) => ({
+          ...position,
+          offsetX: marginToPercent(marginX, 1920),
+          offsetY: marginToPercent(marginY, 1080),
+        })),
+      })),
+    })),
+  };
+}
+
+/** En un vídeo 16:9. Los márgenes se limitaban al 45 % de su lado. */
+function marginToPercent(margin: unknown, side: number): unknown {
+  return typeof margin === 'number' ? Math.min((margin / side) * 100, 45) : margin;
+}
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** Lo que no sea un objeto se deja como está: lo rechazará la validación. */
+function edit(value: unknown, change: (fields: Fields) => unknown): unknown {
+  const isObject = typeof value === 'object' && value !== null && !Array.isArray(value);
+  return isObject ? change(value as Fields) : value;
+}
+
+function editEach(value: unknown, change: (fields: Fields) => unknown): unknown {
+  return Array.isArray(value) ? value.map((item) => edit(item, change)) : value;
 }

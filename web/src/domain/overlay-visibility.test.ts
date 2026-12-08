@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultSetRules } from './create-project';
 import { createProject } from './create-project';
 import { overlayStartMs } from './overlay-visibility';
 import type { MatchEvent } from './project';
@@ -11,7 +12,13 @@ function setStart(videoTimeMs: number | null, setNumber = 1): MatchEvent {
     type: 'set_start',
     videoTimeMs,
     recordedAt: project.createdAt,
-    payload: { setNumber, score: { A: 0, B: 0 }, serving: 'A', targetPoints: 25, minLead: 2 },
+    payload: {
+      ...defaultSetRules(5)[0]!,
+      setNumber,
+      score: { A: 0, B: 0 },
+      serving: 'A',
+      timeouts: { A: 0, B: 0 },
+    },
   };
 }
 

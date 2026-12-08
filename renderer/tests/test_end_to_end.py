@@ -24,8 +24,8 @@ WIDTH, HEIGHT = 640, 360
 RATE = "30000/1001"
 SECONDS = 60
 BACKGROUND = (0x30, 0x60, 0xA0)
-# Of the active design: 369x166, scale 1.25, bottom right, margins of 40 and 60; short side of 1080.
-X, Y, W, H = 473, 271, 154, 69
+# Of the active design: 315x166, scale 1.25, bottom right, at 2.5 % and 5 %; short side of 1080.
+X, Y, W, H = 493, 273, 131, 69
 # From each millisecond: sets and points of each team, and whether A serves. `None`: no scoreboard.
 TIMELINE = [
     (0, None),
@@ -50,10 +50,10 @@ def meaning(svg):
     """What a scoreboard says, in the terms of `TIMELINE`."""
     texts = re.findall(r">([^<>]+)</text>", svg)
     name_a, sets_a, points_a, name_b, sets_b, points_b = texts
-    assert (name_a, name_b) == ("ÑUÑ", "Tigres")
+    assert (name_a, name_b) == ("ÑUÑ", "TIG")
     # The ball is drawn after the name of who serves.
     (ball,) = re.findall(r'<rect [^>]*rx="7.2"', svg)
-    serves_a = svg.index(ball) < svg.index(">Tigres<")
+    serves_a = svg.index(ball) < svg.index(">TIG<")
     return (int(sets_a), int(points_a)), (int(sets_b), int(points_b)), serves_a
 
 

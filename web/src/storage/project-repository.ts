@@ -1,4 +1,6 @@
+import { SCHEMA_VERSION } from '../domain/package-format';
 import type { Project } from '../domain/project';
+import { migrateStored } from '../import/migrations';
 
 export interface ProjectRepository {
   /** Del modificado más recientemente al más antiguo. */
@@ -8,7 +10,8 @@ export interface ProjectRepository {
   delete(id: string): Promise<void>;
 }
 
-const DATABASE_VERSION = 1;
+/** La del esquema: al subir, los proyectos guardados pasan por las mismas migraciones que los paquetes. */
+const DATABASE_VERSION = SCHEMA_VERSION;
 const PROJECTS = 'projects';
 
 export class IndexedDbProjectRepository implements ProjectRepository {
@@ -59,8 +62,9 @@ export class IndexedDbProjectRepository implements ProjectRepository {
     };
     const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(this.#databaseName, DATABASE_VERSION);
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore(PROJECTS, { keyPath: 'id' });
+      request.onupgradeneeded = ({ oldVersion }) => {
+        if (oldVersion === 0) request.result.createObjectStore(PROJECTS, { keyPath: 'id' });
+        else migrateProjects(request.transaction!.objectStore(PROJECTS), oldVersion);
       };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -79,4 +83,15 @@ export class IndexedDbProjectRepository implements ProjectRepository {
     opening.catch(forget);
     return opening;
   }
+}
+
+/** Dentro de la actualización: si algo falla, los proyectos quedan como estaban. */
+function migrateProjects(store: IDBObjectStore, from: number): void {
+  const request = store.openCursor();
+  request.onsuccess = () => {
+    const cursor = request.result;
+    if (!cursor) return;
+    cursor.update(migrateStored(cursor.value, from));
+    cursor.continue();
+  };
 }

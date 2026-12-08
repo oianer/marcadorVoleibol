@@ -23,8 +23,8 @@ def make_project(times=(0,), **changes) -> ProjectPackage:
         states.append(OverlayState(time, name))
         frames[name] = _numbered(number)
     values = {
-        "name": "Test", "width": WIDTH, "height": HEIGHT, "anchor": "top-left", "margin_x": 0,
-        "margin_y": 0, "scale": 1, "states": tuple(states), "end_ms": None, "frames": frames,
+        "name": "Test", "width": WIDTH, "height": HEIGHT, "anchor": "top-left", "offset_x": 0,
+        "offset_y": 0, "scale": 1, "states": tuple(states), "end_ms": None, "frames": frames,
     }  # fmt: skip
     return ProjectPackage(**values | changes)
 

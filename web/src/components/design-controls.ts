@@ -63,9 +63,12 @@ export function createDesignControls(
     value: number,
     [min, max]: readonly [number, number],
     apply: (value: number) => void,
+    step = '1',
   ) => {
     const input = numberInput(value, min);
     input.max = String(max);
+    input.step = step;
+    input.inputMode = step === '1' ? 'numeric' : 'decimal';
     const error = errorMessage(`design-${key}-error`, input);
     input.addEventListener('input', () => {
       const typed = readNumber(input);
@@ -109,9 +112,14 @@ export function createDesignControls(
       change(({ sizes }) => ({ sizes: { ...sizes, [key]: value } })),
     );
 
-  const margin = (key: 'marginX' | 'marginY', label: string) =>
-    number(key, label, design.position[key], [0, 500], (value) =>
-      change(({ position }) => ({ position: { ...position, [key]: value } })),
+  const offset = (key: 'offsetX' | 'offsetY', label: string) =>
+    number(
+      key,
+      label,
+      Math.round(design.position[key] * 100) / 100,
+      [0, 100],
+      (value) => change(({ position }) => ({ position: { ...position, [key]: value } })),
+      '0.1',
     );
 
   const anchors = (Object.keys(VERTICAL) as VerticalAnchor[]).flatMap((vertical) =>
@@ -195,7 +203,11 @@ export function createDesignControls(
     section(
       'Posición y escala',
       group('Posición', element('div', { className: 'anchor-grid' }, ...anchors)),
-      group('Márgenes', margin('marginX', 'Horizontal'), margin('marginY', 'Vertical')),
+      group(
+        'Distancia al borde (% del vídeo)',
+        offset('offsetX', 'Horizontal'),
+        offset('offsetY', 'Vertical'),
+      ),
       number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
         change(() => ({ scale: value / 100 })),
       ),

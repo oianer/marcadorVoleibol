@@ -42,6 +42,8 @@ function fullProject(): Project {
           serving: 'A',
           targetPoints: 25,
           minLead: 2,
+          maxTimeouts: 2,
+          timeouts: { A: 0, B: 0 },
         },
       },
       { ...event('2', 18500), type: 'point', team: 'B', payload: {} },

@@ -26,7 +26,7 @@ def no_fonts(monkeypatch, tmp_path):
     rasterizer._font_files.cache_clear()
 
 
-@pytest.mark.parametrize("size", [(369, 166), (461, 208), (123, 55), (1383, 623), (1, 1)])
+@pytest.mark.parametrize("size", [(315, 166), (394, 208), (105, 55), (1181, 623), (1, 1)])
 def test_exact_size(size):
     for text in read_package(FIXTURES / "match.zip").frames.values():
         assert draw(text, *size).size == size
