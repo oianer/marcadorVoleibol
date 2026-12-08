@@ -10,6 +10,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from . import __version__
+from .self_test import OPTION, self_test
 from .window import MainWindow
 
 _log = logging.getLogger(__name__)
@@ -48,6 +49,8 @@ def _sharp_text() -> None:
 def main() -> None:
     log_file = start_log(log_folder())
     _log.info("VolleyScore Renderer %s", __version__)
+    if sys.argv[1:2] == [OPTION]:
+        sys.exit(self_test(sys.argv[2:], log_file))
     _sharp_text()
     root = tk.Tk()
     # There is no console where Tkinter could print them.
