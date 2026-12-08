@@ -133,9 +133,9 @@ Se elige Tkinter. El proceso corre en un hilo y se comunica por cola. Se fija Py
 ### D12. Salida
 
 - **MP4**: `libx264`, `yuv420p`, `+faststart`. Perfiles: Rápida (`veryfast`, CRF 21), Equilibrada (`faster`, CRF 20, predeterminado), Alta (`medium`, CRF 18).
-- **Audio**: copia si el códec cabe en MP4; si no (p. ej. PCM), AAC a 256 kb/s y se informa.
+- **Audio**: copia si es AAC, MP3, AC-3, E-AC-3, ALAC, FLAC u Opus; si no (p. ej. PCM), AAC a 256 kb/s y se informa.
 - **MOV**: ProRes 4444 (`yuva444p10le`), a tamaño completo y frecuencia constante.
-- Se escribe en `*.partial.*` y se renombra al superar las comprobaciones.
+- Se escribe en un `*.partial.*` nuevo y se renombra cuando todos los archivos pedidos superan las comprobaciones: estructura completa (detecta archivos truncados, que FFmpeg abre sin error), resolución, audio e instante del último fotograma. Si el archivo que se iba a reemplazar está abierto, se guarda como `nombre (2)`.
 
 ### D13. GitHub y modelos
 

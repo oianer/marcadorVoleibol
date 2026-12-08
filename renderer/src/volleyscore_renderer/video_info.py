@@ -11,7 +11,7 @@ from .ffmpeg_tools import FFmpegTools, run_tool
 
 _TIMEOUT = 60
 # A video file must not make FFmpeg open network addresses.
-_LOCAL_ONLY = ("-protocol_whitelist", "file")
+LOCAL_ONLY = ("-protocol_whitelist", "file")
 _HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}
 _DEEP_PIXELS = re.compile(r"(?:p0|p2|p4|p|gray|x2rgb|x2bgr)(?:10|12|14|16)(?:le|be)$")
 # Seconds of video that are looked at, at the start and in the middle, for a variable frame rate.
@@ -25,6 +25,8 @@ class VideoInfo:
     path: Path
     stream_index: int
     duration_ms: int
+    # Otherwise it is that of the whole file, whose audio may be longer.
+    exact_duration: bool
     # As seen when played: the rotation is already applied.
     width: int
     height: int
@@ -49,7 +51,7 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
     if not path.is_file():
         raise RendererError("No se encuentra el archivo de vídeo.")
 
-    data = _ffprobe(path, tools, "-show_streams", "-show_format")
+    data = ffprobe(path, tools, "-show_streams", "-show_format")
     container = data.get("format", {})
     streams = data.get("streams", [])
     # FFmpeg also "plays" pictures and text files.
@@ -66,7 +68,8 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
         raise RendererError("El archivo elegido no contiene vídeo.")
     stream = videos[0]
 
-    duration = _seconds(stream.get("duration")) or _seconds(container.get("duration"))
+    stream_duration = _seconds(stream.get("duration"))
+    duration = stream_duration or _seconds(container.get("duration"))
     average = _fraction(stream.get("avg_frame_rate"))
     rate = average or _fraction(stream.get("r_frame_rate"))
     width, height = stream.get("width", 0), stream.get("height", 0)
@@ -83,6 +86,7 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
         path=path,
         stream_index=index,
         duration_ms=round(duration * 1000),
+        exact_duration=bool(stream_duration),
         width=width,
         height=height,
         rotation=rotation,
@@ -103,9 +107,9 @@ def _unreadable() -> RendererError:
     return RendererError("No se puede leer el vídeo: está dañado o su formato no se admite.")
 
 
-def _ffprobe(path: Path, tools: FFmpegTools, *args: str) -> dict:
+def ffprobe(path: Path, tools: FFmpegTools, *args: str) -> dict:
     result = run_tool(
-        tools.ffprobe, "-v", "error", "-of", "json", *_LOCAL_ONLY, *args, str(path), timeout=_TIMEOUT
+        tools.ffprobe, "-v", "error", "-of", "json", *LOCAL_ONLY, *args, str(path), timeout=_TIMEOUT
     )
     if result.returncode != 0:
         raise _unreadable()
@@ -117,7 +121,7 @@ def _ffprobe(path: Path, tools: FFmpegTools, *args: str) -> dict:
 
 def _check_decodes(path: Path, index: int, tools: FFmpegTools) -> None:
     result = run_tool(
-        tools.ffmpeg, "-v", "error", *_LOCAL_ONLY, "-i", str(path), "-map", f"0:{index}",
+        tools.ffmpeg, "-v", "error", *LOCAL_ONLY, "-i", str(path), "-map", f"0:{index}",
         "-frames:v", "1", "-f", "framecrc", "-", timeout=_TIMEOUT,
     )  # fmt: skip
     # One line per frame, after the header. FFmpeg may succeed without having decoded any.
@@ -145,7 +149,7 @@ def _is_variable(
         # `%+#` would count packets; this is a duration. Short videos are read whole.
         length = _SAMPLE_SECONDS if len(starts) > 1 else 2 * _SAMPLE_SECONDS
         interval = f"{float(start):.3f}%+{length}" if start else f"%+{length}"
-        data = _ffprobe(
+        data = ffprobe(
             path, tools, "-select_streams", str(index), "-read_intervals", interval,
             "-show_entries", "packet=pts_time,dts_time",
         )  # fmt: skip

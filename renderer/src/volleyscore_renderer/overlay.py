@@ -5,7 +5,6 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
-from .ffmpeg_tools import FFmpegTools, run_tool
 from .placement import Placement, place_scoreboard
 from .project_package import ProjectPackage
 from .rasterizer import rasterize, transparent
@@ -94,19 +93,12 @@ def _is_hd(video: VideoInfo) -> bool:
     return max(video.width, video.height) >= 1280 or min(video.width, video.height) > 576
 
 
-def write_overlay_mov(video: VideoInfo, overlay: Overlay, output: Path, tools: FFmpegTools) -> None:
-    """Transparent ProRes 4444, of the size and duration of the video. Does not overwrite."""
-    # FFmpeg would neither overwrite it nor fail.
-    if output.exists():
-        raise RendererError(f"Ya existe el archivo {output.name}.")
-    result = run_tool(
-        tools.ffmpeg, *overlay_mov_args(video, overlay, output), timeout=None, cwd=overlay.folder
-    )
-    if result.returncode != 0:
-        raise RendererError("No se ha podido generar el overlay transparente.")
+def overlay_mov_frames(video: VideoInfo) -> int:
+    return max(1, round(video.duration_ms * _constant_rate(video.frame_rate) / 1000))
 
 
 def overlay_mov_args(video: VideoInfo, overlay: Overlay, output: Path) -> list[str]:
+    """Transparent ProRes 4444, of the size and duration of the video. To be run in the overlay folder."""
     rate = _constant_rate(video.frame_rate)
     place = overlay.placement
     filters = [
@@ -119,8 +111,8 @@ def overlay_mov_args(video: VideoInfo, overlay: Overlay, output: Path) -> list[s
         f"fps={rate}:round=up",
     ]
     return [
-        "-v", "error", "-n", *overlay.input_args, "-vf", ",".join(filters),
-        "-frames:v", str(max(1, round(video.duration_ms * rate / 1000))),
+        *overlay.input_args, "-vf", ",".join(filters),
+        "-frames:v", str(overlay_mov_frames(video)),
         "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", "16", "-vendor", "apl0",
         "-f", "mov", str(output.absolute()),
     ]  # fmt: skip

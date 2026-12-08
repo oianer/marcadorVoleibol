@@ -1,14 +1,21 @@
 """Finds and runs FFmpeg."""
 
+import logging
 import os
 import subprocess
 import sys
-from collections.abc import Iterable
+import tempfile
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event, Thread
+from typing import IO
 
-from .errors import RendererError
+from .errors import JobCancelled, RendererError
 
+_log = logging.getLogger(__name__)
+_CANCEL_POLL_SECONDS = 0.1
+_MAX_LOGGED_BYTES = 20_000
 _SUFFIX = ".exe" if os.name == "nt" else ""
 
 
@@ -63,3 +70,67 @@ def run_tool(
         raise RendererError("FFmpeg tarda demasiado en leer el vídeo.") from error
     except OSError as error:
         raise RendererError(f"No se ha podido ejecutar {program.name}.") from error
+
+
+def run_ffmpeg(
+    tools: FFmpegTools, args: list[str], *, cwd: Path, cancel: Event, on_time: Callable[[int], None]
+) -> None:
+    """A long process, that overwrites its output. When this returns or raises, it is no longer running.
+
+    `on_time` gets, in another thread, the milliseconds already written.
+    """
+    command = [str(tools.ffmpeg), "-v", "error", "-nostats", "-progress", "pipe:1", "-y", *args]
+    _log.info("%s", subprocess.list2cmdline(command))
+    # A file and not a pipe, which FFmpeg would fill if nobody read it.
+    with tempfile.TemporaryFile() as messages:
+        try:
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=messages,
+                encoding="utf-8",
+                errors="replace",
+                cwd=cwd,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except OSError as error:
+            raise RendererError(f"No se ha podido ejecutar {tools.ffmpeg.name}.") from error
+        reader = Thread(target=_read_progress, args=(process.stdout, on_time), daemon=True)
+        reader.start()
+        try:
+            while process.poll() is None:
+                if cancel.wait(_CANCEL_POLL_SECONDS):
+                    raise JobCancelled
+        finally:
+            process.kill()
+            process.wait()
+            reader.join()
+            process.stdout.close()
+        _check_exit(process.returncode, messages)
+
+
+def _read_progress(stdout: IO[str], on_time: Callable[[int], None]) -> None:
+    for line in stdout:
+        key, _, value = line.strip().partition("=")
+        # "N/A" until it writes something.
+        if key == "out_time_us" and value.isdigit():
+            try:
+                on_time(int(value) // 1000)
+            except Exception:
+                # If nobody read, FFmpeg would stop.
+                _log.exception("Progress could not be reported")
+
+
+def _check_exit(code: int, messages: IO[bytes]) -> None:
+    size = messages.seek(0, os.SEEK_END)
+    messages.seek(max(0, size - _MAX_LOGGED_BYTES))
+    text = messages.read().decode("utf-8", errors="replace").strip()
+    if text:
+        _log.warning("%s", text)
+    if code == 0:
+        return
+    _log.error("FFmpeg exit code: %s", code)
+    if "No space left on device" in text:
+        raise RendererError("No queda espacio en el disco de destino.")
+    raise RendererError("FFmpeg ha fallado al generar el archivo. El registro contiene los detalles.")
