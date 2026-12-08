@@ -36,6 +36,8 @@ export interface ScoreboardDrawing {
   /** En unidades de diseño. No depende del estado: todas las imágenes de un diseño miden igual. */
   readonly width: number;
   readonly height: number;
+  /** El marcador dentro de la imagen, que puede incluir además la franja del letrero. */
+  readonly board: { readonly top: number; readonly height: number };
 }
 
 /** Altura de las mayúsculas y las cifras respecto al tamaño de letra; es la de cada archivo. */
@@ -158,7 +160,7 @@ export function drawScoreboard(
     design.visible.timeoutNotice && state.timeoutNotice
       ? drawNotice(design, teams[state.timeoutNotice], width, notice.y, measure)
       : '';
-  return wrap(width, notice.total, scoreboard + shown);
+  return wrap(width, notice.total, scoreboard + shown, { top, height });
 }
 
 // --- Tiempos muertos ---
@@ -421,13 +423,18 @@ function fit(size: number, maxWidth: number, textWidth: number): number {
 
 // --- SVG ---
 
-function wrap(width: number, height: number, content: string): ScoreboardDrawing {
+function wrap(
+  width: number,
+  height: number,
+  content: string,
+  board = { top: 0, height },
+): ScoreboardDrawing {
   const svg = tag(
     'svg',
     { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: `0 0 ${width} ${height}` },
     content,
   );
-  return { svg, width, height };
+  return { svg, width, height, board };
 }
 
 function label(

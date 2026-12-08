@@ -3,6 +3,7 @@ import {
   FONT_FAMILIES,
   type FontFamily,
   type HorizontalAnchor,
+  type NameStyle,
   type PerTeam,
   type ScoreboardDesign,
   type Team,
@@ -18,8 +19,14 @@ const TEAMS: readonly TeamId[] = ['A', 'B'];
 
 const LAYOUTS = [
   { value: 'horizontal', label: 'Horizontal' },
-  { value: 'compact', label: 'Compacto' },
+  { value: 'compact', label: 'Apilado' },
 ] as const;
+
+const NAME_STYLES: Record<NameStyle, string> = {
+  full: 'Nombre completo',
+  short: 'Nombre corto',
+  abbreviation: 'Abreviatura',
+};
 
 const COLORS = [
   { key: 'primary', label: 'Principal' },
@@ -39,12 +46,15 @@ const HORIZONTAL: Record<HorizontalAnchor, string> = {
   right: 'a la derecha',
 };
 
-/** `design` da los valores de partida; los cambios se piden a `change`. */
+/**
+ * `design` da los valores de partida; los cambios se piden a `change`. `showPosition` refleja la
+ * posición cuando se mueve el marcador en la vista previa.
+ */
 export function createDesignControls(
   teams: PerTeam<Team>,
   design: ScoreboardDesign,
   change: Change,
-): HTMLElement[] {
+): { nodes: HTMLElement[]; showPosition: (position: ScoreboardDesign['position']) => void } {
   const check = (label: string, checked: boolean, apply: (checked: boolean) => void) => {
     const input = element('input', { type: 'checkbox', checked });
     input.addEventListener('change', () => apply(input.checked));
@@ -76,7 +86,11 @@ export function createDesignControls(
       error(valid ? '' : `Entre ${min} y ${max}.`);
       if (valid) apply(typed);
     });
-    return element('div', {}, field(label, input), error.node);
+    const set = (shown: number) => {
+      input.value = String(shown);
+      error('');
+    };
+    return Object.assign(element('div', {}, field(label, input), error.node), { set });
   };
 
   const layouts = LAYOUTS.map(({ value, label }) => {
@@ -94,10 +108,23 @@ export function createDesignControls(
       ),
     );
 
-  const whole = (key: 'score' | 'setsWon' | 'serve', label: string) =>
+  const whole = (
+    key: 'score' | 'setsWon' | 'serve' | 'timeouts' | 'timeoutNotice',
+    label: string,
+  ) =>
     check(label, design.visible[key], (checked) =>
       change(({ visible }) => ({ visible: { ...visible, [key]: checked } })),
     );
+
+  const nameStyle = element(
+    'select',
+    {},
+    ...Object.entries(NAME_STYLES).map(([value, label]) => element('option', { value }, label)),
+  );
+  nameStyle.value = design.nameStyle;
+  nameStyle.addEventListener('change', () =>
+    change(() => ({ nameStyle: nameStyle.value as NameStyle })),
+  );
 
   const font = element(
     'select',
@@ -112,11 +139,12 @@ export function createDesignControls(
       change(({ sizes }) => ({ sizes: { ...sizes, [key]: value } })),
     );
 
+  const twoDecimals = (value: number) => Math.round(value * 100) / 100;
   const offset = (key: 'offsetX' | 'offsetY', label: string) =>
     number(
       key,
       label,
-      Math.round(design.position[key] * 100) / 100,
+      twoDecimals(design.position[key]),
       [0, 100],
       (value) => change(({ position }) => ({ position: { ...position, [key]: value } })),
       '0.1',
@@ -130,9 +158,11 @@ export function createDesignControls(
       input.addEventListener('change', () =>
         change(({ position }) => ({ position: { ...position, anchor } })),
       );
-      return input;
+      return Object.assign(input, { value: anchor });
     }),
   );
+  const offsetX = offset('offsetX', 'Horizontal');
+  const offsetY = offset('offsetY', 'Vertical');
 
   const section = (title: string, ...children: HTMLElement[]) =>
     element(
@@ -142,10 +172,11 @@ export function createDesignControls(
       ...children,
     );
 
-  return [
+  const nodes = [
     section(
       'Formato y elementos',
       group('Formato', ...layouts),
+      field('Nombre que se muestra', nameStyle),
       group(
         'Se muestra',
         ...perTeam('name', 'Nombre'),
@@ -153,6 +184,8 @@ export function createDesignControls(
         whole('score', 'Puntuaciones'),
         whole('setsWon', 'Sets ganados'),
         whole('serve', 'Saque'),
+        whole('timeouts', 'Marcas de tiempos muertos'),
+        whole('timeoutNotice', 'Letrero de tiempo muerto'),
       ),
     ),
     section(
@@ -203,14 +236,24 @@ export function createDesignControls(
     section(
       'Posición y escala',
       group('Posición', element('div', { className: 'anchor-grid' }, ...anchors)),
-      group(
-        'Distancia al borde (% del vídeo)',
-        offset('offsetX', 'Horizontal'),
-        offset('offsetY', 'Vertical'),
+      group('Distancia al borde (% del vídeo)', offsetX, offsetY),
+      element(
+        'p',
+        { className: 'muted' },
+        'También puedes arrastrar el marcador en la vista previa o moverlo con las flechas.',
       ),
       number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
         change(() => ({ scale: value / 100 })),
       ),
     ),
   ];
+
+  return {
+    nodes,
+    showPosition(position) {
+      for (const input of anchors) input.checked = input.value === position.anchor;
+      offsetX.set(twoDecimals(position.offsetX));
+      offsetY.set(twoDecimals(position.offsetY));
+    },
+  };
 }

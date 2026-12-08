@@ -18,8 +18,15 @@ import type { ProjectStore } from '../services/project-store';
 /** Diseño del marcador: los guardados, sus ajustes, la vista previa y cuándo se ve. */
 export function createDesignView(store: ProjectStore, signal: AbortSignal): HTMLElement {
   const project = () => store.state.project!;
-  const preview = createDesignPreview(project(), signal);
   const controls = element('div', { className: 'design-controls' });
+  let showPosition: ReturnType<typeof createDesignControls>['showPosition'];
+  const preview = createDesignPreview(project(), signal, {
+    moving: (position) => showPosition(position),
+    moved: (position) => {
+      store.update((current) => updateActiveDesign(current, () => ({ position })));
+      showPosition(position);
+    },
+  });
 
   const saved = element('select');
   const name = element('input', { autocomplete: 'off' });
@@ -44,12 +51,12 @@ export function createDesignView(store: ProjectStore, signal: AbortSignal): HTML
     nameError('');
     remove.disabled = project().designs.length === 1;
     remove.title = remove.disabled ? 'Es el único diseño: no se puede eliminar.' : '';
-    controls.replaceChildren(
-      ...createDesignControls(project().teams, design, (change) => {
-        store.update((current) => updateActiveDesign(current, change));
-        preview.show(activeDesign(project()));
-      }),
-    );
+    const settings = createDesignControls(project().teams, design, (change) => {
+      store.update((current) => updateActiveDesign(current, change));
+      preview.show(activeDesign(project()));
+    });
+    showPosition = settings.showPosition;
+    controls.replaceChildren(...settings.nodes);
     preview.show(design);
   };
 
