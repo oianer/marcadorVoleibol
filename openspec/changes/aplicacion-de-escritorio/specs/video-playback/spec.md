@@ -2,24 +2,24 @@
 
 ## Purpose
 
-Ver en la propia web el vídeo del partido, para tomar de él los tiempos y comprobar el marcador antes de generar el resultado.
+Ver en la aplicación el vídeo del partido, para tomar de él los tiempos y comprobar el marcador antes de generar el resultado.
 
 ## ADDED Requirements
 
-### Requirement: Abrir un vídeo del equipo
-El sistema MUST permitir abrir un archivo de vídeo del dispositivo y reproducirlo en la página, desde el registro y desde la cronología, conservando el momento al cambiar de sección. MUST NOT subirlo, guardarlo con el proyecto ni incluirlo en el paquete.
+### Requirement: Ver el vídeo del proyecto
+El sistema MUST reproducir el vídeo del proyecto desde el registro y desde la cronología, conservando el momento al cambiar de sección.
 
 #### Scenario: Cambiar de sección
 - **WHEN** el vídeo está en 12:30 y el usuario pasa del registro a la cronología
 - **THEN** sigue en 12:30
 
-#### Scenario: Recargar la página
-- **WHEN** el usuario recarga la página
-- **THEN** el proyecto se conserva y se le ofrece elegir el vídeo otra vez
+#### Scenario: Sin vídeo
+- **WHEN** el proyecto no tiene vídeo
+- **THEN** se ofrece elegirlo y se puede seguir anotando sin él
 
-#### Scenario: Formato que el navegador no reproduce
-- **WHEN** el navegador no puede reproducir el archivo
-- **THEN** se explica y se puede seguir anotando escribiendo los tiempos
+#### Scenario: Formato que no se puede reproducir
+- **WHEN** la aplicación no puede reproducir el archivo
+- **THEN** se explica, se puede anotar escribiendo los tiempos y generar el vídeo igualmente
 
 #### Scenario: Duración
 - **WHEN** se abre un vídeo
