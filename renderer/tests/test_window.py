@@ -48,10 +48,19 @@ def temporary(tmp_path, monkeypatch):
     return path
 
 
+def start_tk(attempts=5):
+    for _ in range(attempts - 1):
+        try:
+            return tk.Tk()
+        except tk.TclError:
+            time.sleep(1)
+    return tk.Tk()
+
+
 @pytest.fixture(scope="module")
 def interpreter():
-    """Only one: starting Tcl again and again fails now and then on Windows."""
-    root = tk.Tk()
+    """Only one, and with retries: starting Tcl fails now and then on Windows."""
+    root = start_tk()
     root.withdraw()
     yield root
     root.destroy()
