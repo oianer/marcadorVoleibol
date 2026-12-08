@@ -136,8 +136,8 @@ Hito: Renderer MVP · Etiquetas: renderer, testing
 
 Hito: Renderer MVP · Etiquetas: renderer
 
-- [ ] 18.1 Crear la ventana con selección, salida y calidad; verificar manualmente
-- [ ] 18.2 Conectar advertencias, progreso, cancelación, registro y abrir carpeta; verificar un proceso completo y uno cancelado
+- [x] 18.1 Crear la ventana con selección, salida y calidad; verificar manualmente
+- [x] 18.2 Conectar advertencias, progreso, cancelación, registro y abrir carpeta; verificar un proceso completo y uno cancelado
 
 ## 19. [OPUS] Fase 7: Pruebas integrales
 

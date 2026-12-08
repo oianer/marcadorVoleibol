@@ -1,6 +1,6 @@
 # VolleyScore Renderer
 
-Programa para Windows que lee el ZIP de VolleyScore Studio y genera el vídeo con el marcador. Por ahora no tiene ventana: el proceso se inicia con `render_job.render`.
+Programa para Windows que lee el ZIP de VolleyScore Studio y genera el vídeo con el marcador.
 
 ## Requisitos
 
@@ -19,11 +19,25 @@ ruff check
 pytest
 ```
 
-Las pruebas fallan, no se omiten, si falta FFmpeg.
+Las pruebas fallan, no se omiten, si falta FFmpeg. Las de la ventana necesitan una sesión de escritorio.
+
+## Abrir el programa
+
+Con el entorno anterior activado, desde `renderer/`:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m volleyscore_renderer
+```
+
+Se eligen el ZIP, el vídeo y la carpeta de destino (por defecto, la del vídeo). Los archivos se llaman como el partido, con ` - marcador` al final.
+
+El registro técnico se guarda en `%LOCALAPPDATA%\VolleyScore Renderer\registro.txt` y se abre desde la ventana.
 
 ## Estructura
 
 - `src/volleyscore_renderer/`: el programa.
+  - `app.py` y `window.py`: arranque, registro y ventana.
   - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.

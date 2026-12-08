@@ -119,3 +119,10 @@ def test_all_the_errors_at_once(tmp_path):
 def test_format_time():
     assert format_time(0) == "00:00.000"
     assert format_time(4_710_250) == "1:18:30.250"
+
+
+def test_one_file_not_chosen_yet(make_package, make_video):
+    package = check_inputs(make_package(), None)
+    assert package.package and not package.video and not package.errors
+    video = check_inputs(None, make_video("a.mp4"))
+    assert video.video and not video.package and not video.errors
