@@ -58,19 +58,23 @@ describe('línea temporal', () => {
     const { names, timeline } = await pack(sampleProject());
     expect(timeline).toMatchObject({ renderable: true, problems: [], endMs: 55_000, scale: 1.25 });
     expect(timeline.states.map(({ fromMs }) => fromMs)).toEqual([
-      2000, 10_000, 18_500, 25_033, 30_000, 35_000, 40_000, 45_000, 48_000, 50_000,
+      2000, 10_000, 18_500, 25_033, 27_000, 30_000, 35_000, 40_000, 45_000, 48_000, 50_000,
     ]);
     const frames = names.filter(isFrame);
-    expect(frames).toHaveLength(9);
+    expect(frames).toHaveLength(10);
     expect(new Set(timeline.states.map(({ frame }) => frame))).toEqual(new Set(frames));
-    expect(timeline.states[7]!.frame).toBe(timeline.states[9]!.frame);
+    expect(timeline.states[8]!.frame).toBe(timeline.states[10]!.frame);
   });
 
   it('las imágenes son las del diseño activo, con el marcador de cada momento', async () => {
     const { text, timeline } = await pack(sampleProject());
     const shown = timeline.states.map(({ frame }) => texts(text(frame)));
     expect(shown[2]).toEqual(['ÑUÑ', '0', '1', 'TIG', '1', '1']);
-    expect(shown[6]).toEqual(['ÑUÑ', '1', '25', 'TIG', '1', '22']);
+    const notice = 'TIEMPO MUERTO · ÑUÑ';
+    expect(shown[4]).toEqual(['ÑUÑ', '0', '2', 'TIG', '1', '2', notice]);
+    expect(shown.map((frame) => frame.includes(notice)).indexOf(true)).toBe(4);
+    expect(shown.map((frame) => frame.includes(notice)).lastIndexOf(true)).toBe(6);
+    expect(shown[7]).toEqual(['ÑUÑ', '1', '25', 'TIG', '1', '22']);
     const { width, height } = timeline.size;
     for (const { frame } of timeline.states) {
       expect(text(frame)).toContain(` width="${width}" height="${height}" `);

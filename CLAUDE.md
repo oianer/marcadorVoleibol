@@ -6,7 +6,7 @@ Monorepo: `web/` (VolleyScore Studio) y `renderer/` (VolleyScore Renderer, Windo
 
 Ante "implementa la #N":
 
-1. `gh issue view N -R oianer/marcador`. Si el título dice `[OPUS]` o `[SONNET]` y el modelo en uso es otro, avisar y parar: se cambia con `/model`.
+1. `gh issue view N -R oianer/marcadorVoleibol`. Si el título dice `[OPUS]` o `[SONNET]` y el modelo en uso es otro, avisar y parar: se cambia con `/model`.
 2. Comprobar que las incidencias de las que depende están cerradas.
 3. La incidencia indica el cambio de `openspec/changes/` y el grupo de su `tasks.md`; si no tiene grupo, las tareas están en ella. Leer solo ese grupo, las especificaciones enlazadas y las decisiones de `design.md` que afecten.
 4. `bash scripts/estado.sh N "In progress"` y rama `feature/N-descripcion` desde `main` actualizado.

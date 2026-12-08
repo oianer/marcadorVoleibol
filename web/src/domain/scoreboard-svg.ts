@@ -13,6 +13,7 @@ import type {
   Team,
   TeamId,
   TeamLogo,
+  VerticalAnchor,
 } from './project';
 
 /** Lo que cambia en el marcador durante el partido. */
@@ -53,6 +54,13 @@ const NAME_MAX_WIDTH = 10;
 const SERVE_SIZE = 0.4;
 /** Tamaño de los sets ganados respecto al de los puntos. */
 const SETS_SIZE = 0.75;
+/** Lado máximo de las marcas de tiempos muertos y letra del letrero, respecto a la del nombre. */
+const MARK_SIZE = 0.28;
+const NOTICE_SIZE = 0.7;
+/** Hueco sobre las marcas y entre el marcador y el letrero. */
+const MARKS_GAP = 4;
+const NOTICE_GAP = 8;
+const MARK_OFF_OPACITY = 0.3;
 
 const TEAM_IDS = ['A', 'B'] as const;
 
@@ -67,38 +75,66 @@ export function scoreboardState(
   return { score, setsWon, serving, timeouts, maxTimeouts, timeoutNotice };
 }
 
-/** Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. */
+/** El mayor máximo de tiempos muertos de un proyecto: las marcas a las que hay que dejar sitio. */
+export function mostTimeouts({ rules, events }: Pick<MatchLog, 'rules' | 'events'>): number {
+  const started = events.flatMap((event) => (event.type === 'set_start' ? [event.payload] : []));
+  return Math.max(0, ...[...rules.sets, ...started].map(({ maxTimeouts }) => maxTimeouts));
+}
+
+/**
+ * Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. `markSlots` es `mostTimeouts`:
+ * el tamaño no cambia aunque los sets tengan máximos distintos (E6).
+ */
 export function drawScoreboard(
   design: ScoreboardDesign,
   teams: PerTeam<Team>,
   state: ScoreboardState,
   measure: TextMeasurer,
+  markSlots: number,
 ): ScoreboardDrawing {
-  const rows = layOut(design, teams, state, measure).filter((row) => row.length > 0);
+  const rows = layOut(design, teams, state, measure, markSlots).filter((row) => row.length > 0);
   if (rows.length === 0) return wrap(1, 1, '');
 
   const { border, radius, gap } = design;
   const inset = border.width + gap;
-  const rowHeight = heightOfRow(design, teams);
+  const cells = rows.flat();
+  const hosts = cells.filter((cell) => cell.marks !== null);
+  const markSide = Math.min(
+    design.sizes.name * MARK_SIZE,
+    ...hosts.map((cell) => (cell.width - PADDING * 2) / marksWidth(markSlots, 1)),
+  );
+  const strip = hosts.length > 0 ? MARKS_GAP + markSide : 0;
+  // Las marcas de los dos equipos van a la misma altura.
+  const hostHeight = Math.max(0, ...hosts.map((cell) => cell.height));
+  const rowHeight =
+    Math.max(hostHeight + strip, ...cells.map((cell) => cell.height)) + PADDING_Y * 2;
   const rowWidth = (row: readonly Cell[]) =>
     row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
   const width = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
   const height = Math.ceil(rows.length * (rowHeight + gap) - gap + inset * 2);
+  const notice = noticeBand(design, height);
+  const { top } = notice;
 
   const parts = [
-    tag('rect', { x: 0, y: 0, width, height, rx: radius, fill: design.colors.background }),
+    tag('rect', { x: 0, y: top, width, height, rx: radius, fill: design.colors.background }),
   ];
   // Esquinas concéntricas con las del fondo.
   const cellRadius = Math.max(0, radius - inset);
   rows.forEach((row, index) => {
-    const y = inset + index * (rowHeight + gap);
+    const y = top + inset + index * (rowHeight + gap);
+    const center = y + rowHeight / 2;
     let x = inset;
     for (const cell of row) {
       if (cell.fill !== null) {
         const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
         parts.push(tag('rect', { ...box, fill: cell.fill }));
       }
-      parts.push(cell.draw(x, y + rowHeight / 2));
+      if (cell.marks) {
+        const marksY = center + (hostHeight + strip) / 2 - markSide;
+        parts.push(cell.draw(x, center - strip / 2), drawMarks(cell, state, x, marksY, markSide));
+      } else {
+        parts.push(cell.draw(x, center));
+      }
       x += cell.width + gap;
     }
   });
@@ -107,7 +143,7 @@ export function drawScoreboard(
     parts.push(
       tag('rect', {
         x: half,
-        y: half,
+        y: top + half,
         width: width - border.width,
         height: height - border.width,
         rx: Math.max(0, radius - half),
@@ -117,19 +153,97 @@ export function drawScoreboard(
       }),
     );
   }
-  return wrap(width, height, tag('g', { opacity: design.opacity }, parts.join('')));
+  const scoreboard = tag('g', { opacity: design.opacity }, parts.join(''));
+  const shown =
+    design.visible.timeoutNotice && state.timeoutNotice
+      ? drawNotice(design, teams[state.timeoutNotice], width, notice.y, measure)
+      : '';
+  return wrap(width, notice.total, scoreboard + shown);
+}
+
+// --- Tiempos muertos ---
+
+/** Ancho de una fila de marcas, con medio lado entre ellas. */
+function marksWidth(count: number, side: number): number {
+  return side * (count + (count - 1) * 0.5);
+}
+
+/** `y` es el borde superior. */
+function drawMarks(cell: Cell, state: ScoreboardState, x: number, y: number, side: number): string {
+  const { team, color, centered } = cell.marks!;
+  const { maxTimeouts } = state;
+  const left = centered ? (cell.width - marksWidth(maxTimeouts, side)) / 2 : PADDING;
+  return Array.from({ length: maxTimeouts }, (_, index) =>
+    tag('rect', {
+      x: x + left + index * side * 1.5,
+      y,
+      width: side,
+      height: side,
+      fill: color,
+      ...(index >= state.timeouts[team] && { opacity: MARK_OFF_OPACITY }),
+    }),
+  ).join('');
+}
+
+function noticeHeight({ sizes }: ScoreboardDesign): number {
+  return Math.ceil(sizes.name * NOTICE_SIZE * 1.6);
+}
+
+/**
+ * Dónde van el marcador (`top`) y el letrero (`y`) en la imagen, que mide `total`. La franja del
+ * letrero se reserva aunque no se vea, para que el marcador no se mueva (E3).
+ */
+function noticeBand(design: ScoreboardDesign, height: number) {
+  if (!design.visible.timeoutNotice) return { top: 0, y: 0, total: height };
+  const band = noticeHeight(design) + NOTICE_GAP;
+  const below = (top: number) => top + height + NOTICE_GAP;
+  switch (design.position.anchor.split('-')[0] as VerticalAnchor) {
+    case 'top':
+      return { top: 0, y: below(0), total: height + band };
+    case 'bottom':
+      return { top: band, y: 0, total: height + band };
+    case 'middle':
+      return { top: band, y: below(band), total: height + band * 2 };
+  }
+}
+
+/** Del ancho del marcador; si el texto no cabe, se reduce. */
+function drawNotice(
+  design: ScoreboardDesign,
+  team: Team,
+  width: number,
+  y: number,
+  measure: TextMeasurer,
+): string {
+  const { fontFamily, radius } = design;
+  const { primary, text: color } = design.useTeamColors ? team.colors : design.colors;
+  const height = noticeHeight(design);
+  const text = `TIEMPO MUERTO · ${scoreboardName(team, design.nameStyle)}`;
+  const padding = Math.min(PADDING, width / 10);
+  const size = fit(
+    design.sizes.name * NOTICE_SIZE,
+    width - padding * 2,
+    measure(text, fontFamily),
+  );
+  return (
+    tag('rect', { x: 0, y, width, height, rx: Math.min(radius, height / 2), fill: primary }) +
+    label(text, width / 2, y + height / 2, size, fontFamily, color, 'middle')
+  );
 }
 
 // --- Distribución ---
 
 interface Item {
   readonly width: number;
+  readonly height: number;
   readonly draw: (x: number, centerY: number) => string;
 }
 
 interface Cell extends Item {
   /** `null`: se ve el fondo del marcador. */
   readonly fill: Color | null;
+  /** Marcas de tiempos muertos que van bajo su contenido. */
+  readonly marks: { readonly team: TeamId; readonly color: Color; readonly centered: boolean } | null;
 }
 
 /** Filas de celdas: una en el horizontal, con B en espejo, y una por equipo en el compacto. */
@@ -138,9 +252,11 @@ function layOut(
   teams: PerTeam<Team>,
   state: ScoreboardState,
   measure: TextMeasurer,
+  markSlots: number,
 ): Cell[][] {
   const { visible, fontFamily, sizes, colors } = design;
   const compact = design.layout === 'compact';
+  const showMarks = visible.timeouts && markSlots > 0;
   const teamColors = (id: TeamId) => (design.useTeamColors ? teams[id].colors : colors);
 
   const names = {
@@ -159,6 +275,7 @@ function layOut(
 
   const logoItem = (logo: TeamLogo): Item => ({
     width: sizes.logo,
+    height: sizes.logo,
     draw: (x, y) =>
       tag('image', {
         x,
@@ -173,6 +290,7 @@ function layOut(
     const size = fit(sizes.name, nameSlot, measure(name, fontFamily));
     return {
       width: nameSlot,
+      height: sizes.name * 1.2,
       draw: (x, y) =>
         compact
           ? label(name, x, y, size, fontFamily, color, 'start')
@@ -185,6 +303,7 @@ function layOut(
     const side = sizes.name * SERVE_SIZE;
     return {
       width: side,
+      height: side,
       draw: (x, y) =>
         state.serving === id
           ? tag('rect', { x, y: y - side / 2, width: side, height: side, rx: side / 2, fill: color })
@@ -208,11 +327,16 @@ function layOut(
 
   const teamCell = (id: TeamId, mirrored: boolean): Cell => {
     // En el compacto las dos filas van alineadas.
-    const width = compact ? widest : naturalWidth(id);
+    const natural = compact ? widest : naturalWidth(id);
+    // Sin nada más, hay que dejar sitio a las marcas.
+    const empty = natural === PADDING;
+    const width = empty ? sizes.name + PADDING * 2 : natural;
     const ordered = mirrored ? [...items[id]].reverse() : items[id];
     return {
       width,
+      height: Math.max(0, ...items[id].map((item) => item.height)),
       fill: teamColors(id).primary,
+      marks: showMarks ? { team: id, color: teamColors(id).text, centered: !compact || empty } : null,
       draw: (x, y) => {
         let left = x + PADDING;
         return ordered
@@ -231,11 +355,13 @@ function layOut(
   // Los números tienen un ancho fijo para que el marcador no cambie de tamaño durante el partido.
   const digitWidth = Math.max(...[...'0123456789'].map((digit) => measure(digit, fontFamily)));
   const numberCell = (
+    id: TeamId,
     value: number,
     digits: number,
     size: number,
     fill: Color | null,
     color: Color,
+    withMarks: boolean,
   ): Cell => {
     const slot = digitWidth * digits * size;
     const width = slot + PADDING * 2;
@@ -243,20 +369,28 @@ function layOut(
     const fitted = fit(size, slot, measure(text, fontFamily));
     return {
       width,
+      height: size * 1.1,
       fill,
+      marks: withMarks ? { team: id, color, centered: true } : null,
       draw: (x, y) => label(text, x + width / 2, y, fitted, fontFamily, color, 'middle'),
     };
   };
 
   const teamCells = (id: TeamId, mirrored: boolean): Cell[] => {
     const { secondary, text } = teamColors(id);
-    const hasItems = items[id].length > 0 || (compact && (items.A.length || items.B.length) > 0);
+    const hasItems =
+      items[id].length > 0 ||
+      (compact && (items.A.length || items.B.length) > 0) ||
+      (showMarks && !visible.score && !visible.setsWon);
+    // Sin celda del equipo, las marcas van bajo sus puntos o, si no se ven, bajo sus sets.
+    const underNumbers = showMarks && !hasItems;
+    const setsSize = sizes.score * SETS_SIZE;
     const cells = [
       ...(hasItems ? [teamCell(id, mirrored)] : []),
       ...(visible.setsWon
-        ? [numberCell(state.setsWon[id], 1, sizes.score * SETS_SIZE, secondary, text)]
+        ? [numberCell(id, state.setsWon[id], 1, setsSize, secondary, text, underNumbers && !visible.score)]
         : []),
-      ...(visible.score ? [numberCell(state.score[id], 2, sizes.score, null, colors.text)] : []),
+      ...(visible.score ? [numberCell(id, state.score[id], 2, sizes.score, null, colors.text, underNumbers)] : []),
     ];
     return mirrored ? cells.reverse() : cells;
   };
@@ -264,16 +398,6 @@ function layOut(
   return compact
     ? [teamCells('A', false), teamCells('B', false)]
     : [[...teamCells('A', false), ...teamCells('B', true)]];
-}
-
-function heightOfRow({ visible, sizes }: ScoreboardDesign, teams: PerTeam<Team>): number {
-  const heights = [0];
-  if (TEAM_IDS.some((id) => visible.logo[id] && teams[id].logo)) heights.push(sizes.logo);
-  if (TEAM_IDS.some((id) => visible.name[id])) heights.push(sizes.name * 1.2);
-  if (visible.score) heights.push(sizes.score * 1.1);
-  if (visible.setsWon) heights.push(sizes.score * SETS_SIZE * 1.1);
-  if (visible.serve) heights.push(sizes.name * SERVE_SIZE);
-  return Math.max(...heights) + PADDING_Y * 2;
 }
 
 /** El elegido en el diseño o, si el equipo no lo tiene, el completo. */

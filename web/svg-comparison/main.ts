@@ -11,12 +11,18 @@ const measure = await loadTextMeasurer();
 const { teams } = createProject({ name: 'Comparación' });
 const logos = { A: drawLogo(1024, 1024), B: drawLogo(300, 700) };
 const samples: object[] = [];
+// En columnas: Chrome no captura páginas de más de 16384 píxeles.
+const COLUMN_HEIGHT = 12_000;
+let x = 0;
 let y = 0;
+let columnWidth = 0;
 
 for (const fontFamily of FONT_FAMILIES) {
   for (const layout of ['horizontal', 'compact'] as const) {
-    for (const variant of ['normal', 'adorned'] as const) {
+    for (const variant of ['normal', 'adorned', 'timeout'] as const) {
       const adorned = variant === 'adorned';
+      // Con el máximo de marcas y el letrero encima.
+      const inTimeout = variant === 'timeout';
       const base = createDesign('');
       const design = {
         ...base,
@@ -29,6 +35,7 @@ for (const fontFamily of FONT_FAMILIES) {
           radius: 24,
           gap: 3,
         }),
+        ...(inTimeout && { position: { ...base.position, anchor: 'bottom-left' as const } }),
       };
       const named = {
         A: {
@@ -44,14 +51,15 @@ for (const fontFamily of FONT_FAMILIES) {
         setsWon: { A: 2, B: 0 },
         serving: 'A',
         timeouts: { A: 1, B: 0 },
-        maxTimeouts: 2,
-        timeoutNotice: null,
+        maxTimeouts: inTimeout ? 5 : 2,
+        timeoutNotice: inTimeout ? 'A' : null,
       } as const;
       const drawing = drawScoreboard(
         design,
         await withScoreboardLogos(named, design),
         state,
         measure,
+        state.maxTimeouts,
       );
       for (const video of [
         { width: 1280, height: 720 },
@@ -59,15 +67,21 @@ for (const fontFamily of FONT_FAMILIES) {
         { width: 3840, height: 2160 },
       ]) {
         const { width, height } = placeScoreboard(drawing, design, video);
+        if (y > 0 && y + height > COLUMN_HEIGHT) {
+          x += columnWidth + 10;
+          y = columnWidth = 0;
+        }
+        columnWidth = Math.max(columnWidth, width);
         const holder = document.createElement('div');
         holder.innerHTML = drawing.svg;
         const svg = holder.querySelector('svg')!;
+        svg.style.left = `${x}px`;
         svg.style.top = `${y}px`;
         svg.setAttribute('width', String(width));
         svg.setAttribute('height', String(height));
         document.body.append(svg);
         const name = `${fontFamily} ${layout} ${variant} ${video.height}`;
-        samples.push({ name, svg: drawing.svg, y, width, height });
+        samples.push({ name, svg: drawing.svg, x, y, width, height });
         y += height + 10;
       }
     }

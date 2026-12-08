@@ -2,7 +2,12 @@
 import { initialMatchState, replay } from '../domain/match-state';
 import type { MatchEvent, PerTeam, Project, ScoreboardDesign, Team } from '../domain/project';
 import { placeScoreboard } from '../domain/scoreboard-placement';
-import { drawScoreboard, scoreboardState, type ScoreboardState } from '../domain/scoreboard-svg';
+import {
+  drawScoreboard,
+  mostTimeouts,
+  scoreboardState,
+  type ScoreboardState,
+} from '../domain/scoreboard-svg';
 import { formatTime } from '../domain/video-time';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
@@ -22,6 +27,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 export function createDesignPreview(project: Project, signal: AbortSignal) {
   const { teams } = project;
   const moments = momentsOf(project);
+  const markSlots = mostTimeouts(project);
 
   const resolution = element(
     'select',
@@ -65,7 +71,8 @@ export function createDesignPreview(project: Project, signal: AbortSignal) {
       // Solo vale el último cambio.
       if (signal.aborted || request !== draws) return;
       const video = RESOLUTIONS[Number(resolution.value)]!;
-      const drawing = drawScoreboard(design, drawnTeams, moments[Number(moment.value)]!.state, measure);
+      const { state } = moments[Number(moment.value)]!;
+      const drawing = drawScoreboard(design, drawnTeams, state, measure, markSlots);
       const place = placeScoreboard(drawing, design, video);
 
       const parsed = new DOMParser().parseFromString(drawing.svg, 'image/svg+xml');
@@ -74,8 +81,11 @@ export function createDesignPreview(project: Project, signal: AbortSignal) {
       frame.setAttribute('viewBox', `0 0 ${video.width} ${video.height}`);
       frame.replaceChildren(scoreboard);
       caption.textContent =
-        `En un vídeo de ${video.width} × ${video.height}, el marcador mide ` +
-        `${place.width} × ${place.height} px y empieza en (${place.x}, ${place.y}).`;
+        `En un vídeo de ${video.width} × ${video.height}, el marcador ` +
+        (design.visible.timeoutNotice ? 'y el hueco de su letrero miden ' : 'mide ') +
+        `${place.width} × ${place.height} px y ` +
+        (design.visible.timeoutNotice ? 'empiezan' : 'empieza') +
+        ` en (${place.x}, ${place.y}).`;
     } catch (error) {
       console.error('No se ha podido dibujar la vista previa', error);
       caption.textContent = 'No se ha podido dibujar la vista previa.';
@@ -106,8 +116,9 @@ function momentsOf(project: Project): { label: string; state: ScoreboardState }[
       label: 'Antes del primer evento',
       state: scoreboardState(project, initialMatchState(project)),
     },
-    ...replay(project).map(({ event, state }) => {
-      const shown = scoreboardState(project, state);
+    ...replay(project).map(({ event, state, issues }) => {
+      const notice = event.type === 'timeout' && issues.length === 0 ? event.team : null;
+      const shown = scoreboardState(project, state, notice);
       return { label: describe(event, project.teams, shown), state: shown };
     }),
   ];

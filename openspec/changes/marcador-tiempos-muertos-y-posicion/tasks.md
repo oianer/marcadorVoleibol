@@ -16,9 +16,9 @@
 
 ## 3. [OPUS] Tiempos muertos: marcas y letrero
 
-- [ ] 3.1 Dibujar las marcas (E6); probar máximos 0, 2 y 5 en los dos formatos, sin cambio de ancho ni de tamaño entre sets
-- [ ] 3.2 Dibujar el letrero con su franja (E3); probar que el marcador no se mueve con anclaje superior, central e inferior
-- [ ] 3.3 Comparar el resultado del navegador y del renderer con `scripts/compare_svg.py` y generar un MP4 con tiempos muertos; verificar en fotogramas cuándo aparecen y desaparecen
+- [x] 3.1 Dibujar las marcas (E6); probar máximos 0, 2 y 5 en los dos formatos, sin cambio de ancho ni de tamaño entre sets
+- [x] 3.2 Dibujar el letrero con su franja (E3); probar que el marcador no se mueve con anclaje superior, central e inferior
+- [x] 3.3 Comparar el resultado del navegador y del renderer con `scripts/compare_svg.py` y generar un MP4 con tiempos muertos; verificar en fotogramas cuándo aparecen y desaparecen
 
 ## 4. [SONNET] Tiempos muertos en la aplicación
 

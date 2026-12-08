@@ -42,8 +42,13 @@ def browse(browser: str, *args: str) -> str:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         command = [browser, "--headless", "--disable-gpu", f"--user-data-dir={profile}",
                    "--force-device-scale-factor=1", "--hide-scrollbars", "--no-first-run",
-                   "--virtual-time-budget=20000", *args, URL]
+                   "--virtual-time-budget=1000000", *args, URL]
         return subprocess.run(command, capture_output=True, encoding="utf-8", timeout=120).stdout
+
+
+def box_of(sample: dict) -> tuple[int, int, int, int]:
+    x, y = sample["x"], sample["y"]
+    return x, y, x + sample["width"], y + sample["height"]
 
 
 def resized(svg: str, width: int, height: int) -> str:
@@ -58,7 +63,8 @@ def premultiplied(image: Image.Image) -> np.ndarray:
 
 
 def neighbours(pixels: np.ndarray) -> np.ndarray:
-    padded = np.pad(pixels, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    # Fuera de la imagen todo es transparente.
+    padded = np.pad(pixels, ((1, 1), (1, 1), (0, 0)))
     h, w = pixels.shape[:2]
     return np.stack([padded[dy:dy + h, dx:dx + w] for dy in range(3) for dx in range(3)])
 
@@ -93,14 +99,14 @@ def main() -> None:
             sys.exit("La página no ha generado las muestras.")
         samples = json.loads(base64.b64decode(found[1]))
         height = max(s["y"] + s["height"] for s in samples)
-        width = max(s["width"] for s in samples)
+        width = max(s["x"] + s["width"] for s in samples)
         shot = out / "browser.png"
         for _ in range(5):
             browse(browser, f"--screenshot={shot.resolve()}", f"--window-size={width},{height}",
                    "--default-background-color=00000000")
             page = Image.open(shot).convert("RGBA")
-            # La última muestra llega hasta abajo: si no se ve, la captura está a medias.
-            if page.crop((0, samples[-1]["y"], width, height)).getbbox():
+            # Si falta alguna muestra, la captura está a medias.
+            if all(page.crop(box_of(sample)).getbbox() for sample in samples):
                 break
         else:
             sys.exit("La captura del navegador está incompleta.")
@@ -110,8 +116,7 @@ def main() -> None:
     fonts = [str(path) for path in sorted((ROOT / "fonts").rglob("*.ttf"))]
     failed = 0
     for index, sample in enumerate(samples):
-        box = (0, sample["y"], sample["width"], sample["y"] + sample["height"])
-        in_browser = page.crop(box)
+        in_browser = page.crop(box_of(sample))
         png = resvg_py.svg_to_bytes(svg_string=resized(sample["svg"], sample["width"], sample["height"]),
                                     skip_system_fonts=True, font_files=fonts)
         in_resvg = Image.open(io.BytesIO(bytes(png)))
