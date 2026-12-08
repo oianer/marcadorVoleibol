@@ -5,6 +5,7 @@ import { checkEvents } from '../domain/event-issues';
 import { appendEvent, createEvent, type NewEvent } from '../domain/event-list';
 import { currentState, type MatchState } from '../domain/match-state';
 import type { MatchEvent, Project, Score, TeamId } from '../domain/project';
+import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import {
   adjustStopwatch,
@@ -16,7 +17,9 @@ import {
 } from '../domain/stopwatch';
 import { formatTime, parseTime } from '../domain/video-time';
 import {
+  hasTimeoutsLeft,
   isValidScore,
+  MAX_TIMEOUTS,
   nextSetNumber,
   proposeSet,
   validateSetStart,
@@ -83,6 +86,12 @@ export function createScoreboardView(
 
   const addPoint = (team: TeamId) =>
     needsSetInPlay(() => record({ type: 'point', team, payload: {} }));
+
+  const askTimeout = (team: TeamId) =>
+    needsSetInPlay(({ set }) => {
+      if (hasTimeoutsLeft(set!, team)) record({ type: 'timeout', team, payload: {} });
+      else problem.textContent = `A ${teams[team].name} no le quedan tiempos muertos en este set.`;
+    });
 
   const changeServe = needsSetInPlay(({ set }) =>
     record({ type: 'serve_change', team: set!.serving === 'A' ? 'B' : 'A', payload: {} }),
@@ -156,8 +165,20 @@ export function createScoreboardView(
     point.style.background = colors.primary;
     point.style.color = colors.text;
     point.addEventListener('click', addPoint(team));
-    const node = element('section', { ariaLabel: name }, element('h4', {}, name), score, sets, serving, point);
-    return { node, score, sets, serving, point };
+    const timeouts = element('p');
+    const timeout = button('', askTimeout(team));
+    const node = element(
+      'section',
+      { ariaLabel: name },
+      element('h4', {}, name),
+      score,
+      sets,
+      timeouts,
+      serving,
+      point,
+      timeout,
+    );
+    return { node, score, sets, serving, point, timeouts, timeout };
   }
 
   // --- Corrección ---
@@ -194,7 +215,9 @@ export function createScoreboardView(
   const start = {
     targetPoints: numberInput(undefined, 1),
     minLead: numberInput(undefined, 1),
+    maxTimeouts: numberInput(undefined, 0, MAX_TIMEOUTS),
     score: scoreInputs(),
+    timeouts: scoreInputs(),
     serving: { A: radio('set-serving', false), B: radio('set-serving', false) },
   };
   const startTitle = element('h3');
@@ -208,7 +231,9 @@ export function createScoreboardView(
         ...proposal,
         targetPoints: readNumber(start.targetPoints),
         minLead: readNumber(start.minLead),
+        maxTimeouts: readNumber(start.maxTimeouts),
         score: start.score.read(),
+        timeouts: start.timeouts.read(),
         serving: start.serving.A.checked ? 'A' : 'B',
       };
       const reasons = validateSetStart(payload);
@@ -218,7 +243,13 @@ export function createScoreboardView(
     startTitle,
     group('Saca', ...TEAMS.map((team) => choice(start.serving[team], teams[team].name))),
     group('Marcador inicial', ...start.score.nodes),
-    group('Reglas', field('Puntos', start.targetPoints), field('Diferencia', start.minLead)),
+    group('Tiempos muertos ya pedidos', ...start.timeouts.nodes),
+    group(
+      'Reglas',
+      field('Puntos', start.targetPoints),
+      field('Diferencia', start.minLead),
+      field('Tiempos muertos', start.maxTimeouts),
+    ),
     startError,
     startButton,
   );
@@ -234,7 +265,9 @@ export function createScoreboardView(
     startButton.textContent = `Empezar el set ${next.setNumber}`;
     start.targetPoints.value = String(next.targetPoints);
     start.minLead.value = String(next.minLead);
+    start.maxTimeouts.value = String(next.maxTimeouts);
     start.score.write(next.score);
+    start.timeouts.write(next.timeouts);
     start.serving[next.serving].checked = true;
   };
 
@@ -257,7 +290,7 @@ export function createScoreboardView(
     const steps = checkEvents(project);
     const current = state();
     const { set, inPlay, setWinner, setsWon, matchWinner, closed } = current;
-    const score = set?.score ?? project.initialState.score;
+    const { score, timeouts, maxTimeouts } = scoreboardState(project, current);
 
     heading.textContent = set
       ? `Set ${set.setNumber} · a ${set.rules.targetPoints} puntos, diferencia de ${set.rules.minLead}`
@@ -268,6 +301,9 @@ export function createScoreboardView(
       panel.sets.textContent = `Sets: ${setsWon[team]}`;
       panel.serving.style.visibility = inPlay && set?.serving === team ? 'visible' : 'hidden';
       panel.point.disabled = !inPlay;
+      const left = Math.max(0, maxTimeouts - timeouts[team]);
+      panel.timeouts.textContent = `Tiempos muertos disponibles: ${left}`;
+      panel.timeout.disabled = !inPlay || left === 0;
     }
     const ended = set && setWinner ? `Set ${set.setNumber} para ${teams[setWinner].name}. ` : '';
     notice.textContent = inPlay ? '' : `${ended}${howToContinue(current)}`;
@@ -304,6 +340,8 @@ export function createScoreboardView(
     for (const team of TEAMS) {
       const key = shortcuts[`point${team}`];
       setShortcutLabel(panels[team].point, `Punto ${teams[team].name}`, key);
+      const timeoutKey = shortcuts[`timeout${team}`];
+      setShortcutLabel(panels[team].timeout, `Tiempo muerto ${teams[team].name}`, timeoutKey);
     }
     setShortcutLabel(serveButton, 'Cambiar saque', shortcuts.serve);
     setShortcutLabel(undoButton, 'Deshacer', shortcuts.undo);
@@ -320,6 +358,8 @@ export function createScoreboardView(
   const actions: Record<ShortcutAction, () => void> = {
     pointA: addPoint('A'),
     pointB: addPoint('B'),
+    timeoutA: askTimeout('A'),
+    timeoutB: askTimeout('B'),
     undo: moveInHistory(() => store.undo()),
     redo: moveInHistory(() => store.redo()),
     serve: changeServe,
@@ -437,7 +477,7 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
 
 /** Texto del botón con su tecla. No toca la página si no cambia. */
 function setShortcutLabel(node: HTMLButtonElement, label: string, key: string): void {
-  const text = `${label} (${key.toUpperCase()})`;
+  const text = key ? `${label} (${key.toUpperCase()})` : label;
   if (node.textContent !== text) node.textContent = text;
 }
 

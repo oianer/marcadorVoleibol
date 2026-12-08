@@ -1,7 +1,7 @@
 import { element } from '../components/element';
 import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
-import { previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
+import { MAX_TIMEOUTS, previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
@@ -18,6 +18,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   const ruleInputs = rules.sets.map((set, index) => ({
     targetPoints: numberInput(set.targetPoints, 1),
     minLead: numberInput(set.minLead, 1),
+    maxTimeouts: numberInput(set.maxTimeouts, 0, MAX_TIMEOUTS),
     number: index + 1,
   }));
 
@@ -49,6 +50,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   );
 
   const score = scoreInputs('Marcador inicial', initialState.score);
+  const timeouts = scoreInputs('Tiempos muertos ya pedidos', initialState.timeouts);
   const serving = TEAMS.map((team) => ({
     team,
     input: radio('serving', initialState.serving === team),
@@ -70,20 +72,20 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     return {
       rules: {
         bestOf,
-        sets: ruleInputs.map((set, index) => ({
-          ...rules.sets[index]!,
+        sets: ruleInputs.map((set) => ({
           targetPoints: readNumber(set.targetPoints),
           minLead: readNumber(set.minLead),
+          maxTimeouts: readNumber(set.maxTimeouts),
         })),
       },
       initialState: {
-        ...initialState,
         setNumber: number,
         previousSets:
           asWon.checked && number > 1
             ? { kind: 'won', won: won.read() }
             : { kind: 'results', results: results.slice(0, number - 1).map((r) => r.read()) },
         score: score.read(),
+        timeouts: timeouts.read(),
         serving: serving.find(({ input }) => input.checked)!.team,
       },
     };
@@ -148,6 +150,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
           `Set ${set.number}`,
           field('Puntos', set.targetPoints),
           field('Diferencia', set.minLead),
+          field('Tiempos muertos', set.maxTimeouts),
         ),
       ),
     ),
@@ -157,6 +160,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       element('legend', {}, 'Estado inicial'),
       field('Empieza en el set', setNumber),
       score.node,
+      timeouts.node,
       group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
     ),
     previous,
@@ -183,11 +187,14 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 }
 
 function hasEmptyField({ rules, initialState }: { rules: MatchRules; initialState: InitialState }) {
-  const { previousSets, score } = initialState;
-  const scores =
-    previousSets.kind === 'won' ? [score, previousSets.won] : [score, ...previousSets.results];
+  const { previousSets, score, timeouts } = initialState;
+  const scores = [
+    score,
+    timeouts,
+    ...(previousSets.kind === 'won' ? [previousSets.won] : previousSets.results),
+  ];
   return [
-    ...rules.sets.flatMap((set) => [set.targetPoints, set.minLead]),
+    ...rules.sets.flatMap((set) => [set.targetPoints, set.minLead, set.maxTimeouts]),
     ...scores.flatMap(({ A, B }) => [A, B]),
   ].some(Number.isNaN);
 }

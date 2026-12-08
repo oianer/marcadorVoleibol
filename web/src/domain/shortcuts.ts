@@ -3,6 +3,8 @@
 export const SHORTCUT_ACTIONS = [
   { id: 'pointA', label: 'Punto del equipo A' },
   { id: 'pointB', label: 'Punto del equipo B' },
+  { id: 'timeoutA', label: 'Tiempo muerto del equipo A' },
+  { id: 'timeoutB', label: 'Tiempo muerto del equipo B' },
   { id: 'undo', label: 'Deshacer' },
   { id: 'redo', label: 'Rehacer' },
   { id: 'serve', label: 'Cambiar saque' },
@@ -10,16 +12,25 @@ export const SHORTCUT_ACTIONS = [
 ] as const;
 
 export type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number]['id'];
+/** Una tecla vacía: la acción no tiene atajo. */
 export type Shortcuts = { readonly [action in ShortcutAction]: string };
 
 export const DEFAULT_SHORTCUTS: Shortcuts = {
   pointA: 'a',
   pointB: 'b',
+  timeoutA: 'q',
+  timeoutB: 'w',
   undo: 'z',
   redo: 'y',
   serve: 's',
   stopwatch: 'c',
 };
+
+/**
+ * Las que llegaron después: quien ya tenía atajos guardados conserva los suyos, y la nueva queda
+ * sin tecla si la suya está ocupada.
+ */
+const ADDED_ACTIONS: readonly ShortcutAction[] = ['timeoutA', 'timeoutB'];
 
 export type AssignResult =
   | { readonly ok: true; readonly shortcuts: Shortcuts }
@@ -59,8 +70,17 @@ export function parseShortcuts(data: unknown): Shortcuts {
   if (typeof data !== 'object' || data === null) return DEFAULT_SHORTCUTS;
   const saved = data as Partial<Record<ShortcutAction, unknown>>;
   let shortcuts = Object.fromEntries(SHORTCUT_ACTIONS.map(({ id }) => [id, ''])) as Shortcuts;
-  for (const { id } of SHORTCUT_ACTIONS) {
+  // Las añadidas, al final: las que ya existían tienen preferencia sobre su tecla.
+  const added = (id: ShortcutAction) => ADDED_ACTIONS.includes(id);
+  const ids = SHORTCUT_ACTIONS.map(({ id }) => id).sort((a, b) => Number(added(a)) - Number(added(b)));
+  for (const id of ids) {
     const key = saved[id];
+    if (added(id) && key === '') continue;
+    if (added(id) && key === undefined) {
+      const proposed = assignShortcut(shortcuts, id, DEFAULT_SHORTCUTS[id]);
+      if (proposed.ok) shortcuts = proposed.shortcuts;
+      continue;
+    }
     const result = typeof key === 'string' ? assignShortcut(shortcuts, id, key) : null;
     if (!result?.ok) return DEFAULT_SHORTCUTS;
     shortcuts = result.shortcuts;

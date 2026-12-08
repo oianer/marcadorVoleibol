@@ -317,6 +317,7 @@ function draftsAt(project: Project, index: number): NewEvent[] {
   const videoTimeMs = null;
   return [
     { type: 'point', team: 'A', videoTimeMs, payload: {} },
+    { type: 'timeout', team: 'A', videoTimeMs, payload: {} },
     { type: 'serve_change', team: set?.serving === 'A' ? 'B' : 'A', videoTimeMs, payload: {} },
     {
       type: 'score_correction',

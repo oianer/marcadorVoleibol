@@ -5,10 +5,15 @@ export function field(label: string, control: HTMLElement): HTMLLabelElement {
   return element('label', {}, element('span', {}, label), control);
 }
 
-export function numberInput(value: number | undefined, min: number): HTMLInputElement {
+export function numberInput(
+  value: number | undefined,
+  min: number,
+  max?: number,
+): HTMLInputElement {
   return element('input', {
     type: 'number',
     min: String(min),
+    ...(max !== undefined && { max: String(max) }),
     step: '1',
     inputMode: 'numeric',
     value: value === undefined ? '' : String(value),

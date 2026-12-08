@@ -24,7 +24,7 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** es opcional y sirve para avisar de tiempos que se salen de él.
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El marcador muestra el **Nombre corto** si lo rellenas; si no, el nombre.
-- **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras.
+- **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras. Cada equipo tiene por defecto 2 **Tiempos muertos** por set (de 0 a 5); si el vídeo empieza con alguno ya pedido, anótalo en **Tiempos muertos ya pedidos**.
 
 Todo se guarda solo, según lo escribes.
 
@@ -37,7 +37,9 @@ Abre el vídeo en tu reproductor habitual. El **Tiempo del vídeo** es el que ma
 3. Por cada punto, escribe el tiempo y pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
 4. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Escribe el tiempo en que empieza el siguiente, elige quién saca y pulsa **Empezar el set 2**. Si el último punto estaba mal, **Deshacer** reabre el set.
 
-Otras teclas: **Z** deshace, **Y** rehace, **S** cambia el saque y **C** inicia o pausa el cronómetro. Se pueden cambiar en **Atajos de teclado**.
+Cuando un equipo pida un **tiempo muerto**, escribe el tiempo y pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. Al empezar cada set puedes cambiar el máximo.
+
+Otras teclas: **Z** deshace, **Y** rehace, **S** cambia el saque y **C** inicia o pausa el cronómetro. Se pueden cambiar en **Atajos de teclado**. Si ya usabas **Q** o **W** para otra cosa, ese tiempo muerto aparece **Sin tecla** hasta que le asignes una.
 
 Si prefieres no escribir cada tiempo, usa el **Cronómetro manual**: ajústalo al tiempo del vídeo, dale a la vez que al reproductor y anota con el campo de tiempo vacío. No está conectado al reproductor: si pausas uno, pausa el otro.
 
@@ -45,7 +47,7 @@ Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a
 
 ### Revisar en **Cronología**
 
-Aquí están todos los eventos. Puedes editarlos, insertar los que falten, borrarlos y cambiar su orden.
+Aquí están todos los eventos, tiempos muertos incluidos. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
 
 - Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado (por ejemplo, el cronómetro empezó tarde), usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
