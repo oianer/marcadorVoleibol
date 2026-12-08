@@ -17,11 +17,11 @@ Ver proposal.md. Comprobado en `scoreboard-svg.ts` y dibujando el marcador actua
 
 ## Decisions
 
-### L1. Un eje por fila
+### L1. El centro de la fila
 
-Todas las celdas dibujan en el mismo eje, a `PADDING_Y + H/2` del borde superior de la fila, donde `H` es el contenido más alto. Las marcas van `MARKS_GAP` por debajo del escudo, y la fila crece por abajo solo lo que les falte: `alto = PADDING_Y × 2 + H/2 + max(H/2, hostHeight/2 + strip)`. Con los tamaños por defecto son 2 unidades más; con números grandes, ninguna.
+Nombre, saque y cifras se dibujan en el centro de la fila. El escudo sube `strip / 2` (`strip` es el hueco más el lado de la marca), de modo que escudo y marcas quedan centrados como un bloque. Las marcas de los dos equipos van a la misma altura, `MARKS_GAP` por debajo de lo que más baje: el escudo ya subido o, sin escudo, el texto, contando los descendentes del nombre. La fila mide lo necesario para que quepan con el mismo margen arriba y abajo: `alto = max(contenido más alto, 2 × fondo de las marcas) + PADDING_Y × 2`. Con escudos más altos que el nombre es la misma altura de antes.
 
-Alternativas descartadas: subir solo los puntos con un `strip / 2` fijo, que deja los números descentrados aunque haya sitio; y mantener el eje en el centro geométrico, que obliga a reservar el hueco también arriba y hace la fila 14 unidades más alta.
+Alternativas descartadas: centrar también el escudo, que deja un hueco vacío arriba y agranda el marcador; y un eje común por encima del centro, a la altura del escudo, que descentra el nombre y las cifras.
 
 ### L2. Centro de las marcas
 
@@ -29,5 +29,6 @@ Cada celda con marcas indica el centro horizontal sobre el que van: el del escud
 
 ## Risks / Trade-offs
 
-- **[El contenido queda algo por encima del centro de la fila cuando hay marcas]** → Es el precio de alinearlo todo; son pocos píxeles y las marcas ocupan el hueco.
+- **[El centro del escudo queda algo por encima del nombre cuando hay marcas]** → Es lo elegido: son pocos píxeles y el conjunto con las marcas queda centrado.
+- **[Sin escudo, las marcas bajo el nombre piden sitio por abajo]** → La fila crece unas unidades, con el mismo margen arriba para que el nombre siga centrado.
 - **[Cambian las imágenes de `fixtures/`]** → Se regeneran con `npm run fixtures` en el mismo PR.

@@ -54,6 +54,8 @@ const PADDING_Y = 8;
 /** Ancho máximo del nombre y lado de la marca de saque, respecto al tamaño de letra del nombre. */
 const NAME_MAX_WIDTH = 10;
 const SERVE_SIZE = 0.4;
+/** Lo que bajan de la línea base letras como la «g», respecto al tamaño de letra. */
+const DESCENDER = 0.2;
 /** Tamaño de los sets ganados respecto al de los puntos. */
 const SETS_SIZE = 0.75;
 /** Lado máximo de las marcas de tiempos muertos y letra del letrero, respecto a la del nombre. */
@@ -103,13 +105,18 @@ export function drawScoreboard(
   const hosts = cells.filter((cell) => cell.marks !== null);
   const markSide = Math.min(
     design.sizes.name * MARK_SIZE,
-    ...hosts.map((cell) => (cell.width - PADDING * 2) / marksWidth(markSlots, 1)),
+    ...hosts.map((cell) => cell.marks!.space / marksWidth(markSlots, 1)),
   );
   const strip = hosts.length > 0 ? MARKS_GAP + markSide : 0;
-  // Las marcas de los dos equipos van a la misma altura.
-  const hostHeight = Math.max(0, ...hosts.map((cell) => cell.height));
+  // El escudo sube para quedar, con sus marcas, centrado; el resto no se mueve del centro.
+  const lift = strip / 2;
+  // Las marcas de los dos equipos van a la misma altura, bajo el que más baje.
+  const marksTop =
+    MARKS_GAP +
+    Math.max(...hosts.map(({ marks }) => marks!.below - (marks!.lifted ? lift : 0)));
+  const marksBottom = hosts.length > 0 ? marksTop + markSide : 0;
   const rowHeight =
-    Math.max(hostHeight + strip, ...cells.map((cell) => cell.height)) + PADDING_Y * 2;
+    Math.max(marksBottom * 2, ...cells.map((cell) => cell.height)) + PADDING_Y * 2;
   const rowWidth = (row: readonly Cell[]) =>
     row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
   const width = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
@@ -131,11 +138,9 @@ export function drawScoreboard(
         const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
         parts.push(tag('rect', { ...box, fill: cell.fill }));
       }
+      parts.push(cell.draw(x, center, lift));
       if (cell.marks) {
-        const marksY = center + (hostHeight + strip) / 2 - markSide;
-        parts.push(cell.draw(x, center - strip / 2), drawMarks(cell, state, x, marksY, markSide));
-      } else {
-        parts.push(cell.draw(x, center));
+        parts.push(drawMarks(cell.marks, state, x, center + marksTop, markSide));
       }
       x += cell.width + gap;
     }
@@ -170,11 +175,16 @@ function marksWidth(count: number, side: number): number {
   return side * (count + (count - 1) * 0.5);
 }
 
-/** `y` es el borde superior. */
-function drawMarks(cell: Cell, state: ScoreboardState, x: number, y: number, side: number): string {
-  const { team, color, centered } = cell.marks!;
+/** `x` es el borde izquierdo de la celda e `y`, el superior de las marcas. */
+function drawMarks(
+  { team, color, center }: Marks,
+  state: ScoreboardState,
+  x: number,
+  y: number,
+  side: number,
+): string {
   const { maxTimeouts } = state;
-  const left = centered ? (cell.width - marksWidth(maxTimeouts, side)) / 2 : PADDING;
+  const left = center - marksWidth(maxTimeouts, side) / 2;
   return Array.from({ length: maxTimeouts }, (_, index) =>
     tag('rect', {
       x: x + left + index * side * 1.5,
@@ -239,13 +249,38 @@ interface Item {
   readonly width: number;
   readonly height: number;
   readonly draw: (x: number, centerY: number) => string;
+  /** Lo que las marcas pueden tener encima. */
+  readonly anchor?: Anchor;
 }
 
-interface Cell extends Item {
+interface Anchor {
+  /** Centro, desde la izquierda, y ancho. */
+  readonly center: number;
+  readonly width: number;
+  /** Lo que baja desde el centro de la fila. */
+  readonly below: number;
+  /** Sube para quedar centrado junto con las marcas. */
+  readonly lifted?: boolean;
+}
+
+interface Marks {
+  readonly team: TeamId;
+  readonly color: Color;
+  /** Centro del grupo, desde la izquierda de la celda, y ancho en el que tiene que caber. */
+  readonly center: number;
+  readonly space: number;
+  /** De lo que tienen encima; ver `Anchor`. */
+  readonly below: number;
+  readonly lifted: boolean;
+}
+
+interface Cell extends Omit<Item, 'draw' | 'anchor'> {
+  /** `lift`: lo que sube el escudo. */
+  readonly draw: (x: number, centerY: number, lift: number) => string;
   /** `null`: se ve el fondo del marcador. */
   readonly fill: Color | null;
   /** Marcas de tiempos muertos que van bajo su contenido. */
-  readonly marks: { readonly team: TeamId; readonly color: Color; readonly centered: boolean } | null;
+  readonly marks: Marks | null;
 }
 
 /** Filas de celdas: una en el horizontal, con B en espejo, y una por equipo en el compacto. */
@@ -278,6 +313,7 @@ function layOut(
   const logoItem = (logo: TeamLogo): Item => ({
     width: sizes.logo,
     height: sizes.logo,
+    anchor: { center: sizes.logo / 2, width: sizes.logo, below: sizes.logo / 2, lifted: true },
     draw: (x, y) =>
       tag('image', {
         x,
@@ -290,9 +326,15 @@ function layOut(
 
   const nameItem = (name: string, color: Color): Item => {
     const size = fit(sizes.name, nameSlot, measure(name, fontFamily));
+    const textWidth = measure(name, fontFamily) * size;
     return {
       width: nameSlot,
       height: sizes.name * 1.2,
+      anchor: {
+        center: (compact ? textWidth : nameSlot) / 2,
+        width: textWidth,
+        below: size * (CAP_HEIGHT[fontFamily] / 2 + DESCENDER),
+      },
       draw: (x, y) =>
         compact
           ? label(name, x, y, size, fontFamily, color, 'start')
@@ -334,23 +376,36 @@ function layOut(
     const empty = natural === PADDING;
     const width = empty ? sizes.name + PADDING * 2 : natural;
     const ordered = mirrored ? [...items[id]].reverse() : items[id];
+    let next = PADDING;
+    const placed = ordered.map((item, index) => {
+      // El saque es el último; en el compacto va pegado a la derecha.
+      const toRight = compact && visible.serve && index === ordered.length - 1;
+      const left = toRight ? width - PADDING - item.width : next;
+      next += item.width + PADDING;
+      return { item, left };
+    });
+    // Las marcas van bajo el escudo; sin él, bajo el nombre y, sin ninguno, en el centro.
+    const [anchored] = items[id].flatMap((item) => placed.filter((p) => p.item === item && item.anchor));
+    const anchor = anchored?.item.anchor;
     return {
       width,
       height: Math.max(0, ...items[id].map((item) => item.height)),
       fill: teamColors(id).primary,
-      marks: showMarks ? { team: id, color: teamColors(id).text, centered: !compact || empty } : null,
-      draw: (x, y) => {
-        let left = x + PADDING;
-        return ordered
-          .map((item, index) => {
-            // El saque es el último; en el compacto va pegado a la derecha.
-            const toRight = compact && visible.serve && index === ordered.length - 1;
-            const drawn = item.draw(toRight ? x + width - PADDING - item.width : left, y);
-            left += item.width + PADDING;
-            return drawn;
-          })
-          .join('');
-      },
+      marks: showMarks
+        ? {
+            team: id,
+            color: teamColors(id).text,
+            center: anchor ? anchored.left + anchor.center : width / 2,
+            space: anchor ? anchor.width + PADDING * 2 : width - PADDING * 2,
+            // Sin escudo ni nombre, bajo el saque; sin nada, las marcas solas quedan centradas.
+            below: anchor?.below ?? Math.max(0, ...items[id].map((item) => item.height / 2)),
+            lifted: anchor?.lifted ?? items[id].length === 0,
+          }
+        : null,
+      draw: (x, y, lift) =>
+        placed
+          .map(({ item, left }) => item.draw(x + left, item.anchor?.lifted ? y - lift : y))
+          .join(''),
     };
   };
 
@@ -373,7 +428,17 @@ function layOut(
       width,
       height: size * 1.1,
       fill,
-      marks: withMarks ? { team: id, color, centered: true } : null,
+      marks: withMarks
+        ? {
+            team: id,
+            color,
+            center: width / 2,
+            space: slot,
+            // Con el tamaño sin reducir, para que no se muevan al cambiar el número.
+            below: (size * CAP_HEIGHT[fontFamily]) / 2,
+            lifted: false,
+          }
+        : null,
       draw: (x, y) => label(text, x + width / 2, y, fitted, fontFamily, color, 'middle'),
     };
   };

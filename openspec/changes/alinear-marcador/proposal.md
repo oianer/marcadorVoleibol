@@ -6,9 +6,10 @@ Con las marcas de tiempos muertos visibles, el marcador se ve descuadrado: el no
 
 ## What Changes
 
-- Escudo, nombre, saque, sets ganados y puntos de cada equipo van a la misma altura, con y sin marcas, en los dos formatos.
+- Nombre, saque, sets ganados y puntos van centrados en la altura del marcador, con y sin marcas, en los dos formatos.
+- El escudo sube lo justo para quedar centrado junto con sus marcas.
 - Las marcas de tiempos muertos van centradas bajo el escudo; si no se ve escudo, bajo el nombre.
-- El marcador con marcas puede quedar unos píxeles más alto. Sin ellas no cambia.
+- Con los escudos a la vista el marcador no cambia de tamaño; si las marcas van bajo un nombre o un número, puede quedar unos píxeles más alto.
 
 Fuera de alcance: cambiar tamaños, colores o separación horizontal, y añadir ajustes al diseñador.
 
