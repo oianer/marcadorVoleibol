@@ -22,10 +22,10 @@
 
 ## 4. [SONNET] Tiempos muertos en la aplicación
 
-- [ ] 4.1 Añadir el máximo por set y los ya pedidos en **Sets** y al empezar un set; verificar en el navegador los valores por defecto y los rechazos
-- [ ] 4.2 Añadir al panel los botones, los disponibles y los atajos `Q` y `W`; probar el conflicto con atajos propios y verificar el registro solo con teclado
-- [ ] 4.3 Mostrar, editar, insertar y buscar tiempos muertos en la cronología; verificar que el que sobra se señala
-- [ ] 4.4 Actualizar la guía de uso y verificar los pasos en el navegador
+- [x] 4.1 Añadir el máximo por set y los ya pedidos en **Sets** y al empezar un set; verificar en el navegador los valores por defecto y los rechazos
+- [x] 4.2 Añadir al panel los botones, los disponibles y los atajos `Q` y `W`; probar el conflicto con atajos propios y verificar el registro solo con teclado
+- [x] 4.3 Mostrar, editar, insertar y buscar tiempos muertos en la cronología; verificar que el que sobra se señala
+- [x] 4.4 Actualizar la guía de uso y verificar los pasos en el navegador
 
 ## 5. [SONNET] Diseñador: arrastrar y opciones nuevas
 

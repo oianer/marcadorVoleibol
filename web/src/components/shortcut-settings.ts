@@ -64,7 +64,7 @@ export function createShortcutSettings(
 
   const show = () => {
     for (const { id, label, button } of rows) {
-      const text = waiting === id ? 'Pulsa una tecla…' : shortcuts[id].toUpperCase();
+      const text = waiting === id ? 'Pulsa una tecla…' : shortcuts[id].toUpperCase() || 'Sin tecla';
       button.textContent = text;
       button.ariaLabel = `${label}: ${text}`;
     }

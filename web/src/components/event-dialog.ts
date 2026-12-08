@@ -2,7 +2,7 @@
 import type { NewEvent } from '../domain/event-list';
 import type { MatchEventType, PerTeam, Score, Team, TeamId } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
-import { isValidScore, validateSetStart } from '../domain/volleyball-rules';
+import { isValidScore, MAX_TIMEOUTS, validateSetStart } from '../domain/volleyball-rules';
 import { element } from './element';
 import { choice, field, group, numberInput, radio, readNumber } from './field';
 
@@ -80,11 +80,19 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
         const score = scoreFields('Marcador inicial', payload.score);
         const targetPoints = numberInput(payload.targetPoints, 1);
         const minLead = numberInput(payload.minLead, 1);
+        const maxTimeouts = numberInput(payload.maxTimeouts, 0, MAX_TIMEOUTS);
+        const timeouts = scoreFields('Tiempos muertos ya pedidos', payload.timeouts);
         fields.append(
           field('Número de set', setNumber),
           serving.node,
           score.node,
-          group('Reglas', field('Puntos', targetPoints), field('Diferencia', minLead)),
+          timeouts.node,
+          group(
+            'Reglas',
+            field('Puntos', targetPoints),
+            field('Diferencia', minLead),
+            field('Tiempos muertos', maxTimeouts),
+          ),
         );
         read = (videoTimeMs) => {
           const value = {
@@ -94,6 +102,8 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
             score: score.read(),
             targetPoints: readNumber(targetPoints),
             minLead: readNumber(minLead),
+            maxTimeouts: readNumber(maxTimeouts),
+            timeouts: timeouts.read(),
           };
           const reasons = validateSetStart(value);
           return reasons.length ? reasons.join(' ') : { ...draft, videoTimeMs, payload: value };

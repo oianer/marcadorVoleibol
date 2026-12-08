@@ -168,7 +168,7 @@ describe('proyectos en disco', () => {
 const openSettings = () => DesktopSettings.load(createDesktop(api));
 
 describe('atajos en disco', () => {
-  const changed = { ...DEFAULT_SHORTCUTS, pointA: 'q' };
+  const changed = { ...DEFAULT_SHORTCUTS, pointA: 'l' };
 
   it('se conservan, sin perder otras preferencias', async () => {
     settings = '{"videos":{"a":"C:\\\\v.mp4"}}';
@@ -210,13 +210,13 @@ describe('vídeo de cada proyecto', () => {
     expect(videos.get('a')).toEqual(NOTHING);
     await Promise.all([
       videos.set('a', { video: 'C:\\Peñón.mp4' }),
-      desktopShortcuts(opened).save({ ...DEFAULT_SHORTCUTS, pointA: 'q' }),
+      desktopShortcuts(opened).save({ ...DEFAULT_SHORTCUTS, pointA: 'l' }),
       videos.set('a', { folder: 'D:\\', quality: 'high' }),
     ]);
     const choice = { video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high' };
     expect(videos.get('a')).toEqual(choice);
     expect((await openVideos()).get('a')).toEqual(choice);
-    expect(desktopShortcuts(await openSettings()).load().pointA).toBe('q');
+    expect(desktopShortcuts(await openSettings()).load().pointA).toBe('l');
   });
 
   it('no pasa a la copia de un proyecto', async () => {

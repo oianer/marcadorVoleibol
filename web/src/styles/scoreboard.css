@@ -61,6 +61,10 @@
   font-weight: 700;
 }
 
+.teams .point + button {
+  margin-top: 0.5rem;
+}
+
 .quick-time {
   font-size: 1.5rem;
 }
