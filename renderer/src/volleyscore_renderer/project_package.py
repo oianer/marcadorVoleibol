@@ -16,7 +16,7 @@ from pathlib import Path
 from .errors import RendererError
 from .safe_svg import check_svg
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024
 
@@ -37,12 +37,13 @@ class OverlayState:
 @dataclass(frozen=True)
 class ProjectPackage:
     name: str
-    # Of every frame, in design units, like the margins (D8).
+    # Of every frame, in design units (D8).
     width: int
     height: int
     anchor: str
-    margin_x: float
-    margin_y: float
+    # Distance to the edges, as a percentage of the width and the height of the video.
+    offset_x: float
+    offset_y: float
     scale: float
     # In strict time order. Nothing is shown before the first one.
     states: tuple[OverlayState, ...]
@@ -171,8 +172,8 @@ def _read(entries: _Entries) -> ProjectPackage:
         width=width,
         height=height,
         anchor=anchor,
-        margin_x=position.number("marginX", 0),
-        margin_y=position.number("marginY", 0),
+        offset_x=position.number("offsetX", 0, 100),
+        offset_y=position.number("offsetY", 0, 100),
         scale=timeline.number("scale", 0.01, 100),
         states=states,
         end_ms=end_ms,

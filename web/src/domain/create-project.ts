@@ -40,6 +40,7 @@ export function createProject(input: NewProject, now = new Date()): Project {
       previousSets: { kind: 'results', results: [] },
       score: { A: 0, B: 0 },
       serving: 'A',
+      timeouts: { A: 0, B: 0 },
     },
     events: [],
     overlay: { start: 'first_set_start', endMs: null },
@@ -48,11 +49,12 @@ export function createProject(input: NewProject, now = new Date()): Project {
   };
 }
 
-/** 25 puntos y diferencia de 2; el set decisivo, a 15. */
+/** 25 puntos, diferencia de 2 y 2 tiempos muertos; el set decisivo, a 15. */
 export function defaultSetRules(bestOf: BestOf): SetRules[] {
   return Array.from({ length: bestOf }, (_, index) => ({
     targetPoints: index === bestOf - 1 ? 15 : 25,
     minLead: 2,
+    maxTimeouts: 2,
   }));
 }
 
@@ -74,12 +76,15 @@ export function createDesign(name: string): ScoreboardDesign {
     id: crypto.randomUUID(),
     name,
     layout: 'horizontal',
+    nameStyle: 'short',
     visible: {
       name: { A: true, B: true },
       logo: { A: true, B: true },
       score: true,
       setsWon: true,
       serve: true,
+      timeouts: true,
+      timeoutNotice: true,
     },
     colors: { primary: '#1e293b', secondary: '#f59e0b', background: '#0f172a', text: '#ffffff' },
     useTeamColors: true,
@@ -89,7 +94,7 @@ export function createDesign(name: string): ScoreboardDesign {
     border: { width: 0, color: '#ffffff' },
     radius: 8,
     gap: 8,
-    position: { anchor: 'top-left', marginX: 40, marginY: 40 },
+    position: { anchor: 'top-left', offsetX: 2, offsetY: 4 },
     scale: 1,
   };
 }

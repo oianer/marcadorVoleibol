@@ -73,6 +73,8 @@ export type BestOf = 3 | 5;
 export interface SetRules {
   readonly targetPoints: number;
   readonly minLead: number;
+  /** Tiempos muertos que puede pedir cada equipo. */
+  readonly maxTimeouts: number;
 }
 
 export interface MatchRules {
@@ -88,6 +90,8 @@ export interface InitialState {
   /** Marcador y saque con los que empieza el primer set del proyecto. */
   readonly score: Score;
   readonly serving: TeamId;
+  /** Tiempos muertos ya pedidos en ese set. */
+  readonly timeouts: Score;
 }
 
 /** Sets jugados antes de este proyecto: con su resultado, o solo cuántos ganó cada equipo. */
@@ -112,6 +116,8 @@ export interface SetStartEvent extends EventBase {
     readonly setNumber: number;
     readonly score: Score;
     readonly serving: TeamId;
+    /** Tiempos muertos ya pedidos. */
+    readonly timeouts: Score;
   };
 }
 
@@ -166,17 +172,23 @@ export type VerticalAnchor = 'top' | 'middle' | 'bottom';
 export type HorizontalAnchor = 'left' | 'center' | 'right';
 export type Anchor = `${VerticalAnchor}-${HorizontalAnchor}`;
 
+/** Qué se muestra de cada equipo; si está vacío, su nombre completo. */
+export type NameStyle = 'full' | 'short' | 'abbreviation';
+
 /** Medidas en unidades de diseño: el lado corto del vídeo mide 1080 (D8). */
 export interface ScoreboardDesign {
   readonly id: string;
   readonly name: string;
   readonly layout: 'horizontal' | 'compact';
+  readonly nameStyle: NameStyle;
   readonly visible: {
     readonly name: PerTeam<boolean>;
     readonly logo: PerTeam<boolean>;
     readonly score: boolean;
     readonly setsWon: boolean;
     readonly serve: boolean;
+    readonly timeouts: boolean;
+    readonly timeoutNotice: boolean;
   };
   readonly colors: {
     readonly primary: Color;
@@ -196,10 +208,11 @@ export interface ScoreboardDesign {
   readonly border: { readonly width: number; readonly color: Color };
   readonly radius: number;
   readonly gap: number;
+  /** Distancias al borde, de 0 a 100, en porcentaje del ancho y del alto del vídeo. */
   readonly position: {
     readonly anchor: Anchor;
-    readonly marginX: number;
-    readonly marginY: number;
+    readonly offsetX: number;
+    readonly offsetY: number;
   };
   /** 1 es el tamaño normal. */
   readonly scale: number;

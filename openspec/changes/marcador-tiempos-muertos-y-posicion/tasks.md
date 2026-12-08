@@ -2,11 +2,11 @@
 
 ## 1. [OPUS] Esquema 2, posición en porcentaje y nombre que se muestra
 
-- [ ] 1.1 Añadir al modelo y al validador de importación los campos de E8; verificar con `npm run typecheck` y las pruebas de importación
-- [ ] 1.2 Implementar la migración de paquetes y de IndexedDB; probar con un ZIP y una base de datos de la versión 1, incluidos los casos de nombre y posición de E8
-- [ ] 1.3 Cambiar la colocación a porcentajes en la web y el renderer (E4) y las dos distancias del diseñador; probar que ambos cumplen los casos nuevos de `fixtures/placement.json`
-- [ ] 1.4 Usar `nameStyle` al dibujar (E7); probar las tres opciones y el nombre vacío en los dos formatos
-- [ ] 1.5 Admitir la versión 2 en el renderer, regenerar `fixtures/` y actualizar `docs/formato-proyecto.md`; verificar `npm test` y `pytest`
+- [x] 1.1 Añadir al modelo y al validador de importación los campos de E8; verificar con `npm run typecheck` y las pruebas de importación
+- [x] 1.2 Implementar la migración de paquetes y de IndexedDB; probar con un ZIP y una base de datos de la versión 1, incluidos los casos de nombre y posición de E8
+- [x] 1.3 Cambiar la colocación a porcentajes en la web y el renderer (E4) y las dos distancias del diseñador; probar que ambos cumplen los casos nuevos de `fixtures/placement.json`
+- [x] 1.4 Usar `nameStyle` al dibujar (E7); probar las tres opciones y el nombre vacío en los dos formatos
+- [x] 1.5 Admitir la versión 2 en el renderer, regenerar `fixtures/` y actualizar `docs/formato-proyecto.md`; verificar `npm test` y `pytest`
 
 ## 2. [OPUS] Tiempos muertos: reglas y línea temporal
 

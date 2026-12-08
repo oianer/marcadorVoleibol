@@ -70,12 +70,14 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     return {
       rules: {
         bestOf,
-        sets: ruleInputs.map((set) => ({
+        sets: ruleInputs.map((set, index) => ({
+          ...rules.sets[index]!,
           targetPoints: readNumber(set.targetPoints),
           minLead: readNumber(set.minLead),
         })),
       },
       initialState: {
+        ...initialState,
         setNumber: number,
         previousSets:
           asWon.checked && number > 1

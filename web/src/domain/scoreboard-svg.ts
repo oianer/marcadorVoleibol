@@ -6,6 +6,7 @@ import type { MatchLog, MatchState } from './match-state';
 import type {
   Color,
   FontFamily,
+  NameStyle,
   PerTeam,
   Score,
   ScoreboardDesign,
@@ -135,7 +136,10 @@ function layOut(
   const compact = design.layout === 'compact';
   const teamColors = (id: TeamId) => (design.useTeamColors ? teams[id].colors : colors);
 
-  const names = { A: scoreboardName(teams.A, compact), B: scoreboardName(teams.B, compact) };
+  const names = {
+    A: scoreboardName(teams.A, design.nameStyle),
+    B: scoreboardName(teams.B, design.nameStyle),
+  };
   const nameSlot = Math.min(
     sizes.name * NAME_MAX_WIDTH,
     Math.max(
@@ -265,9 +269,15 @@ function heightOfRow({ visible, sizes }: ScoreboardDesign, teams: PerTeam<Team>)
   return Math.max(...heights) + PADDING_Y * 2;
 }
 
+/** El elegido en el diseño o, si el equipo no lo tiene, el completo. */
+function scoreboardName(team: Team, style: NameStyle): string {
+  const options = { full: team.name, short: team.shortName, abbreviation: team.abbreviation };
+  return cleanText(options[style]) || cleanText(team.name);
+}
+
 /** Sin los caracteres que XML no admite ni espacios repetidos, que el SVG no muestra. */
-function scoreboardName(team: Team, compact: boolean): string {
-  return (team.shortName || (compact ? team.abbreviation : team.name))
+function cleanText(text: string): string {
+  return text
     .replace(/[^\t\n\r\u{20}-\u{d7ff}\u{e000}-\u{fffd}\u{10000}-\u{10ffff}]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();

@@ -23,7 +23,7 @@ describe('defaultSetRules', () => {
 });
 
 describe('withBestOf', () => {
-  const custom = (targetPoints: number) => ({ targetPoints, minLead: 1 });
+  const custom = (targetPoints: number) => ({ targetPoints, minLead: 1, maxTimeouts: 2 });
 
   it('al acortar, las reglas del decisivo pasan al nuevo decisivo', () => {
     const rules = { bestOf: 5 as const, sets: [21, 22, 23, 24, 11].map(custom) };
@@ -35,8 +35,8 @@ describe('withBestOf', () => {
     expect(withBestOf(rules, 5).sets).toEqual([
       custom(21),
       custom(22),
-      { targetPoints: 25, minLead: 2 },
-      { targetPoints: 25, minLead: 2 },
+      { targetPoints: 25, minLead: 2, maxTimeouts: 2 },
+      { targetPoints: 25, minLead: 2, maxTimeouts: 2 },
       custom(11),
     ]);
   });

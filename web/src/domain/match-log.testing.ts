@@ -13,7 +13,16 @@ export const setStart = (over: Partial<SetStartEvent['payload']> = {}, videoTime
   build({
     type: 'set_start',
     videoTimeMs,
-    payload: { setNumber: 1, score: s(0, 0), serving: 'A', targetPoints: 25, minLead: 2, ...over },
+    payload: {
+      setNumber: 1,
+      score: s(0, 0),
+      serving: 'A',
+      timeouts: s(0, 0),
+      targetPoints: 25,
+      minLead: 2,
+      maxTimeouts: 2,
+      ...over,
+    },
   });
 export const point = (team: TeamId, videoTimeMs: Time = 0) =>
   build({ type: 'point', team, videoTimeMs, payload: {} });
@@ -34,6 +43,7 @@ export const logOf = (events: readonly MatchEvent[], initial: Partial<InitialSta
     previousSets: { kind: 'won', won: s(0, 0) },
     score: s(0, 0),
     serving: 'A',
+    timeouts: s(0, 0),
     ...initial,
   },
   events,

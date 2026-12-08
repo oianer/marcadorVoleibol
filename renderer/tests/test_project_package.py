@@ -15,7 +15,7 @@ PNG = (
     "data:image/png;base64,"
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )
-WIDTH, HEIGHT = 369, 166
+WIDTH, HEIGHT = 315, 166
 
 
 def svg(content="", attributes=""):
@@ -40,12 +40,19 @@ def test_reads_the_package_exported_by_the_web():
         frames = {name: source.read(name).decode() for name in source.namelist() if name.endswith(".svg")}
     assert package.frames == frames
     assert (package.width, package.height, package.scale) == (WIDTH, HEIGHT, 1.25)
-    assert (package.anchor, package.margin_x, package.margin_y) == ("bottom-right", 40, 60)
+    assert (package.anchor, package.offset_x, package.offset_y) == ("bottom-right", 2.5, 5)
     assert package.end_ms == 55000
     assert [(state.from_ms, state.frame[-8:-4]) for state in package.states] == [
         (2000, "0001"), (10000, "0002"), (18500, "0003"), (25033, "0004"), (30000, "0005"),
         (35000, "0006"), (40000, "0007"), (45000, "0008"), (48000, "0009"), (50000, "0008"),
     ]  # fmt: skip
+
+
+def test_package_of_version_1():
+    message = error_of(FIXTURES / "match-v1.zip")
+
+    assert "versión antigua" in message
+    assert "Vuelve a exportar" in message
 
 
 def test_explains_what_is_missing_in_an_incomplete_project():
@@ -109,7 +116,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (2, "Actualiza VolleyScore Renderer"),
+    (3, "Actualiza VolleyScore Renderer"),
     (0, "Vuelve a exportar"),
     (None, "Vuelve a exportar"),
     (True, "Vuelve a exportar"),
@@ -138,8 +145,10 @@ STATE = {"fromMs": 0, "frame": FRAME}
     {"renderable": False, "problems": [1]},
     {"size": {"width": 0, "height": HEIGHT}},
     {"size": {"width": True, "height": HEIGHT}},
-    {"position": {"anchor": "bottom", "marginX": 0, "marginY": 0}},
-    {"position": {"anchor": "top-left", "marginX": -1, "marginY": 0}},
+    {"position": {"anchor": "bottom", "offsetX": 0, "offsetY": 0}},
+    {"position": {"anchor": "top-left", "offsetX": -1, "offsetY": 0}},
+    {"position": {"anchor": "top-left", "offsetX": 0, "offsetY": 100.5}},
+    {"position": {"anchor": "top-left", "marginX": 0, "marginY": 0}},
     {"scale": 0},
     {"scale": float("nan")},
     {"scale": float("inf")},

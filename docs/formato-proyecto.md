@@ -1,6 +1,6 @@
 # Formato del proyecto
 
-Versión de esquema: **1**. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
+Versión de esquema: **2**. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
 
 ## Convenciones
 
@@ -9,7 +9,7 @@ Versión de esquema: **1**. La definición exacta son los tipos de [`project.ts`
 - **Equipos**: `A` y `B`. Un marcador es `{ "A": 10, "B": 8 }`.
 - **Textos opcionales**: cadena vacía. **Otros valores opcionales**: `null`.
 - **Colores**: `#rrggbb`.
-- **Medidas del diseño**: unidades en las que el lado corto del vídeo mide 1080.
+- **Medidas del diseño**: unidades en las que el lado corto del vídeo mide 1080. La posición, en cambio, va en porcentaje del vídeo.
 
 ## Proyecto
 
@@ -19,7 +19,7 @@ Versión de esquema: **1**. La definición exacta son los tipos de [`project.ts`
 | `createdAt`, `updatedAt` | Creación y última modificación |
 | `match` | Nombre (obligatorio), fecha, competición, categoría y `videoDurationMs` o `null` |
 | `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores y escudo o `null` |
-| `rules` | `bestOf` (3 o 5) y `sets`: objetivo y diferencia propuestos para cada set |
+| `rules` | `bestOf` (3 o 5) y `sets`: objetivo, diferencia y máximo de tiempos muertos propuestos para cada set |
 | `initialState` | Desde dónde empieza el proyecto |
 | `events` | Lista ordenada de eventos |
 | `overlay` | Cuándo aparece el marcador (`start`: `video_start` o `first_set_start`) y cuándo desaparece (`endMs`; `null`, al final) |
@@ -28,7 +28,7 @@ Versión de esquema: **1**. La definición exacta son los tipos de [`project.ts`
 
 ### Estado inicial
 
-`setNumber`, `score` y `serving` describen el primer set del proyecto. `previousSets` son los sets ya jugados, de una de estas formas:
+`setNumber`, `score`, `serving` y `timeouts` (tiempos muertos ya pedidos por cada equipo) describen el primer set del proyecto. `previousSets` son los sets ya jugados, de una de estas formas:
 
 - `{ "kind": "results", "results": [{ "A": 25, "B": 20 }] }`: con sus resultados. Los sets ganados se deducen.
 - `{ "kind": "won", "won": { "A": 1, "B": 1 } }`: set aislado, solo cuántos ganó cada equipo.
@@ -43,7 +43,7 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 
 | `type` | `team` | `payload` | Efecto |
 |---|---|---|---|
-| `set_start` | — | `setNumber`, `score`, `serving`, `targetPoints`, `minLead` | Empieza un set |
+| `set_start` | — | `setNumber`, `score`, `serving`, `timeouts`, `targetPoints`, `minLead`, `maxTimeouts` | Empieza un set |
 | `point` | Quien anota | `{}` | Suma un punto y le da el saque |
 | `serve_change` | Quien pasa a sacar | `{}` | Cambia el saque |
 | `score_correction` | — | `score` | Fija el marcador, en valor absoluto |
@@ -60,9 +60,16 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 }
 ```
 
+### Diseños
+
+- `nameStyle`: qué se muestra de cada equipo, `full` (nombre), `short` (nombre corto) o `abbreviation` (abreviatura). Si está vacío, el nombre.
+- `visible`: qué elementos se ven. `timeouts` son las marcas de tiempos muertos y `timeoutNotice`, su letrero.
+- `position`: junto a qué bordes se coloca (`anchor`) y a qué distancia de ellos, de 0 a 100, en porcentaje del ancho (`offsetX`) y del alto (`offsetY`) del vídeo. Centrado, la distancia no cuenta. El marcador nunca se sale: si hace falta, se queda pegado al borde contrario.
+- `scale`: 1 es el tamaño normal. Si el marcador no cabe en el vídeo, se reduce.
+
 ## En el navegador
 
-Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos se guardan dentro, como bytes PNG.
+Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos se guardan dentro, como bytes PNG. Su versión es la del esquema: al subir, los proyectos guardados pasan una vez por las mismas migraciones que los paquetes.
 
 ## En el paquete ZIP
 
@@ -80,7 +87,7 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 - `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué, en frases para el usuario. No sirve si no hay eventos, si alguno tiene el tiempo ausente, negativo o anterior al del evento previo, o si el marcador no llega a verse. Entonces `states` está vacío y no hay imágenes.
 - `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
 - `endMs`: cuándo desaparece; `null`, al final del vídeo.
-- `size`, `position` y `scale`: tamaño y colocación, en unidades de diseño.
+- `size`, en unidades de diseño, `position` y `scale`: tamaño y colocación, como en el diseño.
 - `sources`: SHA-256 de los dos archivos de origen, para detectar paquetes editados a mano.
 
 ```json
@@ -88,7 +95,7 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
   "renderable": true,
   "problems": [],
   "size": { "width": 250, "height": 152 },
-  "position": { "anchor": "bottom-right", "marginX": 40, "marginY": 60 },
+  "position": { "anchor": "bottom-right", "offsetX": 2.5, "offsetY": 5 },
   "scale": 1.25,
   "states": [
     { "fromMs": 2000, "frame": "overlay/frames/0001.svg" },
@@ -115,10 +122,11 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ## Paquetes de prueba
 
-Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web comprueban que se generan con el mismo contenido y las del renderer los leen. Se regeneran con `npm run fixtures`, en `web/`.
+Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web comprueban que se generan con el mismo contenido y las del renderer los leen. Se regeneran con `npm run fixtures`, en `web/`, salvo `match-v1.zip`.
 
 | Archivo | Contenido |
 |---|---|
 | `match.zip` | Apto para vídeo: escudos, dos diseños, todos los tipos de evento, simultáneos, imágenes repetidas y final en 55 s |
+| `match-v1.zip` | El anterior, exportado con el esquema 1, para probar la migración |
 | `incomplete.zip` | No apto: un tiempo pendiente, uno negativo y uno desordenado; sin escudos |
 | `placement.json` | Casos de colocación del marcador |

@@ -15,8 +15,8 @@ def test_same_as_the_web(case):
         width=case["size"]["width"],
         height=case["size"]["height"],
         anchor=case["position"]["anchor"],
-        margin_x=case["position"]["marginX"],
-        margin_y=case["position"]["marginY"],
+        offset_x=case["position"]["offsetX"],
+        offset_y=case["position"]["offsetY"],
         scale=case["scale"],
     )
     placement = place_scoreboard(package, case["video"]["width"], case["video"]["height"])

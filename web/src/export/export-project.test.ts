@@ -45,7 +45,7 @@ describe('contenido', () => {
   it('indica la versión', async () => {
     const { json } = await pack(sampleProject());
     expect(json<VersionFile>('metadata/version.json')).toEqual({
-      schema_version: 1,
+      schema_version: 2,
       application: 'VolleyScore Studio',
       version: expect.any(String),
       createdAt: '2026-12-07T20:00:00.000Z',
@@ -69,8 +69,8 @@ describe('línea temporal', () => {
   it('las imágenes son las del diseño activo, con el marcador de cada momento', async () => {
     const { text, timeline } = await pack(sampleProject());
     const shown = timeline.states.map(({ frame }) => texts(text(frame)));
-    expect(shown[2]).toEqual(['ÑUÑ', '0', '1', 'Tigres', '1', '1']);
-    expect(shown[6]).toEqual(['ÑUÑ', '1', '25', 'Tigres', '1', '22']);
+    expect(shown[2]).toEqual(['ÑUÑ', '0', '1', 'TIG', '1', '1']);
+    expect(shown[6]).toEqual(['ÑUÑ', '1', '25', 'TIG', '1', '22']);
     const { width, height } = timeline.size;
     for (const { frame } of timeline.states) {
       expect(text(frame)).toContain(` width="${width}" height="${height}" `);
