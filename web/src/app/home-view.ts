@@ -1,3 +1,4 @@
+import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { field } from '../components/field';
@@ -5,15 +6,24 @@ import { createImportForm } from '../components/import-form';
 import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
+import { timelineProblems } from '../domain/timeline';
 import type { ProjectStore } from '../services/project-store';
+import { saveCopy } from '../services/save-copy';
+import type { AppContext } from './app-context';
 import { projectHash } from './routes';
 
 const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
 
 /** Pantalla de inicio: crear un proyecto y gestionar los guardados. */
-export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createHomeView(
+  store: ProjectStore,
+  signal: AbortSignal,
+  { desktop, videos }: AppContext,
+): HTMLElement {
   const list = element('section', { ariaLabel: 'Proyectos guardados' });
   const status = element('p', { className: 'error', role: 'alert' });
+
+  const saved = element('p', { className: 'muted', role: 'status' });
 
   const refresh = async () => {
     try {
@@ -48,6 +58,21 @@ export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLEl
       void store.add(duplicateProject(project)).then(refresh);
     });
 
+    const copy = element('button', { type: 'button' }, 'Exportar ZIP');
+    copy.addEventListener('click', async () => {
+      copy.disabled = true;
+      status.textContent = '';
+      saved.textContent = '';
+      try {
+        const path = (await confirmIncomplete(project)) ? await saveCopy(project, desktop) : null;
+        if (path !== null) saved.textContent = `Se ha guardado «${path}».`;
+      } catch (error) {
+        console.error('No se ha podido exportar el proyecto', error);
+        status.textContent = `No se ha podido exportar «${name}».`;
+      }
+      copy.disabled = false;
+    });
+
     const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
     remove.addEventListener('click', async () => {
       const confirmed = await confirmDialog(
@@ -58,6 +83,8 @@ export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLEl
       status.textContent = '';
       try {
         await store.delete(project.id);
+        // Da igual si falla: solo ocupa sitio.
+        void videos?.delete(project.id).catch(() => {});
       } catch (error) {
         console.error('No se ha podido eliminar el proyecto', error);
         status.textContent = `No se ha podido eliminar «${name}».`;
@@ -76,6 +103,7 @@ export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLEl
         { className: 'actions' },
         element('a', { className: 'button primary', href: projectHash(project.id) }, 'Abrir'),
         duplicate,
+        copy,
         remove,
       ),
     );
@@ -92,8 +120,20 @@ export function createHomeView(store: ProjectStore, signal: AbortSignal): HTMLEl
     createImportForm(store, signal),
     element('h2', {}, 'Proyectos'),
     status,
+    saved,
     list,
   );
+}
+
+/** Se puede exportar igualmente, como copia de seguridad. */
+async function confirmIncomplete(project: Project): Promise<boolean> {
+  const problems = timelineProblems(project);
+  if (problems.length === 0) return true;
+  const message =
+    'Al proyecto le falta algo para generar el vídeo, pero puedes exportarlo como copia de ' +
+    `seguridad.\n\n${problems.join('\n')}`;
+  const options = [{ value: 'export', label: 'Exportar de todos modos', className: 'primary' }] as const;
+  return (await choiceDialog(message, options)) === 'export';
 }
 
 function createForm(store: ProjectStore): HTMLFormElement {

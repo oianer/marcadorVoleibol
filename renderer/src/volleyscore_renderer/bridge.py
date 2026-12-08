@@ -4,17 +4,23 @@ Each public method can be called from JavaScript, in a thread of its own; an exc
 """
 
 import base64
-import logging
 import os
-import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 from .storage import Storage, write_safely
+from .video_job import VideoJobs, check_video
 
-_log = logging.getLogger(__name__)
-GENERATOR_OPTION = "--generator"
+
+class Host(Protocol):
+    """The window. What is asked to the user is `None` if they cancel; `folder` is where to start."""
+
+    def ask_where_to_save(self, name: str) -> str | None: ...
+    def ask_video(self, folder: Path | None) -> str | None: ...
+    def ask_folder(self, folder: Path | None) -> str | None: ...
+    def page_is_ready(self) -> None: ...
+    def close(self) -> None: ...
 
 
 class Bridge:
@@ -22,14 +28,18 @@ class Bridge:
     def __init__(
         self,
         storage: Storage,
-        ask_where_to_save: Callable[[str], str | None],
-        on_page_ready: Callable[[], None],
-        close: Callable[[], None],
+        jobs: VideoJobs,
+        host: Host,
+        log_file: Path | None,
+        open_path: Callable[[Path], object] = os.startfile,
     ):
         self._storage = storage
-        self._ask_where_to_save = ask_where_to_save
-        self._on_page_ready = on_page_ready
-        self._close = close
+        self._jobs = jobs
+        self._host = host
+        self._log_file = log_file
+        self._open_path = open_path
+
+    # --- Projects ---
 
     def list_projects(self):
         return self._storage.list_projects()
@@ -52,26 +62,62 @@ class Bridge:
     def save_zip(self, name, content):
         """`content` in base64. Returns the path, or `None` if the user cancels."""
         data = base64.b64decode(content, validate=True)
-        chosen = self._ask_where_to_save(Path(name).name)
+        chosen = self._host.ask_where_to_save(Path(name).name)
         if not chosen:
             return None
         write_safely(Path(chosen), data)
         return chosen
 
-    def open_generator(self):
-        """The window that generates the video, until the interface does it."""
-        command = [sys.executable] if getattr(sys, "frozen", False) else _from_source()
-        # As another program: it must not share this one's temporary files (PyInstaller).
-        environment = os.environ | {"PYINSTALLER_RESET_ENVIRONMENT": "1"}
-        subprocess.Popen([*command, GENERATOR_OPTION], env=environment)
+    # --- Video ---
+
+    def choose_video(self, current):
+        """`current`: the path chosen before, or `None`. Returns the new one, or `None` if cancelled."""
+        return self._host.ask_video(_path(current).parent if current else None)
+
+    def choose_folder(self, current):
+        return self._host.ask_folder(_path(current) if current else None)
+
+    def check_video(self, path):
+        return check_video(_path(path))
+
+    def prepare_video(self, project_id, content, video, folder, quality):
+        """`content`: the ZIP of the project, in base64."""
+        if not isinstance(project_id, str):
+            raise ValueError("Invalid project identifier")
+        package = base64.b64decode(content, validate=True)
+        return self._jobs.prepare(project_id, package, _path(video), _path(folder), quality)
+
+    def start_video(self, prepared_id, overwrite):
+        self._jobs.start(prepared_id, overwrite)
+
+    def video_status(self):
+        return self._jobs.status()
+
+    def cancel_video(self):
+        self._jobs.cancel()
+
+    def open_result_folder(self):
+        result = self._jobs.result
+        if result is None:
+            raise ValueError("There is no result")
+        self._open_path(result.parent)
+
+    def open_log(self):
+        if self._log_file is None:
+            raise ValueError("There is no log")
+        self._open_path(self._log_file)
+
+    # --- Window ---
 
     def page_ready(self):
         """From now on, the page decides whether the window can be closed."""
-        self._on_page_ready()
+        self._host.page_is_ready()
 
     def close_window(self):
-        self._close()
+        self._host.close()
 
 
-def _from_source() -> list[str]:
-    return [sys.executable, "-m", __package__]
+def _path(value: object) -> Path:
+    if not isinstance(value, str) or "\0" in value or not Path(value).is_absolute():
+        raise ValueError("Invalid path")
+    return Path(value)

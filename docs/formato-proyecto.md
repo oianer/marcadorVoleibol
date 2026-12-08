@@ -13,7 +13,7 @@ Versión de esquema: **2**. La definición exacta son los tipos de [`project.ts`
 
 ## En el disco
 
-La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\projects\<id>.json`: `schema_version`, `project` (como `project.json` del ZIP), `scoreboard` (como `design/scoreboard.json`) y `logos` (los PNG en base64, por el nombre que tienen en el ZIP). Los atajos están aparte, en `settings.json`, y no viajan en el ZIP.
+La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\projects\<id>.json`: `schema_version`, `project` (como `project.json` del ZIP), `scoreboard` (como `design/scoreboard.json`) y `logos` (los PNG en base64, por el nombre que tienen en el ZIP). Los atajos y lo elegido para el vídeo de cada proyecto (`videos`: ruta, carpeta de destino y calidad) están aparte, en `settings.json`, y no viajan en el ZIP.
 
 ## Proyecto
 
@@ -118,7 +118,7 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 - Solo se leen los archivos de origen y los escudos, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
 - Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos.
 
-### Al abrir en el renderer
+### Al generar el vídeo
 
 - Solo se admite la versión de esquema conocida. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.

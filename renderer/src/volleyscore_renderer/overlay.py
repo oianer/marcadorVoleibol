@@ -1,7 +1,6 @@
 """The scoreboard over time, for FFmpeg: one image per state and the list of when each one is seen (D3)."""
 
 from dataclasses import dataclass
-from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
@@ -18,9 +17,6 @@ _EXTRA_MS = 3_600_000
 KEEP_TIMESTAMPS = (
     "-fps_mode", "passthrough", "-enc_time_base:v", "1:90000", "-video_track_timescale", "90000",
 )  # fmt: skip
-_STANDARD_RATES = [Fraction(n, 1001) for n in (24000, 30000, 60000, 120000)] + [
-    Fraction(n) for n in (24, 25, 30, 48, 50, 60, 100, 120)
-]
 
 
 @dataclass(frozen=True)
@@ -91,36 +87,3 @@ def composition_filter(video: VideoInfo, overlay: Overlay) -> str:
 
 def _is_hd(video: VideoInfo) -> bool:
     return max(video.width, video.height) >= 1280 or min(video.width, video.height) > 576
-
-
-def overlay_mov_frames(video: VideoInfo) -> int:
-    return max(1, round(video.duration_ms * _constant_rate(video.frame_rate) / 1000))
-
-
-def overlay_mov_args(video: VideoInfo, overlay: Overlay, output: Path) -> list[str]:
-    """Transparent ProRes 4444, of the size and duration of the video. To be run in the overlay folder."""
-    rate = _constant_rate(video.frame_rate)
-    place = overlay.placement
-    filters = [
-        "format=rgba",
-        f"pad={video.width}:{video.height}:{place.x}:{place.y}:black@0",
-        "scale=out_color_matrix=bt709:out_range=tv",
-        "format=yuva444p10le",
-        "setparams=color_primaries=bt709:color_trc=bt709",
-        # Last, so that the rest is done once per image. Up: never before its time.
-        f"fps={rate}:round=up",
-    ]
-    return [
-        *overlay.input_args, "-vf", ",".join(filters),
-        "-frames:v", str(overlay_mov_frames(video)),
-        "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", "16", "-vendor", "apl0",
-        "-f", "mov", str(output.absolute()),
-    ]  # fmt: skip
-
-
-def _constant_rate(rate: Fraction) -> Fraction:
-    """Some containers round it, and editors expect the usual ones."""
-    closest = min(_STANDARD_RATES, key=lambda standard: abs(standard - rate))
-    if abs(closest - rate) <= closest / 1000:
-        return closest
-    return rate.limit_denominator(1001)

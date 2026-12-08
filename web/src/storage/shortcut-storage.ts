@@ -1,5 +1,5 @@
 import { parseShortcuts, type Shortcuts } from '../domain/shortcuts';
-import type { Desktop } from '../services/desktop';
+import type { DesktopSettings } from './desktop-settings';
 
 const KEY = 'volleyscore.shortcuts';
 
@@ -29,15 +29,13 @@ export const browserShortcuts: ShortcutStorage = {
   },
 };
 
-/** En el `settings.json` de la aplicación de Windows (G4), sin tocar lo demás que contenga. */
-export async function desktopShortcuts(desktop: Desktop): Promise<ShortcutStorage> {
-  let settings = await readSettings(desktop);
+/** En la aplicación de Windows. */
+export function desktopShortcuts(settings: DesktopSettings): ShortcutStorage {
   return {
-    load: () => parseShortcuts(settings.shortcuts),
+    load: () => parseShortcuts(settings.get('shortcuts')),
     async save(shortcuts) {
-      settings = { ...settings, shortcuts };
       try {
-        await desktop.saveSettings(JSON.stringify(settings));
+        await settings.set('shortcuts', shortcuts);
         return true;
       } catch (error) {
         console.error('No se han podido guardar los atajos', error);
@@ -45,14 +43,4 @@ export async function desktopShortcuts(desktop: Desktop): Promise<ShortcutStorag
       }
     },
   };
-}
-
-async function readSettings(desktop: Desktop): Promise<Readonly<Record<string, unknown>>> {
-  try {
-    const settings: unknown = JSON.parse((await desktop.readSettings()) ?? '{}');
-    if (typeof settings === 'object' && settings !== null) return { ...settings };
-  } catch (error) {
-    console.error('No se pueden leer las preferencias', error);
-  }
-  return {};
 }

@@ -8,6 +8,59 @@ export interface StoredProject {
   readonly content: string | null;
 }
 
+export const QUALITIES = ['fast', 'balanced', 'high'] as const;
+export type Quality = (typeof QUALITIES)[number];
+
+export interface VideoCheck {
+  /** Si el archivo está donde estaba. */
+  readonly found: boolean;
+  readonly name: string;
+  readonly folder: string;
+  /** `null`, como los dos siguientes, si no se puede leer. */
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationMs: number | null;
+  readonly errors: readonly string[];
+  readonly warnings: readonly string[];
+}
+
+export interface PreparedVideo {
+  /** Para empezar; `null` si hay errores. */
+  readonly id: string | null;
+  readonly errors: readonly string[];
+  readonly warnings: readonly string[];
+  /** Archivo que se reemplazaría. */
+  readonly existing: string | null;
+}
+
+interface VideoJob {
+  readonly projectId: string;
+  /** Del archivo. */
+  readonly name: string;
+}
+
+export interface RunningVideo extends VideoJob {
+  readonly state: 'running';
+  readonly cancelling: boolean;
+  /** `null`, como los dos siguientes, si aún no se sabe. */
+  readonly phase: string | null;
+  /** De 0 a 1. */
+  readonly fraction: number | null;
+  readonly remainingSeconds: number | null;
+}
+
+/** El vídeo que se está generando o el último. */
+export type VideoStatus =
+  | { readonly state: 'idle' }
+  | RunningVideo
+  | (VideoJob & { readonly state: 'cancelled' })
+  | (VideoJob & { readonly state: 'failed'; readonly error: string })
+  | (VideoJob & {
+      readonly state: 'done';
+      readonly path: string;
+      readonly notices: readonly string[];
+    });
+
 /** Cada operación falla si no se puede completar. */
 export interface Desktop {
   listProjects(): Promise<readonly StoredProject[]>;
@@ -20,8 +73,22 @@ export interface Desktop {
   saveSettings(content: string): Promise<void>;
   /** Pregunta dónde guardarlo. Devuelve la ruta, o `null` si se cancela. */
   saveZip(name: string, zip: Blob): Promise<string | null>;
-  /** Abre la ventana que genera el vídeo. */
-  openGenerator(): Promise<void>;
+  /** Pregunta por un vídeo, empezando junto al actual. Devuelve la ruta, o `null` si se cancela. */
+  chooseVideo(current: string | null): Promise<string | null>;
+  chooseFolder(current: string | null): Promise<string | null>;
+  checkVideo(path: string): Promise<VideoCheck>;
+  /** `zip` es el proyecto exportado: lo que se edite después no cuenta (G5). */
+  prepareVideo(
+    projectId: string,
+    zip: Blob,
+    options: { readonly video: string; readonly folder: string; readonly quality: Quality },
+  ): Promise<PreparedVideo>;
+  /** `id` es el del último preparado. Solo puede haber uno en marcha. */
+  startVideo(id: string, overwrite: boolean): Promise<void>;
+  videoStatus(): Promise<VideoStatus>;
+  cancelVideo(): Promise<void>;
+  openResultFolder(): Promise<void>;
+  openLog(): Promise<void>;
   /** A partir de ahora, al cerrar la ventana se llama a `ask`, que decide si se cierra. */
   onClose(ask: () => void): Promise<void>;
   closeWindow(): Promise<void>;
@@ -36,7 +103,21 @@ export interface PythonApi {
   read_settings(): Promise<string | null>;
   save_settings(content: string): Promise<void>;
   save_zip(name: string, base64: string): Promise<string | null>;
-  open_generator(): Promise<void>;
+  choose_video(current: string | null): Promise<string | null>;
+  choose_folder(current: string | null): Promise<string | null>;
+  check_video(path: string): Promise<VideoCheck>;
+  prepare_video(
+    id: string,
+    base64: string,
+    video: string,
+    folder: string,
+    quality: string,
+  ): Promise<PreparedVideo>;
+  start_video(id: string, overwrite: boolean): Promise<void>;
+  video_status(): Promise<VideoStatus>;
+  cancel_video(): Promise<void>;
+  open_result_folder(): Promise<void>;
+  open_log(): Promise<void>;
   page_ready(): Promise<void>;
   close_window(): Promise<void>;
 }
@@ -66,13 +147,25 @@ export function createDesktop(api: PythonApi): Desktop {
     deleteProject: (id) => api.delete_project(id),
     readSettings: () => api.read_settings(),
     saveSettings: (content) => api.save_settings(content),
-    saveZip: async (name, zip) =>
-      api.save_zip(name, toBase64(new Uint8Array(await zip.arrayBuffer()))),
-    openGenerator: () => api.open_generator(),
+    saveZip: async (name, zip) => api.save_zip(name, await encode(zip)),
+    chooseVideo: (current) => api.choose_video(current),
+    chooseFolder: (current) => api.choose_folder(current),
+    checkVideo: (path) => api.check_video(path),
+    prepareVideo: async (projectId, zip, { video, folder, quality }) =>
+      api.prepare_video(projectId, await encode(zip), video, folder, quality),
+    startVideo: (id, overwrite) => api.start_video(id, overwrite),
+    videoStatus: () => api.video_status(),
+    cancelVideo: () => api.cancel_video(),
+    openResultFolder: () => api.open_result_folder(),
+    openLog: () => api.open_log(),
     onClose: (ask) => {
       window.addEventListener('volleyscore-close', ask);
       return api.page_ready();
     },
     closeWindow: () => api.close_window(),
   };
+}
+
+async function encode(blob: Blob): Promise<string> {
+  return toBase64(new Uint8Array(await blob.arrayBuffer()));
 }

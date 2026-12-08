@@ -22,12 +22,7 @@ Falta la carpeta `_internal`, que tiene que estar junto a `VolleyScore.exe`. Pas
 
 ## Cuánto ocupa
 
-| Archivo | Orientación a 1080p y 30 fotogramas |
-|---|---|
-| MOV transparente | Unos 150 MB por minuto con el diseño inicial: unos 13 GB en 90 minutos. Cuanto más grande es el marcador, más ocupa |
-| MP4 final | Depende del vídeo y de la calidad; suele parecerse al original |
-
-En 4K o a 60 fotogramas, bastante más. Antes de empezar se calcula si cabe en la carpeta de destino, pero **con el MOV ese cálculo se queda corto**: deja libres unos 20 GB para un partido de 90 minutos. Si no caben, elige otro sitio con **Carpeta de destino** (por ejemplo, un disco externo) o genera solo el MP4.
+El vídeo generado depende del original y de la calidad; suele ocupar algo parecido. Antes de empezar se avisa si puede no caber en la carpeta de destino: elige entonces otra con **Cambiar carpeta…** (por ejemplo, en un disco externo).
 
 Si el disco se llena a medias, el programa se detiene, lo explica y no deja archivos a medio hacer.
 
@@ -35,27 +30,27 @@ Si el disco se llena a medias, el programa se detiene, lo explica y no deja arch
 
 Depende del ordenador y del vídeo. Como referencia, para un partido de 90 minutos en un portátil con un i7 de 11.ª generación y vídeos de prueba a 1080p30:
 
-| Qué se genera | Tiempo aproximado |
+| Calidad | Tiempo aproximado |
 |---|---|
-| MP4 en calidad **Rápida** | De 25 a 40 minutos |
-| MP4 en calidad **Equilibrada** | A partir de 35 minutos |
-| MP4 en calidad **Alta** | De 50 minutos a más de hora y media |
-| MOV transparente | Más de dos horas |
+| **Rápida** | De 25 a 40 minutos |
+| **Equilibrada** | A partir de 35 minutos |
+| **Alta** | De 50 minutos a más de hora y media |
 
-Con **Ambos** se suman los dos. Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante más: la ventana estima lo que queda.
+Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante más: el programa estima lo que queda.
 
 Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede seguir usando, aunque irá más lento.
 
 ## El marcador cambia antes o después de tiempo
 
-En VolleyScore Studio, **Cronología** → **Desplazar (segundos)** mueve todos los eventos, o desde uno concreto: `2` los retrasa dos segundos y `-2` los adelanta. Después exporta otra vez el ZIP y genera de nuevo.
+**Cronología** → **Desplazar (segundos)** mueve todos los eventos, o desde uno concreto: `2` los retrasa dos segundos y `-2` los adelanta. Después genera de nuevo el vídeo.
 
 Comprueba también que el vídeo es el mismo sobre el que anotaste: si se ha recortado después, los tiempos cambian.
 
-## El programa no acepta el proyecto
+## No se puede generar el vídeo
 
-- **Eventos sin tiempo o desordenados**: complétalos en **Cronología** y vuelve a exportar. La pantalla **Exportación** dice cuáles faltan.
-- **Todos los cambios son posteriores al final del vídeo**: seguramente no es el vídeo de ese partido. Si solo lo son algunos, se puede continuar, pero no se verán: suele pasar cuando el vídeo es solo una parte del partido. Cada archivo necesita su proyecto (ver la [guía](guia-de-uso.md#crear-el-proyecto)).
+- **Eventos sin tiempo o desordenados**: complétalos en **Cronología**. La sección **Vídeo** dice qué falta.
+- **El vídeo ya no está ahí**: se ha movido, borrado o cambiado de nombre, o está en un disco que no está conectado. Elígelo de nuevo; el proyecto no pierde nada.
+- **Todos los cambios son posteriores al final del vídeo**: seguramente no es el vídeo de ese partido. Si solo lo son algunos, se puede continuar, pero no se verán: suele pasar cuando el vídeo es solo una parte del partido. Cada archivo necesita su proyecto (ver la [guía](guia-de-uso.md#2-crear-el-proyecto)).
 
 ## Advertencias sobre el vídeo
 
@@ -63,15 +58,23 @@ Se puede continuar; avisan de lo que puede notarse en el resultado.
 
 | Advertencia | Qué significa |
 |---|---|
-| Frecuencia de fotogramas variable | Típico de móviles. El MP4 la conserva; el MOV suelto tendrá frecuencia constante |
+| Frecuencia de fotogramas variable | Típico de móviles. El resultado la conserva, pero algunos editores de vídeo no la admiten bien |
 | HDR o más de 8 bits | El resultado es de 8 bits y los colores pueden cambiar |
 | Entrelazado | Pueden verse líneas en los movimientos rápidos |
 | Píxeles no cuadrados | El marcador puede verse estirado |
 
 ## Algo ha fallado
 
-Pulsa **Abrir registro** en la ventana. El archivo está en `%LOCALAPPDATA%\VolleyScore Renderer\registro.txt` y contiene los detalles técnicos. Incluye las rutas de tus archivos: revísalo antes de compartirlo.
+Pulsa **Abrir registro** en la sección **Vídeo**. El archivo está en `%LOCALAPPDATA%\VolleyScore\registro.txt` y contiene los detalles técnicos. Incluye las rutas de tus archivos: revísalo antes de compartirlo.
 
-## Han desaparecido mis proyectos de la web
+## El programa dice que falta WebView2
 
-Se guardan en el navegador. No aparecen en otro navegador u ordenador, en una ventana privada ni después de borrar los datos del sitio. Recupéralos importando el ZIP exportado; conviene exportar después de cada partido.
+Es un componente de Microsoft que Windows 11 y casi todos los Windows 10 ya incluyen. El aviso indica de dónde descargarlo; instálalo y vuelve a abrir VolleyScore.
+
+## Un proyecto está dañado
+
+La pantalla de inicio indica qué archivo no se puede leer. No se borra y los demás proyectos funcionan. Si tienes una copia en ZIP, impórtala.
+
+## Mis proyectos de la web no aparecen
+
+La web los guarda en el navegador y el programa, en el ordenador. Ábrela en el mismo navegador en que los creaste, exporta su ZIP en **Exportación** e impórtalo en el programa.

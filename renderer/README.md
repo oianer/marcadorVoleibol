@@ -21,7 +21,7 @@ ruff check
 pytest
 ```
 
-Las pruebas fallan, no se omiten, si falta FFmpeg. Las de la ventana necesitan una sesión de escritorio.
+Las pruebas fallan, no se omiten, si falta FFmpeg. La ventana real se prueba con el ejecutable.
 
 ## Abrir el programa
 
@@ -34,11 +34,7 @@ $env:PYTHONPATH = "src"
 python -m volleyscore_renderer
 ```
 
-Los proyectos y los atajos se guardan en `%LOCALAPPDATA%\VolleyScore`.
-
-Por ahora el vídeo se genera en otra ventana, que se abre desde **Exportación** o con `--generator`. En ella se eligen el ZIP, el vídeo y la carpeta de destino (por defecto, la del vídeo). Los archivos se llaman como el partido, con ` - marcador` al final.
-
-El registro técnico se guarda en `%LOCALAPPDATA%\VolleyScore\registro.txt`; el del generador, en `registro-generador.txt`.
+Los proyectos, las preferencias y el registro técnico (`registro.txt`) se guardan en `%LOCALAPPDATA%\VolleyScore`.
 
 ## Generar el ejecutable
 
@@ -49,7 +45,7 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 ./smoke-test.ps1
 ```
 
-`build.ps1` compila la interfaz, descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` genera un vídeo y abre la interfaz con ese programa sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia.
+`build.ps1` compila la interfaz, descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` importa un proyecto y genera su vídeo con ese programa, sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia.
 
 ## Publicar una versión
 
@@ -64,16 +60,16 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
   - `desktop.py`, `bridge.py` y `local_server.py`: la ventana, lo que la interfaz puede pedir a Python y el servidor que la sirve.
   - `storage.py`: proyectos y preferencias en el disco.
   - `single_instance.py` y `webview2.py`: una sola ventana y aviso si falta WebView2.
-  - `window.py`: ventana del generador.
-  - `self_test.py` e `interface_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
+  - `video_job.py`: generación del vídeo del proyecto en segundo plano.
+  - `self_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
   - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
-  - `overlay.py`: imágenes y lista temporal para FFmpeg, filtro de composición y MOV transparente.
+  - `overlay.py`: imágenes y lista temporal para FFmpeg y filtro de composición.
   - `composition.py`: MP4 final, calidades y audio.
-  - `render_job.py`: proceso completo, con progreso, cancelación y archivos parciales.
-  - `result_check.py`: comprobación de los archivos generados.
+  - `render_job.py`: proceso completo, con progreso, cancelación y archivo parcial.
+  - `result_check.py`: comprobación del archivo generado.
 - `tests/`: pruebas con `pytest`.
 - `requirements*.txt`: versiones exactas.
 - `bundle/`: licencias y aviso que acompañan al programa y notas de la release.

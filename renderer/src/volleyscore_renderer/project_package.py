@@ -1,4 +1,4 @@
-"""Reads the ZIP exported by VolleyScore Studio. Documented in docs/formato-proyecto.md.
+"""Reads the ZIP that the interface creates. Documented in docs/formato-proyecto.md.
 
 Entries are read by name into memory; nothing is extracted, so the paths in the ZIP are harmless (D9).
 """
@@ -25,7 +25,7 @@ _TIMELINE = "overlay/timeline.json"
 _FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
 _ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
 _MAX_SIDE = 20_000
-_EXPORT_AGAIN = "Vuelve a exportar el proyecto desde VolleyScore."
+_TRY_AGAIN = "Vuelve a intentarlo; si se repite, consulta el registro."
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class _Entries:
             )
         if info.flag_bits & 1:
             raise RendererError("El archivo del proyecto está protegido con contraseña.")
-        damaged = RendererError(f"El archivo {name} del proyecto está dañado. {_EXPORT_AGAIN}")
+        damaged = RendererError(f"El archivo {name} del proyecto está dañado. {_TRY_AGAIN}")
         if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise damaged
         self._available -= info.file_size
@@ -126,7 +126,7 @@ def _parse(name: str, content: bytes) -> object:
 
 
 def _invalid(name: str) -> RendererError:
-    return RendererError(f"El archivo {name} del proyecto no es válido. {_EXPORT_AGAIN}")
+    return RendererError(f"El archivo {name} del proyecto no es válido. {_TRY_AGAIN}")
 
 
 def _read(entries: _Entries) -> ProjectPackage:
@@ -143,15 +143,14 @@ def _read(entries: _Entries) -> ProjectPackage:
     for source, content in sources.items():
         if fingerprints.text(source) != hashlib.sha256(content).hexdigest():
             raise RendererError(
-                "El marcador del paquete no corresponde a su proyecto: se ha modificado después de "
-                f"exportarlo. {_EXPORT_AGAIN}"
+                f"El marcador no corresponde al proyecto. {_TRY_AGAIN}"
             )
 
     if not timeline.flag("renderable"):
         reasons = timeline.texts("problems") or ["El proyecto está incompleto."]
         raise RendererError(
-            "El proyecto no está listo para generar el vídeo. Complétalo en VolleyScore y "
-            "vuelve a exportarlo:\n" + "\n".join(f"- {reason}" for reason in reasons)
+            "El proyecto no está listo para generar el vídeo. Complétalo:\n"
+            + "\n".join(f"- {reason}" for reason in reasons)
         )
 
     size = timeline.child("size")
@@ -184,14 +183,14 @@ def _read(entries: _Entries) -> ProjectPackage:
 def _check_version(content: object) -> None:
     version = content.get("schema_version") if isinstance(content, dict) else None
     if type(version) is not int or version < 1:
-        raise RendererError(f"El paquete no indica una versión válida. {_EXPORT_AGAIN}")
+        raise RendererError(f"El paquete no indica una versión válida. {_TRY_AGAIN}")
     if version > SCHEMA_VERSION:
         raise RendererError(
             "El paquete se creó con una versión posterior de VolleyScore. "
             "Actualiza el programa para poder usarlo."
         )
     if version < SCHEMA_VERSION:
-        raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_EXPORT_AGAIN}")
+        raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_TRY_AGAIN}")
 
 
 def _read_states(timeline: "_Object") -> tuple[OverlayState, ...]:
@@ -216,7 +215,7 @@ def _read_frames(
         try:
             check_svg(frames[name], width, height)
         except RendererError as error:
-            raise RendererError(f"La imagen {name} del proyecto {error}. {_EXPORT_AGAIN}") from error
+            raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
     return frames
 
 

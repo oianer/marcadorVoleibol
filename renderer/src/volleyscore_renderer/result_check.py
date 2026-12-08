@@ -20,15 +20,15 @@ def original_end_ms(video: VideoInfo, tools: FFmpegTools) -> int:
     """Instant at which the last frame of the original should be."""
     if video.exact_duration:
         # Better than looking for it: a truncated video would seem to be right.
-        return header_end_ms(video)
+        return _header_end_ms(video)
     try:
         end = _last_frame_ms(video.path, video.stream_index, video.duration_ms, tools)
     except RendererError:
         end = None
-    return header_end_ms(video) if end is None else end
+    return _header_end_ms(video) if end is None else end
 
 
-def header_end_ms(video: VideoInfo) -> int:
+def _header_end_ms(video: VideoInfo) -> int:
     return max(0, video.duration_ms - round(1000 / video.frame_rate))
 
 
@@ -46,24 +46,24 @@ def _last_frame_ms(path: Path, stream: int, duration_ms: int, tools: FFmpegTools
 
 
 def check_result(
-    path: Path, video: VideoInfo, tools: FFmpegTools, *, codec: str, end_ms: int, audio_streams: int
+    path: Path, video: VideoInfo, tools: FFmpegTools, *, end_ms: int, audio_streams: int
 ) -> None:
     """Raises `RendererError` if it is incomplete or unlike the original video."""
-    problem = _problem(path, video, tools, codec, end_ms, audio_streams)
+    problem = _problem(path, video, tools, end_ms, audio_streams)
     if problem:
         _log.error("%s: %s", path.name, problem)
         raise RendererError(f"El archivo generado no es correcto y se ha descartado: {problem}.")
 
 
 def _problem(
-    path: Path, video: VideoInfo, tools: FFmpegTools, codec: str, end_ms: int, audio_streams: int
+    path: Path, video: VideoInfo, tools: FFmpegTools, end_ms: int, audio_streams: int
 ) -> str | None:
     if not _is_complete(path):
         return "está incompleto"
     try:
         streams = ffprobe(path, tools, "-show_streams").get("streams", [])
         videos = [stream for stream in streams if stream.get("codec_type") == "video"]
-        if len(videos) != 1 or videos[0].get("codec_name") != codec:
+        if len(videos) != 1 or videos[0].get("codec_name") != "h264":
             return "no contiene el vídeo"
         size = videos[0].get("width"), videos[0].get("height")
         if size != (video.width, video.height):
@@ -81,7 +81,7 @@ def _problem(
 
 
 def _is_complete(path: Path) -> bool:
-    """MP4 and MOV are a sequence of boxes with their size; FFmpeg would open a file without its end."""
+    """An MP4 is a sequence of boxes with their size; FFmpeg would open a file without its end."""
     position, kinds = 0, set()
     try:
         total = path.stat().st_size

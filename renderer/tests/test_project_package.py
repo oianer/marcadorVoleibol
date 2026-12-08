@@ -52,13 +52,13 @@ def test_package_of_version_1():
     message = error_of(FIXTURES / "match-v1.zip")
 
     assert "versión antigua" in message
-    assert "Vuelve a exportar" in message
+    assert "Vuelve a intentarlo" in message
 
 
 def test_explains_what_is_missing_in_an_incomplete_project():
     message = error_of(FIXTURES / "incomplete.zip")
 
-    assert "Complétalo en VolleyScore" in message
+    assert "Complétalo" in message
     assert "- 1 evento no tiene tiempo." in message
     assert "- 1 evento tiene un tiempo negativo." in message
 
@@ -117,10 +117,10 @@ def test_invalid_json(make_package, content):
 
 @pytest.mark.parametrize("version, expected", [
     (3, "Actualiza el programa"),
-    (0, "Vuelve a exportar"),
-    (None, "Vuelve a exportar"),
-    (True, "Vuelve a exportar"),
-    ("1", "Vuelve a exportar"),
+    (0, "Vuelve a intentarlo"),
+    (None, "Vuelve a intentarlo"),
+    (True, "Vuelve a intentarlo"),
+    ("1", "Vuelve a intentarlo"),
 ])  # fmt: skip
 def test_unsupported_version(make_package, version, expected):
     # A newer package may have nothing else that we know.
@@ -134,7 +134,7 @@ def test_unsupported_version(make_package, version, expected):
 def test_edited_by_hand(make_package, name):
     with zipfile.ZipFile(FIXTURES / "match.zip") as source:
         content = source.read(name)
-    assert "no corresponde a su proyecto" in error_of(make_package({name: content + b" "}))
+    assert "no corresponde al proyecto" in error_of(make_package({name: content + b" "}))
 
 
 STATE = {"fromMs": 0, "frame": FRAME}

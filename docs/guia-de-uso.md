@@ -1,25 +1,26 @@
 # Guía de uso
 
-Para poner el marcador en el vídeo de un partido se usan dos programas:
+VolleyScore es un programa de Windows que pone el marcador en el vídeo de un partido: anotas lo que pasa, con el momento del vídeo en que pasa, diseñas el marcador y generas el vídeo.
 
-1. **VolleyScore Studio**, una web: anotas lo que pasa en el partido, con el momento del vídeo en que pasa, diseñas el marcador y descargas un ZIP.
-2. **VolleyScore Renderer**, un programa de Windows: junta ese ZIP con tu vídeo.
-
-El vídeo no se sube a ningún sitio: la web no lo necesita y el programa trabaja en tu ordenador. El vídeo original no se modifica.
+Todo se queda en tu ordenador y el vídeo original no se modifica.
 
 Si algo no va como esperas, mira [problemas frecuentes](problemas-frecuentes.md).
 
-## 1. Anotar el partido en VolleyScore Studio
+## 1. Descargar el programa
 
-Abre <https://volleyscore-studio.vercel.app> y ten el vídeo a mano en tu reproductor habitual.
+Necesitas Windows 10 u 11 de 64 bits. No hay que instalar Python ni FFmpeg.
 
-### Crear el proyecto
+1. En la [página de versiones](https://github.com/oianer/marcador/releases), descarga `VolleyScore-…-windows-x64.zip`. El repositorio es privado: hace falta una cuenta de GitHub con acceso, o que alguien que lo tenga te pase el ZIP.
+2. Haz clic derecho sobre él y elige **Extraer todo**. No abras el programa desde dentro del ZIP.
+3. Abre `VolleyScore.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
 
-En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre a los archivos) y pulsa **Crear proyecto**.
+Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyectos se conservan.
+
+## 2. Crear el proyecto
+
+En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre al vídeo) y pulsa **Crear proyecto**.
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en la pantalla de inicio para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
-
-### Partido, equipos y sets
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** es opcional y sirve para avisar de tiempos que se salen de él.
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El marcador muestra el **Nombre corto** si lo rellenas; si no, el nombre.
@@ -27,9 +28,9 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 
 Todo se guarda solo, según lo escribes.
 
-### Anotar en **Marcador**
+## 3. Anotar el partido en **Marcador**
 
-El **Tiempo del vídeo** es el que marca tu reproductor en ese momento. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
+Abre el vídeo en tu reproductor habitual. El **Tiempo del vídeo** es el que marca el reproductor en ese momento. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
 
 1. Busca en el vídeo el comienzo del primer set y escribe su tiempo.
 2. Elige quién saca y pulsa **Empezar el set 1**.
@@ -49,38 +50,25 @@ Aquí están todos los eventos. Puedes editarlos, insertar los que falten, borra
 - Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado (por ejemplo, el cronómetro empezó tarde), usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
 
-### Diseñar en **Diseño**
+## 4. Diseñar el marcador en **Diseño**
 
 La vista previa enseña el marcador mientras eliges formato (horizontal o compacto), qué se muestra, colores, tipografía, tamaños, posición y escala. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
 
 En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde el principio del vídeo, y si desaparece antes de que acabe.
 
-### Descargar el ZIP en **Exportación**
+## 5. Generar el vídeo en **Vídeo**
 
-Pulsa **Exportar ZIP**. Si el botón dice **Exportar de todos modos**, encima se explica qué falta: ese ZIP sirve de copia de seguridad, pero no para generar el vídeo.
+1. Pulsa **Elegir vídeo…**. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.
+2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
+3. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
+4. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.
 
-Los proyectos se guardan **en ese navegador y en ese ordenador**. Exporta el ZIP para tener copia o para seguir en otro sitio: se recupera con **Importar un proyecto**.
+Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
-## 2. Generar el vídeo con VolleyScore Renderer
+Al terminar, **Abrir carpeta** lleva al vídeo, un MP4 que se llama como el partido con ` - marcador` al final. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
 
-Necesitas Windows 10 u 11 de 64 bits. No hay que instalar Python ni FFmpeg.
+## Copias de seguridad
 
-### Descargarlo
+Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en la pantalla de inicio; se recupera con **Importar un proyecto**. El ZIP no incluye el vídeo.
 
-1. En la [página de versiones](https://github.com/oianer/marcador/releases), descarga `VolleyScore-…-windows-x64.zip`. El repositorio es privado: hace falta una cuenta de GitHub con acceso, o que alguien que lo tenga te pase el ZIP.
-2. Haz clic derecho sobre él y elige **Extraer todo**. No abras el programa desde dentro del ZIP.
-3. Abre `VolleyScore.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
-
-### Usarlo
-
-1. En **Archivos**, elige el **Proyecto (ZIP)** y el **Vídeo**. La **Carpeta de destino** es la del vídeo, salvo que elijas otra.
-2. En **Qué generar**:
-   - **Vídeo final (MP4)**: tu vídeo con el marcador puesto. Es lo habitual.
-   - **Overlay transparente (MOV)**: solo el marcador, para montarlo tú en un editor de vídeo. [Ocupa mucho](problemas-frecuentes.md#cuánto-ocupa) y [tarda más que el MP4](problemas-frecuentes.md#cuánto-tarda).
-   - **Ambos**.
-3. En **Calidad del vídeo final**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-4. Pulsa **Generar**. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.
-
-La ventana muestra el avance y el tiempo que queda. Se puede cancelar. Al terminar, **Abrir carpeta** lleva a los archivos, que se llaman como el partido con ` - marcador` al final.
-
-Antes de generar un partido entero, merece la pena abrir el resultado y comprobar varios puntos repartidos: el principio, la mitad y el final.
+También se pueden importar los ZIP de los partidos anotados en la [versión web](https://volleyscore-studio.vercel.app), que ya no recibe cambios.

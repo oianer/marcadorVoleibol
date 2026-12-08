@@ -3,7 +3,6 @@ import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createDesignView } from './design-view';
-import { createExportView } from './export-view';
 import { createHomeView } from './home-view';
 import { createMatchView } from './match-view';
 import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
@@ -11,6 +10,7 @@ import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
 import { createTeamsView } from './teams-view';
 import { createTimelineView } from './timeline-view';
+import { createVideoView } from './video-view';
 
 /** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
 type View = (store: ProjectStore, signal: AbortSignal, context: AppContext) => HTMLElement;
@@ -22,7 +22,7 @@ const VIEWS: Record<SectionId, View> = {
   scoreboard: createScoreboardView,
   timeline: createTimelineView,
   design: createDesignView,
-  export: createExportView,
+  video: createVideoView,
 };
 
 /** Cabecera, navegación y la vista que indique la dirección. */
@@ -76,7 +76,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       store.close();
       current = null;
       showNavigation(null);
-      main.replaceChildren(createHomeView(store, signal));
+      main.replaceChildren(createHomeView(store, signal, context));
       return;
     }
 

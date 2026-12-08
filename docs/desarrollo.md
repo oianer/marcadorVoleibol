@@ -6,13 +6,13 @@
 |---|---|---|
 | Git | Todo | |
 | Node.js | La interfaz y el ejecutable | 24 (mínimo 22.12) |
-| Python | El renderer | 3.12 |
-| PowerShell | El renderer y su ejecutable | 7 |
-| FFmpeg y ffprobe | Probar y ejecutar el renderer desde el código | Con `libx264` |
+| Python | El programa de Windows | 3.12 |
+| PowerShell | El programa y su ejecutable | 7 |
+| FFmpeg y ffprobe | Probar y ejecutar el programa desde el código | Con `libx264` |
 
 ## La interfaz
 
-Es la de la aplicación de Windows y también funciona sola en un navegador, que guarda sus propios proyectos.
+Es la de la aplicación de Windows y también funciona sola en un navegador, que guarda sus propios proyectos y no puede generar el vídeo.
 
 Desde `web/`:
 
@@ -27,13 +27,13 @@ npm run build       # resultado en web/dist
 
 `npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web, ahora congelada, en [`despliegue.md`](despliegue.md).
 
-## El renderer
+## El programa de Windows
 
 Preparación, pruebas, ejecución, estructura, ejecutable y publicación de versiones: [`renderer/README.md`](../renderer/README.md).
 
 ## FFmpeg
 
-El renderer lo ejecuta como programa aparte. Lo busca junto al ejecutable y, si no está, en el PATH.
+Se ejecuta como programa aparte. Se busca junto al ejecutable y, si no está, en el PATH.
 
 CI y el ejecutable usan la misma compilación, la `essentials` de <https://www.gyan.dev/ffmpeg/builds/> (GPL 3), fijada con su huella en [`renderer/fetch-ffmpeg.ps1`](../renderer/fetch-ffmpeg.ps1). Para usarla también en local, desde `renderer/`:
 

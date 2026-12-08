@@ -7,7 +7,7 @@ export const SECTIONS = [
   { id: 'scoreboard', slug: 'marcador', label: 'Marcador' },
   { id: 'timeline', slug: 'cronologia', label: 'Cronología' },
   { id: 'design', slug: 'diseno', label: 'Diseño' },
-  { id: 'export', slug: 'exportacion', label: 'Exportación' },
+  { id: 'video', slug: 'video', label: 'Vídeo' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

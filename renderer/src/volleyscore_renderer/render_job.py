@@ -1,4 +1,4 @@
-"""The whole process: from the package and the video to the finished files, or to nothing at all."""
+"""The whole process: from the package and the video to the finished file, or to nothing at all."""
 
 import logging
 import shutil
@@ -20,20 +20,17 @@ from .composition import (
 )
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
-from .overlay import Overlay, overlay_mov_args, overlay_mov_frames, prepare_overlay
+from .overlay import Overlay, prepare_overlay
 from .project_package import ProjectPackage
-from .result_check import check_result, header_end_ms, original_end_ms
+from .result_check import check_result, original_end_ms
 from .video_info import VideoInfo
 
 _log = logging.getLogger(__name__)
-# Measured: 65 MB per minute at 1080p30. Rounded up.
-_MOV_BYTES_PER_PIXEL = 0.02
 _RETRIES = 10
 _RETRY_SECONDS = 0.2
 
 PREPARING = "Preparando el marcador"
-MAKING_MOV = "Generando el overlay transparente"
-MAKING_MP4 = "Generando el vídeo final"
+GENERATING = "Generando el vídeo"
 CHECKING = "Comprobando el resultado"
 
 
@@ -43,19 +40,15 @@ class RenderJob:
     video: VideoInfo
     tools: FFmpegTools
     folder: Path
-    # Of the files, without extension.
+    # Of the file, without extension.
     name: str
-    mp4: bool = True
-    mov: bool = False
     quality: Quality = BALANCED
-    # Only if the user has agreed to replace `existing_outputs`.
+    # Only if the user has agreed to replace `output`.
     overwrite: bool = False
 
     @property
-    def outputs(self) -> tuple[Path, ...]:
-        # The quickest one first.
-        kinds = [".mov"] * self.mov + [".mp4"] * self.mp4
-        return tuple(self.folder.absolute() / f"{self.name}{kind}" for kind in kinds)
+    def output(self) -> Path:
+        return self.folder.absolute() / f"{self.name}.mp4"
 
 
 @dataclass(frozen=True)
@@ -69,23 +62,19 @@ class Progress:
 
 @dataclass(frozen=True)
 class RenderResult:
-    files: tuple[Path, ...]
+    file: Path
     notices: tuple[str, ...]
 
 
-def existing_outputs(job: RenderJob) -> list[Path]:
-    return [path for path in job.outputs if path.exists()]
+def replaces_original(job: RenderJob) -> bool:
+    # Not by name: case, short names and links lead to the same file.
+    return job.output.exists() and job.output.samefile(job.video.path)
 
 
 def space_warning(job: RenderJob) -> str | None:
     """To be shown before starting."""
-    needed = 0
     try:
-        if job.mp4:
-            needed += estimate_mp4_bytes(job.video, job.quality)
-        if job.mov:
-            pixels = job.video.width * job.video.height * overlay_mov_frames(job.video)
-            needed += round(pixels * _MOV_BYTES_PER_PIXEL)
+        needed = estimate_mp4_bytes(job.video, job.quality)
         free = shutil.disk_usage(job.folder).free
     except OSError:
         # `render` will explain it.
@@ -109,27 +98,26 @@ def render(
     on_progress: Callable[[Progress], None] = lambda progress: None,
     cancel: Event | None = None,
 ) -> RenderResult:
-    """If it raises, with `RendererError` or `JobCancelled`, it leaves no files.
+    """If it raises, with `RendererError` or `JobCancelled`, it leaves no file.
 
     `on_progress` may be called from another thread.
     """
     cancel = cancel or Event()
-    _check_outputs(job)
-    partials: dict[Path, Path] = {}
+    _check_output(job)
+    partial: Path | None = None
     try:
         with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as folder:
             on_progress(Progress(PREPARING))
             overlay = prepare_overlay(job.package, job.video, Path(folder))
-            for output in job.outputs:
-                _stop_if(cancel)
-                partials[output] = _create_partial(output)
-                _make(job, overlay, partials[output], on_progress, cancel)
+            _stop_if(cancel)
+            partial = _create_partial(job.output)
+            _make(job, overlay, partial, on_progress, cancel)
         _stop_if(cancel)
-        files = tuple(_publish(partial, output, job.overwrite) for output, partial in partials.items())
+        file = _publish(partial, job.output, job.overwrite)
     finally:
-        for partial in partials.values():
+        if partial:
             _remove(partial)
-    return RenderResult(files, tuple(audio_notices(job.video)) if job.mp4 else ())
+    return RenderResult(file, tuple(audio_notices(job.video)))
 
 
 def _stop_if(cancel: Event) -> None:
@@ -137,17 +125,13 @@ def _stop_if(cancel: Event) -> None:
         raise JobCancelled
 
 
-def _check_outputs(job: RenderJob) -> None:
-    if not job.outputs:
-        raise RendererError("No se ha elegido qué generar.")
+def _check_output(job: RenderJob) -> None:
     if not job.folder.is_dir():
         raise RendererError("No se encuentra la carpeta de destino.")
-    for path in existing_outputs(job):
-        # Not by name: case, short names and links lead to the same file.
-        if path.samefile(job.video.path):
-            raise RendererError("El resultado no puede reemplazar al vídeo original. Elige otro destino.")
-        if not job.overwrite:
-            raise RendererError(f"Ya existe el archivo {path.name}.")
+    if replaces_original(job):
+        raise RendererError("El resultado no puede reemplazar al vídeo original. Elige otro destino.")
+    if job.output.exists() and not job.overwrite:
+        raise RendererError(f"Ya existe el archivo {job.output.name}.")
 
 
 def _create_partial(output: Path) -> Path:
@@ -168,33 +152,25 @@ def _make(
     job: RenderJob, overlay: Overlay, partial: Path, on_progress: Callable[[Progress], None], cancel: Event
 ) -> None:
     video, tools = job.video, job.tools
-    if partial.suffix == ".mp4":
-        phase, codec, audio = MAKING_MP4, "h264", audio_stream_count(video)
-        args = mp4_args(video, overlay, job.quality, partial)
-        end_ms = original_end_ms(video, tools)
-    else:
-        phase, codec, audio = MAKING_MOV, "prores", 0
-        args = overlay_mov_args(video, overlay, partial)
-        end_ms = header_end_ms(video)
-    on_time = _phase_progress(phase, video.duration_ms, on_progress)
+    args = mp4_args(video, overlay, job.quality, partial)
+    end_ms = original_end_ms(video, tools)
+    on_time = _phase_progress(video.duration_ms, on_progress)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)
     on_progress(Progress(CHECKING))
-    check_result(partial, video, tools, codec=codec, end_ms=end_ms, audio_streams=audio)
+    check_result(partial, video, tools, end_ms=end_ms, audio_streams=audio_stream_count(video))
 
 
-def _phase_progress(
-    phase: str, duration_ms: int, on_progress: Callable[[Progress], None]
-) -> Callable[[int], None]:
+def _phase_progress(duration_ms: int, on_progress: Callable[[Progress], None]) -> Callable[[int], None]:
     start = time.monotonic()
     best = 0.0
-    on_progress(Progress(phase, 0.0))
+    on_progress(Progress(GENERATING, 0.0))
 
     def on_time(ms: int) -> None:
         nonlocal best
         best = max(best, min(1.0, ms / duration_ms))
         if best > 0:
-            on_progress(Progress(phase, best, (time.monotonic() - start) * (1 - best) / best))
+            on_progress(Progress(GENERATING, best, (time.monotonic() - start) * (1 - best) / best))
 
     return on_time
 

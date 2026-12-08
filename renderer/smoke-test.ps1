@@ -1,5 +1,5 @@
 #requires -Version 7.0
-# Genera un vídeo y abre la interfaz con el programa empaquetado, sin Python ni FFmpeg en el PATH y en una ruta con
+# Importa un proyecto y genera su vídeo con el programa empaquetado, sin Python ni FFmpeg en el PATH y en una ruta con
 # espacios, tildes y eñes. Uso: ./smoke-test.ps1 [-App <carpeta del programa>]
 param([string]$App = (Join-Path $PSScriptRoot "dist/VolleyScore"))
 $ErrorActionPreference = "Stop"
@@ -21,7 +21,7 @@ try {
     foreach ($argument in "--self-test", $package, $video, $folder) { $start.ArgumentList.Add($argument) }
     $start.Environment["PATH"] = "$env:SystemRoot\System32;$env:SystemRoot"
     $start.Environment["LOCALAPPDATA"] = $work
-    foreach ($name in "PYTHONHOME", "PYTHONPATH", "TCL_LIBRARY", "TK_LIBRARY") {
+    foreach ($name in "PYTHONHOME", "PYTHONPATH") {
         [void]$start.Environment.Remove($name)
     }
     $process = [Diagnostics.Process]::Start($start)
@@ -33,10 +33,9 @@ try {
     $log = Join-Path $work "VolleyScore/registro.txt"
     $text = (Test-Path $log) ? (Get-Content -Raw $log) : "(sin registro)"
     if ($process.ExitCode -ne 0) { throw "El programa ha fallado ($($process.ExitCode)):`n$text" }
-    $results = Get-ChildItem $folder -File | Where-Object Name -Like "* - marcador.*"
-    $kinds = ($results.Extension | Sort-Object) -join " "
-    if ($kinds -ne ".mov .mp4") { throw "Se esperaban un MOV y un MP4:`n$text" }
-    if (-not $text.Contains("Interface test: passed")) { throw "No se ha probado la interfaz:`n$text" }
+    $results = @(Get-ChildItem $folder -File | Where-Object Name -Like "* - marcador.*")
+    if ($results.Count -ne 1 -or $results[0].Extension -ne ".mp4") { throw "Se esperaba un MP4:`n$text" }
+    if (-not $text.Contains("Self-test: passed")) { throw "No ha terminado la prueba:`n$text" }
     if (-not $text.Contains((Join-Path $App "ffmpeg.exe"))) { throw "No ha usado su propio FFmpeg:`n$text" }
     $results | ForEach-Object { "Generado: $($_.Name) ($($_.Length) bytes)" }
     "Prueba superada: $App"

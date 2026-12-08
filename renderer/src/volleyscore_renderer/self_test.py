@@ -1,68 +1,187 @@
-"""`--self-test ZIP VIDEO FOLDER`: generates both files through the window, without showing it.
+"""`--self-test ZIP VIDEO FOLDER`: uses the program as a user would, without showing it.
 
-It is how the packaged program is checked, as it has no console and nobody to click on it.
+It is how the packaged program is checked, as it has no console and nobody to click on it. It imports the
+project, generates its video while the project is edited, and compares it with that of the exported ZIP.
 """
 
+import base64
+import hashlib
+import json
 import logging
+import os
+import tempfile
 import time
-import tkinter as tk
 from pathlib import Path
+from threading import Event, Timer
 
-from .window import Dialogs, MainWindow
+from .composition import HIGH
+from .desktop import DesktopWindow
+from .preflight import check_inputs
+from .render_job import RenderJob, render
 
 OPTION = "--self-test"
-_TIMEOUT_SECONDS = 600
+_TIMEOUT_SECONDS = 500
+_STEP_SECONDS = 60
 _log = logging.getLogger(__name__)
 
+# Each one returns whether it could be done.
+_IMPORT = """
+(() => {
+  const input = document.querySelector('input[type=file]');
+  if (!input) return false;
+  const bytes = Uint8Array.from(atob(%s), (char) => char.charCodeAt(0));
+  const files = new DataTransfer();
+  files.items.add(new File([bytes], 'proyecto.zip'));
+  input.files = files.files;
+  input.dispatchEvent(new Event('change'));
+  return true;
+})()
+"""
+_CLICK = """
+(() => {
+  const button = [...document.querySelectorAll('button')].find((item) => item.textContent === %s);
+  if (!button || button.disabled) return false;
+  button.click();
+  return true;
+})()
+"""
+_CHOOSE_QUALITY = """
+(() => {
+  const radio = document.querySelector('input[name=quality][value=%s]');
+  radio?.click();
+  return radio?.checked ?? false;
+})()
+"""
+_RENAME = """
+(() => {
+  const name = document.querySelector('main form input');
+  if (!name || !location.hash.endsWith('/partido')) return false;
+  name.value = %s;
+  name.dispatchEvent(new Event('input'));
+  return true;
+})()
+"""
+_NEW_NAME = "Editado después, Peñón"
 
-class _Answers(Dialogs):
-    """Instead of the user. Whatever would need a confirmation is not done: nothing gets replaced."""
 
-    def __init__(self, package: str, video: str, folder: str):
-        self._files = [package, video]
-        self._folder = folder
+class _Window(DesktopWindow):
+    """With the answers of the user."""
 
-    def open_file(self, parent, title, types, folder) -> str:
-        return self._files.pop(0)
+    def __init__(self, data: Path, copy: Path, video: Path, folder: Path):
+        super().__init__(data, None, hidden=True)
+        self._copy, self._video, self._folder = copy, video, folder
 
-    def open_folder(self, parent, title, folder) -> str:
-        return self._folder
+    def ask_where_to_save(self, name: str) -> str:
+        return str(self._copy)
 
-    def confirm(self, parent, title, message) -> bool:
-        _log.error("The self-test cannot answer: %s", message)
-        return False
+    def ask_video(self, folder: Path | None) -> str:
+        return str(self._video)
 
-    def error(self, parent, title, message) -> None:
-        _log.error("%s", message)
+    def ask_folder(self, folder: Path | None) -> str:
+        return str(self._folder)
 
 
-def self_test(args: list[str], log_file: Path | None) -> int:
-    """Exit code: 0 if both files were generated."""
+def self_test(args: list[str]) -> int:
+    """Exit code: 0 if everything worked."""
+    timer = Timer(_TIMEOUT_SECONDS, _give_up)
+    timer.daemon = True
+    timer.start()
     try:
-        package, video, folder = args
-        root = tk.Tk()
-        root.withdraw()
-        window = MainWindow(root, log_file, _Answers(package, video, folder))
-        window.choose_package()
-        window.choose_video()
-        window.choose_folder()
-        window.output.set("both")
-        _wait(root, lambda: window.analyzing)
-        window.start()
-        _wait(root, lambda: window.running)
-        phase = window.phase_label.cget("text")
-        _log.info("Self-test: %s\n%s", phase, window.report.get("1.0", "end").strip())
-        window.close()
-        return 0 if phase == "Terminado" else 1
+        package, video, folder = map(Path, args)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+            _test(package, video, folder, Path(temporary))
+        _log.info("Self-test: passed")
+        return 0
     except Exception:
         _log.exception("Self-test failed")
         return 1
+    finally:
+        timer.cancel()
 
 
-def _wait(root: tk.Tk, busy) -> None:
-    deadline = time.monotonic() + _TIMEOUT_SECONDS
-    while busy():
+def _test(package: Path, video: Path, folder: Path, temporary: Path) -> None:
+    copy, data = temporary / "copia.zip", temporary / "data"
+    desktop = _Window(data, copy, video, folder)
+    finished = Event()
+
+    def use() -> None:
+        try:
+            _use(desktop, package, data, copy)
+            finished.set()
+        except Exception:
+            _log.exception("The interface failed: %s", desktop.jobs.status())
+        finally:
+            # As the user does: the page is asked first.
+            desktop.window.destroy()
+
+    desktop.run(use)
+    if not finished.is_set():
+        raise RuntimeError("The interface failed")
+    result = desktop.jobs.result
+    expected = _from_exported(copy, video, temporary)
+    if _digest(result) != _digest(expected):
+        raise RuntimeError("The video is not that of the exported project")
+
+
+def _use(desktop: DesktopWindow, package: Path, data: Path, copy: Path) -> None:
+    def run(script: str, *values: str) -> None:
+        _until(lambda: desktop.window.evaluate_js(script % tuple(map(json.dumps, values))), script)
+
+    def go(address: str) -> None:
+        desktop.window.evaluate_js(f"location.hash = {json.dumps(address)}; true")
+
+    def saved(text: str) -> bool:
+        return any(text in path.read_text(encoding="utf-8") for path in data.rglob("*.json"))
+
+    run(_IMPORT, base64.b64encode(package.read_bytes()).decode())
+    projects = data / "projects"
+    _until(lambda: list(projects.glob("*.json")), "import")
+    project = next(projects.glob("*.json")).stem
+    _until(lambda: desktop.window.evaluate_js("location.hash.includes('/proyecto/')"), "open")
+
+    go("#/")
+    run(_CLICK, "Exportar ZIP")
+    _until(copy.exists, "export")
+
+    go(f"#/proyecto/{project}/video")
+    run(_CLICK, "Elegir vídeo…")
+    run(_CLICK, "Cambiar carpeta…")
+    run(_CHOOSE_QUALITY, HIGH.name)
+    run(_CLICK, "Generar vídeo")
+    _until(lambda: desktop.jobs.status()["state"] != "idle", "start")
+
+    go(f"#/proyecto/{project}/partido")
+    run(_RENAME, _NEW_NAME)
+    _until(lambda: saved(_NEW_NAME), "edit")
+    _log.info("Self-test: edited while the video was %s", desktop.jobs.status()["state"])
+
+    go(f"#/proyecto/{project}/video")
+    _until(lambda: desktop.jobs.status()["state"] != "running", "generate", _TIMEOUT_SECONDS)
+    if desktop.jobs.status()["state"] != "done":
+        raise RuntimeError("The video was not generated")
+    finished = "document.body.textContent.includes('Vídeo terminado')"
+    _until(lambda: desktop.window.evaluate_js(finished), "show")
+
+
+def _from_exported(copy: Path, video: Path, folder: Path) -> Path:
+    checks = check_inputs(copy, video)
+    return render(RenderJob(checks.package, checks.video, checks.tools, folder, "exportado", HIGH)).file
+
+
+def _digest(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def _until(condition, what: str, seconds: float = _STEP_SECONDS) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition():
         if time.monotonic() > deadline:
-            raise TimeoutError("The window is still busy")
-        root.update()
-        time.sleep(0.05)
+            raise TimeoutError(what[:500])
+        time.sleep(0.1)
+
+
+def _give_up() -> None:
+    _log.error("Self-test: too slow")
+    logging.shutdown()
+    os._exit(3)

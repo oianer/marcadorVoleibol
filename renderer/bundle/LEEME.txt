@@ -10,8 +10,7 @@ Cómo usarlo
    programa del resto de archivos.
 2. Abre "VolleyScore.exe". No hace falta instalar Python ni FFmpeg.
 3. Crea un proyecto o importa el ZIP de otro y anota el partido.
-4. En "Exportación", guarda el ZIP y pulsa "Abrir el generador". Elige en él el ZIP, el vídeo y la
-   carpeta de destino, y pulsa generar.
+4. En "Vídeo", elige el vídeo del partido y pulsa "Generar vídeo".
 
 Los proyectos se guardan en tu equipo, en %LOCALAPPDATA%\VolleyScore. Para pasar a una versión nueva,
 sustituye la carpeta del programa; los proyectos se conservan.
@@ -32,7 +31,7 @@ Los textos completos están en la carpeta "licencias".
   https://www.gyan.dev/ffmpeg/builds/ ; la versión y las bibliotecas incluidas figuran en
   "licencias/FFmpeg-compilacion.txt". Código fuente de FFmpeg:
   https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
-- Python, Tcl y Tk: licencia PSF y licencias asociadas.
+- Python: licencia PSF y licencias asociadas.
 - resvg_py, pywebview, pythonnet, clr_loader, bottle, proxy_tools, cffi, pycparser y
   typing_extensions: licencias incluidas.
 - Componentes de WebView2 (Microsoft): licencia incluida.

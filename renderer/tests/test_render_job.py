@@ -26,7 +26,7 @@ from volleyscore_renderer.composition import (
     estimate_mp4_bytes,
 )
 from volleyscore_renderer.errors import JobCancelled, RendererError
-from volleyscore_renderer.render_job import MAKING_MOV, MAKING_MP4, RenderJob, render, space_warning
+from volleyscore_renderer.render_job import GENERATING, RenderJob, render, space_warning
 from volleyscore_renderer.result_check import check_result, original_end_ms
 from volleyscore_renderer.video_info import probe_video
 
@@ -107,7 +107,7 @@ def digest(path):
 def test_preserves_the_video(make_video, make_job, tools, size, rate):
     original = make_video("a.mp4", "-preset", "ultrafast", "-c:a", "aac", rate=rate, size=size, inputs=tone())
     before = digest(original)
-    (result,) = render(make_job(original)).files
+    result = render(make_job(original)).file
     (old,), (new,) = streams(original, tools, "video"), streams(result, tools, "video")
     for key in ("width", "height", "avg_frame_rate", "nb_read_frames"):
         assert new[key] == old[key]
@@ -121,7 +121,7 @@ def test_preserves_the_video(make_video, make_job, tools, size, rate):
 def test_preserves_the_instants(make_video, make_job, tools, extension, variable):
     options = ("-vf", "select='not(mod(n,3))+lt(mod(n,50),20)'", "-fps_mode", "vfr") if variable else ()
     original = make_video(f"a.{extension}", *options, "-c:a", "aac", seconds=5, size=SIZE, inputs=tone(5))
-    (result,) = render(make_job(original)).files
+    result = render(make_job(original)).file
     old, new = instants(original, tools), instants(result, tools)
     assert len(new) == len(old)
     assert max(abs(a - b) for a, b in zip(old, new, strict=True)) < Fraction(1, 1000)
@@ -133,14 +133,14 @@ def test_rotated(make_video, make_job, tools, tmp_path):
         [tools.ffmpeg, "-v", "error", "-display_rotation", "90", "-i", original, "-c", "copy", rotated],
         check=True,
     )
-    (result,) = render(make_job(rotated)).files
+    result = render(make_job(rotated)).file
     info = probe_video(result, tools)
     assert (info.width, info.height, info.rotation) == (180, 320, 0)
 
 
 def test_aspect_ratio(make_video, make_job, tools):
     original = make_video("a.mp4", "-vf", "setsar=4/3", size=SIZE)
-    (stream,) = streams(render(make_job(original)).files[0], tools, "video")
+    (stream,) = streams(render(make_job(original)).file, tools, "video")
     assert stream["sample_aspect_ratio"] == "4:3"
 
 
@@ -152,7 +152,7 @@ def test_odd_size(make_video, make_job, folder):
 
 
 def test_playable_while_it_downloads(make_video, make_job):
-    content = render(make_job(make_video("a.mp4", size=SIZE))).files[0].read_bytes()
+    content = render(make_job(make_video("a.mp4", size=SIZE))).file.read_bytes()
     assert content.index(b"moov") < content.index(b"mdat")
 
 
@@ -166,10 +166,10 @@ def test_playable_while_it_downloads(make_video, make_job):
 def test_compatible_audio_is_copied(make_video, make_job, tools, codec, extension):
     original = make_video(f"a.{extension}", "-c:a", codec, size=SIZE, inputs=tone())
     result = render(make_job(original))
-    (old,), (new,) = streams(original, tools, "audio"), streams(result.files[0], tools, "audio")
+    (old,), (new,) = streams(original, tools, "audio"), streams(result.file, tools, "audio")
     assert new["codec_name"] == old["codec_name"]
     if (codec, extension) != ("aac", "mts"):  # There each packet has a header that MP4 does not use.
-        assert audio_packets(result.files[0], tools) == audio_packets(original, tools)
+        assert audio_packets(result.file, tools) == audio_packets(original, tools)
     assert result.notices == ()
 
 
@@ -177,7 +177,7 @@ def test_compatible_audio_is_copied(make_video, make_job, tools, codec, extensio
 def test_incompatible_audio_is_converted(make_video, make_job, tools, codec, extension):
     original = make_video(f"a.{extension}", "-c:a", codec, size=SIZE, inputs=tone())
     result = render(make_job(original))
-    (audio,) = streams(result.files[0], tools, "audio")
+    (audio,) = streams(result.file, tools, "audio")
     assert audio["codec_name"] == "aac"
     assert float(audio["duration"]) == pytest.approx(2, abs=0.05)
     (notice,) = result.notices
@@ -187,13 +187,13 @@ def test_incompatible_audio_is_converted(make_video, make_job, tools, codec, ext
 def test_several_audio_streams(make_video, make_job, tools):
     maps = ("-map", "0", "-map", "1", "-map", "2", "-c:a:0", "pcm_s16le", "-c:a:1", "ac3")
     original = make_video("a.mkv", *maps, size=SIZE, inputs=(*tone(), *tone()))
-    (result,) = render(make_job(original)).files
+    result = render(make_job(original)).file
     assert [stream["codec_name"] for stream in streams(result, tools, "audio")] == ["aac", "ac3"]
 
 
 def test_without_audio(make_video, make_job, tools):
     result = render(make_job(make_video("a.mp4", size=SIZE)))
-    assert streams(result.files[0], tools, "audio") == []
+    assert streams(result.file, tools, "audio") == []
     assert result.notices == ()
 
 
@@ -203,7 +203,7 @@ def test_unknown_audio_is_left_out(make_video, make_job, tools, unknown):
     original = make_video("a.mp4", *maps, size=SIZE, inputs=tone())
     video = replace(probe_video(original, tools), audio_codecs=("aac", unknown))
     result = render(make_job(original, video=video))
-    assert len(streams(result.files[0], tools, "audio")) == 1
+    assert len(streams(result.file, tools, "audio")) == 1
     assert "Se omite una pista" in result.notices[0]
 
 
@@ -216,7 +216,7 @@ def test_each_format_is_reported_once(make_video, tools):
 @pytest.mark.parametrize("seconds", [1, 20])
 def test_audio_of_another_length(make_video, make_job, tools, seconds):
     original = make_video("a.mkv", "-c:a", "aac", seconds=4, size=SIZE, inputs=tone(seconds))
-    (result,) = render(make_job(original)).files
+    result = render(make_job(original)).file
     assert streams(result, tools, "video")[0]["nb_read_frames"] == "100"
     assert float(streams(result, tools, "audio")[0]["duration"]) == pytest.approx(seconds, abs=0.05)
 
@@ -236,7 +236,7 @@ def test_audio_stays_synchronized(tools, make_job, tmp_path, codec, extension, o
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", codec, "-b:a", "192k", original],
         check=True,
     )  # fmt: skip
-    (result,) = render(make_job(original, package=make_project([0]))).files
+    result = render(make_job(original, package=make_project([0]))).file
     old, new = beeps(original, tools), beeps(result, tools)
     assert len(new) == len(old) >= 5
     assert new == pytest.approx(old, abs=0.005)
@@ -280,11 +280,10 @@ def flashes(path, tools):
 
 def test_qualities(make_video, make_job):
     assert RenderJob.quality is BALANCED
-    assert [quality.label for quality in QUALITIES] == ["Rápida", "Equilibrada", "Alta"]
-    assert all(quality.description for quality in QUALITIES)
+    assert [quality.name for quality in QUALITIES] == ["fast", "balanced", "high"]
     original = make_video("a.mp4", size=SIZE)
     for quality in QUALITIES:
-        (result,) = render(make_job(original, quality=quality, name=quality.label)).files
+        result = render(make_job(original, quality=quality, name=quality.name)).file
         # x264 writes its settings.
         assert f"crf={quality.crf}.0".encode() in result.read_bytes()
 
@@ -311,46 +310,45 @@ def test_original_called_like_the_partial_file(make_video, make_job, tmp_path, c
     cancel = Event()
 
     def cancel_at_once(progress):
-        if progress.phase == MAKING_MP4:
+        if progress.phase == GENERATING:
             cancel.set()
 
     if cancelled:
         with pytest.raises(JobCancelled):
             render(job, cancel_at_once, cancel)
     else:
-        assert render(job).files == (tmp_path / "b.mp4",)
+        assert render(job).file == tmp_path / "b.mp4"
     assert digest(original) == before
 
 
 def test_existing_file(make_video, make_job, folder):
     job = make_job(make_video("a.mp4", size=SIZE))
-    job.outputs[0].write_bytes(b"x")
-    assert render_job.existing_outputs(job) == [job.outputs[0]]
+    job.output.write_bytes(b"x")
     with pytest.raises(RendererError, match="Ya existe"):
         render(job)
-    assert job.outputs[0].read_bytes() == b"x"
+    assert job.output.read_bytes() == b"x"
     render(replace(job, overwrite=True))
-    assert job.outputs[0].stat().st_size > 1000
-    assert list(folder.iterdir()) == [job.outputs[0]]
+    assert job.output.stat().st_size > 1000
+    assert list(folder.iterdir()) == [job.output]
 
 
 def test_file_created_meanwhile(make_video, make_job, folder):
     job = make_job(make_video("a.mp4", size=SIZE))
-    (result,) = render(job, lambda progress: job.outputs[0].write_bytes(b"x")).files
+    result = render(job, lambda progress: job.output.write_bytes(b"x")).file
     assert result == folder / f"{job.name} (2).mp4"
-    assert job.outputs[0].read_bytes() == b"x"
+    assert job.output.read_bytes() == b"x"
     assert len(list(folder.iterdir())) == 2
 
 
 def test_existing_file_in_use(make_video, make_job, monkeypatch):
     monkeypatch.setattr(render_job, "_RETRY_SECONDS", 0)
     job = make_job(make_video("a.mp4", size=SIZE), overwrite=True)
-    job.outputs[0].write_bytes(b"x")
+    job.output.write_bytes(b"x")
     # On Windows a file that is open cannot be replaced.
-    with job.outputs[0].open("rb"):
-        (result,) = render(job).files
+    with job.output.open("rb"):
+        result = render(job).file
     assert result.name == f"{job.name} (2).mp4"
-    assert job.outputs[0].read_bytes() == b"x"
+    assert job.output.read_bytes() == b"x"
 
 
 def test_missing_folder(make_video, make_job, tmp_path):
@@ -358,30 +356,22 @@ def test_missing_folder(make_video, make_job, tmp_path):
         render(make_job(make_video("a.mp4"), folder=tmp_path / "missing"))
 
 
-def test_nothing_chosen(make_video, make_job):
-    with pytest.raises(RendererError, match="qué generar"):
-        render(make_job(make_video("a.mp4"), mp4=False))
-
-
 # --- Progress and cancellation ---
 
 
-def test_both_files_and_progress(long_video, make_job, folder, temporary):
+def test_progress(long_video, make_job, folder, temporary):
     seen = []
-    result = render(make_job(long_video, mov=True, quality=FAST), seen.append)
-    assert [path.suffix for path in result.files] == [".mov", ".mp4"]
-    assert sorted(folder.iterdir()) == sorted(result.files)
+    result = render(make_job(long_video, quality=FAST), seen.append)
+    assert list(folder.iterdir()) == [result.file]
     assert list(temporary.iterdir()) == []
-    for phase in (MAKING_MOV, MAKING_MP4):
-        steps = [progress for progress in seen if progress.phase == phase]
-        fractions = [progress.fraction for progress in steps]
-        assert fractions == sorted(fractions)
-        assert fractions[0] == 0 and fractions[-1] > 0.95
-        assert any(0 < step.fraction < 1 and step.remaining_seconds > 0 for step in steps)
+    steps = [progress for progress in seen if progress.phase == GENERATING]
+    fractions = [progress.fraction for progress in steps]
+    assert fractions == sorted(fractions)
+    assert fractions[0] == 0 and fractions[-1] > 0.95
+    assert any(0 < step.fraction < 1 and step.remaining_seconds > 0 for step in steps)
 
 
-@pytest.mark.parametrize("phase", [MAKING_MOV, MAKING_MP4])
-def test_cancel(long_video, make_job, folder, temporary, phase, monkeypatch):
+def test_cancel(long_video, make_job, folder, temporary, monkeypatch):
     processes = []
 
     class Recorded(subprocess.Popen):
@@ -389,7 +379,7 @@ def test_cancel(long_video, make_job, folder, temporary, phase, monkeypatch):
             super().__init__(*args, **kwargs)
             processes.append(self)
 
-    job = make_job(long_video, mov=True, quality=HIGH)
+    job = make_job(long_video, quality=HIGH)
     monkeypatch.setattr(subprocess, "Popen", Recorded)
     other = folder / "other.partial.mp4"
     other.write_bytes(b"x")
@@ -398,12 +388,12 @@ def test_cancel(long_video, make_job, folder, temporary, phase, monkeypatch):
 
     def on_progress(progress):
         seen.append(progress)
-        if progress.phase == phase and progress.fraction:
+        if progress.phase == GENERATING and progress.fraction:
             cancel.set()
 
     with pytest.raises(JobCancelled):
         render(job, on_progress, cancel)
-    assert seen[-1].phase == phase and seen[-1].fraction < 1
+    assert seen[-1].phase == GENERATING and seen[-1].fraction < 1
     assert processes and all(process.returncode is not None for process in processes)
     assert list(folder.iterdir()) == [other] and other.read_bytes() == b"x"
     assert list(temporary.iterdir()) == []
@@ -412,12 +402,12 @@ def test_cancel(long_video, make_job, folder, temporary, phase, monkeypatch):
 
 def test_cancel_keeps_the_file_that_was_to_be_replaced(make_video, make_job, folder):
     job = make_job(make_video("a.mp4", size=SIZE), overwrite=True)
-    job.outputs[0].write_bytes(b"x")
+    job.output.write_bytes(b"x")
     cancel = Event()
     with pytest.raises(JobCancelled):
         # At the last moment.
         render(job, lambda progress: progress.phase == render_job.CHECKING and cancel.set(), cancel)
-    assert job.outputs[0].read_bytes() == b"x"
+    assert job.output.read_bytes() == b"x"
     assert len(list(folder.iterdir())) == 1
 
 
@@ -426,14 +416,14 @@ def test_failed_progress_does_not_block_ffmpeg(make_video, make_job):
         if progress.fraction:
             raise ValueError
 
-    assert render(make_job(make_video("a.mp4", size=SIZE)), on_progress).files
+    assert render(make_job(make_video("a.mp4", size=SIZE)), on_progress).file
 
 
 # --- Disk space ---
 
 
 def test_not_enough_space(make_video, make_job, monkeypatch):
-    job = make_job(make_video("a.mp4", size=SIZE), mov=True)
+    job = make_job(make_video("a.mp4", size=SIZE))
     assert space_warning(job) is None
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=100 * 1024))
     warning = space_warning(replace(job, video=replace(job.video, duration_ms=7_200_000)))
@@ -445,12 +435,9 @@ def test_not_enough_space(make_video, make_job, monkeypatch):
 def test_estimated_size(make_video, make_job, quality):
     # Noisy, as if recorded by a camera.
     options = ("-vf", "noise=alls=4:allf=t", "-preset", "veryfast", "-crf", "20")
-    job = make_job(make_video("a.mp4", *options, seconds=4, size="1280x720"), quality=quality, mov=True)
-    mov, mp4 = render(job).files
+    job = make_job(make_video("a.mp4", *options, seconds=4, size="1280x720"), quality=quality)
+    mp4 = render(job).file
     assert 0.3 < mp4.stat().st_size / estimate_mp4_bytes(job.video, quality) < 1.5
-    # Of 25 frames per second, four seconds.
-    estimated = 100 * 1280 * 720 * render_job._MOV_BYTES_PER_PIXEL
-    assert 0.3 < mov.stat().st_size / estimated < 1.5
 
 
 # --- Failures and check of the result ---
@@ -476,30 +463,24 @@ def test_original_damaged_halfway(make_video, make_job, folder):
 
 @pytest.fixture
 def results(make_video, make_job, tools):
-    """A good MOV and a good MP4, and a function that checks them."""
+    """A good MP4 and a function that checks it."""
     original = make_video("a.mp4", "-c:a", "aac", seconds=6, size=SIZE, inputs=tone(6))
-    job = make_job(original, mov=True)
-    files = {path.suffix: path for path in render(job).files}
-    expected = {
-        ".mov": {"codec": "prores", "audio_streams": 0},
-        ".mp4": {"codec": "h264", "audio_streams": 1},
-    }
+    job = make_job(original)
+    mp4 = render(job).file
 
     def check(path, video=job.video, **changes):
-        values = {"end_ms": original_end_ms(job.video, tools)} | expected[path.suffix] | changes
+        values = {"end_ms": original_end_ms(job.video, tools), "audio_streams": 1} | changes
         check_result(path, video, tools, **values)
 
-    return SimpleNamespace(mov=files[".mov"], mp4=files[".mp4"], video=job.video, check=check)
+    return SimpleNamespace(mp4=mp4, video=job.video, check=check)
 
 
 def test_good_result(results):
-    results.check(results.mov)
     results.check(results.mp4)
 
 
-@pytest.mark.parametrize("kind", ["mov", "mp4"])
-def test_truncated_result(results, kind):
-    path = getattr(results, kind)
+def test_truncated_result(results):
+    path = results.mp4
     content = path.read_bytes()
     for length in (0, 5, 100, len(content) // 2, len(content) * 9 // 10, len(content) - 1):
         path.write_bytes(content[:length])
@@ -543,5 +524,8 @@ def test_result_unlike_the_original(results):
             results.check(results.mp4, end_ms=end_ms)
     with pytest.raises(RendererError, match="falta el audio"):
         results.check(results.mp4, audio_streams=2)
+
+
+def test_result_with_another_codec(results, make_video):
     with pytest.raises(RendererError, match="no contiene el vídeo"):
-        results.check(results.mp4, codec="prores")
+        results.check(make_video("other.mp4", "-c:v", "mpeg4", size=SIZE))
