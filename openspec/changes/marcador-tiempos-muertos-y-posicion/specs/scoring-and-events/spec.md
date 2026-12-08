@@ -22,7 +22,7 @@ El panel MUST mostrar marcador, sets ganados, saque y los tiempos muertos que le
 - **THEN** su botón está desactivado
 
 ### Requirement: Atajos configurables
-El sistema MUST permitir cambiar los atajos de punto A, punto B, tiempo muerto A, tiempo muerto B, deshacer, rehacer, cambiar saque y cronómetro, y conservarlos en el navegador. Los de tiempo muerto son `Q` (A) y `W` (B) por defecto.
+El sistema MUST permitir cambiar los atajos de punto A, punto B, tiempo muerto A, tiempo muerto B, deshacer, rehacer, cambiar saque y cronómetro, y conservarlos en el equipo. Los de tiempo muerto son `Q` (A) y `W` (B) por defecto.
 
 #### Scenario: Conflicto
 - **WHEN** se asigna a una acción una tecla ya usada por otra o necesaria para escribir tiempos

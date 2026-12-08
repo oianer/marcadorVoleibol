@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Tiempo manual
-El sistema MUST obtener los tiempos solo de lo que escribe el usuario, del vídeo abierto en la propia web o del cronómetro que maneja, en ese orden de preferencia, y MUST NOT aparentar sincronización con un reproductor externo.
+El sistema MUST obtener los tiempos solo de lo que escribe el usuario, del vídeo abierto en la aplicación o del cronómetro que maneja, en ese orden de preferencia, y MUST NOT aparentar sincronización con un reproductor externo.
 
 #### Scenario: Registrar
 - **WHEN** el usuario va a registrar un punto sin vídeo abierto

@@ -77,20 +77,7 @@ Cuadrados pequeños en una franja bajo el contenido de la celda del equipo (o ba
 
 El renderer pasa a admitir solo la versión 2.
 
-### E9. Reproductor con el `<video>` del navegador
-
-`URL.createObjectURL` sobre el archivo elegido: no hay subida ni copia. El archivo y la posición se guardan en memoria por proyecto, como el cronómetro, y se liberan al cambiar de vídeo. El tiempo de un evento es `currentTime` en milisegundos enteros, con el mismo origen que usa el renderer (D4).
-
-El marcador encima es un SVG superpuesto que usa `drawScoreboard` y `placeScoreboard` con el tamaño del vídeo, así que coincide con el resultado sin código de dibujo nuevo. Una función pura de `domain/` da el estado en un instante, admitiendo eventos sin tiempo.
-
-El fondo del diseñador es el fotograma actual del mismo archivo.
-
-Alternativas descartadas: conectar con el reproductor de Google Drive (no ofrece el tiempo a otra página) y que la web recuerde el archivo entre sesiones (la API necesaria no está en todos los navegadores).
-
 ## Risks / Trade-offs
-
-- **[El navegador no reproduce el formato, p. ej. HEVC según el equipo]** → Se explica y se anota como hasta ahora; el renderer sí lo procesa.
-- **[El reloj del navegador y el de FFmpeg difieren en algún contenedor]** → Se comprueba con grabaciones reales comparando fotogramas; «Desplazar» corrige una diferencia constante.
 
 - **[En un apilado con un solo nombre corto, el otro equipo pasa de abreviatura a nombre completo]** → Se corrige eligiendo «Abreviatura» o rellenando el nombre corto.
 - **[En vídeos verticales, la posición migrada no es idéntica]** → Se calcula para 16:9, que es lo habitual; se ajusta arrastrando.
@@ -102,5 +89,5 @@ Alternativas descartadas: conectar con el reproductor de Google Drive (no ofrece
 
 1. Terminar `volleyscore-v1` y archivarlo antes de archivar este cambio: sus especificaciones son la base de las modificaciones.
 2. Web y renderer cambian en el mismo PR que sube la versión de esquema, para que `main` nunca genere paquetes que el renderer no lea.
-3. La web se despliega desde `main`. Volver a un despliegue anterior dejaría sin abrir los proyectos ya guardados con el esquema 2: exportar una copia antes de la primera prueba.
-4. La v1.0.0 se publica después.
+3. Los grupos 2 a 5 se fusionan con la web ya congelada (`aplicacion-de-escritorio`, grupo 1).
+4. La v1.0.0 se publica al terminar ambos cambios.
