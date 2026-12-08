@@ -128,9 +128,9 @@ Hito: Renderer MVP · Etiquetas: renderer, overlay, testing
 
 Hito: Renderer MVP · Etiquetas: renderer, testing
 
-- [ ] 17.1 Implementar el MP4 con perfiles y audio copiado o recodificado; verificar resolución, fotogramas, duración, audio y sincronización
-- [ ] 17.2 Implementar progreso, cancelación, espacio en disco y archivos parciales; verificar que al cancelar no queda nada y el original no cambia
-- [ ] 17.3 Implementar la comprobación del resultado; verificar que un archivo truncado no se da por bueno
+- [x] 17.1 Implementar el MP4 con perfiles y audio copiado o recodificado; verificar resolución, fotogramas, duración, audio y sincronización
+- [x] 17.2 Implementar progreso, cancelación, espacio en disco y archivos parciales; verificar que al cancelar no queda nada y el original no cambia
+- [x] 17.3 Implementar la comprobación del resultado; verificar que un archivo truncado no se da por bueno
 
 ## 18. [SONNET] Fase 6: Ventana de Windows
 

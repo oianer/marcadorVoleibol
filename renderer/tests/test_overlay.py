@@ -9,13 +9,9 @@ from PIL import Image
 from conftest import FIXTURES
 from overlay_samples import HEIGHT, HIDDEN, WIDTH, make_project, read_state, svg
 from volleyscore_renderer.errors import RendererError
-from volleyscore_renderer.overlay import (
-    KEEP_TIMESTAMPS,
-    composition_filter,
-    prepare_overlay,
-    write_overlay_mov,
-)
+from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
 from volleyscore_renderer.project_package import OverlayState, read_package
+from volleyscore_renderer.render_job import RenderJob, render
 from volleyscore_renderer.video_info import probe_video
 
 # Short side, so that a project scaled by 1080 / SIDE is drawn at 1:1.
@@ -286,12 +282,11 @@ def test_package_exported_by_the_web(run, compose, folder, tmp_path, tools):
 
 
 @pytest.fixture
-def make_mov(tools, tmp_path, folder):
+def make_mov(tools, tmp_path):
     def make(package, path):
         video = probe_video(path, tools)
-        output = tmp_path / "Overlay ñ %03d.mov"
-        write_overlay_mov(video, prepare_overlay(package, video, folder), output, tools)
-        return output
+        job = RenderJob(package, video, tools, tmp_path, "Overlay ñ %03d", mp4=False, mov=True)
+        return render(job).files[0]
 
     return make
 
