@@ -158,7 +158,7 @@ Hito: v1.0 · Etiquetas: renderer
 Hito: v1.0 · Etiquetas: documentation
 
 - [ ] 21.1 Escribir la guía de uso de ambas aplicaciones y la de problemas frecuentes (SmartScreen, espacio, tiempos); verificar siguiéndola paso a paso
-- [ ] 21.2 Documentar el desarrollo, FFmpeg y la generación del ejecutable; verificar los comandos en una copia limpia
+- [x] 21.2 Documentar el desarrollo, FFmpeg y la generación del ejecutable; verificar los comandos en una copia limpia
 
 ## Workflow follow-up
 

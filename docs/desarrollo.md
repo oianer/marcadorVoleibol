@@ -1,0 +1,53 @@
+# Desarrollo
+
+## Qué hace falta
+
+| | Para | Versión |
+|---|---|---|
+| Git | Todo | |
+| Node.js | La web | 24 (mínimo 22.12) |
+| Python | El renderer | 3.12 |
+| PowerShell | El renderer y su ejecutable | 7 |
+| FFmpeg y ffprobe | Probar y ejecutar el renderer desde el código | Con `libx264` |
+
+## La web
+
+Desde `web/`:
+
+```bash
+npm ci
+npm run dev         # servidor local
+npm run typecheck
+npm run lint
+npm test
+npm run build       # resultado en web/dist
+```
+
+`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación, en [`despliegue.md`](despliegue.md).
+
+## El renderer
+
+Preparación, pruebas, ejecución, estructura, ejecutable y publicación de versiones: [`renderer/README.md`](../renderer/README.md).
+
+## FFmpeg
+
+El renderer lo ejecuta como programa aparte. Lo busca junto al ejecutable y, si no está, en el PATH.
+
+CI y el ejecutable usan la misma compilación, la `essentials` de <https://www.gyan.dev/ffmpeg/builds/> (GPL 3), fijada con su huella en [`renderer/fetch-ffmpeg.ps1`](../renderer/fetch-ffmpeg.ps1). Para usarla también en local, desde `renderer/`:
+
+```powershell
+$ffmpeg = ./fetch-ffmpeg.ps1
+$env:PATH = "$ffmpeg\bin;$env:PATH"
+```
+
+Para cambiar de versión:
+
+1. Actualizar `$version` y `$sha256` en `fetch-ffmpeg.ps1` (la huella, con `Get-FileHash`).
+2. Actualizar la dirección del código fuente en `renderer/bundle/LEEME.txt`.
+3. Comprobar que pasan CI y el flujo «Ejecutable de Windows».
+
+Los binarios no se guardan en Git.
+
+## Cómo se trabaja
+
+Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, en las incidencias y el tablero de GitHub Projects. Cada incidencia se hace en una rama `feature/N-descripcion` y entra en `main` con un PR que la cierra, con las comprobaciones en verde.
