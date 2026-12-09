@@ -43,11 +43,10 @@ class RenderJob:
     # Of the file, without extension.
     name: str
     quality: Quality = BALANCED
-    # Only if the user has agreed to replace `output`.
-    overwrite: bool = False
 
     @property
     def output(self) -> Path:
+        """If that name is taken when it ends, the result gets a number (N4)."""
         return self.folder.absolute() / f"{self.name}.mp4"
 
 
@@ -64,11 +63,6 @@ class Progress:
 class RenderResult:
     file: Path
     notices: tuple[str, ...]
-
-
-def replaces_original(job: RenderJob) -> bool:
-    # Not by name: case, short names and links lead to the same file.
-    return job.output.exists() and job.output.samefile(job.video.path)
 
 
 def space_warning(job: RenderJob) -> str | None:
@@ -103,7 +97,8 @@ def render(
     `on_progress` may be called from another thread.
     """
     cancel = cancel or Event()
-    _check_output(job)
+    if not job.folder.is_dir():
+        raise RendererError("No se encuentra la carpeta de destino.")
     partial: Path | None = None
     try:
         with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as folder:
@@ -113,7 +108,7 @@ def render(
             partial = _create_partial(job.output)
             _make(job, overlay, partial, on_progress, cancel)
         _stop_if(cancel)
-        file = _publish(partial, job.output, job.overwrite)
+        file = _publish(partial, job.output)
     finally:
         if partial:
             _remove(partial)
@@ -123,15 +118,6 @@ def render(
 def _stop_if(cancel: Event) -> None:
     if cancel.is_set():
         raise JobCancelled
-
-
-def _check_output(job: RenderJob) -> None:
-    if not job.folder.is_dir():
-        raise RendererError("No se encuentra la carpeta de destino.")
-    if replaces_original(job):
-        raise RendererError("El resultado no puede reemplazar al vídeo original. Elige otro destino.")
-    if job.output.exists() and not job.overwrite:
-        raise RendererError(f"Ya existe el archivo {job.output.name}.")
 
 
 def _create_partial(output: Path) -> Path:
@@ -175,25 +161,21 @@ def _phase_progress(duration_ms: int, on_progress: Callable[[Progress], None]) -
     return on_time
 
 
-def _publish(partial: Path, output: Path, overwrite: bool) -> Path:
-    """Gives it its final name, or another one if the existing file is in use or has just been created: the
-    work of hours is not thrown away."""
-    if overwrite:
+def _publish(partial: Path, output: Path) -> Path:
+    """Gives it its final name, or the first one with a number that is free. It never replaces a file."""
+    for number in count():
+        path = output.with_name(f"{output.stem} ({number}){output.suffix}") if number else output
+        if path.exists():
+            continue
         try:
-            _retry(lambda: partial.replace(output))
-            return output
-        except OSError:
-            _log.exception("Could not replace %s", output)
-    for number in count(1):
-        path = output if number == 1 else output.with_name(f"{output.stem} ({number}){output.suffix}")
-        if not path.exists():
-            break
-    try:
-        # On Windows it fails if it exists.
-        _retry(lambda: partial.rename(path))
-    except OSError as error:
-        raise RendererError(f"No se ha podido guardar {path.name}.") from error
-    return path
+            # On Windows it fails if it exists.
+            _retry(lambda path=path: partial.rename(path))
+        except FileExistsError:
+            # It has just been created.
+            continue
+        except OSError as error:
+            raise RendererError(f"No se ha podido guardar {path.name}.") from error
+        return path
 
 
 def _remove(path: Path) -> None:

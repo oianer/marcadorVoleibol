@@ -13,7 +13,7 @@ import {
 import type { ProjectStore } from '../services/project-store';
 import { createPackage } from '../services/save-copy';
 import { describeProgress } from '../services/video-progress';
-import type { VideoChoice, VideoSettings } from '../storage/video-settings';
+import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
 import type { AppContext } from './app-context';
 
 const POLL_MS = 500;
@@ -67,6 +67,21 @@ function createGenerator(
 
   const folderPath = element('p');
   const chooseFolder = button('Cambiar carpeta…');
+  const matchName = project.match.name;
+  const shownName = () => videos.get(project.id).name ?? matchName;
+  const fileName = element('input', {
+    id: 'video-name',
+    value: shownName(),
+    autocomplete: 'off',
+    spellcheck: false,
+  });
+  fileName.addEventListener('input', () =>
+    remember({ name: chosenName(fileName.value, matchName) }),
+  );
+  // Al salir del campo; antes estorbaría al escribir.
+  fileName.addEventListener('change', () => {
+    fileName.value = shownName();
+  });
   const qualities = QUALITIES.map((quality) => {
     const input = radio('quality', videos.get(project.id).quality === quality);
     input.value = quality;
@@ -209,24 +224,20 @@ function createGenerator(
 
   /** Devuelve `false` si no se puede o el usuario no quiere seguir. */
   const prepareAndStart = async (): Promise<boolean> => {
-    const { video, quality } = videos.get(project.id);
+    const { video, quality, name } = videos.get(project.id);
     const folder = targetFolder();
     if (!video || !folder) return false;
     const zip = await createPackage(project);
-    const prepared = await desktop.prepareVideo(project.id, zip, { video, folder, quality });
+    const prepared = await desktop.prepareVideo(project.id, zip, { video, folder, quality, name });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
       return false;
     }
     if (prepared.warnings.length > 0) {
       const message = `Antes de empezar:\n\n${prepared.warnings.join('\n\n')}`;
-      if (!(await ask(message, 'Continuar', 'primary'))) return false;
+      if (!(await askToContinue(message))) return false;
     }
-    const replace = prepared.existing !== null;
-    if (replace && !(await ask(`Ya existe «${prepared.existing}».`, 'Reemplazar', 'danger'))) {
-      return false;
-    }
-    await desktop.startVideo(prepared.id, replace);
+    await desktop.startVideo(prepared.id);
     return true;
   };
 
@@ -295,6 +306,12 @@ function createGenerator(
     ),
     element(
       'section',
+      { className: 'card' },
+      element('h3', {}, element('label', { htmlFor: 'video-name' }, 'Nombre del vídeo')),
+      element('p', { className: 'file-name' }, fileName, element('span', {}, '.mp4')),
+    ),
+    element(
+      'section',
       { className: 'card', role: 'radiogroup', ariaLabel: 'Calidad' },
       element('h3', {}, 'Calidad'),
       ...qualities,
@@ -341,6 +358,7 @@ function describeOutcome(status: Exclude<VideoStatus, { state: 'idle' }>): strin
   }
 }
 
-async function ask(message: string, label: string, className: string): Promise<boolean> {
-  return (await choiceDialog(message, [{ value: 'yes', label, className }])) === 'yes';
+async function askToContinue(message: string): Promise<boolean> {
+  const choices = [{ value: 'yes', label: 'Continuar', className: 'primary' }] as const;
+  return (await choiceDialog(message, choices)) === 'yes';
 }
