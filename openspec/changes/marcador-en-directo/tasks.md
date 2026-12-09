@@ -2,9 +2,9 @@
 
 ## 1. [OPUS] Registro en directo en el móvil
 
-- [ ] 1.1 Crear el registro de L2 (equipos, al mejor de 3 o 5, saque inicial, eventos con hora real, revisión) y calcular su marcador con las reglas del dominio; probar saque deducido, corrección de saque, tiempos muertos por encima del límite, deshacer repetido, final de set con y sin confirmación y fin del partido
-- [ ] 1.2 Guardar el registro en IndexedDB al registrar cada evento; probar con `fake-indexeddb` que tras recargar se conservan los eventos y la revisión
-- [ ] 1.3 Calcular el resumen público de L5 a partir del registro; probar que no contiene más datos que los de `live-sharing` («Datos publicados»)
+- [x] 1.1 Crear el registro de L2 (equipos, al mejor de 3 o 5, saque inicial, eventos con hora real, revisión) y calcular su marcador con las reglas del dominio; probar saque deducido, corrección de saque, tiempos muertos por encima del límite, deshacer repetido, final de set con y sin confirmación y fin del partido
+- [x] 1.2 Guardar el registro en IndexedDB al registrar cada evento; probar con `fake-indexeddb` que tras recargar se conservan los eventos y la revisión
+- [x] 1.3 Calcular el resumen público de L5 a partir del registro; probar que no contiene más datos que los de `live-sharing` («Datos publicados»)
 
 ## 2. [SONNET] Pantalla de anotar
 
