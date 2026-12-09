@@ -35,6 +35,30 @@ class OverlayState:
 
 
 @dataclass(frozen=True)
+class IntroScreen:
+    # SVG of SCREEN_WIDTH x SCREEN_HEIGHT, already checked to be safe.
+    frame: str
+    duration_ms: int
+
+
+@dataclass(frozen=True)
+class Intro:
+    """What is shown before the recording (F1, F2); nothing if there are no screens."""
+
+    # Around the screens if the video is not 16:9, as `#rrggbb`.
+    background: str = "#000000"
+    screens: tuple[IntroScreen, ...] = ()
+
+    @property
+    def duration_ms(self) -> int:
+        return sum(screen.duration_ms for screen in self.screens)
+
+
+# Of every intro screen, in design units.
+SCREEN_WIDTH, SCREEN_HEIGHT = 1920, 1080
+
+
+@dataclass(frozen=True)
 class ProjectPackage:
     name: str
     # Of every frame, in design units (D8).
@@ -51,6 +75,7 @@ class ProjectPackage:
     end_ms: int | None
     # SVG of each frame, already checked to be safe.
     frames: Mapping[str, str]
+    intro: Intro = Intro()
 
 
 def read_package(path: Path, max_bytes: int = MAX_PACKAGE_BYTES) -> ProjectPackage:

@@ -68,6 +68,7 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
   - `overlay.py`: imágenes y lista temporal para FFmpeg y filtro de composición.
   - `composition.py`: MP4 final, calidades y audio.
+  - `intro.py`: pantallas de la presentación antes de la grabación, en la misma codificación.
   - `render_job.py`: proceso completo, con progreso, cancelación y archivo parcial.
   - `result_check.py`: comprobación del archivo generado.
 - `tests/`: pruebas con `pytest`.

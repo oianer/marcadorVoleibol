@@ -2,9 +2,9 @@
 
 ## 1. [OPUS] Anteponer pantallas en el motor
 
-- [ ] 1.1 Componer pantallas y grabación en una sola codificación (F2); verificar fotograma a fotograma a 25, 29,97, 30, 50, 60 fps y VFR que los cambios del marcador caen en su instante
-- [ ] 1.2 Anteponer silencio a cada pista de audio; verificar la sincronización con audio AAC, PCM, varias pistas y sin audio
-- [ ] 1.3 Adaptar la comprobación del resultado, el progreso y la estimación de espacio a la nueva duración; verificar que sin presentación la salida no cambia
+- [x] 1.1 Componer pantallas y grabación en una sola codificación (F2); verificar fotograma a fotograma a 25, 29,97, 30, 50, 60 fps y VFR que los cambios del marcador caen en su instante
+- [x] 1.2 Anteponer silencio a cada pista de audio; verificar la sincronización con audio AAC, PCM, varias pistas y sin audio
+- [x] 1.3 Adaptar la comprobación del resultado, el progreso y la estimación de espacio a la nueva duración; verificar que sin presentación la salida no cambia
 
 ## 2. [OPUS] Datos, dibujo y esquema 3
 

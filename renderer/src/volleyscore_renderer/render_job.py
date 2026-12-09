@@ -20,6 +20,7 @@ from .composition import (
 )
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
+from .intro import IntroImages, prepare_intro
 from .overlay import Overlay, prepare_overlay
 from .project_package import ProjectPackage
 from .result_check import check_result, original_end_ms
@@ -68,7 +69,7 @@ class RenderResult:
 def space_warning(job: RenderJob) -> str | None:
     """To be shown before starting."""
     try:
-        needed = estimate_mp4_bytes(job.video, job.quality)
+        needed = estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms)
         free = shutil.disk_usage(job.folder).free
     except OSError:
         # `render` will explain it.
@@ -104,15 +105,16 @@ def render(
         with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as folder:
             on_progress(Progress(PREPARING))
             overlay = prepare_overlay(job.package, job.video, Path(folder))
+            intro = prepare_intro(job.package.intro, job.video, Path(folder))
             _stop_if(cancel)
             partial = _create_partial(job.output)
-            _make(job, overlay, partial, on_progress, cancel)
+            _make(job, overlay, intro, partial, on_progress, cancel)
         _stop_if(cancel)
         file = _publish(partial, job.output)
     finally:
         if partial:
             _remove(partial)
-    return RenderResult(file, tuple(audio_notices(job.video)))
+    return RenderResult(file, tuple(audio_notices(job.video, job.package.intro.duration_ms)))
 
 
 def _stop_if(cancel: Event) -> None:
@@ -135,12 +137,19 @@ def _create_partial(output: Path) -> Path:
 
 
 def _make(
-    job: RenderJob, overlay: Overlay, partial: Path, on_progress: Callable[[Progress], None], cancel: Event
+    job: RenderJob,
+    overlay: Overlay,
+    intro: IntroImages | None,
+    partial: Path,
+    on_progress: Callable[[Progress], None],
+    cancel: Event,
 ) -> None:
     video, tools = job.video, job.tools
-    args = mp4_args(video, overlay, job.quality, partial)
-    end_ms = original_end_ms(video, tools)
-    on_time = _phase_progress(video.duration_ms, on_progress)
+    args = mp4_args(video, overlay, job.quality, partial, intro)
+    # The recording starts after the intro.
+    intro_ms = intro.duration_ms if intro else 0
+    end_ms = intro_ms + original_end_ms(video, tools)
+    on_time = _phase_progress(intro_ms + video.duration_ms, on_progress)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)
     on_progress(Progress(CHECKING))

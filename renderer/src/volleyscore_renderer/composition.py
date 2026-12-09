@@ -1,9 +1,10 @@
-"""The final MP4: the video with the scoreboard, and its audio (D3, D12)."""
+"""The final MP4: the intro, the video with the scoreboard, and its audio (D3, D12, F2)."""
 
 from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import RendererError
+from .intro import IntroImages, audio_filter
 from .overlay import KEEP_TIMESTAMPS, Overlay, composition_filter
 from .video_info import LOCAL_ONLY, VideoInfo
 
@@ -29,14 +30,26 @@ HIGH = Quality("high", "medium", 18, 0.28)
 QUALITIES = (FAST, BALANCED, HIGH)
 
 
-def mp4_args(video: VideoInfo, overlay: Overlay, quality: Quality, output: Path) -> list[str]:
-    """To be run in the overlay folder."""
+def mp4_args(
+    video: VideoInfo, overlay: Overlay, quality: Quality, output: Path, intro: IntroImages | None = None
+) -> list[str]:
+    """To be run in the overlay folder, where the intro images also are.
+
+    Without intro, the same command as before it existed.
+    """
     if video.width % 2 or video.height % 2:
         raise RendererError(
             f"El vídeo mide {video.width}x{video.height} píxeles y el vídeo final solo admite medidas pares."
         )
+    graph = composition_filter(video, overlay, intro)
     audio = []
     for number, stream in enumerate(_audio_streams(video)):
+        if intro:
+            # Copying cannot add the silence (F2).
+            label = f"[audio{number}]"
+            graph += ";" + audio_filter(f"[0:a:{stream}]", intro, label)
+            audio += ["-map", label, f"-c:a:{number}", "aac", f"-b:a:{number}", f"{_AUDIO_KBPS}k"]
+            continue
         audio += ["-map", f"0:a:{stream}"]
         if video.audio_codecs[stream] in _COPIED_AUDIO:
             audio += [f"-c:a:{number}", "copy"]
@@ -47,8 +60,8 @@ def mp4_args(video: VideoInfo, overlay: Overlay, quality: Quality, output: Path)
                 f"-filter:a:{number}", "aresample=async=1",
             ]  # fmt: skip
     return [
-        *LOCAL_ONLY, "-i", str(video.path), *overlay.input_args,
-        "-filter_complex", composition_filter(video, overlay), "-map", "[out]",
+        *LOCAL_ONLY, "-i", str(video.path), *overlay.input_args, *(intro.input_args if intro else ()),
+        "-filter_complex", graph, "-map", "[out]",
         "-c:v", "libx264", "-preset", quality.preset, "-crf", str(quality.crf), "-pix_fmt", "yuv420p",
         *KEEP_TIMESTAMPS, *audio, "-movflags", "+faststart", "-f", "mp4", str(output.absolute()),
     ]  # fmt: skip
@@ -63,23 +76,32 @@ def _audio_streams(video: VideoInfo) -> list[int]:
     return [index for index, codec in enumerate(video.audio_codecs) if codec not in _UNKNOWN_AUDIO]
 
 
-def audio_notices(video: VideoInfo) -> list[str]:
+def audio_notices(video: VideoInfo, intro_ms: int = 0) -> list[str]:
     """What the user should know about the audio of the MP4."""
     used = {video.audio_codecs[stream] for stream in _audio_streams(video)}
-    notices = [
-        f"El audio está en un formato que no se admite en MP4 ({codec}): se convierte a AAC de alta calidad."
-        for codec in sorted(used - _COPIED_AUDIO)
-    ]
+    if intro_ms and used:
+        notices = [
+            "El audio se ha convertido a AAC de alta calidad para añadir silencio durante la presentación."
+        ]
+    else:
+        notices = [
+            f"El audio está en un formato que no se admite en MP4 ({codec}): se convierte a AAC de alta "
+            "calidad."
+            for codec in sorted(used - _COPIED_AUDIO)
+        ]
     if audio_stream_count(video) < len(video.audio_codecs):
         notices.append("Se omite una pista de audio del vídeo porque su formato es desconocido.")
     return notices
 
 
-def estimate_mp4_bytes(video: VideoInfo, quality: Quality) -> int:
+def estimate_mp4_bytes(video: VideoInfo, quality: Quality, intro_ms: int = 0) -> int:
     seconds = video.duration_ms / 1000
     bits = video.width * video.height * float(video.frame_rate) * seconds * quality.bits_per_pixel
     ordinary, original = bits / 8, video.path.stat().st_size
     # A simple picture takes up little in both, and a complex one a lot; but the original may be hardly
     # compressed.
     picture = min(ordinary, original * 3) if original < ordinary else min(original, ordinary * 4)
-    return round(picture + audio_stream_count(video) * _AUDIO_KBPS * 1000 / 8 * seconds)
+    # The intro is still: it is counted as the recording, which is more than it takes.
+    picture *= 1 + intro_ms / max(1, video.duration_ms)
+    audio_seconds = seconds + intro_ms / 1000
+    return round(picture + audio_stream_count(video) * _AUDIO_KBPS * 1000 / 8 * audio_seconds)
