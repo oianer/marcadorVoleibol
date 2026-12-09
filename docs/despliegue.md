@@ -44,13 +44,38 @@ Los tipos de las peticiones y respuestas están en [`web/src/domain/live-cloud.t
 
 Upstash Redis, instalada desde el Marketplace de Vercel en el proyecto `volleyscore-studio`, con el plan gratuito, sin pago por uso y en Frankfurt (`eu-central-1`). Si se agota la cuota del mes, fallan el directo y la importación por código hasta el mes siguiente (las funciones responden 503); anotar en el móvil sigue funcionando.
 
-La integración crea las variables de entorno `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` y `REDIS_URL`. Las funciones solo usan las dos primeras. Para comprobar que están:
+Se llama `volleyscore-directo` y está en **Storage**, pero **no está conectada** al proyecto: la conexión crea las variables como *Config*, visibles en el panel, y no se pueden editar ni convertir en Secret. En su lugar, el proyecto tiene dos variables propias, de tipo **Sensitive** y solo en *Production* y *Preview*:
+
+| Variable | Valor |
+|---|---|
+| `KV_REST_API_URL` | REST URL de la base de datos |
+| `KV_REST_API_TOKEN` | REST token **con permiso de escritura** |
+
+No hay valores para *Development*, porque Vercel no admite variables Sensitive en ese entorno. En local no hacen falta: las pruebas usan una base de datos simulada.
+
+Para comprobar que están:
 
 ```bash
 npx vercel env ls --scope rotamos
 ```
 
-Para instalarla de nuevo: en Vercel, **Storage** → **Create Database** → **Upstash for Redis**, plan **Free**, región **Frankfurt**, y conectarla al proyecto en los tres entornos. Las variables cambian de valor al publicar de nuevo, no antes.
+Las variables se leen al publicar: tras cambiarlas, hay que publicar de nuevo.
+
+### Rotar las credenciales
+
+1. En **Storage** → `volleyscore-directo` → **Open in Upstash**, restablecer las credenciales.
+2. Copiar el token nuevo de un sitio donde aparezca con su nombre, como el fragmento `.env.local` de la página de la base de datos en Vercel: hay que tomar `KV_REST_API_TOKEN`, **no** `KV_REST_API_READ_ONLY_TOKEN`. Con el de solo lectura, las funciones responden 503 y en los registros aparece `NOPERM this user has no permissions to run the 'evalsha' command`.
+3. Cambiar `KV_REST_API_TOKEN` (y la URL, si cambia) en **Settings** → **Environment Variables**, en *Production* y *Preview*, y publicar de nuevo.
+
+### Instalarla de nuevo
+
+En Vercel, **Storage** → **Create Database** → **Upstash for Redis**, plan **Free**, región **Frankfurt**. Si se conecta al proyecto, desconectarlo después para quitar sus variables:
+
+```bash
+npx vercel integration resource disconnect <base de datos> volleyscore-studio --scope rotamos --yes
+```
+
+y crear las dos variables como se indica arriba.
 
 ## Dónde está publicada
 
