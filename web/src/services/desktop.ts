@@ -59,8 +59,15 @@ export type VideoStatus =
       readonly notices: readonly string[];
     });
 
+export interface AppInfo {
+  readonly version: string;
+  /** `AAAA-MM-DD`, la del commit del que se empaquetó; `null` si no se ha empaquetado. */
+  readonly date: string | null;
+}
+
 /** Cada operación falla si no se puede completar. */
 export interface Desktop {
+  appInfo(): Promise<AppInfo>;
   listProjects(): Promise<readonly StoredProject[]>;
   /** `null` si no existe. */
   readProject(id: string): Promise<string | null>;
@@ -102,6 +109,7 @@ export interface Desktop {
 
 /** Las funciones de Python. */
 export interface PythonApi {
+  app_info(): Promise<AppInfo>;
   list_projects(): Promise<StoredProject[]>;
   read_project(id: string): Promise<string | null>;
   save_project(id: string, content: string): Promise<void>;
@@ -149,6 +157,7 @@ export async function connectDesktop(): Promise<Desktop | null> {
 
 export function createDesktop(api: PythonApi): Desktop {
   return {
+    appInfo: () => api.app_info(),
     listProjects: () => api.list_projects(),
     readProject: (id) => api.read_project(id),
     saveProject: (id, content) => api.save_project(id, content),

@@ -9,6 +9,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from . import __version__, webview2
+from .build_info import build_date
 from .desktop import TITLE, DesktopWindow
 from .errors import RendererError
 from .self_test import OPTION, self_test
@@ -64,7 +65,7 @@ def _desktop(log_file: Path | None) -> None:
 def main() -> None:
     option = sys.argv[1] if len(sys.argv) > 1 else None
     log_file = start_log(data_folder())
-    _log.info("VolleyScore %s", __version__)
+    _log.info("VolleyScore %s (%s)", __version__, build_date() or "development")
     if option == OPTION:
         sys.exit(self_test(sys.argv[2:]))
     try:

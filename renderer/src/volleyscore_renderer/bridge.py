@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from .build_info import app_info
 from .storage import Storage, write_safely
 from .video_job import VideoJobs, check_video
 
@@ -39,6 +40,12 @@ class Bridge:
         self._host = host
         self._log_file = log_file
         self._open_path = open_path
+
+    # --- Program ---
+
+    def app_info(self):
+        """`{version, date}`; `date` is `None` unless it is the packaged program."""
+        return app_info()
 
     # --- Projects ---
 

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { APP_VERSION } from '../domain/app-info';
 import { createProject } from '../domain/create-project';
 import type { ProjectFile, TimelineFile, VersionFile } from '../domain/package-format';
 import type { Project } from '../domain/project';
@@ -55,9 +56,15 @@ describe('contenido', () => {
     expect(json<VersionFile>('metadata/version.json')).toEqual({
       schema_version: 3,
       application: 'VolleyScore',
-      version: expect.any(String),
+      version: '0.0.0',
       createdAt: '2026-12-07T20:00:00.000Z',
     });
+  });
+
+  it('escribe la versión de la aplicación, no la de package.json', async () => {
+    const { json } = await pack(sampleProject(), { ...SAMPLE_OPTIONS, version: APP_VERSION });
+    expect(json<VersionFile>('metadata/version.json').version).toBe(APP_VERSION);
+    expect(APP_VERSION).not.toBe('0.0.0');
   });
 });
 
