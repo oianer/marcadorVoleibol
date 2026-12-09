@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Guardar un proyecto completo en un archivo ZIP independiente del navegador, que sirve de copia de seguridad y de entrada para VolleyScore Renderer.
+Guardar un proyecto completo en un archivo ZIP, que sirve de copia de seguridad y para traer a la aplicación los partidos anotados en la web.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Crear, conservar y organizar proyectos de partido en el propio navegador, sin cuentas ni servidores, y moverse con claridad entre las secciones de la aplicación.
+Crear, conservar y organizar proyectos de partido en el propio equipo, sin cuentas ni servidores, y moverse con claridad entre las secciones de la aplicación.
 
 ## Requirements
 

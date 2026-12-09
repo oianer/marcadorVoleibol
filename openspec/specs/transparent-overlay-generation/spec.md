@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Generar el marcador transparente con el diseño del proyecto y cambiarlo en el instante exacto, también como archivo independiente.
+Dibujar el marcador transparente con el diseño del proyecto y cambiarlo en el instante exacto del vídeo.
 
 ## Requirements
 

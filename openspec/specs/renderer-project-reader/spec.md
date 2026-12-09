@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Leer de forma segura el paquete exportado por la web y comprobar, antes de procesar, que el proyecto y el vídeo son compatibles.
+Comprobar de forma segura, antes de generar, que el proyecto abierto y su vídeo son compatibles.
 
 ## Requirements
 
