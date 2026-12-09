@@ -53,3 +53,5 @@ Los binarios no se guardan en Git.
 ## Cómo se trabaja
 
 Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, en las incidencias y el tablero de GitHub Projects. Cada incidencia se hace en una rama `feature/N-descripcion` y entra en `main` con un PR que la cierra, con las comprobaciones en verde.
+
+Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa.

@@ -1,9 +1,13 @@
 name: CI
 
+# Un cambio que solo toca documentación no compila ni prueba el programa. OpenSpec se valida aparte,
+# en openspec.yml.
 on:
   pull_request:
+    paths-ignore: [openspec/**, docs/**, "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: [openspec/**, docs/**, "**/*.md"]
 
 permissions:
   contents: read
@@ -53,13 +57,3 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: ruff check
       - run: pytest -v
-
-  openspec:
-    name: OpenSpec
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npx -y @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive
