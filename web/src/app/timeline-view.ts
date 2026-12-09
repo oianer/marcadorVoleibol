@@ -1,8 +1,11 @@
 import { element } from '../components/element';
 import { eventDialog } from '../components/event-dialog';
 import { choice, errorMessage, field } from '../components/field';
+import { confirmDialog } from '../components/confirm-dialog';
+import { describeEvent } from '../components/describe-event';
 import { keepFocusOnClick } from '../components/keyboard';
 import { createPlayerPanel } from '../components/player-panel';
+import { syncDialog } from '../components/sync-dialog';
 import { EVENT_LABELS } from '../domain/event-labels';
 import { checkEvents, type CheckedStep } from '../domain/event-issues';
 import {
@@ -10,10 +13,12 @@ import {
   idsFrom,
   insertEvent,
   moveEvent,
+  neighbourTime,
   removeEvents,
   replaceEvent,
   shiftEvents,
   sortByTime,
+  syncEvents,
   type NewEvent,
 } from '../domain/event-list';
 import { searchEvents } from '../domain/event-search';
@@ -70,10 +75,39 @@ export function createTimelineView(
       drafts: draftsAt(project(), index),
       signal,
     });
-    if (created) change((current) => insertEvent(current, index, createEvent(created)));
+    if (!created) return;
+    change((current) => {
+      const event = createEvent(created, neighbourTime(current.events, index));
+      return insertEvent(current, index, event);
+    });
   };
 
   const remove = (ids: Iterable<string>) => change((current) => removeEvents(current, ids));
+
+  /** «Situar en el vídeo»: los demás eventos van detrás de este según la hora real (L8). */
+  const sync = async (event: MatchEvent) => {
+    const chosen = await syncDialog({
+      eventName: describeEvent(event, project()),
+      videoTimeMs: player?.timeMs ?? null,
+      signal,
+    });
+    if (!chosen) return;
+    const result = syncEvents(project().events, event.id, chosen.videoTimeMs, chosen.scope);
+    if (result.overwritten > 0) {
+      const count =
+        result.overwritten === 1
+          ? 'Cambiará el tiempo de 1 evento que ya lo tenía.'
+          : `Cambiarán los tiempos de ${result.overwritten} eventos que ya los tenían.`;
+      if (!(await confirmDialog(count, 'Cambiar tiempos')) || signal.aborted) return;
+    }
+    if (result.events === project().events) {
+      message.textContent = 'Los eventos ya estaban en esos momentos.';
+      return;
+    }
+    const placed = result.events.filter((e, index) => e !== project().events[index]).length;
+    change(() => result.events);
+    message.textContent = `Eventos situados: ${placed}.`;
+  };
 
   // --- Búsqueda ---
 
@@ -276,6 +310,7 @@ export function createTimelineView(
         'td',
         { className: 'row-actions' },
         ...watchButton(event, action),
+        action('sync', '◎', 'Situar en el vídeo', () => void sync(event)),
         action('edit', '✎', 'Editar', () => void edit(event)),
         action('insert', '＋', 'Insertar antes de', () => void insert(index)),
         up,

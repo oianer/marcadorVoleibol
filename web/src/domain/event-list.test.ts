@@ -4,10 +4,12 @@ import {
   idsFrom,
   insertEvent,
   moveEvent,
+  neighbourTime,
   removeEvents,
   replaceEvent,
   shiftEvents,
   sortByTime,
+  syncEvents,
   type EventList,
 } from './event-list';
 import { correction, logOf, point, points, record, s, setEnd, setStart } from './match-log.testing';
@@ -199,5 +201,69 @@ describe('desplazar', () => {
       expect(shiftEvents(events, ids, delta)).toEqual({ ok: true, events });
     }
     expect(() => shiftEvents(events, [id(1)], 0.5)).toThrow('entero');
+  });
+});
+
+describe('situar en el vídeo con la hora real', () => {
+  const at18 = (clock: string, videoTimeMs: number | null = null): MatchEvent => ({
+    ...point('A'),
+    recordedAt: `2026-12-09T${clock}Z`,
+    videoTimeMs,
+  });
+  const first = at18('18:32:05.120');
+  const second = at18('18:32:41.000');
+  const third = at18('18:33:10.000');
+
+  it('coloca los demás según su diferencia de hora real con el elegido', () => {
+    const result = syncEvents([first, second], first.id, 70_000, 'all');
+    expect(times(result.events)).toEqual([70_000, 105_880]);
+    expect(result.overwritten).toBe(0);
+  });
+
+  it('también hacia atrás, si se elige un evento posterior', () => {
+    const result = syncEvents([first, second], second.id, 105_880, 'all');
+    expect(times(result.events)).toEqual([70_000, 105_880]);
+  });
+
+  it('cuenta los que ya tenían tiempo y van a cambiar', () => {
+    const events = [{ ...first, videoTimeMs: 70_000 }, { ...second, videoTimeMs: 1 }, third];
+    const result = syncEvents(events, first.id, 70_000, 'all');
+    expect(times(result.events)).toEqual([70_000, 105_880, 134_880]);
+    expect(result.overwritten).toBe(1);
+  });
+
+  it('devuelve la misma lista si ningún tiempo cambia', () => {
+    const { events } = syncEvents([first, second], first.id, 70_000, 'all');
+    expect(syncEvents(events, second.id, 105_880, 'all').events).toBe(events);
+  });
+
+  it('desde un evento no toca los anteriores', () => {
+    const events = [{ ...first, videoTimeMs: 70_000 }, second, third];
+    const result = syncEvents(events, second.id, 720_000, 'from');
+    expect(times(result.events)).toEqual([70_000, 720_000, 749_000]);
+    expect(result.overwritten).toBe(0);
+  });
+
+  it('se aplica aunque queden tiempos negativos', () => {
+    const result = syncEvents([first, second], second.id, 10_000, 'all');
+    expect(times(result.events)).toEqual([-25_880, 10_000]);
+  });
+});
+
+describe('hora de los eventos que no se anotan en el partido', () => {
+  const clock = (event: MatchEvent, recordedAt: string): MatchEvent => ({ ...event, recordedAt });
+  const before = clock(point('A'), '2026-12-09T18:00:00.000Z');
+  const after = clock(point('B'), '2026-12-09T18:01:00.000Z');
+
+  it('el insertado toma la del anterior; al principio, la del siguiente', () => {
+    expect(neighbourTime([before, after], 1).toISOString()).toBe(before.recordedAt);
+    expect(neighbourTime([before, after], 2).toISOString()).toBe(after.recordedAt);
+    expect(neighbourTime([before, after], 0).toISOString()).toBe(before.recordedAt);
+  });
+
+  it('el final de set que se añade solo toma la del evento que lo cierra', () => {
+    const winner = clock(point('A', 5000), '2026-12-09T18:02:00.000Z');
+    const end = insertEvent(logOf([start24]), 1, winner).at(-1)!;
+    expect(end).toMatchObject({ type: 'set_end', recordedAt: winner.recordedAt });
   });
 });
