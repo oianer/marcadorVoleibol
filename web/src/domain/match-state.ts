@@ -9,10 +9,12 @@ import {
   isValidScore,
   matchWinner,
   nextSetNumber,
+  previousSetResults,
   previousSetsWon,
   setWinner,
   startSet,
   validateSetStart,
+  type SetResult,
   type SetState,
 } from './volleyball-rules';
 
@@ -29,6 +31,8 @@ export interface MatchState {
   readonly setWinner: TeamId | null;
   /** Sets ganados antes del set actual. */
   readonly setsWonBefore: Score;
+  /** Sets terminados antes del actual, en orden; sin los que solo se sabe quién ganó. */
+  readonly resultsBefore: readonly SetResult[];
   /** Incluye el set actual si está ganado. */
   readonly setsWon: Score;
   readonly matchWinner: TeamId | null;
@@ -60,7 +64,12 @@ export interface MatchStep {
 
 /** Estado antes del primer evento. */
 export function initialMatchState({ rules, initialState }: MatchLog): MatchState {
-  return buildState(rules.bestOf, previousSetsWon(initialState.previousSets, rules), null, false);
+  const { previousSets } = initialState;
+  const before = {
+    setsWonBefore: previousSetsWon(previousSets, rules),
+    resultsBefore: previousSetResults(previousSets, rules),
+  };
+  return buildState(rules.bestOf, before, null, false);
 }
 
 /** Un paso por evento, en el orden de la lista. */
@@ -81,7 +90,7 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
   const { bestOf } = log.rules;
   const next = (set: SetState, closed = false): MatchStep => ({
     event,
-    state: buildState(bestOf, state.setsWonBefore, set, closed),
+    state: buildState(bestOf, state, set, closed),
     issues: [],
   });
   const ignored = (code: RuleIssueCode, message: string): MatchStep => ({
@@ -153,12 +162,17 @@ function applySetStart(
       message: `Es el set ${start.setNumber}, pero por los sets ganados debería ser el ${expected}.`,
     });
   }
-  return { event, state: buildState(rules.bestOf, state.setsWon, startSet(start), false), issues };
+  const { set, setWinner: winner, setsWon, resultsBefore } = state;
+  const before = {
+    setsWonBefore: setsWon,
+    resultsBefore: set && winner ? [...resultsBefore, { score: set.score, winner }] : resultsBefore,
+  };
+  return { event, state: buildState(rules.bestOf, before, startSet(start), false), issues };
 }
 
 function buildState(
   bestOf: Project['rules']['bestOf'],
-  setsWonBefore: Score,
+  { setsWonBefore, resultsBefore }: Pick<MatchState, 'setsWonBefore' | 'resultsBefore'>,
   set: SetState | null,
   closed: boolean,
 ): MatchState {
@@ -170,6 +184,7 @@ function buildState(
     inPlay: set !== null && !closed && !winner,
     setWinner: winner,
     setsWonBefore,
+    resultsBefore,
     setsWon,
     matchWinner: matchWinner(setsWon, bestOf),
   };

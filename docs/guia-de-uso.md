@@ -70,11 +70,14 @@ La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en q
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
 - **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
 - **Se muestra**: marca solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
+- **Resultado de los sets anteriores**, también en **Se muestra**, está desactivado de partida. Añade los puntos de cada set ya terminado, con los del ganador en un recuadro: en columnas en el apilado y en una franja inferior en el horizontal. Un set se añade al empezar el siguiente. Si el vídeo empieza en el 2.º set o más tarde, escribe en **Sets** cómo quedaron los anteriores, con **Con sus resultados**; si solo indicas cuántos ganó cada equipo, no pueden salir.
 - También puedes cambiar colores, tipografía, tamaños, acabado y **Escala**.
 
 Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y la **Distancia al borde**. Al soltarlo cerca del centro, queda centrado.
 
 Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Tiempo muerto». En el vídeo, el letrero dura 30 segundos, o menos si antes hay un punto o empieza o termina un set. Sale debajo del marcador si está arriba, y encima si está abajo.
+
+Al **terminar el partido**, con el punto que lo decide, el marcador muestra los sets ganados, aunque los tengas ocultos, y el letrero «FIN DEL PARTIDO» con los colores del ganador, hasta que desaparece. Para verlo, elige ese punto en **Momento**. Si el vídeo es solo el del último set, elige en **Sets** el set en que empieza y rellena los **Sets anteriores** (basta con **Solo cuántos ganó cada equipo**): sin ellos, el programa no sabe que el partido ha terminado.
 
 En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde el principio del vídeo, y si desaparece antes de que acabe.
 

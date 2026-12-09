@@ -11,7 +11,7 @@ import {
 } from '../domain/scoreboard-placement';
 import {
   drawScoreboard,
-  mostTimeouts,
+  scoreboardSlots,
   scoreboardState,
   type ScoreboardState,
 } from '../domain/scoreboard-svg';
@@ -59,7 +59,7 @@ export function createDesignPreview(
 ) {
   const { teams } = project;
   const moments = momentsOf(project);
-  const markSlots = mostTimeouts(project);
+  const slots = scoreboardSlots(project);
 
   const resolution = element(
     'select',
@@ -99,7 +99,7 @@ export function createDesignPreview(
   const assetsFor = scoreboardAssets(teams);
   let design: ScoreboardDesign;
   let loaded: Awaited<ReturnType<typeof assetsFor>> | undefined;
-  /** Dónde ha quedado el marcador, sin la franja del letrero, en píxeles del vídeo. */
+  /** Dónde ha quedado el marcador, sin el hueco reservado, en píxeles del vídeo. */
   let shown: { video: Size; board: Placement } | undefined;
 
   const render = () => {
@@ -115,25 +115,29 @@ export function createDesignPreview(
     stack.style.setProperty('--ratio', String(video.width / video.height));
     stack.classList.toggle('on-video', onVideo);
     const { state } = moments[Number(moment.value)]!;
-    const drawing = drawScoreboard(design, loaded.teams, state, loaded.measure, markSlots);
+    const drawing = drawScoreboard(design, loaded.teams, state, loaded.measure, slots);
     const place = placeScoreboard(drawing, design, video);
-    const factor = place.height / drawing.height;
+    const factorX = place.width / drawing.width;
+    const factorY = place.height / drawing.height;
     const board = {
-      x: place.x,
-      y: place.y + drawing.board.top * factor,
-      width: place.width,
-      height: drawing.board.height * factor,
+      x: place.x + drawing.board.left * factorX,
+      y: place.y + drawing.board.top * factorY,
+      width: drawing.board.width * factorX,
+      height: drawing.board.height * factorY,
     };
     shown = { video, board };
 
     frame.setAttribute('viewBox', `0 0 ${video.width} ${video.height}`);
     picture.replaceChildren(placedScoreboard(drawing, place));
     for (const [key, value] of Object.entries(board)) handle.setAttribute(key, String(value));
+    // Para el letrero o para los sets que aún no se ven.
+    const reserves =
+      drawing.board.width < drawing.width || drawing.board.height < drawing.height;
     caption.textContent =
       `En un vídeo de ${video.width} × ${video.height}, el marcador ` +
-      (design.visible.timeoutNotice ? 'y el hueco de su letrero miden ' : 'mide ') +
+      (reserves ? 'y el hueco que reserva miden ' : 'mide ') +
       `${place.width} × ${place.height} px y ` +
-      (design.visible.timeoutNotice ? 'empiezan' : 'empieza') +
+      (reserves ? 'empiezan' : 'empieza') +
       ` en (${place.x}, ${place.y}).`;
   };
 

@@ -92,6 +92,11 @@ function nullable<T>(parse: Parser<T>): Parser<T | null> {
   return (value, path) => (value === null ? null : parse(value, path));
 }
 
+/** Para los campos añadidos sin cambiar la versión del esquema. */
+function optional<T>(parse: Parser<T>, missing: T): Parser<T> {
+  return (value, path) => (value === undefined ? missing : parse(value, path));
+}
+
 function oneOf<const T>(...values: readonly T[]): Parser<T> {
   return check((value) => values.includes(value as T));
 }
@@ -265,6 +270,7 @@ const design = object<ScoreboardDesign>({
     serve: flag,
     timeouts: flag,
     timeoutNotice: flag,
+    previousSets: optional(flag, false),
   }),
   colors: object<ScoreboardDesign['colors']>({
     primary: color,

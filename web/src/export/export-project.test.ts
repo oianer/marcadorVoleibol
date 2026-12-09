@@ -90,6 +90,53 @@ describe('línea temporal', () => {
   });
 });
 
+describe('sets anteriores', () => {
+  it.each(['horizontal', 'compact'] as const)('%s: todas las imágenes miden igual', async (layout) => {
+    const base = sampleProject();
+    const designs = base.designs.map((design) => ({
+      ...design,
+      layout,
+      visible: { ...design.visible, previousSets: true },
+    }));
+    const { text, timeline } = await pack({ ...base, designs });
+    const { width, height } = timeline.size;
+    for (const { frame } of timeline.states) {
+      expect(text(frame)).toContain(` width="${width}" height="${height}" `);
+    }
+    // El 1.º, 20-25, se ve desde el principio; el 2.º, 25-22, desde que empieza el 3.º.
+    const dimmed = (frame: string) =>
+      [...frame.matchAll(/<text[^>]*opacity="0.55"[^>]*>(\d+)</g)].map((match) => match[1]);
+    const shown = timeline.states.map(({ frame }) => dimmed(text(frame)));
+    expect(shown[7]).toEqual(['20']);
+    expect(shown[8]).toEqual(['20', '22']);
+  });
+});
+
+describe('fin del partido', () => {
+  it.each(['horizontal', 'compact'] as const)('%s: todas las imágenes miden igual', async (layout) => {
+    const base = sampleProject();
+    const { initialState } = base;
+    const project: Project = {
+      ...base,
+      // Con 1-0 para A, el set que gana en 40 s decide el partido.
+      rules: { ...base.rules, bestOf: 3 },
+      initialState: { ...initialState, previousSets: { kind: 'won', won: { A: 1, B: 0 } } },
+      events: base.events.filter(({ videoTimeMs }) => videoTimeMs! <= 40_000),
+      designs: base.designs.map((design) => ({
+        ...design,
+        layout,
+        visible: { ...design.visible, setsWon: false, timeoutNotice: false },
+      })),
+    };
+    const { text, timeline } = await pack(project);
+    const { width, height } = timeline.size;
+    const shown = timeline.states.map(({ frame }) => text(frame));
+    for (const svg of shown) expect(svg).toContain(` width="${width}" height="${height}" `);
+    expect(shown.map((svg) => svg.includes('FIN DEL PARTIDO')).indexOf(true)).toBe(shown.length - 1);
+    expect(timeline.states.at(-1)!.fromMs).toBe(40_000);
+  });
+});
+
 describe('proyectos incompletos', () => {
   it('se exportan marcados como no aptos para vídeo', async () => {
     const project = incompleteProject();

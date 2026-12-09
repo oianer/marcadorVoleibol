@@ -4,9 +4,8 @@ import {
   type FontFamily,
   type HorizontalAnchor,
   type NameStyle,
-  type PerTeam,
+  type Project,
   type ScoreboardDesign,
-  type Team,
   type TeamId,
   type VerticalAnchor,
 } from '../domain/project';
@@ -51,7 +50,7 @@ const HORIZONTAL: Record<HorizontalAnchor, string> = {
  * posición cuando se mueve el marcador en la vista previa.
  */
 export function createDesignControls(
-  teams: PerTeam<Team>,
+  { teams, initialState }: Pick<Project, 'teams' | 'initialState'>,
   design: ScoreboardDesign,
   change: Change,
 ): { nodes: HTMLElement[]; showPosition: (position: ScoreboardDesign['position']) => void } {
@@ -109,12 +108,25 @@ export function createDesignControls(
     );
 
   const whole = (
-    key: 'score' | 'setsWon' | 'serve' | 'timeouts' | 'timeoutNotice',
+    key: 'score' | 'setsWon' | 'serve' | 'timeouts' | 'timeoutNotice' | 'previousSets',
     label: string,
+    changed?: (checked: boolean) => void,
   ) =>
-    check(label, design.visible[key], (checked) =>
-      change(({ visible }) => ({ visible: { ...visible, [key]: checked } })),
-    );
+    check(label, design.visible[key], (checked) => {
+      change(({ visible }) => ({ visible: { ...visible, [key]: checked } }));
+      changed?.(checked);
+    });
+
+  const { previousSets } = initialState;
+  const resultsMissing = previousSets.kind === 'won' && previousSets.won.A + previousSets.won.B > 0;
+  const missingResults = element('p', { className: 'notice', role: 'status' });
+  const showMissingResults = (shown: boolean) => {
+    missingResults.textContent =
+      shown && resultsMissing
+        ? '⚠ Faltan los resultados de los sets anteriores al vídeo y no saldrán. Escríbelos en «Sets», eligiendo «Con sus resultados».'
+        : '';
+  };
+  showMissingResults(design.visible.previousSets);
 
   const nameStyle = element(
     'select',
@@ -186,7 +198,9 @@ export function createDesignControls(
         whole('serve', 'Saque'),
         whole('timeouts', 'Marcas de tiempos muertos'),
         whole('timeoutNotice', 'Letrero de tiempo muerto'),
+        whole('previousSets', 'Resultado de los sets anteriores', showMissingResults),
       ),
+      missingResults,
     ),
     section(
       'Colores y letra',

@@ -19,10 +19,14 @@ let columnWidth = 0;
 
 for (const fontFamily of FONT_FAMILIES) {
   for (const layout of ['horizontal', 'compact'] as const) {
-    for (const variant of ['normal', 'adorned', 'timeout'] as const) {
+    for (const variant of ['normal', 'adorned', 'timeout', 'sets', 'end'] as const) {
       const adorned = variant === 'adorned';
       // Con el máximo de marcas y el letrero encima.
       const inTimeout = variant === 'timeout';
+      // Con sets anteriores: tres de los cuatro que reserva la imagen.
+      const withSets = variant === 'sets';
+      // Con el partido terminado y los sets ganados ocultos.
+      const ended = variant === 'end';
       const base = createDesign('');
       const design = {
         ...base,
@@ -34,6 +38,14 @@ for (const fontFamily of FONT_FAMILIES) {
           border: { width: 3, color: '#ff00ff' },
           radius: 24,
           gap: 3,
+        }),
+        ...(withSets && {
+          visible: { ...base.visible, previousSets: true },
+          border: { width: 2, color: '#ffffff' },
+          position: { ...base.position, anchor: 'bottom-right' as const },
+        }),
+        ...(ended && {
+          visible: { ...base.visible, setsWon: false, timeoutNotice: false, previousSets: true },
         }),
         ...(inTimeout && { position: { ...base.position, anchor: 'bottom-left' as const } }),
       };
@@ -52,14 +64,20 @@ for (const fontFamily of FONT_FAMILIES) {
         serving: 'A',
         timeouts: { A: 1, B: 0 },
         maxTimeouts: inTimeout ? 5 : 2,
-        timeoutNotice: inTimeout ? 'A' : null,
+        timeoutNotice: inTimeout || withSets ? 'A' : null,
+        resultsBefore: [
+          { score: { A: 25, B: 21 }, winner: 'A' },
+          { score: { A: 22, B: 25 }, winner: 'B' },
+          { score: { A: 31, B: 29 }, winner: 'A' },
+        ],
+        matchEnd: ended ? 'A' : null,
       } as const;
       const drawing = drawScoreboard(
         design,
         await withScoreboardLogos(named, design),
         state,
         measure,
-        state.maxTimeouts,
+        { marks: state.maxTimeouts, results: 4, matchEnd: ended },
       );
       for (const video of [
         { width: 1280, height: 720 },

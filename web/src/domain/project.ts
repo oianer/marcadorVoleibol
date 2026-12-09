@@ -197,6 +197,8 @@ export interface ScoreboardDesign {
     readonly serve: boolean;
     readonly timeouts: boolean;
     readonly timeoutNotice: boolean;
+    /** Resultado de los sets anteriores. Falta en lo que guardó el navegador antes de existir. */
+    readonly previousSets: boolean;
   };
   readonly colors: {
     readonly primary: Color;
