@@ -1,6 +1,9 @@
 // Proyectos para las pruebas de exportación e importación y para los paquetes de `fixtures/`.
 import { createDesign, createProject } from '../domain/create-project';
 import type { MatchEvent, Project, TeamId, TeamLogo } from '../domain/project';
+import { placeScoreboard, positionOf } from '../domain/scoreboard-placement';
+import { drawScoreboard, scoreboardSlots } from '../domain/scoreboard-svg';
+import { scoreboardPreview } from '../domain/timeline';
 import type { ExportOptions } from './export-project';
 
 const RECORDED_AT = '2026-12-07T18:30:00.000Z';
@@ -149,6 +152,101 @@ export function incompleteProject(): Project {
       return time === undefined ? event : { ...event, videoTimeMs: time };
     }),
   };
+}
+
+/** Donde se ha soltado el marcador de `lastSetProject`, en un vídeo de 640 × 360. */
+const DROPPED = { x: 380, y: 61 };
+
+/** El último set: tiempos muertos, sets anteriores, fin del partido y el apilado, arrastrado. */
+export function lastSetProject(): Project {
+  const sample = sampleProject();
+  const common = (id: number, videoTimeMs: number) => ({
+    id: uuid(id),
+    videoTimeMs,
+    recordedAt: RECORDED_AT,
+  });
+  const point = (id: number, team: TeamId, time: number): MatchEvent => ({
+    ...common(id, time),
+    type: 'point',
+    team,
+    payload: {},
+  });
+  const timeout = (id: number, team: TeamId, time: number): MatchEvent => ({
+    ...common(id, time),
+    type: 'timeout',
+    team,
+    payload: {},
+  });
+  const base = createDesign('Arrastrado');
+  const design = {
+    ...base,
+    id: uuid(0xd3),
+    layout: 'compact' as const,
+    nameStyle: 'abbreviation' as const,
+    visible: { ...base.visible, previousSets: true },
+  };
+  const project: Project = {
+    ...sample,
+    id: uuid(0xa2),
+    match: { ...sample.match, name: 'Último set' },
+    initialState: {
+      ...sample.initialState,
+      setNumber: 4,
+      previousSets: {
+        kind: 'results',
+        results: [
+          { A: 25, B: 21 },
+          { A: 22, B: 25 },
+          { A: 25, B: 19 },
+        ],
+      },
+    },
+    events: [
+      {
+        ...common(0xf1, 2000),
+        type: 'set_start',
+        payload: {
+          setNumber: 4,
+          score: { A: 23, B: 18 },
+          serving: 'B',
+          // Uno se pidió antes de empezar el vídeo.
+          timeouts: { A: 1, B: 0 },
+          targetPoints: 25,
+          minLead: 2,
+          maxTimeouts: 2,
+        },
+      },
+      // Sin nada después, el letrero dura 30 segundos.
+      timeout(0xf2, 'B', 5000),
+      point(0xf3, 'B', 38_000),
+      timeout(0xf4, 'A', 40_000),
+      point(0xf5, 'A', 44_000),
+      timeout(0xf6, 'B', 46_000),
+      // El que decide el partido.
+      point(0xf7, 'A', 50_000),
+    ],
+    overlay: { start: 'first_set_start', endMs: null },
+    designs: [design],
+    activeDesignId: design.id,
+  };
+
+  // Como al arrastrarlo en la vista previa: cuenta el marcador, sin el hueco reservado.
+  const video = { width: 640, height: 360 };
+  const drawing = drawScoreboard(
+    design,
+    project.teams,
+    scoreboardPreview(project)(2000)!,
+    SAMPLE_OPTIONS.measure,
+    scoreboardSlots(project),
+  );
+  const place = placeScoreboard(drawing, design, video);
+  const factor = place.width / drawing.width;
+  const board = {
+    ...DROPPED,
+    width: drawing.board.width * factor,
+    height: drawing.board.height * factor,
+  };
+  return { ...project, designs: [{ ...design, position: positionOf(board, video) }] };
 }
 
 function uuid(number: number): string {
