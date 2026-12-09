@@ -77,6 +77,8 @@ Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o 
 
 Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Tiempo muerto». En el vídeo, el letrero dura 30 segundos, o menos si antes hay un punto o empieza o termina un set. Sale debajo del marcador si está arriba, y encima si está abajo.
 
+Al **terminar el partido**, con el punto que lo decide, el marcador muestra los sets ganados, aunque los tengas ocultos, y el letrero «FIN DEL PARTIDO» con los colores del ganador, hasta que desaparece. Para verlo, elige ese punto en **Momento**. Si el vídeo es solo el del último set, elige en **Sets** el set en que empieza y rellena los **Sets anteriores** (basta con **Solo cuántos ganó cada equipo**): sin ellos, el programa no sabe que el partido ha terminado.
+
 En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde el principio del vídeo, y si desaparece antes de que acabe.
 
 ## 5. Generar el vídeo en **Vídeo**

@@ -61,9 +61,9 @@ Mientras se muestra el marcador de partido terminado, el sistema MUST mostrar el
 - **WHEN** el proyecto empieza en el 4.º set, en Sets se indica 2-1 a favor de A y A gana el set
 - **THEN** se muestra el letrero, aunque los sets anteriores no estén en el proyecto
 
-#### Scenario: Se sigue jugando
+#### Scenario: Set de más
 - **WHEN** tras terminar el partido se registra el inicio de otro set
-- **THEN** el letrero desaparece y no vuelve hasta que ese set termina
+- **THEN** ese set no empieza, como hasta ahora, y el letrero sigue
 
 #### Scenario: Vista previa
 - **WHEN** en la vista previa se elige como momento el punto que gana el partido

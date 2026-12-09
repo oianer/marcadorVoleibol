@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDesign, createProject } from './create-project';
-import { logOf, points, s, setStart, timeout } from './match-log.testing';
+import { correction, logOf, points, s, setEnd, setStart, timeout } from './match-log.testing';
 import { currentState } from './match-state';
-import type { Anchor, ScoreboardDesign, Team, TeamLogo } from './project';
+import type { Anchor, InitialState, MatchEvent, ScoreboardDesign, Team, TeamLogo } from './project';
 import {
   drawScoreboard,
   mostTimeouts,
@@ -26,6 +26,7 @@ const state: ScoreboardState = {
   maxTimeouts: 2,
   timeoutNotice: null,
   resultsBefore: [],
+  matchEnd: null,
 };
 
 interface Options {
@@ -38,6 +39,8 @@ interface Options {
   slots?: number;
   /** Los sets anteriores a los que se deja sitio. */
   resultSlots?: number;
+  /** El partido llega a terminar. */
+  ends?: boolean;
 }
 
 function draw(options: Options = {}) {
@@ -47,7 +50,7 @@ function draw(options: Options = {}) {
     { A: { ...teams.A, ...options.A }, B: { ...teams.B, ...options.B } },
     { ...state, ...options.state },
     measure,
-    { marks: options.slots ?? 2, results: options.resultSlots ?? 0 },
+    { marks: options.slots ?? 2, results: options.resultSlots ?? 0, matchEnd: options.ends ?? false },
   );
 }
 
@@ -731,7 +734,11 @@ it('reserva sitio para todos los sets que llegan a verse', () => {
     ...points('A'),
     setStart({ setNumber: 3 }),
   ];
-  expect(scoreboardSlots(logOf(events, { setNumber: 2, previousSets }))).toEqual({ marks: 2, results: 2 });
+  expect(scoreboardSlots(logOf(events, { setNumber: 2, previousSets }))).toEqual({
+    marks: 2,
+    results: 2,
+    matchEnd: false,
+  });
 });
 
 describe('estado que se muestra', () => {
@@ -750,6 +757,7 @@ describe('estado que se muestra', () => {
       maxTimeouts: 2,
       timeoutNotice: null,
       resultsBefore: [],
+      matchEnd: null,
     });
   });
 
@@ -766,6 +774,200 @@ describe('estado que se muestra', () => {
       maxTimeouts: 3,
       timeoutNotice: 'B',
       resultsBefore: [],
+      matchEnd: null,
+    });
+  });
+});
+
+describe('fin del partido', () => {
+  /** Un set a un punto que gana ese equipo. */
+  const set = (setNumber: number, winner: string) => [
+    setStart({ setNumber, targetPoints: 1, minLead: 1 }),
+    ...points(winner),
+  ];
+  const sets = (winners: string) => [...winners].flatMap((winner, i) => set(i + 1, winner));
+  const endOf = (
+    events: MatchEvent[],
+    { bestOf = 5, ...initial }: Partial<InitialState> & { bestOf?: 3 | 5 } = {},
+  ) => {
+    const base = logOf(events, initial);
+    const log = { ...base, rules: { ...base.rules, bestOf } };
+    return [scoreboardState(log, currentState(log)).matchEnd, scoreboardSlots(log).matchEnd];
+  };
+  const won = (A: number, B: number) => ({ kind: 'won', won: s(A, B) }) as const;
+
+  it.each<[string, 3 | 5, 'A' | 'B' | null]>([
+    ['A', 3, null],
+    ['AB', 3, null],
+    ['AA', 3, 'A'],
+    ['ABB', 3, 'B'],
+    ['AA', 5, null],
+    ['ABAB', 5, null],
+    ['ABAA', 5, 'A'],
+    ['ABABB', 5, 'B'],
+  ])('sets %s al mejor de %d: %s', (winners, bestOf, winner) => {
+    expect(endOf(sets(winners), { bestOf })).toEqual([winner, winner !== null]);
+  });
+
+  it('no espera al final del set ni cambia con él', () => {
+    expect(endOf([...sets('AAA'), setEnd()])).toEqual(['A', true]);
+  });
+
+  it('en un proyecto que empieza en el último set', () => {
+    const results = { kind: 'results', results: [s(25, 20), s(20, 25), s(25, 20)] } as const;
+    for (const previousSets of [won(2, 1), results]) {
+      expect(endOf(set(4, 'A'), { setNumber: 4, previousSets })).toEqual(['A', true]);
+      expect(endOf(set(4, 'B'), { setNumber: 4, previousSets })).toEqual([null, false]);
+    }
+    expect(endOf(set(4, 'A'), { setNumber: 4 })).toEqual([null, false]);
+  });
+
+  it('no basta con los sets anteriores indicados', () => {
+    expect(endOf([], { previousSets: won(3, 0) })).toEqual([null, false]);
+    expect(endOf(set(4, 'A'), { previousSets: won(3, 0) })).toEqual([null, false]);
+  });
+
+  it('una corrección lo quita, pero se le sigue dejando sitio; deshacer, no', () => {
+    expect(endOf([...sets('AAA'), correction(0, 0)])).toEqual([null, true]);
+    expect(endOf([...sets('AA'), setStart({ setNumber: 3 }), correction(25, 3)])).toEqual(['A', true]);
+    expect(endOf(sets('AAA').slice(0, -1))).toEqual([null, false]);
+  });
+
+  it('un set de más no empieza y no lo quita', () => {
+    expect(endOf([...sets('AAA'), setStart({ setNumber: 4 }), ...points('B')])).toEqual(['A', true]);
+  });
+
+  const none = { A: false, B: false };
+  const nothing = { name: none, logo: none, score: false, setsWon: false, serve: false, timeouts: false, timeoutNotice: false };
+  const RESULTS = [
+    { score: s(25, 21), winner: 'A' },
+    { score: s(22, 25), winner: 'B' },
+    { score: s(25, 20), winner: 'A' },
+  ] as const;
+
+  describe.each(['horizontal', 'compact'] as const)('en el %s', (layout) => {
+    const at = (matchEnd: 'A' | 'B' | null, options: Options = {}) =>
+      draw({
+        ends: true,
+        resultSlots: 3,
+        ...options,
+        state: { setsWon: s(3, 1), resultsBefore: RESULTS, matchEnd, ...options.state },
+        design: { layout, ...options.design },
+      });
+    /** Cada texto con su tamaño. */
+    const sized = (svg: string) =>
+      [...svg.matchAll(/<text [^>]*font-size="([^"]*)"[^>]*>([^<]*)</g)].map(([, size, text]) => `${text}@${size}`);
+
+    it.each([true, false])('con los sets visibles (%s) salen los sets y el letrero', (setsWon) => {
+      const { svg } = at('A', { visible: { setsWon } });
+      expect(texts(svg)).toEqual(
+        layout === 'horizontal'
+          ? ['Alfa', '3', '21', '19', '1', 'Beta', 'FIN DEL PARTIDO']
+          : ['Alfa', '3', '21', 'Beta', '1', '19', 'FIN DEL PARTIDO'],
+      );
+    });
+
+    it('con los sets visibles, el marcador es el de siempre', () => {
+      expect(at('A').board).toEqual(at(null).board);
+    });
+
+    it.each([
+      ['con todo lo demás', {}],
+      ['con sets anteriores', { previousSets: true }],
+      ['sin puntos', { score: false, previousSets: true }],
+      ['sin celda de equipo', { name: none, logo: none, serve: false, previousSets: true }],
+      ['solo marcas', { ...nothing, timeouts: true }],
+      ['solo sets anteriores', { ...nothing, previousSets: true }],
+    ])('sets ocultos, %s: los demás elementos conservan su tamaño', (_, visible) => {
+      const options = { visible: { setsWon: false, ...visible } };
+      const [normal, end] = [at(null, options), at('B', options)];
+      const added = sized(end.svg);
+      for (const item of sized(normal.svg)) {
+        expect(added).toContain(item);
+        added.splice(added.indexOf(item), 1);
+      }
+      expect(added.map((item) => item.split('@')[0])).toEqual(['3', '1', 'FIN DEL PARTIDO']);
+      const sides = (svg: string) => marks(svg).map(({ width, height }) => [width, height]);
+      expect(sides(end.svg)).toEqual(sides(normal.svg));
+      expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+
+      const boxes = contentBoxes(end.svg);
+      for (const [index, a] of boxes.entries()) {
+        expect(a.left).toBeGreaterThanOrEqual(0);
+        expect(a.right).toBeLessThanOrEqual(end.width);
+        for (const b of boxes.slice(index + 1)) {
+          expect(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          ).toBe(true);
+        }
+      }
+    });
+
+    it('con todo oculto, solo los sets y el letrero', () => {
+      const normal = at(null, { visible: nothing });
+      const end = at('A', { visible: nothing });
+      expect(texts(normal.svg)).toEqual([]);
+      expect(texts(end.svg)).toEqual(['3', '1', 'FIN DEL PARTIDO']);
+      expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+    });
+
+    it('el letrero lleva los colores del ganador o, si no se usan, los generales', () => {
+      const color = (n: number) => ({ primary: `#aa000${n}`, secondary: '#bb0000', text: `#cc000${n}` });
+      const last = (matchEnd: 'A' | 'B', useTeamColors: boolean) => {
+        const options = { A: { colors: color(1) }, B: { colors: color(2) }, design: { useTeamColors } };
+        const { svg } = at(matchEnd, options);
+        return [...svg.matchAll(/fill="([^"]*)"/g)].slice(-2).map((match) => match[1]);
+      };
+      expect(last('A', true)).toEqual(['#aa0001', '#cc0001']);
+      expect(last('B', true)).toEqual(['#aa0002', '#cc0002']);
+      const { primary, text } = createDesign('x').colors;
+      expect(last('B', false)).toEqual([primary, text]);
+    });
+
+    it('sale aunque el de tiempo muerto esté oculto, y en su lugar si está en curso', () => {
+      for (const timeoutNotice of [true, false]) {
+        const { svg } = at('B', { visible: { timeoutNotice }, state: { timeoutNotice: 'A' } });
+        expect(texts(svg).at(-1)).toBe('FIN DEL PARTIDO');
+        expect(svg).not.toContain('TIEMPO MUERTO');
+      }
+      const hidden = at(null, { visible: { timeoutNotice: false }, state: { timeoutNotice: 'A' } });
+      expect(hidden.svg).not.toContain('TIEMPO MUERTO');
+    });
+
+    it.each(
+      (['top', 'middle', 'bottom'] as const).flatMap((vertical) =>
+        (['left', 'center', 'right'] as const).map((horizontal) => [vertical, horizontal] as const),
+      ),
+    )('anclaje %s-%s: crece hacia dentro, sin salirse ni cambiar la imagen', (vertical, horizontal) => {
+      // Sin puntos, los sets ganados también hacen más alta la fila.
+      for (const score of [true, false]) {
+        const options: Options = {
+          visible: { setsWon: false, timeoutNotice: false, score, logo: none, timeouts: false },
+          design: {
+            layout,
+            sizes: { score: 100, name: 20, logo: 8 },
+            position: { anchor: `${vertical}-${horizontal}` as Anchor, offsetX: 2, offsetY: 4 },
+          },
+        };
+        const [normal, end] = [at(null, options), at('A', options)];
+        expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+        expect(end.board.width).toBeGreaterThan(normal.board.width);
+        const edges = ({ board }: typeof end) => ({
+          left: board.left,
+          right: board.left + board.width,
+          center: board.left + board.width / 2,
+          top: board.top,
+          bottom: board.top + board.height,
+          middle: board.top + board.height / 2,
+        });
+        expect(edges(end)[horizontal]).toBe(edges(normal)[horizontal]);
+        expect(edges(end)[vertical]).toBe(edges(normal)[vertical]);
+        const notice = rects(end.svg).at(-1)!;
+        expect(notice).toMatchObject({ x: end.board.left, width: end.board.width });
+        expect(notice.y).toBeGreaterThanOrEqual(0);
+        expect(notice.y + notice.height).toBeLessThanOrEqual(end.height);
+        expect(notice.y < end.board.top).toBe(vertical === 'bottom');
+      }
     });
   });
 });

@@ -7,7 +7,7 @@ Ver proposal.md. Estado actual comprobado en el código:
 - `MatchState` ya calcula `matchWinner` y `setsWon`, que incluye el set actual en cuanto se gana.
 - `scoreboardState` es la única vía por la que la línea temporal, la vista previa y la exportación obtienen lo que se dibuja.
 - `drawScoreboard` reserva la franja del letrero solo si el diseño muestra el de tiempo muerto (E3 de `marcador-tiempos-muertos-y-posicion`), y el tamaño de imagen con `ScoreboardSlots` (S2 de `marcador-sets-anteriores`). Todas las imágenes de un paquete miden igual.
-- Un `set_start` posterior al final del partido se señala, pero tiene efecto, y `matchWinner` se mantiene.
+- Un `set_start` posterior al final del partido se señala y no tiene efecto: el set no empieza.
 
 ## Goals / Non-Goals
 
@@ -22,7 +22,7 @@ Ver proposal.md. Estado actual comprobado en el código:
 
 ### F1. El final sale del estado del partido
 
-`ScoreboardState` gana `matchEnd: TeamId | null`: `matchWinner` si además `setWinner` no es `null`; si no, `null`. La segunda condición lo quita mientras se juega un set de más. `scoreboardChanges` no cambia: no hay tiempos que calcular, y correcciones y deshacer funcionan sin casos nuevos.
+`ScoreboardState` gana `matchEnd: TeamId | null`: `matchWinner` si además `setWinner` no es `null`; si no, `null`. La segunda condición evita que lo haya si los sets indicados como anteriores ya dan por ganado el partido, y ningún set del vídeo lo decide. Un set de más no empieza, así que no lo quita. `scoreboardChanges` no cambia: no hay tiempos que calcular, y correcciones y deshacer funcionan sin casos nuevos.
 
 Alternativa descartada: un evento `match_end`. Habría que anotarlo a mano y puede contradecir al marcador.
 

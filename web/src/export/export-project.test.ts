@@ -112,6 +112,31 @@ describe('sets anteriores', () => {
   });
 });
 
+describe('fin del partido', () => {
+  it.each(['horizontal', 'compact'] as const)('%s: todas las imágenes miden igual', async (layout) => {
+    const base = sampleProject();
+    const { initialState } = base;
+    const project: Project = {
+      ...base,
+      // Con 1-0 para A, el set que gana en 40 s decide el partido.
+      rules: { ...base.rules, bestOf: 3 },
+      initialState: { ...initialState, previousSets: { kind: 'won', won: { A: 1, B: 0 } } },
+      events: base.events.filter(({ videoTimeMs }) => videoTimeMs! <= 40_000),
+      designs: base.designs.map((design) => ({
+        ...design,
+        layout,
+        visible: { ...design.visible, setsWon: false, timeoutNotice: false },
+      })),
+    };
+    const { text, timeline } = await pack(project);
+    const { width, height } = timeline.size;
+    const shown = timeline.states.map(({ frame }) => text(frame));
+    for (const svg of shown) expect(svg).toContain(` width="${width}" height="${height}" `);
+    expect(shown.map((svg) => svg.includes('FIN DEL PARTIDO')).indexOf(true)).toBe(shown.length - 1);
+    expect(timeline.states.at(-1)!.fromMs).toBe(40_000);
+  });
+});
+
 describe('proyectos incompletos', () => {
   it('se exportan marcados como no aptos para vídeo', async () => {
     const project = incompleteProject();

@@ -19,12 +19,14 @@ let columnWidth = 0;
 
 for (const fontFamily of FONT_FAMILIES) {
   for (const layout of ['horizontal', 'compact'] as const) {
-    for (const variant of ['normal', 'adorned', 'timeout', 'sets'] as const) {
+    for (const variant of ['normal', 'adorned', 'timeout', 'sets', 'end'] as const) {
       const adorned = variant === 'adorned';
       // Con el máximo de marcas y el letrero encima.
       const inTimeout = variant === 'timeout';
       // Con sets anteriores: tres de los cuatro que reserva la imagen.
       const withSets = variant === 'sets';
+      // Con el partido terminado y los sets ganados ocultos.
+      const ended = variant === 'end';
       const base = createDesign('');
       const design = {
         ...base,
@@ -41,6 +43,9 @@ for (const fontFamily of FONT_FAMILIES) {
           visible: { ...base.visible, previousSets: true },
           border: { width: 2, color: '#ffffff' },
           position: { ...base.position, anchor: 'bottom-right' as const },
+        }),
+        ...(ended && {
+          visible: { ...base.visible, setsWon: false, timeoutNotice: false, previousSets: true },
         }),
         ...(inTimeout && { position: { ...base.position, anchor: 'bottom-left' as const } }),
       };
@@ -65,13 +70,14 @@ for (const fontFamily of FONT_FAMILIES) {
           { score: { A: 22, B: 25 }, winner: 'B' },
           { score: { A: 31, B: 29 }, winner: 'A' },
         ],
+        matchEnd: ended ? 'A' : null,
       } as const;
       const drawing = drawScoreboard(
         design,
         await withScoreboardLogos(named, design),
         state,
         measure,
-        { marks: state.maxTimeouts, results: 4 },
+        { marks: state.maxTimeouts, results: 4, matchEnd: ended },
       );
       for (const video of [
         { width: 1280, height: 720 },
