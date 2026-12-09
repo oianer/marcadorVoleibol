@@ -17,5 +17,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["src", "svg-comparison", "vite.config.ts"]
+  "include": ["src", "svg-comparison", "vite.config.ts", "vite.server.config.ts"]
 }

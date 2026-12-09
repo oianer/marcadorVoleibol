@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 // Carpetas de `src/` de las que `domain/` no puede depender (D10).
-const uiFolders = ['app', 'components', 'services', 'storage', 'export', 'import', 'styles'];
+const uiFolders = ['app', 'components', 'services', 'storage', 'export', 'import', 'styles', 'server'];
 
 export default defineConfig(
   globalIgnores(['dist', 'node_modules']),
@@ -15,7 +15,8 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['*.js', '*.ts'],
+    // Funciones de Vercel: se ejecutan en Node.
+    files: ['*.js', '*.ts', 'src/server/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {

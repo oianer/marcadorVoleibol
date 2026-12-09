@@ -14,13 +14,13 @@
 
 ## 3. [OPUS] Servidor y base de datos
 
-- [ ] 3.1 Instalar Upstash Redis desde el Marketplace en el proyecto de Vercel existente, en el plan gratuito, sin pago por uso y en Frankfurt (L6); es un paso de la usuaria en el panel, ya hecho; verificar que las variables de entorno aparecen con `vercel env ls` o en el panel
-- [ ] 3.2 Rotar en Upstash las credenciales que usa el servidor y guardarlas en Vercel como Secret en *Production* y *Preview*, con valores propios en *Development* para probar en local; valorar quitar las variables que no se usan (`KV_REST_API_READ_ONLY_TOKEN`, `KV_URL`, `REDIS_URL`); verificar que desaparece el aviso «Needs Attention» y que una versión de prueba sigue conectando con la base de datos
-- [ ] 3.3 Fijar la región de las funciones del proyecto de Vercel en Frankfurt (`fra1`), junto a la base de datos (L6); verificar en la respuesta de una función de prueba (cabecera `x-vercel-id`) que se ejecuta en `fra1`
-- [ ] 3.4 Crear las funciones de `api/` (crear, tomar el control, enviar, resumen público, registro completo) con secreto resumido con SHA-256, código de lectura de L4, control por dispositivo y caducidad de 30 días renovada en cada envío; probar con una base de datos simulada los rechazos por secreto, dispositivo y revisión, y que un secreto falso no revela si el partido existe
-- [ ] 3.5 Añadir las cabeceras de caché de L5 al resumen y CORS para que el ejecutable lea el registro completo; verificar las cabeceras con una petición real a una versión de prueba
-- [ ] 3.6 Aplicar los límites de L9 con `@upstash/ratelimit`; probar que probar cientos de códigos se rechaza y que cincuenta lectores de un partido no superan el límite
-- [ ] 3.7 Documentar las funciones y la instalación en `docs/despliegue.md`; verificar los pasos contra la versión de prueba
+- [x] 3.1 Instalar Upstash Redis desde el Marketplace en el proyecto de Vercel existente, en el plan gratuito, sin pago por uso y en Frankfurt (L6); es un paso de la usuaria en el panel, ya hecho; verificar que las variables de entorno aparecen con `vercel env ls` o en el panel
+- [x] 3.2 Rotar en Upstash las credenciales que usa el servidor y guardarlas en Vercel como Secret en *Production* y *Preview* (sin *Development*: Vercel no admite Secret ahí y en local se prueba con la base de datos simulada); desconectar la base de datos del proyecto para quitar las variables de la integración, que no se pueden editar; verificar que desaparece el aviso «Needs Attention» y que una versión de prueba sigue conectando con la base de datos
+- [x] 3.3 Fijar la región de las funciones del proyecto de Vercel en Frankfurt (`fra1`), junto a la base de datos (L6); verificar en la respuesta de una función de prueba (cabecera `x-vercel-id`) que se ejecuta en `fra1`
+- [x] 3.4 Crear las funciones de `api/` (crear, tomar el control, enviar, resumen público, registro completo) con secreto resumido con SHA-256, código de lectura de L4, control por dispositivo y caducidad de 30 días renovada en cada envío; probar con una base de datos simulada los rechazos por secreto, dispositivo y revisión, y que un secreto falso no revela si el partido existe
+- [x] 3.5 Añadir las cabeceras de caché de L5 al resumen y CORS para que el ejecutable lea el registro completo; verificar las cabeceras con una petición real a una versión de prueba
+- [x] 3.6 Aplicar los límites de L9 con `@upstash/ratelimit`; probar que probar cientos de códigos se rechaza y que cincuenta lectores de un partido no superan el límite
+- [x] 3.7 Documentar las funciones y la instalación en `docs/despliegue.md`; verificar los pasos contra la versión de prueba
 
 ## 4. [OPUS] Envío y relevo
 

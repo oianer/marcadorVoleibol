@@ -1,0 +1,274 @@
+// Funciones del marcador en directo (L3, L4, L5, L9), sin depender de Vercel ni de Upstash: reciben
+// una petición y devuelven la respuesta. Las rutas están en `vercel.ts`.
+//
+// Claves de cada partido, todas con la misma caducidad, renovada en cada envío:
+// - `live:edit:<id>`: resumen del secreto, dispositivo que anota, código y revisión;
+// - `live:summary:<código>`: el resumen público;
+// - `live:log:<código>`: el registro, para importarlo o seguir anotando tras un relevo.
+import {
+  EDIT_KEY_HEADER,
+  isCloudId,
+  isEditKey,
+  newReadCode,
+  normalizeReadCode,
+  type CloudMatch,
+  type CloudMatchRecord,
+  type MatchConflict,
+  type MatchSaved,
+} from '../domain/live-cloud';
+import { summarizeLiveMatch } from '../domain/live-summary';
+import { parseCloudMatch } from '../import/project-parser';
+import type { LiveStore } from './live-store';
+import type { RateLimits } from './rate-limits';
+
+/** Se borra 30 días después de la última modificación (`live-sharing`, «Borrado automático»). */
+export const MATCH_TTL_SECONDS = 30 * 24 * 60 * 60;
+/** Un partido son unas decenas de KB (L3). */
+export const MAX_BODY_BYTES = 256 * 1024;
+
+/** Lo sirve la CDN unos segundos: con cincuenta familias mirando, la base de datos apenas lo nota. */
+export const SUMMARY_CACHE = 'public, max-age=0, s-maxage=2, stale-while-revalidate=8';
+/** Para que el ejecutable, que se sirve desde otro origen, pueda leer el registro. */
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+
+interface EditRecord {
+  /** SHA-256 del secreto, en hexadecimal. */
+  readonly keyHash: string;
+  readonly deviceId: string;
+  readonly code: string;
+  readonly revision: number;
+}
+
+const keys = {
+  edit: (id: string) => `live:edit:${id}`,
+  summary: (code: string) => `live:summary:${code}`,
+  log: (code: string) => `live:log:${code}`,
+};
+
+/** Reintentos si otra petición cambia el partido entre la lectura y la escritura. */
+const ATTEMPTS = 3;
+
+export interface LiveApiOptions {
+  readonly store: LiveStore;
+  readonly limits: RateLimits;
+  readonly newCode?: () => string;
+}
+
+export type LiveApi = ReturnType<typeof liveApi>;
+
+export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions) {
+  /** Guarda el partido con su resumen y renueva la caducidad, si nadie lo ha cambiado antes. */
+  const save = (id: string, before: string | null, edit: EditRecord, match: CloudMatch) => {
+    const record: CloudMatchRecord = { code: edit.code, match };
+    return store.commit({
+      conditions: [
+        { key: keys.edit(id), expected: before },
+        ...(before === null ? [{ key: keys.log(edit.code), expected: null }] : []),
+      ],
+      writes: {
+        [keys.edit(id)]: JSON.stringify(edit),
+        [keys.summary(edit.code)]: JSON.stringify(summarize(match)),
+        [keys.log(edit.code)]: JSON.stringify(record),
+      },
+      ttlSeconds: MATCH_TTL_SECONDS,
+    });
+  };
+
+  /** El registro de edición si el secreto es el suyo; `null` si no, exista o no el partido. */
+  const authorize = async (id: string, keyHash: string) => {
+    const raw = await store.get(keys.edit(id));
+    const edit = raw === null ? null : (JSON.parse(raw) as EditRecord);
+    return edit?.keyHash === keyHash ? { raw: raw!, edit } : null;
+  };
+
+  /** Lectura por código, con los límites de L9. */
+  const readByCode = async (request: Request, input: string, key: (code: string) => string) => {
+    const ip = clientIp(request);
+    const [underLimit, notProbing] = await Promise.all([
+      limits.hit('read', ip),
+      limits.allowed('miss', ip),
+    ]);
+    if (!underLimit || !notProbing) return null;
+    const code = normalizeReadCode(input);
+    const value = code === null ? null : await store.get(key(code));
+    if (value === null) await limits.hit('miss', ip);
+    return { value };
+  };
+
+  return {
+    /** `POST /api/matches` */
+    async createMatch(request: Request): Promise<Response> {
+      const body = await readBody(request);
+      const document = parseDocument(body);
+      const id = isObject(body) && isObject(body.match) ? body.match.id : undefined;
+      if (!document || !isCloudId(id)) return badRequest();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash) return forbidden();
+      if (!(await limits.hit('create', clientIp(request)))) return tooManyRequests();
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        const raw = await store.get(keys.edit(id));
+        if (raw !== null) {
+          // Ya se creó (se perdió la respuesta, o se reintenta): con el mismo secreto, se da su código.
+          const edit = JSON.parse(raw) as EditRecord;
+          if (edit.keyHash !== keyHash) return forbidden();
+          return json<MatchSaved>({ code: edit.code, revision: edit.revision });
+        }
+        const edit: EditRecord = {
+          keyHash,
+          deviceId: document.deviceId,
+          code: newCode(),
+          revision: document.match.revision,
+        };
+        if (await save(id, null, edit, document.match)) {
+          return json<MatchSaved>({ code: edit.code, revision: edit.revision }, 201);
+        }
+      }
+      return busy();
+    },
+
+    /** `PUT /api/matches/<id>`: el registro entero, del dispositivo que anota (L3). */
+    async sendMatch(request: Request, id: string): Promise<Response> {
+      const document = parseDocument(await readBody(request));
+      if (!document) return badRequest();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        const found = await authorize(id, keyHash);
+        if (!found) return forbidden();
+        const { raw, edit } = found;
+        if (edit.deviceId !== document.deviceId) {
+          return json<MatchConflict>({ reason: 'device', revision: edit.revision }, 409);
+        }
+        const { revision } = document.match;
+        if (revision < edit.revision) {
+          return json<MatchConflict>({ reason: 'revision', revision: edit.revision }, 409);
+        }
+        // La misma revisión es un reenvío: ya está guardada.
+        if (revision === edit.revision) return json<MatchSaved>({ code: edit.code, revision });
+        if (await save(id, raw, { ...edit, revision }, document.match)) {
+          return json<MatchSaved>({ code: edit.code, revision });
+        }
+      }
+      return busy();
+    },
+
+    /** `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. */
+    async takeControl(request: Request, id: string): Promise<Response> {
+      const body = await readBody(request);
+      const deviceId = isObject(body) ? body.deviceId : undefined;
+      if (!isCloudId(deviceId)) return badRequest();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        const found = await authorize(id, keyHash);
+        if (!found) return forbidden();
+        const { raw, edit } = found;
+        const log = await store.get(keys.log(edit.code));
+        if (log === null) return forbidden();
+        const saved = await store.commit({
+          conditions: [{ key: keys.edit(id), expected: raw }],
+          writes: { [keys.edit(id)]: JSON.stringify({ ...edit, deviceId }) },
+          renew: [keys.summary(edit.code), keys.log(edit.code)],
+          ttlSeconds: MATCH_TTL_SECONDS,
+        });
+        if (saved) return new Response(log, { headers: jsonHeaders('no-store') });
+      }
+      return busy();
+    },
+
+    /** `GET /api/live/<código>`: el resumen público (L5). */
+    async readSummary(request: Request, code: string): Promise<Response> {
+      const result = await readByCode(request, code, keys.summary);
+      if (!result) return tooManyRequests();
+      if (result.value === null) return notFound();
+      return new Response(result.value, { headers: { ...jsonHeaders(SUMMARY_CACHE), ...CORS } });
+    },
+
+    /** `GET /api/log/<código>`: el registro, para importarlo en el escritorio (L7). */
+    async readLog(request: Request, code: string): Promise<Response> {
+      const result = await readByCode(request, code, keys.log);
+      if (!result) return tooManyRequests();
+      if (result.value === null) return notFound();
+      return new Response(result.value, { headers: { ...jsonHeaders('no-store'), ...CORS } });
+    },
+  };
+}
+
+/** `OPTIONS` de las lecturas por código. */
+export function preflight(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' },
+  });
+}
+
+// --- Piezas ---
+
+function summarize(match: CloudMatch) {
+  return summarizeLiveMatch({ ...match, id: '', sent: null });
+}
+
+/** Dispositivo y registro de crear y enviar; `null` si no son válidos. */
+function parseDocument(body: unknown): { deviceId: string; match: CloudMatch } | null {
+  if (!isObject(body) || !isCloudId(body.deviceId)) return null;
+  try {
+    const match = parseCloudMatch(body.match);
+    // Que se pueda calcular el marcador con las reglas del dominio.
+    summarize(match);
+    return { deviceId: body.deviceId, match };
+  } catch {
+    return null;
+  }
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resumen del secreto de la cabecera; `null` si falta o no tiene la forma de L4. */
+async function editKeyHash(request: Request): Promise<string | null> {
+  const key = request.headers.get(EDIT_KEY_HEADER);
+  if (key === null || !isEditKey(key)) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Vercel pone la IP de quien llama; no se puede falsear desde fuera. */
+function clientIp(request: Request): string {
+  return (
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    'unknown'
+  );
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function jsonHeaders(cache: string): Record<string, string> {
+  return { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache };
+}
+
+function json<T>(body: T, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: jsonHeaders('no-store') });
+}
+
+const error = (status: number, code: string, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify({ error: code }), {
+    status,
+    headers: { ...jsonHeaders('no-store'), ...headers },
+  });
+
+const badRequest = () => error(400, 'invalid');
+/** Secreto incorrecto o partido inexistente: la misma respuesta, para no revelar cuál. */
+const forbidden = () => error(403, 'forbidden');
+const notFound = () => error(404, 'not_found', CORS);
+const tooManyRequests = () => error(429, 'rate_limited', { ...CORS, 'Retry-After': '60' });
+const busy = () => error(503, 'busy');

@@ -1,5 +1,8 @@
-// Validación de los archivos de origen del paquete. Solo pasa lo que el modelo conoce: lo demás se
-// descarta. Se admite todo lo que la aplicación permite guardar, también eventos por completar.
+// Validación de los archivos de origen del paquete y de los partidos en directo que llegan a la nube.
+// Solo pasa lo que el modelo conoce: lo demás se descarta. Se admite todo lo que la aplicación permite
+// guardar, también eventos por completar.
+import type { CloudMatch } from '../domain/live-cloud';
+import type { LiveTeam } from '../domain/live-match';
 import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from '../domain/package-format';
 import {
   FONT_FAMILIES,
@@ -43,6 +46,17 @@ export function parseScoreboardFile(value: unknown, activeDesignId: string): Sco
     throw new PackageError('El paquete no contiene el diseño de marcador que usa el proyecto.');
   }
   return file;
+}
+
+/**
+ * Partido en directo tal como lo guarda la nube (`live-sharing`, «Datos publicados»): solo equipos
+ * con nombre y color, reglas y cronología con la hora real, sin tiempos de vídeo.
+ */
+export function parseCloudMatch(value: unknown): CloudMatch {
+  const match = cloudMatch(value, 'partido');
+  if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
+  if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
+  return match;
 }
 
 // --- Piezas ---
@@ -271,6 +285,26 @@ const projectFile = object<ProjectFile>({
   }),
   activeDesignId: id,
   presentation: object<Presentation>({ cover: screen, lineup: screen }),
+});
+
+// --- Partido en directo ---
+
+/** Más de lo que cabe en un marcador; evita guardar textos enormes en la nube. */
+const MAX_LIVE_NAME_LENGTH = 100;
+
+const cloudMatch = object<CloudMatch>({
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  teams: perTeam(
+    object<LiveTeam>({
+      name: string((value) => value.trim() !== '' && value.length <= MAX_LIVE_NAME_LENGTH),
+      color,
+    }),
+  ),
+  bestOf: oneOf(3, 5),
+  firstServe: teamId,
+  events: listById(event),
+  revision: integer(0),
 });
 
 // --- design/scoreboard.json ---
