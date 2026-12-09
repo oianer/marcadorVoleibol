@@ -52,6 +52,45 @@ describe('reconstrucción del estado', () => {
   });
 });
 
+describe('resultados de los sets anteriores', () => {
+  const before = (events: MatchEvent[], initial?: Partial<InitialState>) =>
+    currentState(logOf(events, initial)).resultsBefore;
+  const won = (A: number, B: number) => ({ score: s(A, B), winner: A > B ? 'A' : 'B' });
+  const second = setStart({ setNumber: 2 });
+
+  it('parten de los indicados, si se conocen', () => {
+    const results = { setNumber: 3, previousSets: { kind: 'results', results: [s(25, 21), s(22, 25)] } } as const;
+    expect(before([], results)).toEqual([won(25, 21), won(22, 25)]);
+    const only = { setNumber: 3, previousSets: { kind: 'won', won: s(1, 1) } } as const;
+    expect(before([], only)).toEqual([]);
+    expect(before([...quickSet(3, 'B'), setStart({ setNumber: 4 })], only)).toEqual([won(0, 1)]);
+  });
+
+  it('un set entra al empezar el siguiente', () => {
+    const first = [at24(), point('A'), setEnd()];
+    expect(before(first)).toEqual([]);
+    expect(before([...first, second])).toEqual([won(25, 23)]);
+    expect(before([...first, second, ...points('AB')])).toEqual([won(25, 23)]);
+    const more = [...first, ...quickSet(2, 'B'), ...quickSet(3, 'A'), setStart({ setNumber: 4 })];
+    expect(before(more)).toEqual([won(25, 23), won(0, 1), won(1, 0)]);
+  });
+
+  it('un set sin terminar no entra', () => {
+    expect(before([at24(), second])).toEqual([]);
+  });
+
+  it('con el partido terminado no se añade el último', () => {
+    const events = [1, 2, 3].flatMap((n) => quickSet(n, 'A'));
+    expect(before([...events, setStart({ setNumber: 4 })])).toHaveLength(2);
+  });
+
+  it('corregir o deshacer un evento los cambia', () => {
+    const log = [at24(), point('A'), correction(26, 24), setEnd(), second];
+    expect(before(log)).toEqual([won(26, 24)]);
+    expect(before(log.slice(0, -1))).toEqual([]);
+  });
+});
+
 describe('tiempos muertos', () => {
   const used = (events: MatchEvent[], initial?: Partial<InitialState>) =>
     currentState(logOf(events, initial)).set?.timeouts;

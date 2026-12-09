@@ -27,6 +27,12 @@ export interface SetState {
   readonly timeouts: Score;
 }
 
+/** Cómo quedó un set terminado. */
+export interface SetResult {
+  readonly score: Score;
+  readonly winner: TeamId;
+}
+
 // --- Set ---
 
 export function startSet(start: SetStart): SetState {
@@ -92,6 +98,16 @@ export function previousSetsWon(previous: PreviousSets, rules: MatchRules): Scor
     const setRules = rules.sets[index];
     return setRules ? addSetResult(setsWon, score, setRules) : setsWon;
   }, { A: 0, B: 0 });
+}
+
+/** Resultados de los sets anteriores a este proyecto; ninguno si solo se sabe quién los ganó. */
+export function previousSetResults(previous: PreviousSets, rules: MatchRules): SetResult[] {
+  if (previous.kind === 'won') return [];
+  return previous.results.flatMap((score, index) => {
+    const setRules = rules.sets[index];
+    const winner = setRules && setWinner(score, setRules);
+    return winner ? [{ score, winner }] : [];
+  });
 }
 
 /** Anota los resultados de los sets anteriores; el proyecto empieza en el siguiente. */

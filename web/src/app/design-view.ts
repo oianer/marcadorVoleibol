@@ -56,7 +56,7 @@ export function createDesignView(
     nameError('');
     remove.disabled = project().designs.length === 1;
     remove.title = remove.disabled ? 'Es el único diseño: no se puede eliminar.' : '';
-    const settings = createDesignControls(project().teams, design, (change) => {
+    const settings = createDesignControls(project(), design, (change) => {
       store.update((current) => updateActiveDesign(current, change));
       preview.show(activeDesign(project()));
     });
