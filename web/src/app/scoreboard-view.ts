@@ -1,3 +1,5 @@
+import { choiceDialog } from '../components/choice-dialog';
+import { confirmDialog } from '../components/confirm-dialog';
 import { describeEvent } from '../components/describe-event';
 import { element } from '../components/element';
 import { choice, errorMessage, field, group, numberInput, radio, readNumber } from '../components/field';
@@ -5,7 +7,7 @@ import { isTyping } from '../components/keyboard';
 import { createPlayerPanel } from '../components/player-panel';
 import { createShortcutSettings } from '../components/shortcut-settings';
 import { checkEvents } from '../domain/event-issues';
-import { appendEvent, createEvent, type NewEvent } from '../domain/event-list';
+import { appendEvent, clearEvents, createEvent, type NewEvent } from '../domain/event-list';
 import { currentState, type MatchState } from '../domain/match-state';
 import type { Project, Score, TeamId } from '../domain/project';
 import { scoreboardState } from '../domain/scoreboard-svg';
@@ -129,7 +131,7 @@ export function createScoreboardView(
 
   const clock = element('div', { className: 'clock' });
   const toggleButton = button('', toggle);
-  const resetButton = button('Poner a cero', () => setStopwatch(IDLE_STOPWATCH));
+  const resetButton = button('Poner a cero', () => void resetStopwatch());
   const adjustInput = element('input', { autocomplete: 'off', placeholder: '12:30' });
   const adjustError = errorMessage('stopwatch-adjust-error', adjustInput);
   const adjustForm = form(
@@ -153,6 +155,45 @@ export function createScoreboardView(
     setShortcutLabel(toggleButton, label, shortcuts.stopwatch);
     resetButton.disabled = current.status === 'idle';
   };
+
+  // --- Empezar de nuevo ---
+
+  const eventCount = () => store.state.project!.events.length;
+
+  /** Vacía la cronología (se puede deshacer) y pone el cronómetro a cero, que no vuelve al deshacer (E2). */
+  const startOver = () => {
+    problem.textContent = '';
+    store.updateEvents(clearEvents);
+    setStopwatch(IDLE_STOPWATCH);
+  };
+
+  const confirmStartOver = async () => {
+    const message =
+      `Se borrarán ${countEvents(eventCount())} de la cronología y el cronómetro se pondrá a cero. ` +
+      'Equipos, sets, diseños, presentación y vídeo se conservan. «Deshacer» devuelve los eventos.';
+    if (await confirmDialog(message, 'Empezar de nuevo')) startOver();
+    else focusTime();
+  };
+
+  /** Sin eventos no pregunta, como siempre (E3). */
+  const resetStopwatch = async () => {
+    const count = eventCount();
+    if (count === 0) return setStopwatch(IDLE_STOPWATCH);
+    const answer = await choiceDialog(
+      `Hay ${countEvents(count)} en la cronología. ¿Pones a cero solo el cronómetro o empiezas de nuevo ` +
+        'la anotación, borrándolos? «Deshacer» los devolvería.',
+      [
+        { value: 'stopwatch', label: 'Solo el cronómetro' },
+        { value: 'startOver', label: 'Empezar de nuevo', className: 'danger' },
+      ],
+    );
+    if (answer === 'stopwatch') setStopwatch(IDLE_STOPWATCH);
+    else if (answer === 'startOver') startOver();
+    else focusTime();
+  };
+
+  const startOverButton = button('Empezar de nuevo', () => void confirmStartOver());
+  startOverButton.classList.add('danger');
 
   // --- Marcador ---
 
@@ -321,6 +362,7 @@ export function createScoreboardView(
     undoButton.disabled = !store.canUndo;
     redoButton.disabled = !store.canRedo;
     endSetButton.hidden = !setWinner || closed;
+    startOverButton.disabled = project.events.length === 0;
 
     const scoreText = `${score.A}-${score.B}`;
     if (scoreText !== shownScore) {
@@ -435,7 +477,15 @@ export function createScoreboardView(
       problem,
       timeHint,
       lastEvent,
-      element('div', { className: 'actions' }, undoButton, redoButton, serveButton, endSetButton),
+      element(
+        'div',
+        { className: 'actions' },
+        undoButton,
+        redoButton,
+        serveButton,
+        endSetButton,
+        startOverButton,
+      ),
     ),
     startForm,
     element(
@@ -460,6 +510,10 @@ export function createScoreboardView(
       write: (score: Score) => TEAMS.forEach((team) => (inputs[team].value = String(score[team]))),
     };
   }
+}
+
+function countEvents(count: number): string {
+  return count === 1 ? '1 evento' : `${count} eventos`;
 }
 
 function describeTime({ videoTimeMs }: { readonly videoTimeMs: number | null }): string {

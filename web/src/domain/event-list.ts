@@ -35,6 +35,11 @@ export function replaceEvent(log: MatchLog, event: MatchEvent): EventList {
   return closeWonSets(log, events);
 }
 
+/** Empieza de nuevo la anotación: vacía la lista. */
+export function clearEvents(log: MatchLog): EventList {
+  return log.events.length === 0 ? log.events : [];
+}
+
 export function removeEvents(log: MatchLog, ids: Iterable<string>): EventList {
   const removedIds = new Set(ids);
   const removed = log.events.filter((event) => removedIds.has(event.id));
