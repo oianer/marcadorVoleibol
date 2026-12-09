@@ -1,13 +1,14 @@
 // Validación de los archivos de origen del paquete y de los partidos en directo que llegan a la nube.
 // Solo pasa lo que el modelo conoce: lo demás se descarta. Se admite todo lo que la aplicación permite
 // guardar, también eventos por completar.
-import type { CloudMatch } from '../domain/live-cloud';
+import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
 import type { LiveTeam } from '../domain/live-match';
 import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from '../domain/package-format';
 import {
   FONT_FAMILIES,
   type Anchor,
   type InitialState,
+  type LiveSource,
   type MatchEvent,
   type MatchRules,
   type PerTeam,
@@ -285,6 +286,10 @@ const projectFile = object<ProjectFile>({
   }),
   activeDesignId: id,
   presentation: object<Presentation>({ cover: screen, lineup: screen }),
+  liveSource: optional<LiveSource | undefined>(
+    object<LiveSource>({ code: string((value) => normalizeReadCode(value) === value), setNumber: nullable(integer(1)) }),
+    undefined,
+  ),
 });
 
 // --- Partido en directo ---

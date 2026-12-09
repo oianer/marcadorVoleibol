@@ -21,3 +21,11 @@ export function formatBuildDate(date: string): string {
   const month = match && MONTHS[Number(match[2]) - 1];
   return match && month ? `${Number(match[3])} ${month} ${match[1]}` : date;
 }
+
+/**
+ * Web publicada, con las funciones de la nube: de ella importa el ejecutable los partidos anotados en
+ * directo. En un navegador se usa la misma dirección desde la que se sirve la página.
+ * `VITE_LIVE_CLOUD_URL` la cambia al compilar, para probar con `npm run dev` o una versión de prueba.
+ */
+export const PUBLISHED_WEB_URL: string =
+  (import.meta.env.VITE_LIVE_CLOUD_URL as string | undefined) || 'https://volleyscore-studio.vercel.app';

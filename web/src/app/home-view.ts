@@ -3,11 +3,13 @@ import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { field } from '../components/field';
 import { createImportForm } from '../components/import-form';
+import { createLiveImportForm } from '../components/live-import-form';
 import { createProject } from '../domain/create-project';
-import { APP_VERSION, versionLabel } from '../domain/app-info';
+import { APP_VERSION, PUBLISHED_WEB_URL, versionLabel } from '../domain/app-info';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
 import { timelineProblems } from '../domain/timeline';
+import { LiveCloudClient } from '../services/live-cloud-client';
 import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
@@ -130,6 +132,10 @@ export function createHomeView(
     createForm(store),
     element('h2', {}, 'Importar'),
     createImportForm(store, signal),
+    // El ejecutable se sirve en local: lee de la web publicada.
+    createLiveImportForm(store, new LiveCloudClient(undefined, desktop ? PUBLISHED_WEB_URL : ''), signal, () => {
+      void refresh();
+    }),
     element('h2', {}, 'Proyectos'),
     status,
     saved,

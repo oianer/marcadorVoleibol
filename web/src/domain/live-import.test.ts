@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { toCloudMatch, type CloudMatchRecord } from './live-cloud';
+import {
+  liveMatchName,
+  overviewLiveMatch,
+  projectsFromLiveMatch,
+  sameLiveSource,
+} from './live-import';
+import {
+  closeSet,
+  createLiveMatch,
+  scorePoint,
+  startNextSet,
+  type LiveMatch,
+} from './live-match';
+import { currentState, replay } from './match-state';
+import type { TeamId } from './project';
+import { validateInitialState } from './volleyball-rules';
+
+const at = (time: string) => new Date(`2026-12-09T${time}Z`);
+
+const start = () =>
+  createLiveMatch(
+    {
+      teams: { A: { name: 'Peñón', color: '#facc15' }, B: { name: 'Ugao Miraballes', color: '#1d4ed8' } },
+      bestOf: 3,
+      firstServe: 'B',
+    },
+    at('18:00:00.000'),
+  );
+
+const play = (match: LiveMatch, teams: string) =>
+  [...teams].reduce((current, team) => scorePoint(current, team as TeamId), match);
+
+/** Set ganado por `team` con ese marcador; el último punto es suyo. */
+const winSet = (match: LiveMatch, team: TeamId, mine: number, theirs: number) => {
+  const other: TeamId = team === 'A' ? 'B' : 'A';
+  return closeSet(play(match, other.repeat(theirs) + team.repeat(mine)));
+};
+
+const record = (match: LiveMatch): CloudMatchRecord => ({ code: 'ABC234', match: toCloudMatch(match) });
+
+/** 25-21 para el local; el set 2 lo empieza sacando el visitante y va 3-1. */
+const inSecondSet = () => play(startNextSet(winSet(start(), 'A', 25, 21), 'B'), 'BAAB');
+
+/** 25-21, 18-25 y 15-10. */
+const finished = () => {
+  let match = winSet(start(), 'A', 25, 21);
+  match = winSet(startNextSet(match, 'A'), 'B', 25, 18);
+  return winSet(startNextSet(match, 'B'), 'A', 15, 10);
+};
+
+describe('por sets', () => {
+  it('el set 2 tras un 25-21 empieza en el set 2 con 1-0 en sets y solo sus eventos', () => {
+    const [project] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'sets', setNumbers: [2] });
+    expect(project!.initialState).toEqual({
+      setNumber: 2,
+      previousSets: { kind: 'results', results: [{ A: 25, B: 21 }] },
+      score: { A: 0, B: 0 },
+      serving: 'B',
+      timeouts: { A: 0, B: 0 },
+    });
+    expect(project!.events.map((event) => event.type)).toEqual([
+      'set_start',
+      'point',
+      'point',
+      'point',
+      'point',
+    ]);
+    expect(project!.events[0]).toMatchObject({ type: 'set_start', payload: { setNumber: 2 } });
+    expect(validateInitialState(project!.rules, project!.initialState)).toEqual([]);
+
+    const state = currentState(project!);
+    expect(state.setsWonBefore).toEqual({ A: 1, B: 0 });
+    expect(state.set!.score).toEqual({ A: 2, B: 2 });
+    expect(replay(project!).flatMap((step) => step.issues)).toEqual([]);
+  });
+
+  it('cada set da un proyecto con el nombre del partido y el número del set', () => {
+    const projects = projectsFromLiveMatch(record(finished()), { kind: 'sets', setNumbers: [3, 1] });
+    expect(projects.map((project) => project.match.name)).toEqual([
+      'Peñón - Ugao Miraballes · Set 1',
+      'Peñón - Ugao Miraballes · Set 3',
+    ]);
+    expect(new Set(projects.map((project) => project.id)).size).toBe(2);
+    expect(projects.map((project) => project.liveSource)).toEqual([
+      { code: 'ABC234', setNumber: 1 },
+      { code: 'ABC234', setNumber: 3 },
+    ]);
+    const third = projects[1]!;
+    expect(third.initialState.previousSets).toEqual({
+      kind: 'results',
+      results: [
+        { A: 25, B: 21 },
+        { A: 18, B: 25 },
+      ],
+    });
+    expect(currentState(third).matchWinner).toBe('A');
+    // El set decisivo, a 15.
+    expect(third.events[0]).toMatchObject({ payload: { targetPoints: 15 } });
+  });
+
+  it('rechaza un set que no existe', () => {
+    expect(() => projectsFromLiveMatch(record(start()), { kind: 'sets', setNumbers: [2] })).toThrow(
+      'El partido no tiene set 2.',
+    );
+  });
+});
+
+describe('partido entero', () => {
+  it('un proyecto con todos los sets y eventos, desde el set 1', () => {
+    const match = finished();
+    const [project, ...rest] = projectsFromLiveMatch(record(match), { kind: 'match' });
+    expect(rest).toEqual([]);
+    expect(project!.match.name).toBe('Peñón - Ugao Miraballes');
+    expect(project!.events).toEqual(match.events);
+    expect(project!.initialState).toMatchObject({ setNumber: 1, serving: 'B' });
+    expect(project!.rules.bestOf).toBe(3);
+    expect(project!.liveSource).toEqual({ code: 'ABC234', setNumber: null });
+    expect(currentState(project!).setsWon).toEqual({ A: 2, B: 1 });
+  });
+
+  it('sin tiempos de vídeo, sin escudos ni jugadoras y con la fecha y la hora del partido', () => {
+    const [project] = projectsFromLiveMatch(record(finished()), { kind: 'match' }, at('20:00:00.000'));
+    expect(project!.events.every((event) => event.videoTimeMs === null)).toBe(true);
+    expect(project!.teams.A).toEqual({
+      name: 'Peñón',
+      abbreviation: 'PEÑ',
+      shortName: '',
+      colors: { primary: '#facc15', secondary: '#facc15', text: '#000000' },
+      logo: null,
+      players: [],
+    });
+    expect(project!.teams.B).toMatchObject({ abbreviation: 'UGA', colors: { text: '#ffffff' } });
+    const started = new Date('2026-12-09T18:00:00.000Z');
+    const pad = (value: number) => String(value).padStart(2, '0');
+    expect(project!.match).toMatchObject({
+      date: `${started.getFullYear()}-${pad(started.getMonth() + 1)}-${pad(started.getDate())}`,
+      time: `${pad(started.getHours())}:${pad(started.getMinutes())}`,
+      videoDurationMs: null,
+    });
+    expect(project!.createdAt).toBe('2026-12-09T20:00:00.000Z');
+  });
+});
+
+describe('resumen antes de importar', () => {
+  it('de un partido en curso: los sets jugados y el que está en juego, avisando de que sigue', () => {
+    const overview = overviewLiveMatch(record(inSecondSet()));
+    expect(overview).toMatchObject({
+      setsWon: { A: 1, B: 0 },
+      inProgress: true,
+      sets: [
+        { setNumber: 1, score: { A: 25, B: 21 }, winner: 'A' },
+        { setNumber: 2, score: { A: 2, B: 2 }, winner: null },
+      ],
+    });
+    expect(liveMatchName(overview.teams)).toBe('Peñón - Ugao Miraballes');
+  });
+
+  it('se importa lo anotado hasta ese momento', () => {
+    const [project] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'match' });
+    expect(currentState(project!)).toMatchObject({ set: { setNumber: 2, score: { A: 2, B: 2 } } });
+  });
+
+  it('de un partido terminado', () => {
+    const overview = overviewLiveMatch(record(finished()));
+    expect(overview.inProgress).toBe(false);
+    expect(overview.sets.map((set) => set.winner)).toEqual(['A', 'B', 'A']);
+  });
+
+  it('un set ganado sin cerrar aún no tiene ganador', () => {
+    const overview = overviewLiveMatch(record(play(start(), 'A'.repeat(25))));
+    expect(overview.sets).toEqual([{ setNumber: 1, score: { A: 25, B: 0 }, winner: null }]);
+  });
+});
+
+it('reconoce lo ya importado del mismo partido y set', () => {
+  const [whole] = projectsFromLiveMatch(record(finished()), { kind: 'match' });
+  const [one, two] = projectsFromLiveMatch(record(finished()), { kind: 'sets', setNumbers: [1, 2] });
+  const [again] = projectsFromLiveMatch(record(finished()), { kind: 'sets', setNumbers: [1] });
+  expect(sameLiveSource(one!, again!)).toBe(true);
+  expect(sameLiveSource(one!, two!)).toBe(false);
+  expect(sameLiveSource(whole!, one!)).toBe(false);
+  const other = { ...again!, liveSource: { code: 'XYZ789', setNumber: 1 } };
+  expect(sameLiveSource(one!, other)).toBe(false);
+});

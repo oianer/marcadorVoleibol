@@ -35,7 +35,7 @@
 
 ## 6. [OPUS] Importar por código
 
-- [ ] 6.1 Convertir el registro en proyectos: entero, o uno por set elegido con su estado inicial (L7), sin tiempos de vídeo y con el código de origen; probar el set 2 tras un 25-21, el partido entero, los nombres y un partido aún en curso
+- [x] 6.1 Convertir el registro en proyectos: entero, o uno por set elegido con su estado inicial (L7), sin tiempos de vídeo y con el código de origen; probar el set 2 tras un 25-21, el partido entero, los nombres y un partido aún en curso
 - [ ] 6.2 Añadir «Importar por código» en la aplicación, con la elección de sets y la pregunta de reemplazar o copiar; verificar en el ejecutable sin conexión, con un código inexistente y con un partido real
 - [ ] 6.3 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en la aplicación
 

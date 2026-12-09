@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { toCloudMatch } from '../domain/live-cloud';
+import { createLiveMatch } from '../domain/live-match';
 import { LiveCloudClient } from './live-cloud-client';
 
 const client = (respond: () => Response | Promise<Response>) =>
@@ -33,5 +35,44 @@ describe('leer el resumen público', () => {
     }, 'https://volleyscore.test').readSummary('ABCDEF');
     expect(seen?.url).toBe('https://volleyscore.test/api/live/ABCDEF');
     expect(seen?.init.headers).toBeUndefined();
+  });
+});
+
+describe('leer el registro para importarlo', () => {
+  const match = toCloudMatch(
+    createLiveMatch({
+      teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+      bestOf: 5,
+      firstServe: 'A',
+    }),
+  );
+
+  it('devuelve el registro validado, sin credenciales', async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    const result = await new LiveCloudClient(async (url, init) => {
+      seen = { url, init };
+      return new Response(JSON.stringify({ code: 'ABC234', match: { ...match, extra: 1 } }));
+    }, 'https://volleyscore.test').readLog('ABC234');
+    expect(result).toEqual({ kind: 'record', record: { code: 'ABC234', match } });
+    expect(seen?.url).toBe('https://volleyscore.test/api/log/ABC234');
+    expect(seen?.init.headers).toBeUndefined();
+  });
+
+  it('un código que no existe o ha caducado', async () => {
+    expect(await client(() => new Response('{}', { status: 404 })).readLog('ABCDEF')).toEqual({ kind: 'missing' });
+  });
+
+  it('sin red', async () => {
+    const result = await client(() => Promise.reject(new TypeError('Failed to fetch'))).readLog('ABCDEF');
+    expect(result).toEqual({ kind: 'offline' });
+  });
+
+  it.each([
+    ['límite de consultas', new Response('{}', { status: 429 })],
+    ['no es JSON', new Response('<html>')],
+    ['no es un registro', new Response('{"code":"ABCDEF"}')],
+    ['el registro no es válido', new Response(JSON.stringify({ code: 'ABCDEF', match: { ...match, events: [] } }))],
+  ])('%s', async (_, response) => {
+    expect(await client(() => response).readLog('ABCDEF')).toEqual({ kind: 'unavailable' });
   });
 });

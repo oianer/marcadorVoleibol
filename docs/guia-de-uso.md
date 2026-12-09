@@ -28,6 +28,20 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 
 Todo se guarda solo, según lo escribes.
 
+### Importar un partido anotado en directo
+
+Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://volleyscore-studio.vercel.app), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido. Hace falta conexión a internet.
+
+1. En la pantalla de inicio, escribe el código en **Importar por código** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
+2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
+3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Proyectos** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
+
+- Los equipos llegan con su nombre y su color, sin escudos ni jugadoras, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
+- Los eventos llegan **sin tiempo** de vídeo: ponlos con el vídeo abierto (ver [Poner los tiempos que faltan](#poner-los-tiempos-que-faltan)).
+- Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
+- El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
+- Los partidos se borran de la nube 30 días después de su último cambio.
+
 ### Portada y alineación (opcionales)
 
 En **Partido**, la tarjeta **Presentación** permite poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con sus jugadoras). Están desactivadas de partida; marca **Portada en el vídeo** y **Alineación en el vídeo** para activarlas, cada una por separado.

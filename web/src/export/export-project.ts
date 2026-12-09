@@ -121,6 +121,7 @@ export function toProjectFile(project: Project): ProjectFile {
     overlay,
     activeDesignId,
     presentation: project.presentation,
+    ...(project.liveSource && { liveSource: project.liveSource }),
   };
 }
 
