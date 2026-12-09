@@ -49,6 +49,10 @@ El programa MUST funcionar en Windows 10 y 11 de 64 bits sin instalar Python ni 
 - **WHEN** se abre en un equipo sin WebView2
 - **THEN** se explica qué falta y de dónde descargarlo
 
+#### Scenario: Descargado de Internet
+- **WHEN** el ZIP se descarga de GitHub y se descomprime con el Explorador, de modo que Windows marca sus ficheros como descargados
+- **THEN** el programa quita esa marca al arrancar y abre la ventana sin que la persona usuaria haga nada, y si no puede quitarla lo registra y sigue arrancando
+
 #### Scenario: Versión nueva
 - **WHEN** el usuario sustituye la carpeta del programa por la de una versión posterior
 - **THEN** conserva sus proyectos
