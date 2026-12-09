@@ -16,4 +16,4 @@ Los requisitos están en `openspec/`; el estado del trabajo, en el tablero de Gi
 - [Guía de uso](docs/guia-de-uso.md) y [problemas frecuentes](docs/problemas-frecuentes.md).
 - [Desarrollo](docs/desarrollo.md): preparar el entorno, FFmpeg y el ejecutable.
 
-Hay una versión web anterior, que ya no recibe cambios pero cuyos ZIP se pueden importar, en <https://volleyscore-studio.vercel.app>. Más información: [`docs/despliegue.md`](docs/despliegue.md).
+En <https://volleyscore-studio.vercel.app> se anota un partido en directo desde el móvil y se sigue desde otros; el programa lo importa por su código. Más información: [`docs/despliegue.md`](docs/despliegue.md).

@@ -146,4 +146,4 @@ Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba vari
 
 Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en la pantalla de inicio; se recupera con **Importar un proyecto**. El ZIP no incluye el vídeo.
 
-También se pueden importar los ZIP de los partidos anotados en la [versión web](https://volleyscore-studio.vercel.app), que ya no recibe cambios.
+También se pueden importar los ZIP exportados desde la [web](https://volleyscore-studio.vercel.app).
