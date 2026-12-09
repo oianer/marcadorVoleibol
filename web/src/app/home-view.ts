@@ -11,6 +11,7 @@ import { timelineProblems } from '../domain/timeline';
 import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
+import { createLiveHome } from './live-home';
 import { projectHash } from './routes';
 
 const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
@@ -19,7 +20,7 @@ const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
 export function createHomeView(
   store: ProjectStore,
   signal: AbortSignal,
-  { desktop, videos }: AppContext,
+  { desktop, videos, live }: AppContext,
 ): HTMLElement {
   const list = element('section', { ariaLabel: 'Proyectos guardados' });
   const status = element('p', { className: 'error', role: 'alert' });
@@ -124,6 +125,7 @@ export function createHomeView(
   return element(
     'div',
     {},
+    ...(live ? [createLiveHome(live, signal)] : []),
     element('h2', {}, 'Nuevo proyecto'),
     createForm(store),
     element('h2', {}, 'Importar'),

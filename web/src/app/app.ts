@@ -3,7 +3,10 @@ import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createDesignView } from './design-view';
+import { createFollowView } from './follow-view';
 import { createHomeView } from './home-view';
+import { createLiveStartView } from './live-start-view';
+import { createLiveView } from './live-view';
 import { createMatchView } from './match-view';
 import {
   HOME_HASH,
@@ -11,6 +14,7 @@ import {
   projectHash,
   SECTIONS,
   type ProjectRoute,
+  type Route,
   type SectionId,
 } from './routes';
 import { createScoreboardView } from './scoreboard-view';
@@ -37,6 +41,31 @@ const VIEWS: Record<SectionId, View> = {
   video: createVideoView,
 };
 
+/** Lo que no es un proyecto: el inicio y las pantallas del marcador en directo (solo en el navegador). */
+function createOtherView(
+  route: Exclude<Route, ProjectRoute>,
+  store: ProjectStore,
+  signal: AbortSignal,
+  context: AppContext,
+): HTMLElement {
+  const { live } = context;
+  switch (route.kind) {
+    case 'live-new':
+      if (live) return createLiveStartView(live);
+      break;
+    case 'live':
+      if (live) return createLiveView(live, route.matchId, signal);
+      break;
+    case 'follow':
+      if (live) return createFollowView(route.code);
+      break;
+    case 'home':
+      break;
+  }
+  // En el ejecutable no se anota: esas direcciones llevan al inicio.
+  return createHomeView(store, signal, context);
+}
+
 /** Cabecera, navegación y la vista que indique la dirección. */
 export function startApp(root: HTMLElement, store: ProjectStore, context: AppContext): void {
   const home = element('a', { href: HOME_HASH }, 'Inicio');
@@ -45,16 +74,14 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
   const sections = element('div', { className: 'sections' }, ...links.map(({ link }) => link));
   const main = element('main');
 
-  root.replaceChildren(
-    element(
-      'header',
-      { className: 'app-header' },
-      element('h1', {}, APP_NAME),
-      projectName,
-      element('nav', { ariaLabel: 'Secciones' }, home, sections),
-    ),
-    main,
+  const header = element(
+    'header',
+    { className: 'app-header' },
+    element('h1', {}, APP_NAME),
+    projectName,
+    element('nav', { ariaLabel: 'Secciones' }, home, sections),
   );
+  root.replaceChildren(header, main);
 
   let renders = 0;
   let current: SectionId | null = null;
@@ -84,11 +111,16 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     const { signal } = leaving;
     const route = parseHash(location.hash);
 
-    if (route.kind === 'home') {
+    // La pantalla de anotar ocupa todo el móvil: sin cabecera ni márgenes.
+    const liveScreen = route.kind === 'live' && context.live !== null;
+    header.hidden = liveScreen;
+    main.classList.toggle('live-main', liveScreen);
+
+    if (route.kind !== 'project') {
       store.close();
       current = null;
       showNavigation(null);
-      main.replaceChildren(createHomeView(store, signal, context));
+      main.replaceChildren(createOtherView(route, store, signal, context));
       return;
     }
 

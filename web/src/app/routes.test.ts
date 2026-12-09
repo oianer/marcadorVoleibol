@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parseHash, projectHash, SECTIONS, timeProblemsHash } from './routes';
+import {
+  followHash,
+  liveHash,
+  LIVE_NEW_HASH,
+  parseHash,
+  projectHash,
+  SECTIONS,
+  timeProblemsHash,
+} from './routes';
 
 describe('enrutado por hash', () => {
   it('recupera el proyecto y la sección de cada dirección', () => {
@@ -43,5 +51,22 @@ describe('enrutado por hash', () => {
       section: 'timeline',
       timeProblems: false,
     });
+  });
+});
+
+describe('rutas del marcador en directo', () => {
+  it('anotar: sin id es el formulario y con id es la pantalla de anotar', () => {
+    expect(parseHash(LIVE_NEW_HASH)).toEqual({ kind: 'live-new' });
+    expect(parseHash('#/anotar/')).toEqual({ kind: 'live-new' });
+    expect(parseHash(liveHash('abc-123'))).toEqual({ kind: 'live', matchId: 'abc-123' });
+  });
+
+  it('el secreto de edición tras ? no cambia el partido', () => {
+    expect(parseHash('#/anotar/abc-123?k=secreto')).toEqual({ kind: 'live', matchId: 'abc-123' });
+  });
+
+  it('seguir: lleva el código', () => {
+    expect(parseHash(followHash('K7M2QX'))).toEqual({ kind: 'follow', code: 'K7M2QX' });
+    expect(parseHash('#/ver/')).toEqual({ kind: 'home' });
   });
 });
