@@ -83,7 +83,7 @@ def result(tools, tmp_path_factory):
     checks = check_inputs(FIXTURES / "match.zip", original, lambda: tools)
     assert checks.errors == checks.warnings == ()
     job = RenderJob(
-        checks.package, checks.video, checks.tools, folder, "Final - marcador", quality=FAST
+        checks.package, checks.video, checks.tools, folder, "Final", quality=FAST
     )
     mp4 = render(job).file
     return SimpleNamespace(package=checks.package, original=original, before=before, mp4=mp4)

@@ -33,8 +33,10 @@ try {
     $log = Join-Path $work "VolleyScore/registro.txt"
     $text = (Test-Path $log) ? (Get-Content -Raw $log) : "(sin registro)"
     if ($process.ExitCode -ne 0) { throw "El programa ha fallado ($($process.ExitCode)):`n$text" }
-    $results = @(Get-ChildItem $folder -File | Where-Object Name -Like "* - marcador.*")
-    if ($results.Count -ne 1 -or $results[0].Extension -ne ".mp4") { throw "Se esperaba un MP4:`n$text" }
+    $results = @(Get-ChildItem $folder -File | Where-Object Name -NotIn "Partido Peñón.zip", "Peñón.mp4")
+    if ($results.Count -ne 1 -or $results[0].Name -ne "Final.mp4") {
+        throw "Se esperaba Final.mp4:`n$($results.Name)`n$text"
+    }
     if (-not $text.Contains("Self-test: passed")) { throw "No ha terminado la prueba:`n$text" }
     if (-not $text.Contains((Join-Path $App "ffmpeg.exe"))) { throw "No ha usado su propio FFmpeg:`n$text" }
     $results | ForEach-Object { "Generado: $($_.Name) ($($_.Length) bytes)" }

@@ -6,7 +6,7 @@ First `prepare`, which says what the user has to know; then `start`.
 import logging
 import re
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
@@ -14,11 +14,13 @@ from uuid import uuid4
 from .composition import QUALITIES
 from .errors import JobCancelled, RendererError
 from .preflight import check_inputs
-from .render_job import Progress, RenderJob, render, replaces_original, space_warning
+from .render_job import Progress, RenderJob, render, space_warning
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
 _MAX_NAME = 100
+# Windows takes them as devices, even with an extension.
+_RESERVED = re.compile(r"(CON|PRN|AUX|NUL|(COM|LPT)[1-9¹²³]) *(\.|$)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -38,8 +40,17 @@ class VideoJobs:
         self._result: Path | None = None
         self._status: dict = {"state": "idle"}
 
-    def prepare(self, project_id: str, package: bytes, video: Path, folder: Path, quality: str) -> dict:
+    def prepare(
+        self,
+        project_id: str,
+        package: bytes,
+        video: Path,
+        folder: Path,
+        quality: str,
+        name: str | None = None,
+    ) -> dict:
         """`package` is the ZIP of the project, as exported: from now on, the project can change.
+        `name` is the one chosen for the result, or `None` for that of the match.
 
         Returns an `id` for `start`, or `None` if there are `errors`.
         """
@@ -50,7 +61,7 @@ class VideoJobs:
             path = Path(temporary) / "project.zip"
             path.write_bytes(package)
             checks = check_inputs(path, video)
-        errors, warnings, existing = list(checks.errors), list(checks.warnings), None
+        errors, warnings = list(checks.errors), list(checks.warnings)
         prepared = None
         if not folder.is_dir():
             errors.append("No se encuentra la carpeta de destino. Elige otra.")
@@ -60,30 +71,19 @@ class VideoJobs:
                 video=checks.video,
                 tools=checks.tools,
                 folder=folder,
-                name=output_name(checks.package.name),
+                name=output_name(name, checks.package.name),
                 quality=chosen,
             )
-            if replaces_original(job):
-                errors.append("El resultado no puede reemplazar al vídeo original. Elige otra carpeta.")
-            else:
-                prepared = _Prepared(uuid4().hex, project_id, job)
-                if space := space_warning(job):
-                    warnings.append(space)
-                if job.output.exists():
-                    existing = job.output.name
+            prepared = _Prepared(uuid4().hex, project_id, job)
+            if space := space_warning(job):
+                warnings.append(space)
         for error in errors:
             _log.warning("%s (video: %s, folder: %s)", error, video, folder)
         with self._lock:
             self._prepared = prepared
-        return {
-            "id": prepared.id if prepared else None,
-            "errors": errors,
-            "warnings": warnings,
-            "existing": existing,
-        }
+        return {"id": prepared.id if prepared else None, "errors": errors, "warnings": warnings}
 
-    def start(self, prepared_id: str, overwrite: bool) -> None:
-        """`overwrite`: the user agrees to replace `existing`."""
+    def start(self, prepared_id: str) -> None:
         with self._lock:
             if self._closed or self._is_running():
                 raise RuntimeError("Another video is being generated")
@@ -91,7 +91,7 @@ class VideoJobs:
             if prepared is None or prepared.id != prepared_id:
                 raise ValueError("Not the last prepared job")
             self._prepared = None
-            job = replace(prepared.job, overwrite=overwrite is True)
+            job = prepared.job
             self._cancel = Event()
             self._result = None
             self._status = {
@@ -150,7 +150,9 @@ class VideoJobs:
             self._finish("failed", error=_UNEXPECTED)
         else:
             _log.info("Finished: %s", result.file)
-            self._finish("done", result.file, path=str(result.file), notices=list(result.notices))
+            file = result.file
+            # The name may not be the one it started with.
+            self._finish("done", file, name=file.name, path=str(file), notices=list(result.notices))
 
     def _progressed(self, progress: Progress) -> None:
         with self._lock:
@@ -164,7 +166,7 @@ class VideoJobs:
         with self._lock:
             self._result = result
             common = {key: self._status[key] for key in ("projectId", "name")}
-            self._status = {"state": state, **common, **details}
+            self._status = {"state": state} | common | details
 
 
 def check_video(path: Path) -> dict:
@@ -185,8 +187,15 @@ def check_video(path: Path) -> dict:
     }
 
 
-def output_name(project_name: str) -> str:
-    """The name of the match, without what Windows does not accept in a file name."""
-    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", project_name)
-    name = " ".join(name.split())[:_MAX_NAME].strip(" .")
-    return f"{name or 'partido'} - marcador"
+def output_name(chosen: str | None, match: str) -> str:
+    """Without extension: the chosen name or, if it has nothing usable, that of the match (N3)."""
+    name = _file_name(chosen or "") or _file_name(match) or "partido"
+    return f"_{name}" if _RESERVED.match(name) else name
+
+
+def _file_name(text: str) -> str:
+    """Without what Windows does not accept in a file name."""
+    name = " ".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", text).split()).rstrip(" .")
+    if name.lower().endswith(".mp4"):
+        name = name[: -len(".mp4")]
+    return name.strip(" .")[:_MAX_NAME].strip(" .")

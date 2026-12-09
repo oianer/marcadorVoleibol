@@ -8,10 +8,12 @@ export interface VideoChoice {
   /** Carpeta de destino; `null`: la del vídeo. */
   readonly folder: string | null;
   readonly quality: Quality;
+  /** Del resultado, sin extensión; `null`: el del partido. */
+  readonly name: string | null;
 }
 
 const KEY = 'videos';
-const NOTHING: VideoChoice = { video: null, folder: null, quality: 'balanced' };
+const NOTHING: VideoChoice = { video: null, folder: null, quality: 'balanced', name: null };
 
 /** Por proyecto, en el equipo y no en el ZIP (G4). */
 export class VideoSettings {
@@ -24,11 +26,12 @@ export class VideoSettings {
   get(projectId: string): VideoChoice {
     const saved = this.#all[projectId];
     if (typeof saved !== 'object' || saved === null) return NOTHING;
-    const { video, folder, quality } = saved as Record<string, unknown>;
+    const { video, folder, quality, name } = saved as Record<string, unknown>;
     return {
       video: typeof video === 'string' ? video : null,
       folder: typeof folder === 'string' ? folder : null,
       quality: QUALITIES.find((known) => known === quality) ?? NOTHING.quality,
+      name: typeof name === 'string' ? name : null,
     };
   }
 
@@ -49,4 +52,10 @@ export class VideoSettings {
     const saved = this.#settings.get(KEY);
     return typeof saved === 'object' && saved !== null ? { ...saved } : {};
   }
+}
+
+/** El nombre que hay que guardar: si es el del partido, ninguno, para que siga sus cambios (N2). */
+export function chosenName(text: string, matchName: string): string | null {
+  const name = text.trim().replace(/\.mp4$/i, '').trim();
+  return name === '' || name === matchName.trim() ? null : name;
 }
