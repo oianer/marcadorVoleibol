@@ -310,6 +310,179 @@ describe.each(['horizontal', 'compact'] as const)('marcas de tiempos muertos en 
   });
 });
 
+describe.each(['horizontal', 'compact'] as const)('alineación en el %s', (layout) => {
+  const inLayout = (options: Options = {}) =>
+    draw({
+      ...options,
+      design: { layout, ...options.design },
+      visible: { timeoutNotice: false, ...options.visible },
+    });
+  const rows = layout === 'horizontal' ? 1 : 2;
+  /** El centro de cada fila de un diseño sin borde: sus rectángulos miden lo que la fila. */
+  const rowCenters = (svg: string) => {
+    const heights = rects(svg).slice(1).filter(({ square, width, height }) => !square && width !== height);
+    return [...new Set(heights.map(({ y, height }) => Math.round((y + height / 2) * 100) / 100))];
+  };
+  /** Altura de las mayúsculas de cada tipografía respecto a su tamaño. */
+  const capHeights = { Inter: 0.728, Oswald: 0.81, 'Barlow Condensed': 0.7, Rajdhani: 0.643 };
+  const capHeight = capHeights[createDesign('x').fontFamily];
+
+  /** Alturas distintas a las que están centrados nombres, saque y cifras. */
+  function axes(svg: string): number[] {
+    const centers = [...svg.matchAll(/<(text|image|rect) ([^>]*?)\/?>/g)].flatMap(([, name, rest]) => {
+      const get = (key: string) => Number(new RegExp(`(?:^| )${key}="([^"]*)"`).exec(rest!)?.[1]);
+      if (name === 'text') return [get('y') - (get('font-size') * capHeight) / 2];
+      const isServe = get('width') === get('height') && get('rx') === get('width') / 2;
+      return isServe ? [get('y') + get('height') / 2] : [];
+    });
+    return [...new Set(centers.map((center) => Math.round(center * 100) / 100))];
+  }
+
+  const sizes = [
+    { score: 48, name: 36, logo: 48 },
+    { score: 12, name: 8, logo: 8 },
+    { score: 200, name: 8, logo: 8 },
+    { score: 12, name: 150, logo: 8 },
+    { score: 12, name: 8, logo: 250 },
+    { score: 200, name: 150, logo: 250 },
+  ];
+
+  describe.each(sizes)('con números $score, nombres $name y escudos $logo', (size) => {
+    it.each([
+      ['con marcas', {}],
+      ['sin marcas', { visible: { timeouts: false } }],
+      ['con un solo escudo', { B: { logo: null } }],
+    ] as [string, Options][])('%s, todo va en el centro de su fila y nada se solapa', (_, options) => {
+      const drawing = inLayout({
+        ...options,
+        slots: 5,
+        state: { maxTimeouts: 5 },
+        design: { sizes: size },
+      });
+      expect(rowCenters(drawing.svg)).toHaveLength(rows);
+      expect(axes(drawing.svg)).toEqual(rowCenters(drawing.svg));
+      const boxes = [
+        ...contentBoxes(drawing.svg),
+        ...marks(drawing.svg).map(({ x, y, width, height }) => ({
+          left: x,
+          right: x + width,
+          top: y,
+          bottom: y + height,
+        })),
+      ];
+      for (const [index, a] of boxes.entries()) {
+        expect(Math.min(a.left, a.top)).toBeGreaterThanOrEqual(0);
+        expect(a.right).toBeLessThanOrEqual(drawing.width);
+        expect(a.bottom).toBeLessThanOrEqual(drawing.height);
+        for (const b of boxes.slice(index + 1)) {
+          expect(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          ).toBe(true);
+        }
+      }
+    });
+  });
+
+  it.each([8, 48, 250])('el escudo de %d queda centrado junto con sus marcas', (logoSize) => {
+    const { svg } = inLayout({ design: { sizes: { score: 48, name: 36, logo: logoSize } } });
+    const top = Number(/<image [^>]*?y="([^"]*)"/.exec(svg)![1]);
+    const mark = marks(svg)[0]!;
+    expect((top + mark.y + mark.height) / 2).toBeCloseTo(rowCenters(svg)[0]!, 2);
+  });
+
+  it('con los escudos, las marcas no agrandan la fila más que antes', () => {
+    // 48 del escudo, 4 de hueco y 10,08 de marca, más los márgenes.
+    const { height } = inLayout();
+    expect(height).toBe(Math.ceil(rows * (48 + 4 + 10.08 + 16 + 8) - 8 + 16));
+  });
+});
+
+describe.each(['horizontal', 'compact'] as const)('centro de las marcas en el %s', (layout) => {
+  const PADDING = 12;
+  const attribute = (element: string, key: string) =>
+    Number(new RegExp(` ${key}="([^"]*)"`).exec(element)?.[1]);
+
+  /** Centro y ancho de las marcas de cada equipo. */
+  function groups(svg: string, max: number) {
+    return [marks(svg).slice(0, max), marks(svg).slice(max)].map((group) => {
+      const left = group[0]!.x;
+      const right = group.at(-1)!.x + group.at(-1)!.width;
+      return { center: (left + right) / 2, width: right - left, y: group[0]!.y };
+    });
+  }
+
+  const logos = (svg: string) =>
+    [...svg.matchAll(/<image [^>]*>/g)].map(([image]) => ({
+      center: attribute(image, 'x') + attribute(image, 'width') / 2,
+      width: attribute(image, 'width'),
+      bottom: attribute(image, 'y') + attribute(image, 'height'),
+    }));
+
+  const names = (svg: string) =>
+    [...svg.matchAll(/<text ([^>]*)>(Alfa|Beta más largo)</g)].map(([, rest, text]) => {
+      const element = ` ${rest}`;
+      const width = measure(text!) * attribute(element, 'font-size');
+      const middle = element.includes('"middle"');
+      return { center: attribute(element, 'x') + (middle ? 0 : width / 2), width };
+    });
+
+  const inLayout = (max: number, options: Options = {}) =>
+    draw({
+      ...options,
+      B: { name: 'Beta más largo', ...options.B },
+      slots: max,
+      state: { maxTimeouts: max },
+      design: { layout, ...options.design },
+    });
+
+  describe.each([2, 5])('con máximo %d', (max) => {
+    it.each([8, 48, 250])('van centradas bajo cada escudo de %d', (logoSize) => {
+      const { svg } = inLayout(max, {
+        design: { sizes: { score: 48, name: 36, logo: logoSize } },
+      });
+      const drawn = groups(svg, max);
+      for (const [team, logo] of logos(svg).entries()) {
+        expect(drawn[team]!.center).toBeCloseTo(logo.center, 2);
+        expect(drawn[team]!.width).toBeLessThanOrEqual(logo.width + PADDING * 2 + 0.01);
+        expect(drawn[team]!.y).toBeGreaterThan(logo.bottom);
+      }
+      if (layout === 'horizontal') expect(drawn[0]!.y).toBe(drawn[1]!.y);
+    });
+
+    it('sin escudo, van centradas bajo el nombre', () => {
+      const none = { A: false, B: false };
+      const { svg } = inLayout(max, { visible: { logo: none } });
+      const drawn = groups(svg, max);
+      for (const [team, name] of names(svg).entries()) {
+        expect(drawn[team]!.center).toBeCloseTo(name.center, 2);
+        expect(drawn[team]!.width).toBeLessThanOrEqual(name.width + PADDING * 2 + 0.01);
+      }
+      expect(names(svg)).toHaveLength(2);
+    });
+
+    it('cada equipo usa su escudo o, si no tiene, su nombre', () => {
+      const { svg } = inLayout(max, { B: { logo: null } });
+      const [a, b] = groups(svg, max);
+      expect(a!.center).toBeCloseTo(logos(svg)[0]!.center, 2);
+      expect(b!.center).toBeCloseTo(names(svg)[1]!.center, 2);
+    });
+
+    it('sin escudo ni nombre, van en el centro de la celda', () => {
+      const none = { A: false, B: false };
+      const { svg } = inLayout(max, { visible: { logo: none, name: none } });
+      // Las celdas: sin el fondo, las marcas ni el saque.
+      const cells = rects(svg)
+        .slice(1)
+        .filter(({ square, width, height }) => !square && width !== height);
+      for (const group of groups(svg, max)) {
+        expect(
+          cells.some(({ x, width }) => Math.abs(x + width / 2 - group.center) < 0.01),
+        ).toBe(true);
+      }
+    });
+  });
+});
+
 describe.each(['top', 'middle', 'bottom'] as const)('letrero con anclaje %s', (vertical) => {
   const position = { anchor: `${vertical}-left` as Anchor, offsetX: 2, offsetY: 4 };
   const at = (options: Options = {}) => draw({ ...options, design: { position, ...options.design } });
