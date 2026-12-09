@@ -37,7 +37,7 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Proyectos** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
 
 - Los equipos llegan con su nombre y su color, sin escudos ni jugadoras, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
-- Los eventos llegan **sin tiempo** de vídeo: ponlos con el vídeo abierto (ver [Poner los tiempos que faltan](#poner-los-tiempos-que-faltan)).
+- Los eventos llegan **sin tiempo** de vídeo, pero con la hora a la que se anotaron: ponlos todos de una vez (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
 - Los partidos se borran de la nube 30 días después de su último cambio.
@@ -96,6 +96,21 @@ Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo q
 
 - Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado (por ejemplo, el cronómetro empezó tarde), usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
+
+### Situar en el vídeo un partido importado
+
+Un partido anotado en directo guarda la hora de cada toque, así que basta con decir en qué momento del vídeo ocurre uno:
+
+1. Abre el vídeo y busca un evento fácil de reconocer, como el primer punto: deja el vídeo en el instante en que acaba la jugada.
+2. En **Cronología**, pulsa **◎** (Situar en el vídeo) en la fila de ese evento.
+3. **Momento del vídeo** trae el instante en que está el vídeo; puedes cambiarlo o escribirlo si no lo tienes abierto. Deja **Todos** y pulsa **Situar**.
+
+Los demás eventos quedan a la misma distancia de ese que cuando se anotaron. Comprueba algunos con **▶**: si todos van unos segundos adelantados o atrasados (quien anota tarda en tocar), corrígelo con **Desplazar (segundos)**.
+
+- Si la grabación se cortó y siguió en el mismo vídeo, sitúa primero todos y después, en el primer evento tras el corte, elige **Este y los siguientes**: los anteriores no cambian. Sirve también si otro móvil tomó el relevo y su reloj iba distinto.
+- Si algún evento ya tenía tiempo, se avisa de cuántos cambiarán antes de aplicarlo. **Deshacer** los recupera.
+- Los eventos anteriores al comienzo del vídeo quedan con tiempo negativo y se señalan con ⚠: elimínalos o ponles un tiempo con **✎** (Editar). Si el vídeo empieza con el partido ya en marcha, es mejor importar por sets.
+- Un evento que insertes a mano toma la hora del anterior: al situar queda en su mismo momento; ajústalo con **✎**.
 
 ## 4. Diseñar el marcador en **Diseño**
 

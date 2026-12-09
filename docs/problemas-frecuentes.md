@@ -54,6 +54,8 @@ Mientras escribes en un campo (salvo **Tiempo del vídeo**) o has llegado a un b
 
 **Cronología** → **Desplazar (segundos)** mueve todos los eventos, o desde uno concreto: `2` los retrasa dos segundos y `-2` los adelanta. Después genera de nuevo el vídeo.
 
+En un partido importado por código, si solo se desajusta a partir de un momento (un corte en la grabación), usa **◎** en el primer evento afectado y elige **Este y los siguientes** (ver [Situar en el vídeo un partido importado](guia-de-uso.md#situar-en-el-vídeo-un-partido-importado)).
+
 Comprueba también que el vídeo es el mismo sobre el que anotaste: si se ha recortado después, los tiempos cambian.
 
 ## Salen cuadraditos bajo los equipos

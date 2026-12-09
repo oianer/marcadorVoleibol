@@ -41,9 +41,9 @@
 
 ## 7. [SONNET] Sincronizar con el vídeo
 
-- [ ] 7.1 Calcular los tiempos de vídeo a partir de un evento ancla, para todos o desde ese evento (L8); probar el ejemplo de la especificación, los eventos que ya tenían tiempo y los que quedan en negativo
-- [ ] 7.2 Añadir «Situar en el vídeo» a la cronología, con el tiempo del vídeo abierto o uno escrito y la confirmación cuando se sobrescriben tiempos; verificar en el ejecutable con un proyecto importado
-- [ ] 7.3 Documentar la sincronización en la guía de uso y verificar los pasos en la aplicación
+- [x] 7.1 Calcular los tiempos de vídeo a partir de un evento ancla, para todos o desde ese evento (L8); probar el ejemplo de la especificación, los eventos que ya tenían tiempo y los que quedan en negativo
+- [x] 7.2 Añadir «Situar en el vídeo» a la cronología, con el tiempo del vídeo abierto o uno escrito y la confirmación cuando se sobrescriben tiempos; verificar en el ejecutable con un proyecto importado
+- [x] 7.3 Documentar la sincronización en la guía de uso y verificar los pasos en la aplicación
 
 ## 8. [OPUS] Publicación y verificación integral
 

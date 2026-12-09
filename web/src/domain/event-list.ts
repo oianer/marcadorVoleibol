@@ -11,6 +11,15 @@ export function createEvent(event: NewEvent, now = new Date()): MatchEvent {
   return { ...event, id: crypto.randomUUID(), recordedAt: now.toISOString() };
 }
 
+/**
+ * La hora que toma un evento insertado a mano en `index`: la de su vecino. La de ahora no es la del
+ * partido, y al situarlo en el vídeo (L8) quedaría muy lejos de los demás.
+ */
+export function neighbourTime(events: EventList, index: number): Date {
+  const neighbour = events[index - 1] ?? events[index];
+  return neighbour ? new Date(neighbour.recordedAt) : new Date();
+}
+
 /** Registra un evento al final. Si cierra el set, añade también el final. */
 export function appendEvent(log: MatchLog, event: MatchEvent): EventList {
   return insertEvent(log, log.events.length, event);
@@ -102,6 +111,42 @@ export function shiftEvents(
   return { ok: true, events: changed ? shifted : events };
 }
 
+/** Qué eventos se sitúan: todos, o el elegido y los posteriores. */
+export type SyncScope = 'all' | 'from';
+
+export interface SyncResult {
+  /** La misma lista si ningún tiempo cambia. */
+  readonly events: EventList;
+  /** Cuántos de los que ya tenían tiempo quedan con otro. */
+  readonly overwritten: number;
+}
+
+/**
+ * Sitúa los eventos en el vídeo (L8): el elegido, en `anchorMs`; los demás, a la distancia que les
+ * separa de él en la hora real. Pueden quedar tiempos negativos, que la cronología señala.
+ */
+export function syncEvents(
+  events: EventList,
+  anchorId: string,
+  anchorMs: Milliseconds,
+  scope: SyncScope,
+): SyncResult {
+  if (!Number.isSafeInteger(anchorMs)) throw new RangeError('El tiempo debe ser un entero.');
+  const from = indexOf(events, anchorId);
+  const anchorAt = Date.parse(events[from]!.recordedAt);
+  let overwritten = 0;
+  let changed = false;
+  const synced = events.map((event, index) => {
+    if (scope === 'from' && index < from) return event;
+    const videoTimeMs = anchorMs + Date.parse(event.recordedAt) - anchorAt;
+    if (event.videoTimeMs === videoTimeMs) return event;
+    if (event.videoTimeMs !== null) overwritten++;
+    changed = true;
+    return { ...event, videoTimeMs };
+  });
+  return { events: changed ? synced : events, overwritten };
+}
+
 /** Identificadores de un evento y de los que le siguen. */
 export function idsFrom(events: EventList, id: string): string[] {
   return events.slice(indexOf(events, id)).map((event) => event.id);
@@ -130,8 +175,9 @@ function closeWonSets(log: MatchLog, events: EventList): EventList {
 
   return events.flatMap((event, index) => {
     if (!closing.includes(index)) return [event];
-    const { videoTimeMs } = event;
-    return [event, createEvent({ type: 'set_end', videoTimeMs, payload: {} })];
+    const { videoTimeMs, recordedAt } = event;
+    const end = createEvent({ type: 'set_end', videoTimeMs, payload: {} }, new Date(recordedAt));
+    return [event, end];
   });
 }
 
