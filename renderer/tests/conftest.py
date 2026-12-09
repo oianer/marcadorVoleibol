@@ -35,10 +35,15 @@ def make_video(tools, tmp_path) -> Callable[..., Path]:
 
 @pytest.fixture
 def make_package(tmp_path) -> Callable[..., Path]:
-    """Copy of `fixtures/match.zip` with some files replaced (bytes or text), or removed (`None`)."""
+    """Copy of a package of `fixtures/`, `match.zip` by default, with some files replaced (bytes or text),
+    or removed (`None`)."""
 
-    def make(changes: dict[str, bytes | str | None] | None = None, timeline: dict | None = None) -> Path:
-        with zipfile.ZipFile(FIXTURES / "match.zip") as source:
+    def make(
+        changes: dict[str, bytes | str | None] | None = None,
+        timeline: dict | None = None,
+        base: str = "match.zip",
+    ) -> Path:
+        with zipfile.ZipFile(FIXTURES / base) as source:
             files = {name: source.read(name) for name in source.namelist()}
         if timeline:
             content = json.loads(files["overlay/timeline.json"]) | timeline

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
+import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { readPackage } from './read-package';
 
 // Exportado el 2026-12-08 por la web publicada, que ya no cambia (G8). No se regenera: hay que poder
@@ -11,6 +12,10 @@ it('importa un partido de la web publicada', async () => {
   expect(match).toMatchObject({ name: 'Final', date: '2026-12-07' });
   expect([teams.A.logo?.width, teams.B.logo?.width]).toEqual([16, 12]);
   expect(designs).toHaveLength(2);
+  // Esquema 2: sin datos de la presentación, que queda desactivada.
+  expect(match).toMatchObject({ time: '', venue: '', note: '' });
+  expect([teams.A.players, teams.B.players]).toEqual([[], []]);
+  expect(result.project.presentation).toEqual(DEFAULT_PRESENTATION);
   expect(events.map(({ type, videoTimeMs }) => `${type} ${videoTimeMs}`)).toMatchInlineSnapshot(`
     [
       "set_start 2000",

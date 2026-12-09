@@ -1,5 +1,6 @@
 // Adaptan al esquema actual los paquetes de versiones anteriores (D7).
 import { SCHEMA_VERSION } from '../domain/package-format';
+import { DEFAULT_PRESENTATION } from '../domain/presentation';
 
 /** Contenido de los archivos de origen, aún sin validar. */
 export interface RawPackage {
@@ -11,7 +12,7 @@ export interface RawPackage {
 export type Migration = (raw: RawPackage) => RawPackage;
 
 /** La primera lleva de la versión 1 a la 2, y así sucesivamente. */
-const MIGRATIONS: readonly Migration[] = [toVersion2];
+const MIGRATIONS: readonly Migration[] = [toVersion2, toVersion3];
 
 export function migrate(
   raw: RawPackage,
@@ -74,6 +75,23 @@ function toVersion2({ project, scoreboard }: RawPackage): RawPackage {
         })),
       })),
     })),
+  };
+}
+
+/** Datos de la presentación, vacíos y sin activar (F3). */
+function toVersion3({ project, scoreboard }: RawPackage): RawPackage {
+  return {
+    project: edit(project, (fields) => ({
+      ...fields,
+      match: edit(fields.match, (match) => ({ ...match, time: '', venue: '', note: '' })),
+      teams: edit(fields.teams, (teams) => ({
+        ...teams,
+        A: edit(teams.A, (team) => ({ ...team, players: [] })),
+        B: edit(teams.B, (team) => ({ ...team, players: [] })),
+      })),
+      presentation: DEFAULT_PRESENTATION,
+    })),
+    scoreboard,
   };
 }
 

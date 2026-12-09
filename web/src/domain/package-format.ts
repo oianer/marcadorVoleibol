@@ -1,7 +1,7 @@
 // Contenido de los archivos del ZIP (D7). Documentado en docs/formato-proyecto.md.
-import type { Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
+import type { Color, Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const LOGO_FILES = {
   A: 'assets/team_a_logo.png',
@@ -39,12 +39,30 @@ export interface TimelineFile {
   readonly states: readonly TimelineState[];
   /** Cuándo desaparece; `null`: al final del vídeo. */
   readonly endMs: Milliseconds | null;
+  /** Pantallas antes de la grabación (F1); sin ninguna si no hay presentación. */
+  readonly intro: IntroFile;
   /** SHA-256 en hexadecimal de los archivos de los que deriva. */
   readonly sources: {
     readonly 'project.json': string;
     readonly 'design/scoreboard.json': string;
   };
 }
+
+export interface IntroFile {
+  /** Alrededor de las pantallas si el vídeo no es 16:9. */
+  readonly background: Color;
+  /** En orden. Cada una mide `INTRO_SIZE`. */
+  readonly screens: readonly IntroScreenFile[];
+}
+
+export interface IntroScreenFile {
+  /** Ruta en el ZIP, p. ej. `overlay/intro/0001.svg`. */
+  readonly frame: string;
+  readonly durationMs: Milliseconds;
+}
+
+/** De todas las pantallas de la presentación, en unidades de diseño. */
+export const INTRO_SIZE = { width: 1920, height: 1080 } as const;
 
 export interface TimelineState {
   readonly fromMs: Milliseconds;

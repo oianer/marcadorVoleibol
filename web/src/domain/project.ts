@@ -28,6 +28,8 @@ export interface Project {
   /** Al menos uno. */
   readonly designs: readonly ScoreboardDesign[];
   readonly activeDesignId: string;
+  /** Pantallas antes de la grabación (F3). */
+  readonly presentation: Presentation;
 }
 
 export interface MatchInfo {
@@ -36,6 +38,11 @@ export interface MatchInfo {
   readonly date: string;
   readonly competition: string;
   readonly category: string;
+  /** HH:MM, o vacío. */
+  readonly time: string;
+  readonly venue: string;
+  /** Una línea de texto libre para la portada. */
+  readonly note: string;
   readonly videoDurationMs: Milliseconds | null;
 }
 
@@ -48,6 +55,15 @@ export interface Team {
   readonly shortName: string;
   readonly colors: TeamColors;
   readonly logo: TeamLogo | null;
+  /** Para la alineación, en el orden en que se muestran; hasta `MAX_PLAYERS`. */
+  readonly players: readonly Player[];
+}
+
+export interface Player {
+  /** Dorsal, de 0 a 99, sin repetir en el equipo. */
+  readonly number: number;
+  readonly name: string;
+  readonly libero: boolean;
 }
 
 /** Color `#rrggbb`. */
@@ -64,6 +80,19 @@ export interface TeamLogo {
   readonly png: Uint8Array<ArrayBuffer>;
   readonly width: number;
   readonly height: number;
+}
+
+// --- Presentación ---
+
+export interface Presentation {
+  readonly cover: PresentationScreen;
+  readonly lineup: PresentationScreen;
+}
+
+export interface PresentationScreen {
+  readonly enabled: boolean;
+  /** De `MIN_SCREEN_MS` a `MAX_SCREEN_MS`. */
+  readonly durationMs: Milliseconds;
 }
 
 // --- Reglas y sets ---

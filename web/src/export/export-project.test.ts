@@ -4,10 +4,18 @@ import { createProject } from '../domain/create-project';
 import type { ProjectFile, TimelineFile, VersionFile } from '../domain/package-format';
 import type { Project } from '../domain/project';
 import { exportFileName, packageFiles } from './export-project';
-import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from './sample-project.testing';
+import { activeDesign } from '../domain/designs';
+import { drawCover, drawLineup, INTRO_LOGO_SIZE } from '../domain/presentation-svg';
+import type { PerTeam, ScoreboardDesign, Team } from '../domain/project';
+import {
+  incompleteProject,
+  presentationProject,
+  SAMPLE_OPTIONS,
+  sampleProject,
+} from './sample-project.testing';
 
-async function pack(project: Project) {
-  const list = await packageFiles(project, SAMPLE_OPTIONS);
+async function pack(project: Project, options = SAMPLE_OPTIONS) {
+  const list = await packageFiles(project, options);
   const files = new Map(list.map(({ name, bytes }) => [name, bytes]));
   const text = (name: string) => new TextDecoder().decode(files.get(name));
   const json = <T>(name: string) => JSON.parse(text(name)) as T;
@@ -45,7 +53,7 @@ describe('contenido', () => {
   it('indica la versión', async () => {
     const { json } = await pack(sampleProject());
     expect(json<VersionFile>('metadata/version.json')).toEqual({
-      schema_version: 2,
+      schema_version: 3,
       application: 'VolleyScore',
       version: expect.any(String),
       createdAt: '2026-12-07T20:00:00.000Z',
@@ -134,6 +142,72 @@ describe('fin del partido', () => {
     for (const svg of shown) expect(svg).toContain(` width="${width}" height="${height}" `);
     expect(shown.map((svg) => svg.includes('FIN DEL PARTIDO')).indexOf(true)).toBe(shown.length - 1);
     expect(timeline.states.at(-1)!.fromMs).toBe(40_000);
+  });
+});
+
+describe('presentación', () => {
+  const isIntro = (name: string) => name.startsWith('overlay/intro/');
+
+  it('sin presentación, ninguna pantalla', async () => {
+    const { names, timeline } = await pack(sampleProject());
+    expect(timeline.intro).toEqual({ background: '#0f172a', screens: [] });
+    expect(names.some(isIntro)).toBe(false);
+  });
+
+  it('la portada y luego la alineación, con su duración', async () => {
+    const project = presentationProject();
+    const { names, text, timeline } = await pack(project);
+    expect(timeline.intro).toEqual({
+      background: activeDesign(project).colors.background,
+      screens: [
+        { frame: 'overlay/intro/0001.svg', durationMs: 3000 },
+        { frame: 'overlay/intro/0002.svg', durationMs: 4000 },
+      ],
+    });
+    expect(names.slice(-2)).toEqual(['overlay/intro/0001.svg', 'overlay/intro/0002.svg']);
+    const source = { match: project.match, teams: project.teams, design: activeDesign(project) };
+    expect(text('overlay/intro/0001.svg')).toBe(drawCover(source, SAMPLE_OPTIONS.measure));
+    expect(text('overlay/intro/0002.svg')).toBe(drawLineup(source, SAMPLE_OPTIONS.measure));
+  });
+
+  it('solo la alineación', async () => {
+    const base = presentationProject();
+    const project = { ...base, presentation: { ...base.presentation, cover: { enabled: false, durationMs: 8000 } } };
+    const { text, timeline } = await pack(project);
+    expect(timeline.intro.screens).toEqual([{ frame: 'overlay/intro/0001.svg', durationMs: 4000 }]);
+    expect(text('overlay/intro/0001.svg')).toContain('>Sara<');
+  });
+
+  it('la alineación sin jugadoras no se incluye', async () => {
+    const base = presentationProject();
+    const teams = { A: { ...base.teams.A, players: [] }, B: { ...base.teams.B, players: [] } };
+    const { names, timeline } = await pack({ ...base, teams });
+    expect(timeline.intro.screens).toEqual([{ frame: 'overlay/intro/0001.svg', durationMs: 3000 }]);
+    expect(names.filter(isIntro)).toEqual(['overlay/intro/0001.svg']);
+  });
+
+  it('sin apto para vídeo, ninguna pantalla, como el marcador', async () => {
+    const project = { ...incompleteProject(), presentation: presentationProject().presentation };
+    const { names, timeline } = await pack(project);
+    expect(timeline.intro.screens).toEqual([]);
+    expect(names.some(isIntro)).toBe(false);
+  });
+
+  it('los escudos, reducidos al tamaño en que se ven en la portada', async () => {
+    const sides: number[] = [];
+    const reduceLogos = async (teams: PerTeam<Team>, { sizes, scale }: ScoreboardDesign) => {
+      sides.push(sizes.logo * scale);
+      return teams;
+    };
+    await pack(presentationProject(), { ...SAMPLE_OPTIONS, reduceLogos });
+    expect(sides).toContain(INTRO_LOGO_SIZE);
+  });
+
+  it('las huellas cubren los datos de la presentación', async () => {
+    const { files, timeline } = await pack(presentationProject());
+    const hash = createHash('sha256').update(files.get('project.json')!).digest('hex');
+    expect(timeline.sources['project.json']).toBe(hash);
+    expect(new TextDecoder().decode(files.get('project.json'))).toContain('"presentation"');
   });
 });
 

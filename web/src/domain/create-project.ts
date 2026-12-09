@@ -8,9 +8,10 @@ import type {
   Team,
   TeamColors,
 } from './project';
+import { DEFAULT_PRESENTATION } from './presentation';
 
 export type NewProject = Pick<MatchInfo, 'name'> &
-  Partial<Pick<MatchInfo, 'date' | 'competition' | 'category'>>;
+  Partial<Pick<MatchInfo, 'date' | 'competition' | 'category' | 'time' | 'venue' | 'note'>>;
 
 /** Crea un proyecto con los valores por defecto. Lanza un error si falta el nombre. */
 export function createProject(input: NewProject, now = new Date()): Project {
@@ -28,6 +29,9 @@ export function createProject(input: NewProject, now = new Date()): Project {
       date: input.date ?? '',
       competition: input.competition ?? '',
       category: input.category ?? '',
+      time: input.time ?? '',
+      venue: input.venue ?? '',
+      note: input.note ?? '',
       videoDurationMs: null,
     },
     teams: {
@@ -46,6 +50,7 @@ export function createProject(input: NewProject, now = new Date()): Project {
     overlay: { start: 'first_set_start', endMs: null },
     designs: [design],
     activeDesignId: design.id,
+    presentation: DEFAULT_PRESENTATION,
   };
 }
 
@@ -101,5 +106,5 @@ export function createDesign(name: string): ScoreboardDesign {
 }
 
 function createTeam(name: string, abbreviation: string, colors: TeamColors): Team {
-  return { name, abbreviation, shortName: '', colors, logo: null };
+  return { name, abbreviation, shortName: '', colors, logo: null, players: [] };
 }

@@ -3,11 +3,17 @@ import { APP_NAME, APP_VERSION } from '../domain/app-info';
 import { activeDesign } from '../domain/designs';
 import { initialMatchState } from '../domain/match-state';
 import {
+  INTRO_LOGO_SIZE,
+  drawPresentationScreen,
+} from '../domain/presentation-svg';
+import { shownScreens } from '../domain/presentation';
+import {
   LOGO_FILES,
   SCHEMA_VERSION,
   type ProjectFile,
   type ScoreboardFile,
   type TeamFile,
+  type IntroFile,
   type TimelineFile,
   type TimelineState,
   type VersionFile,
@@ -55,6 +61,12 @@ export async function packageFiles(
   const renderable = problems.length === 0;
   const teams = await reduceLogos(project.teams, design);
   const { size, states, frames } = drawOverlay(project, teams, renderable, measure);
+  const introTeams = await reduceLogos(project.teams, {
+    ...design,
+    sizes: { ...design.sizes, logo: INTRO_LOGO_SIZE },
+    scale: 1,
+  });
+  const intro = drawIntro(project, introTeams, renderable, measure);
   const timeline: TimelineFile = {
     renderable,
     problems,
@@ -63,6 +75,7 @@ export async function packageFiles(
     scale: design.scale,
     states,
     endMs: project.overlay.endMs,
+    intro: intro.file,
     sources: {
       'project.json': await sha256(projectFile.bytes),
       'design/scoreboard.json': await sha256(scoreboardFile.bytes),
@@ -76,6 +89,7 @@ export async function packageFiles(
     ...logoFiles(project.teams),
     json('overlay/timeline.json', timeline),
     ...frames,
+    ...intro.screens,
   ];
 }
 
@@ -104,6 +118,7 @@ export function toProjectFile(project: Project): ProjectFile {
     events,
     overlay,
     activeDesignId,
+    presentation: project.presentation,
   };
 }
 
@@ -145,6 +160,29 @@ function drawOverlay(
   }
   const frames = [...names].map(([svg, name]) => ({ name, bytes: encode(svg) }));
   return { size: { width, height }, states, frames };
+}
+
+/** Las pantallas de la presentación que se ven. Si no es apto para vídeo, ninguna, como el marcador. */
+function drawIntro(
+  project: Project,
+  teams: PerTeam<Team>,
+  renderable: boolean,
+  measure: TextMeasurer,
+): { file: IntroFile; screens: ZipFile[] } {
+  const design = activeDesign(project);
+  const source = { match: project.match, teams, design };
+  const shown = renderable ? shownScreens(project) : [];
+  const screens = shown.map(({ kind }, index) => ({
+    name: `overlay/intro/${String(index + 1).padStart(4, '0')}.svg`,
+    bytes: encode(drawPresentationScreen(kind, source, measure)),
+  }));
+  return {
+    file: {
+      background: design.colors.background,
+      screens: shown.map(({ durationMs }, index) => ({ frame: screens[index]!.name, durationMs })),
+    },
+    screens,
+  };
 }
 
 function json(name: string, content: object): ZipFile {

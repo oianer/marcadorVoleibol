@@ -1,0 +1,78 @@
+// Portada y alineación antes de la grabación: reglas de los datos (F3). Función pura.
+import type { Milliseconds, Player, Presentation, Project, TeamId } from './project';
+
+/** Por equipo. */
+export const MAX_PLAYERS = 14;
+export const MAX_PLAYER_NUMBER = 99;
+export const MIN_SCREEN_MS: Milliseconds = 3000;
+export const MAX_SCREEN_MS: Milliseconds = 30_000;
+
+/** Las dos desactivadas; la portada va primero. */
+export const DEFAULT_PRESENTATION: Presentation = {
+  cover: { enabled: false, durationMs: 8000 },
+  lineup: { enabled: false, durationMs: 10_000 },
+};
+
+export type PresentationScreenKind = keyof Presentation;
+
+export interface ShownScreen {
+  readonly kind: PresentationScreenKind;
+  readonly durationMs: Milliseconds;
+}
+
+/** Por qué no vale la lista de un equipo; vacío si vale. */
+export function playerProblems(players: readonly Player[]): string[] {
+  const problems: string[] = [];
+  if (players.length > MAX_PLAYERS) {
+    problems.push(`Como mucho, ${MAX_PLAYERS} jugadoras por equipo.`);
+  }
+  const wrong = players.filter(
+    ({ number }) => !Number.isInteger(number) || number < 0 || number > MAX_PLAYER_NUMBER,
+  );
+  if (wrong.length > 0) {
+    problems.push(`Los dorsales van del 0 al ${MAX_PLAYER_NUMBER}.`);
+  }
+  const seen = new Set<number>();
+  const repeated = new Set<number>();
+  for (const { number } of players) (seen.has(number) ? repeated : seen).add(number);
+  if (repeated.size > 0) {
+    const list = [...repeated].join(', ');
+    problems.push(
+      repeated.size === 1
+        ? `El dorsal ${list} está repetido: cada jugadora necesita uno distinto.`
+        : `Los dorsales ${list} están repetidos: cada jugadora necesita uno distinto.`,
+    );
+  }
+  return problems;
+}
+
+export function screenDurationProblem(durationMs: Milliseconds): string | null {
+  const valid =
+    Number.isInteger(durationMs) && durationMs >= MIN_SCREEN_MS && durationMs <= MAX_SCREEN_MS;
+  return valid
+    ? null
+    : `Cada pantalla dura de ${MIN_SCREEN_MS / 1000} a ${MAX_SCREEN_MS / 1000} segundos.`;
+}
+
+/** Equipos con jugadoras, en orden. */
+export function lineupTeams({ teams }: Pick<Project, 'teams'>): TeamId[] {
+  return (['A', 'B'] as const).filter((team) => teams[team].players.length > 0);
+}
+
+/** Las pantallas que van en el vídeo, en orden. La alineación sin jugadoras no se incluye. */
+export function shownScreens(project: Pick<Project, 'presentation' | 'teams'>): ShownScreen[] {
+  const { cover, lineup } = project.presentation;
+  const screens: ShownScreen[] = [];
+  if (cover.enabled) screens.push({ kind: 'cover', durationMs: cover.durationMs });
+  if (lineup.enabled && lineupTeams(project).length > 0) {
+    screens.push({ kind: 'lineup', durationMs: lineup.durationMs });
+  }
+  return screens;
+}
+
+/** De qué avisar antes de generar el vídeo; no impiden generarlo. */
+export function presentationWarnings(project: Pick<Project, 'presentation' | 'teams'>): string[] {
+  return project.presentation.lineup.enabled && lineupTeams(project).length === 0
+    ? ['La alineación está activada, pero ningún equipo tiene jugadoras: no se incluirá en el vídeo.']
+    : [];
+}

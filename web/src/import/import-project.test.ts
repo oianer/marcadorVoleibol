@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import type { Project } from '../domain/project';
 import { exportProject, packageFiles } from '../export/export-project';
-import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from '../export/sample-project.testing';
+import {
+  incompleteProject,
+  presentationProject,
+  SAMPLE_OPTIONS,
+  sampleProject,
+} from '../export/sample-project.testing';
 import { createZip } from '../export/zip-writer';
 import { ProjectStore } from '../services/project-store';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
@@ -65,6 +70,7 @@ describe('readPackage', () => {
     ['recién creado', createProject({ name: 'Nuevo' })],
     ['set aislado', isolatedSet()],
     ['con sets anteriores', withPreviousSets()],
+    ['con presentación', presentationProject()],
   ])('devuelve un proyecto idéntico: %s', async (_, project) => {
     expect(await readPackage(await pack(project))).toEqual({ ok: true, project });
   });
@@ -103,7 +109,7 @@ describe('readPackage', () => {
 
   it('versión futura, aunque el resto sea irreconocible', async () => {
     const file = await packWith({
-      'metadata/version.json': '{"schema_version": 3}',
+      'metadata/version.json': '{"schema_version": 4}',
       'project.json': null,
     });
     expect(await errorOf(file)).toContain('aplicación más reciente');
@@ -152,6 +158,17 @@ describe('readPackage', () => {
     ['events.1.videoTimeMs', '10'],
     ['overlay.start', ''],
     ['overlay.endMs', -1],
+    ['match.time', '25:00'],
+    ['match.time', '9:30'],
+    ['match.venue', undefined],
+    ['teams.A.players', undefined],
+    ['teams.A.players', [{ number: 100, name: '', libero: false }]],
+    ['teams.A.players', [{ number: 1.5, name: '', libero: false }]],
+    ['teams.B.players', [{ number: 1, name: 'Ane' }]],
+    ['presentation', undefined],
+    ['presentation.cover.durationMs', 2999],
+    ['presentation.lineup.durationMs', 30_001],
+    ['presentation.lineup.enabled', 'sí'],
   ])('project.json con %s = %j', async (path, value) => {
     const error = await errorOf(await packSetting('project.json', path, value));
     expect(error).toContain(`project.json → ${path.split('.')[0]}`);
@@ -185,6 +202,21 @@ describe('readPackage', () => {
   it('identificadores de evento repetidos', async () => {
     const id = sampleProject().events[1]!.id;
     expect(await errorOf(await packSetting('project.json', 'events.0.id', id))).toContain('events');
+  });
+
+  it('dorsal repetido: se explica', async () => {
+    const players = [7, 3, 7].map((number) => ({ number, name: '', libero: false }));
+    const file = await packSetting('project.json', 'teams.B.players', players);
+    expect(await errorOf(file)).toBe(
+      'Las jugadoras de Los <Tigres> no son válidas. El dorsal 7 está repetido: cada jugadora ' +
+        'necesita uno distinto.',
+    );
+  });
+
+  it('más de 14 jugadoras', async () => {
+    const players = Array.from({ length: 15 }, (_, number) => ({ number, name: '', libero: false }));
+    const file = await packSetting('project.json', 'teams.A.players', players);
+    expect(await errorOf(file)).toContain('Como mucho, 14 jugadoras por equipo.');
   });
 
   it('estado inicial imposible', async () => {

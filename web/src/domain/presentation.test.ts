@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { createProject } from './create-project';
+import { presentationSample } from './presentation.testing';
+import {
+  DEFAULT_PRESENTATION,
+  playerProblems,
+  presentationWarnings,
+  screenDurationProblem,
+  shownScreens,
+} from './presentation';
+import type { Player, Presentation, Project } from './project';
+
+const player = (number: number): Player => ({ number, name: '', libero: false });
+
+function withScreens(presentation: Partial<Presentation>, project = presentationSample()): Project {
+  return { ...project, presentation: { ...project.presentation, ...presentation } };
+}
+
+describe('jugadoras', () => {
+  it.each([
+    ['ninguna', []],
+    ['14, del 0 al 99', [0, 99, ...Array.from({ length: 12 }, (_, index) => index + 1)]],
+  ])('válidas: %s', (_, numbers) => {
+    expect(playerProblems(numbers.map(player))).toEqual([]);
+  });
+
+  it.each([
+    [[7, 3, 7], 'El dorsal 7 está repetido: cada jugadora necesita uno distinto.'],
+    [[7, 3, 7, 3, 3], 'Los dorsales 7, 3 están repetidos: cada jugadora necesita uno distinto.'],
+    [[100], 'Los dorsales van del 0 al 99.'],
+    [[-1], 'Los dorsales van del 0 al 99.'],
+    [[2.5], 'Los dorsales van del 0 al 99.'],
+    [Array.from({ length: 15 }, (_, index) => index), 'Como mucho, 14 jugadoras por equipo.'],
+  ])('rechaza %j', (numbers, problem) => {
+    expect(playerProblems(numbers.map(player))).toEqual([problem]);
+  });
+});
+
+it.each([
+  [3000, null],
+  [30_000, null],
+  [2999, 'Cada pantalla dura de 3 a 30 segundos.'],
+  [30_001, 'Cada pantalla dura de 3 a 30 segundos.'],
+  [4500.5, 'Cada pantalla dura de 3 a 30 segundos.'],
+])('duración %i', (duration, problem) => {
+  expect(screenDurationProblem(duration)).toBe(problem);
+});
+
+describe('pantallas', () => {
+  it('desactivadas por defecto, con 8 y 10 segundos', () => {
+    const { presentation } = createProject({ name: 'Nuevo' });
+    expect(presentation).toEqual(DEFAULT_PRESENTATION);
+    expect(presentation).toEqual({
+      cover: { enabled: false, durationMs: 8000 },
+      lineup: { enabled: false, durationMs: 10_000 },
+    });
+    expect(shownScreens({ ...presentationSample(), presentation })).toEqual([]);
+  });
+
+  it('por defecto, las dos suman 18 segundos y la portada va primero', () => {
+    const on = { enabled: true };
+    const project = withScreens({
+      cover: { ...DEFAULT_PRESENTATION.cover, ...on },
+      lineup: { ...DEFAULT_PRESENTATION.lineup, ...on },
+    });
+    const screens = shownScreens(project);
+    expect(screens.map(({ kind }) => kind)).toEqual(['cover', 'lineup']);
+    expect(screens.reduce((sum, { durationMs }) => sum + durationMs, 0)).toBe(18_000);
+  });
+
+  it('solo la alineación', () => {
+    const project = withScreens({ cover: { enabled: false, durationMs: 8000 } });
+    expect(shownScreens(project)).toEqual([{ kind: 'lineup', durationMs: 4000 }]);
+    expect(presentationWarnings(project)).toEqual([]);
+  });
+
+  it('alineación sin jugadoras: se avisa y no se incluye', () => {
+    const base = presentationSample();
+    const teams = { A: { ...base.teams.A, players: [] }, B: { ...base.teams.B, players: [] } };
+    const project = { ...base, teams };
+    expect(shownScreens(project)).toEqual([{ kind: 'cover', durationMs: 3000 }]);
+    expect(presentationWarnings(project)).toEqual([
+      'La alineación está activada, pero ningún equipo tiene jugadoras: no se incluirá en el vídeo.',
+    ]);
+    const off = withScreens({ lineup: { enabled: false, durationMs: 4000 } }, project);
+    expect(presentationWarnings(off)).toEqual([]);
+  });
+
+  it('con jugadoras en un solo equipo, se incluye', () => {
+    const base = presentationSample();
+    const project = { ...base, teams: { ...base.teams, A: { ...base.teams.A, players: [] } } };
+    expect(shownScreens(project).map(({ kind }) => kind)).toEqual(['cover', 'lineup']);
+  });
+});

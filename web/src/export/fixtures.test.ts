@@ -6,7 +6,13 @@ import type { Project } from '../domain/project';
 import { readPackage } from '../import/read-package';
 import { openZip } from '../import/zip-reader';
 import { packageFiles } from './export-project';
-import { incompleteProject, lastSetProject, SAMPLE_OPTIONS, sampleProject } from './sample-project.testing';
+import {
+  incompleteProject,
+  lastSetProject,
+  presentationProject,
+  SAMPLE_OPTIONS,
+  sampleProject,
+} from './sample-project.testing';
 import { createZip } from './zip-writer';
 
 const regenerate = import.meta.env.MODE === 'fixtures';
@@ -15,6 +21,7 @@ it.each<[string, Project]>([
   ['match.zip', sampleProject()],
   ['incomplete.zip', incompleteProject()],
   ['last-set.zip', lastSetProject()],
+  ['presentation.zip', presentationProject()],
 ])('%s', async (name, project) => {
   // Las pruebas se ejecutan desde `web/`.
   const path = `../fixtures/${name}`;

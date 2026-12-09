@@ -8,9 +8,9 @@
 
 ## 2. [OPUS] Datos, dibujo y esquema 3
 
-- [ ] 2.1 Añadir los datos de F3, la migración y la validación; probar proyectos guardados y ZIP de las versiones 1 y 2, incluido el de la web congelada de `fixtures/`
-- [ ] 2.2 Dibujar la portada y la alineación (F1); probar datos incompletos, textos largos, un solo equipo y 14 jugadoras
-- [ ] 2.3 Incluirlas en el paquete y leerlas en el motor; regenerar `fixtures/`, actualizar `docs/formato-proyecto.md` y verificar `npm test` y `pytest`
+- [x] 2.1 Añadir los datos de F3, la migración y la validación; probar proyectos guardados y ZIP de las versiones 1 y 2, incluido el de la web congelada de `fixtures/`
+- [x] 2.2 Dibujar la portada y la alineación (F1); probar datos incompletos, textos largos, un solo equipo y 14 jugadoras
+- [x] 2.3 Incluirlas en el paquete y leerlas en el motor; regenerar `fixtures/`, actualizar `docs/formato-proyecto.md` y verificar `npm test` y `pytest`
 
 ## 3. [SONNET] Presentación en la aplicación
 
