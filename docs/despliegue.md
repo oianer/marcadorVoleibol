@@ -64,7 +64,7 @@ Las variables se leen al publicar: tras cambiarlas, hay que publicar de nuevo.
 ### Rotar las credenciales
 
 1. En **Storage** → `volleyscore-directo` → **Open in Upstash**, restablecer las credenciales.
-2. Copiar el token nuevo de un sitio donde aparezca con su nombre, como el fragmento `.env.local` de la página de la base de datos en Vercel: hay que tomar `KV_REST_API_TOKEN`, **no** `KV_REST_API_READ_ONLY_TOKEN`. Con el de solo lectura, las funciones responden 503 y en los registros aparece `NOPERM this user has no permissions to run the 'evalsha' command`.
+2. Copiar la URL y el token de la consola de Upstash, pestaña **REST** (`UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`): ese token permite leer y escribir. **No** tomarlo de la página de la base de datos en Vercel, que da el de solo lectura. Con el de solo lectura, las funciones responden 503 y en los registros aparece `NOPERM this user has no permissions to run the 'evalsha' command`.
 3. Cambiar `KV_REST_API_TOKEN` (y la URL, si cambia) en **Settings** → **Environment Variables**, en *Production* y *Preview*, y publicar de nuevo.
 
 ### Instalarla de nuevo
