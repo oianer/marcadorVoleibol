@@ -1,6 +1,6 @@
 # Despliegue de VolleyScore Studio en Vercel
 
-La web es un sitio estático: no hay servidor, base de datos ni variables de entorno. Los proyectos se guardan en el navegador y no se envían a ninguna parte.
+La web es una aplicación estática. Lo único que tiene servidor es el marcador en directo: unas funciones de Vercel en [`api/`](../api) que guardan los partidos en una base de datos Upstash Redis. Los proyectos siguen guardándose en el navegador y no se envían a ninguna parte.
 
 ## Configuración
 
@@ -8,41 +8,75 @@ Está en [`vercel.json`](../vercel.json), en la raíz del repositorio:
 
 | Ajuste | Valor |
 |---|---|
-| Framework | Ninguno (sitio estático) |
+| Framework | Ninguno (sitio estático y funciones en `api/`) |
 | Instalación | `npm ci --prefix web` |
 | Compilación | `npm run build --prefix web` |
 | Resultado | `web/dist` |
+| Región de las funciones | `fra1` (Frankfurt), junto a la base de datos |
 
-El directorio raíz del proyecto en Vercel tiene que ser el del repositorio, no `web/`, porque la compilación toma las tipografías de [`fonts/`](../fonts).
+El directorio raíz del proyecto en Vercel tiene que ser el del repositorio, no `web/`, porque la compilación toma las tipografías de [`fonts/`](../fonts) y las funciones están en `api/`.
 
 No hacen falta reglas de reescritura: la navegación usa `#hash`.
+
+## Funciones
+
+El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `web/src/domain/`. La compilación lo empaqueta, con sus dependencias, en `api/_lib/server.mjs` (`npm run build:api`, que forma parte de `npm run build`). Cada fichero de `api/` solo reexporta su función. Así Vercel no tiene que compilar TypeScript ni buscar `node_modules` fuera de `web/`. `api/_lib/` no se sube al repositorio.
+
+| Petición | Qué hace | Respuestas |
+|---|---|---|
+| `POST /api/matches` | Crea el partido con el registro y da su código de lectura. Repetirla con el mismo secreto devuelve el mismo código. | 201, 200, 400, 403, 429 |
+| `PUT /api/matches/<id>` | Guarda el registro entero si viene del dispositivo que anota y su revisión es mayor (L3). La misma revisión es un reenvío y no cambia nada. | 200, 400, 403, 409 |
+| `POST /api/matches/<id>/control` | Relevo: el dispositivo pasa a ser el que anota. Devuelve lo que tiene la nube. | 200, 400, 403 |
+| `GET /api/live/<código>` | Resumen público para seguir el partido (L5). | 200, 404, 429 |
+| `GET /api/log/<código>` | Registro completo, para importarlo en el escritorio (L7). | 200, 404, 429 |
+
+Los tipos de las peticiones y respuestas están en [`web/src/domain/live-cloud.ts`](../web/src/domain/live-cloud.ts).
+
+- **Credenciales (L4).** Crear, enviar y tomar el control llevan el secreto del enlace de edición en la cabecera `X-Edit-Key` y el id del dispositivo en el cuerpo. El servidor guarda solo el SHA-256 del secreto. Un secreto incorrecto y un partido que no existe dan el mismo 403.
+- **409.** `{"reason":"device"}` si anota otro dispositivo; `{"reason":"revision"}` si la nube tiene una revisión más reciente. Las dos llevan la revisión guardada.
+- **Datos guardados.** Solo nombres y colores de los equipos, al mejor de 3 o 5, saque inicial, cronología con la hora real y revisión. El servidor descarta todo lo demás (también el id del partido, que forma parte del enlace de edición), rechaza los eventos con tiempo de vídeo y calcula él mismo el resumen público.
+- **Caducidad.** Cada partido son tres claves (`live:edit:<id>`, `live:summary:<código>` y `live:log:<código>`) que caducan 30 días después de la última modificación. Cada envío y cada relevo renuevan la caducidad.
+- **Caché (L5).** El resumen se envía con `Cache-Control: public, max-age=0, s-maxage=2, stale-while-revalidate=8`: la CDN de Vercel lo sirve 2 s sin llamar a la función. El navegador recibe `public, max-age=0` y la cabecera `X-Vercel-Cache` dice si vino de la caché (`HIT`, `STALE`) o no (`MISS`). Lo demás va con `no-store`.
+- **CORS.** Las dos lecturas por código admiten cualquier origen, para que el ejecutable, que se sirve desde `127.0.0.1`, pueda importar.
+- **Límites (L9).** Por IP y con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`: 10 partidos creados por hora; 60 lecturas por minuto; y, si en 10 minutos se han consultado 10 códigos que no existen, se rechazan todas las lecturas (429) hasta que pasa la ventana. Lo que sirve la caché no cuenta.
+
+## Base de datos
+
+Upstash Redis, instalada desde el Marketplace de Vercel en el proyecto `volleyscore-studio`, con el plan gratuito, sin pago por uso y en Frankfurt (`eu-central-1`). Si se agota la cuota del mes, fallan el directo y la importación por código hasta el mes siguiente (las funciones responden 503); anotar en el móvil sigue funcionando.
+
+La integración crea las variables de entorno `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` y `REDIS_URL`. Las funciones solo usan las dos primeras. Para comprobar que están:
+
+```bash
+npx vercel env ls --scope rotamos
+```
+
+Para instalarla de nuevo: en Vercel, **Storage** → **Create Database** → **Upstash for Redis**, plan **Free**, región **Frankfurt**, y conectarla al proyecto en los tres entornos. Las variables cambian de valor al publicar de nuevo, no antes.
 
 ## Dónde está publicada
 
 <https://volleyscore-studio.vercel.app>, proyecto `volleyscore-studio` del equipo `rotamos`.
 
-## Congelada
-
-La web sigue publicada como estaba el 2026-12-08, pero ya no recibe cambios: lo nuevo va a la aplicación de Windows. `vercel.json` desactiva los despliegues automáticos (`git.deploymentEnabled`), así que ni las fusiones ni los PR publican nada.
+`vercel.json` tiene desactivados los despliegues automáticos (`git.deploymentEnabled`), así que ni las fusiones ni los PR publican nada. La web de producción sigue como estaba el 2026-12-08, sin las funciones, hasta que se publique la v1.1.
 
 ## Publicar
 
-Solo si se descongela: con `deploymentEnabled`, cada fusión en `main` publica en producción y cada PR obtiene una vista previa.
-
-Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcadorVoleibol` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
+Con `deploymentEnabled`, cada fusión en `main` publicaría en producción y cada PR obtendría una vista previa. Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcadorVoleibol` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
 
 ### A mano
 
-Si hace falta publicar sin pasar por GitHub: con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
+Con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
 
 ```bash
 npx vercel link --project volleyscore-studio --scope rotamos   # solo la primera vez
-npx vercel deploy --prod --scope rotamos
+npx vercel deploy --scope rotamos                              # versión de prueba
+npx vercel deploy --prod --scope rotamos                       # producción
 ```
 
-Se sube la carpeta local, también lo que esté sin confirmar. `link` crea un `.env.local` que no hace falta.
+Se sube la carpeta local, también lo que esté sin confirmar; `api/_lib/` se genera en Vercel. `link` crea un `.env.local` que no hace falta.
 
 ## Comprobar
+
+### La web
 
 Abrir la URL pública y:
 
@@ -52,6 +86,18 @@ Abrir la URL pública y:
 
 Cada dirección guarda sus propios proyectos: los de una vista previa o de `localhost` no aparecen en producción. Para pasarlos de una a otra, exportar e importar.
 
+### Las funciones
+
+Las versiones de prueba están protegidas con la autenticación de Vercel. `vercel curl` la salta con el secreto de *Protection Bypass for Automation* del proyecto (lo crea la primera vez; se revoca en **Settings** → **Deployment Protection**). En Git Bash hay que evitar que convierta la ruta: `MSYS_NO_PATHCONV=1`.
+
+```bash
+MSYS_NO_PATHCONV=1 npx vercel curl /api/live/ABCDEF --deployment <url de la versión de prueba> --scope rotamos -- -si
+```
+
+Un código que no existe da `404` con `X-Vercel-Id: cdg1::fra1::…`: la segunda parte es la región donde se ha ejecutado la función. Con un partido creado, la segunda lectura en menos de 2 s da `X-Vercel-Cache: HIT`.
+
+Para probar crear, enviar y el relevo hacen falta un secreto, un id de dispositivo y un registro válido; las pruebas de [`live-api.test.ts`](../web/src/server/live-api.test.ts) muestran cada caso con una base de datos simulada.
+
 ## Volver atrás
 
-En Vercel, **Deployments** → el despliegue anterior → **⋯** → **Promote to Production** (o **Instant Rollback**).
+En Vercel, **Deployments** → el despliegue anterior → **⋯** → **Promote to Production** (o **Instant Rollback**). Los partidos de la nube caducan solos.

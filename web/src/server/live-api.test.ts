@@ -1,0 +1,413 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  newEditKey,
+  newReadCode,
+  normalizeReadCode,
+  READ_CODE_ALPHABET,
+  type CloudMatchRecord,
+} from '../domain/live-cloud';
+import { createLiveMatch, markSent, scorePoint, undoLast, type LiveMatch } from '../domain/live-match';
+import type { LiveSummary } from '../domain/live-summary';
+import { liveApi, MATCH_TTL_SECONDS, SUMMARY_CACHE, type LiveApi } from './live-api';
+import { Clock, MemoryLimits, MemoryStore } from './memory-store.testing';
+
+const BASE = 'https://volleyscore.test';
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const DAY = 24 * 60 * MINUTE;
+
+let clock: Clock;
+let store: MemoryStore;
+let api: LiveApi;
+
+beforeEach(() => {
+  clock = new Clock();
+  store = new MemoryStore(clock);
+  api = liveApi({ store, limits: new MemoryLimits(clock) });
+});
+
+const DEVICE = '11111111-1111-4111-8111-111111111111';
+const OTHER_DEVICE = '22222222-2222-4222-8222-222222222222';
+
+const newMatch = (): LiveMatch =>
+  createLiveMatch({
+    teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+    bestOf: 3,
+    firstServe: 'A',
+  });
+
+interface Call {
+  readonly key?: string | null;
+  readonly ip?: string;
+  readonly body?: unknown;
+}
+
+const request = (method: string, path: string, { key = null, ip = '1.2.3.4', body }: Call = {}) => {
+  const headers: Record<string, string> = { 'x-real-ip': ip };
+  if (key !== null) headers['X-Edit-Key'] = key;
+  return new Request(BASE + path, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+  });
+};
+
+const create = (match: LiveMatch, key: string, call: Call = {}) =>
+  api.createMatch(request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match }, ...call }));
+const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id) =>
+  api.sendMatch(request('PUT', `/api/matches/${id}`, { key, body: { deviceId, match } }), id);
+const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE) =>
+  api.takeControl(request('POST', `/api/matches/${id}/control`, { key, body: { deviceId } }), id);
+const summary = (code: string, ip?: string) =>
+  api.readSummary(request('GET', `/api/live/${code}`, ip === undefined ? {} : { ip }), code);
+const log = (code: string) => api.readLog(request('GET', `/api/log/${code}`), code);
+
+/** Crea el partido en la nube y devuelve su código. */
+async function created(match: LiveMatch, key: string): Promise<string> {
+  const response = await create(match, key);
+  expect(response.status).toBe(201);
+  return ((await response.json()) as { code: string }).code;
+}
+
+describe('credenciales', () => {
+  it('genera códigos de lectura de 6 caracteres sin letras que se confunden', () => {
+    for (let i = 0; i < 200; i++) {
+      const code = newReadCode();
+      expect(code).toMatch(/^[A-Z2-9]{6}$/);
+      expect(code).not.toMatch(/[01OIL]/);
+    }
+    expect(READ_CODE_ALPHABET).toHaveLength(31);
+  });
+
+  it('acepta el código escrito en minúsculas o con espacios', () => {
+    expect(normalizeReadCode(' abc 23d ')).toBe('ABC23D');
+    expect(normalizeReadCode('ABC1OL')).toBeNull();
+    expect(normalizeReadCode('ABC')).toBeNull();
+  });
+
+  it('genera secretos de 128 bits', () => {
+    const key = newEditKey();
+    expect(key).toMatch(/^[\w-]{22}$/);
+    expect(newEditKey()).not.toBe(key);
+  });
+});
+
+describe('crear', () => {
+  it('guarda el partido y da un código de lectura', async () => {
+    const match = newMatch();
+    const code = await created(match, newEditKey());
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    const summaryResponse = await summary(code);
+    expect(summaryResponse.status).toBe(200);
+    const read = (await summaryResponse.json()) as LiveSummary;
+    expect(read).toMatchObject({ phase: 'playing', score: { A: 0, B: 0 }, serving: 'A' });
+  });
+
+  it('guarda solo el resumen del secreto, no el secreto', async () => {
+    const key = newEditKey();
+    await created(newMatch(), key);
+    const saved = [...store.entries.values()].map(({ value }) => value).join('\n');
+    expect(saved).not.toContain(key);
+    expect(saved).toMatch(/"keyHash":"[\da-f]{64}"/);
+  });
+
+  it('al repetir la creación con el mismo secreto devuelve el mismo código', async () => {
+    const match = newMatch();
+    const key = newEditKey();
+    const code = await created(match, key);
+    const again = await create(match, key);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ code, revision: match.revision });
+  });
+
+  it('rechaza crear con el id de otro partido y otro secreto', async () => {
+    const match = newMatch();
+    await created(match, newEditKey());
+    expect((await create(match, newEditKey())).status).toBe(403);
+  });
+
+  it('rechaza peticiones sin secreto o con datos que no son un partido', async () => {
+    const match = newMatch();
+    expect((await create(match, '')).status).toBe(403);
+    expect((await create(match, 'corto')).status).toBe(403);
+    const key = newEditKey();
+    const invalid = async (body: unknown) =>
+      (await api.createMatch(request('POST', '/api/matches', { key, body }))).status;
+    expect(await invalid('no es JSON')).toBe(400);
+    expect(await invalid({ deviceId: 'yo', match })).toBe(400);
+    expect(await invalid({ deviceId: DEVICE, match: { ...match, id: '../x' } })).toBe(400);
+    expect(await invalid({ deviceId: DEVICE, match: { ...match, events: [] } })).toBe(400);
+    const timed = { ...match, events: [{ ...match.events[0]!, videoTimeMs: 0 }] };
+    expect(await invalid({ deviceId: DEVICE, match: timed })).toBe(400);
+    const named = { ...match, teams: { ...match.teams, A: { name: 'x'.repeat(101), color: '#000000' } } };
+    expect(await invalid({ deviceId: DEVICE, match: named })).toBe(400);
+    const huge = { deviceId: DEVICE, match: { ...match, padding: 'x'.repeat(300_000) } };
+    expect(await invalid(huge)).toBe(400);
+    expect(store.entries.size).toBe(0);
+  });
+
+  it('elige otro código si el primero ya existe', async () => {
+    const codes = ['AAAAAA', 'AAAAAA', 'BBBBBB'];
+    api = liveApi({ store, limits: new MemoryLimits(clock), newCode: () => codes.shift()! });
+    expect(await created(newMatch(), newEditKey())).toBe('AAAAAA');
+    expect(await created(newMatch(), newEditKey())).toBe('BBBBBB');
+  });
+});
+
+describe('datos publicados', () => {
+  it('guarda solo equipos, reglas y cronología, sin el id ni lo que no es del partido', async () => {
+    const match = scorePoint(newMatch(), 'B');
+    const key = newEditKey();
+    const extra = {
+      ...markSent(match, match),
+      players: ['Ane'],
+      logo: 'data:image/png;base64,AAAA',
+      teams: { A: { ...match.teams.A, players: ['Ane'] }, B: match.teams.B },
+    };
+    const response = await api.createMatch(
+      request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: extra } }),
+    );
+    const { code } = (await response.json()) as { code: string };
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(Object.keys(record.match).sort()).toEqual(
+      ['bestOf', 'createdAt', 'events', 'firstServe', 'revision', 'teams', 'updatedAt'].sort(),
+    );
+    expect(record.match.teams.A).toEqual({ name: 'Peñón', color: '#1d4ed8' });
+    expect(record.match.events).toEqual(match.events);
+    const saved = [...store.entries.values()].map(({ value }) => value).join('\n');
+    expect(saved).not.toContain('Ane');
+    expect(saved).not.toContain('data:image');
+    expect(saved).not.toContain(match.id);
+  });
+});
+
+describe('enviar', () => {
+  it('guarda el registro y renueva la caducidad de 30 días en cada envío', async () => {
+    let match = newMatch();
+    const key = newEditKey();
+    const code = await created(match, key);
+    clock.advance(20 * DAY);
+    match = scorePoint(match, 'B');
+    expect((await send(match, key)).status).toBe(200);
+    clock.advance(20 * DAY);
+    const read = (await (await summary(code)).json()) as LiveSummary;
+    expect(read.score).toEqual({ A: 0, B: 1 });
+    expect(read.serving).toBe('B');
+    clock.advance(MATCH_TTL_SECONDS * SECOND - 20 * DAY);
+    expect((await summary(code)).status).toBe(404);
+    expect((await log(code)).status).toBe(404);
+    expect((await send(scorePoint(match, 'A'), key)).status).toBe(403);
+  });
+
+  it('caduca a los 30 días sin cambios', async () => {
+    const code = await created(newMatch(), newEditKey());
+    clock.advance(30 * DAY - MINUTE);
+    expect((await summary(code)).status).toBe(200);
+    clock.advance(DAY + MINUTE);
+    expect((await summary(code)).status).toBe(404);
+  });
+
+  it('acepta deshacer, que también sube la revisión', async () => {
+    const key = newEditKey();
+    const first = scorePoint(newMatch(), 'A');
+    const code = await created(first, key);
+    const undone = undoLast(first);
+    expect((await send(undone, key)).status).toBe(200);
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.events).toHaveLength(1);
+  });
+
+  it('un reenvío de la misma revisión no cambia nada', async () => {
+    const key = newEditKey();
+    const base = newMatch();
+    const match = scorePoint(base, 'A');
+    const code = await created(base, key);
+    expect((await send(match, key)).status).toBe(200);
+    const before = await (await log(code)).text();
+    const again = await send(match, key);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ code, revision: match.revision });
+    expect(await (await log(code)).text()).toBe(before);
+  });
+
+  it('rechaza una revisión anterior a la guardada', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(scorePoint(scorePoint(match, 'A'), 'A'), key);
+    const response = await send(scorePoint(match, 'B'), key);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ reason: 'revision', revision: 3 });
+  });
+
+  it('rechaza los envíos de un dispositivo que no tiene el control', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    const response = await send(scorePoint(match, 'A'), key, OTHER_DEVICE);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ reason: 'device', revision: 1 });
+  });
+
+  it('un secreto falso no revela si el partido existe', async () => {
+    const match = scorePoint(newMatch(), 'A');
+    await created(newMatch(), newEditKey());
+    const missing = scorePoint(newMatch(), 'A');
+    const wrong = await send(match, newEditKey());
+    const absent = await send(missing, newEditKey());
+    expect([wrong.status, absent.status]).toEqual([403, 403]);
+    expect(await wrong.text()).toBe(await absent.text());
+    expect([...wrong.headers]).toEqual([...absent.headers]);
+    const control = await takeControl(match.id, newEditKey());
+    const controlAbsent = await takeControl(missing.id, newEditKey());
+    expect([control.status, controlAbsent.status]).toEqual([403, 403]);
+    expect(await control.text()).toBe(await controlAbsent.text());
+  });
+});
+
+describe('tomar el control', () => {
+  it('pasa el control al dispositivo nuevo, que recibe lo que tiene la nube', async () => {
+    const key = newEditKey();
+    const match = scorePoint(newMatch(), 'A');
+    const code = await created(match, key);
+    const response = await takeControl(match.id, key);
+    expect(response.status).toBe(200);
+    const record = (await response.json()) as CloudMatchRecord;
+    expect(record.code).toBe(code);
+    expect(record.match.events).toEqual(match.events);
+    expect(record.match.revision).toBe(match.revision);
+
+    // El nuevo anota; el anterior ya no puede.
+    const next = scorePoint({ ...match, ...record.match }, 'B');
+    expect((await send(next, key, OTHER_DEVICE)).status).toBe(200);
+    const old = await send(scorePoint(scorePoint(match, 'A'), 'A'), key, DEVICE);
+    expect(old.status).toBe(409);
+    expect(await old.json()).toEqual({ reason: 'device', revision: next.revision });
+  });
+
+  it('renueva la caducidad', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    const code = await created(match, key);
+    clock.advance(29 * DAY);
+    expect((await takeControl(match.id, key)).status).toBe(200);
+    clock.advance(29 * DAY);
+    expect((await summary(code)).status).toBe(200);
+  });
+
+  it('un envío que se cruza con un relevo no recupera el control', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    // El relevo se guarda entre la lectura y la escritura del envío.
+    const get = store.get.bind(store);
+    let interleaved = false;
+    store.get = async (storeKey) => {
+      const value = await get(storeKey);
+      if (!interleaved && storeKey.startsWith('live:edit:')) {
+        interleaved = true;
+        expect((await takeControl(match.id, key)).status).toBe(200);
+      }
+      return value;
+    };
+    const response = await send(scorePoint(match, 'A'), key);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ reason: 'device', revision: 1 });
+  });
+});
+
+describe('leer por código', () => {
+  it('el resumen se guarda unos segundos en la CDN y lo pueden leer otros orígenes', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const response = await summary(code.toLowerCase());
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe(SUMMARY_CACHE);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it('el registro completo no se guarda en caché y lo puede leer el ejecutable', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const response = await log(code);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it('un código inexistente da 404 sin guardarse en caché', async () => {
+    const response = await summary('ABCDEF');
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await summary('no vale')).status).toBe(404);
+  });
+});
+
+describe('límites', () => {
+  it('quien prueba cientos de códigos queda bloqueado un tiempo, también para los que existen', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const statuses: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      clock.advance(200);
+      statuses.push((await summary(newReadCode(), '6.6.6.6')).status);
+    }
+    expect(statuses.filter((status) => status === 404)).toHaveLength(10);
+    expect(statuses.slice(10).every((status) => status === 429)).toBe(true);
+    expect((await summary(code, '6.6.6.6')).status).toBe(429);
+    // Los demás no se ven afectados.
+    expect((await summary(code)).status).toBe(200);
+    clock.advance(10 * MINUTE);
+    expect((await summary(code, '6.6.6.6')).status).toBe(200);
+  });
+
+  it('limita los partidos que se crean por hora', async () => {
+    for (let i = 0; i < 10; i++) await created(newMatch(), newEditKey());
+    expect((await create(newMatch(), newEditKey())).status).toBe(429);
+    clock.advance(60 * MINUTE);
+    expect((await create(newMatch(), newEditKey())).status).toBe(201);
+  });
+
+  /** CDN mínima: guarda las respuestas el tiempo de `s-maxage`, como la de Vercel. */
+  const cdn = () => {
+    const cache = new Map<string, { response: Response; until: number }>();
+    let misses = 0;
+    return {
+      get misses() {
+        return misses;
+      },
+      async get(code: string, ip: string): Promise<number> {
+        const hit = cache.get(code);
+        if (hit && hit.until > clock.ms) return hit.response.status;
+        misses++;
+        const response = await summary(code, ip);
+        const maxAge = /s-maxage=(\d+)/.exec(response.headers.get('Cache-Control') ?? '')?.[1];
+        if (maxAge) cache.set(code, { response, until: clock.ms + Number(maxAge) * SECOND });
+        return response.status;
+      },
+    };
+  };
+
+  it('cincuenta familias en la misma wifi siguen el partido dos horas sin llegar al límite', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const front = cdn();
+    const statuses = new Set<number>();
+    // Cada familia consulta cada 4 s, repartidas a lo largo de esos 4 s.
+    for (let tick = 0; tick < (2 * 60 * 60) / 4; tick++) {
+      for (let family = 0; family < 50; family++) {
+        clock.advance((4 * SECOND) / 50);
+        statuses.add(await front.get(code, '80.80.80.80'));
+      }
+    }
+    expect([...statuses]).toEqual([200]);
+    // A la base de datos le llega como mucho una lectura cada 2 s.
+    expect(front.misses).toBeLessThanOrEqual((2 * 60 * 60) / 2 + 1);
+  });
+
+  it('cincuenta familias con datos móviles tampoco llegan al límite, aunque no haya caché', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const statuses = new Set<number>();
+    for (let tick = 0; tick < (10 * 60) / 4; tick++) {
+      for (let family = 0; family < 50; family++) {
+        clock.advance((4 * SECOND) / 50);
+        statuses.add((await summary(code, `10.0.0.${family}`)).status);
+      }
+    }
+    expect([...statuses]).toEqual([200]);
+  });
+});

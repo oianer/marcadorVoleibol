@@ -38,3 +38,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 *.log
+
+# Funciones de Vercel empaquetadas (npm run build:api)
+api/_lib/

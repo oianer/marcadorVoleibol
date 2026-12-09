@@ -22,10 +22,10 @@ npm run dev         # servidor local
 npm run typecheck
 npm run lint
 npm test
-npm run build       # resultado en web/dist
+npm run build       # resultado en web/dist y, las funciones de Vercel, en api/_lib
 ```
 
-`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web, ahora congelada, en [`despliegue.md`](despliegue.md).
+`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web y las funciones del marcador en directo (`src/server/`), en [`despliegue.md`](despliegue.md). `npm run dev` no sirve las funciones de `api/`: sus pruebas usan una base de datos simulada.
 
 ## El programa de Windows
 
