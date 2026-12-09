@@ -16,13 +16,17 @@ from pathlib import Path
 from .errors import RendererError
 from .safe_svg import check_svg
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024
 
 _SOURCES = ("project.json", "design/scoreboard.json")
 _TIMELINE = "overlay/timeline.json"
 _FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
+_SCREEN_NAME = re.compile(r"overlay/intro/[0-9]{4}\.svg")
+_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+# Of each intro screen, as the interface allows.
+_MAX_SCREEN_MS = 30_000
 _ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
 _MAX_SIDE = 20_000
 _TRY_AGAIN = "Vuelve a intentarlo; si se repite, consulta el registro."
@@ -202,6 +206,7 @@ def _read(entries: _Entries) -> ProjectPackage:
         states=states,
         end_ms=end_ms,
         frames=_read_frames(entries, states, width, height),
+        intro=_read_intro(entries, timeline.child("intro")),
     )
 
 
@@ -242,6 +247,34 @@ def _read_frames(
         except RendererError as error:
             raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
     return frames
+
+
+def _read_intro(entries: _Entries, intro: "_Object") -> Intro:
+    background = intro.text("background")
+    if not _COLOR.fullmatch(background):
+        raise _invalid(_TIMELINE)
+    screens = []
+    for item in intro.objects("screens"):
+        frame = item.text("frame")
+        if not _SCREEN_NAME.fullmatch(frame) or any(screen.frame == frame for screen in screens):
+            raise _invalid(_TIMELINE)
+        screens.append(_Screen(frame, item.integer("durationMs", 1, _MAX_SCREEN_MS)))
+    return Intro(background, tuple(_read_screen(entries, screen) for screen in screens))
+
+
+@dataclass(frozen=True)
+class _Screen:
+    frame: str
+    duration_ms: int
+
+
+def _read_screen(entries: _Entries, screen: _Screen) -> IntroScreen:
+    svg = entries.text(screen.frame)
+    try:
+        check_svg(svg, SCREEN_WIDTH, SCREEN_HEIGHT)
+    except RendererError as error:
+        raise RendererError(f"La imagen {screen.frame} del proyecto {error}. {_TRY_AGAIN}") from error
+    return IntroScreen(svg, screen.duration_ms)
 
 
 class _Object:

@@ -4,6 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectFile, ScoreboardFile } from '../domain/package-format';
 import type { Project, ScoreboardDesign } from '../domain/project';
+import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { placeScoreboard } from '../domain/scoreboard-placement';
 import { sampleProject } from '../export/sample-project.testing';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
@@ -40,6 +41,14 @@ function position(anchor: ScoreboardDesign['position']['anchor'], x: number, y: 
 
 it('paquete de la versión 1', async () => {
   expect(await readPackage(await packageV1())).toEqual({ ok: true, project: expectedProject() });
+});
+
+it('la versión 1 queda sin presentación', async () => {
+  const result = await readPackage(await packageV1());
+  if (!result.ok) throw new Error(result.error);
+  expect(result.project.presentation).toEqual(DEFAULT_PRESENTATION);
+  expect(result.project.match).toMatchObject({ time: '', venue: '', note: '' });
+  expect(result.project.teams.A.players).toEqual([]);
 });
 
 it('los márgenes ya no forman parte del diseño', async () => {

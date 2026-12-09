@@ -67,7 +67,7 @@ export interface ScoreboardDrawing {
 }
 
 /** Altura de las mayúsculas y las cifras respecto al tamaño de letra; es la de cada archivo. */
-const CAP_HEIGHT: Record<FontFamily, number> = {
+export const CAP_HEIGHT: Record<FontFamily, number> = {
   Inter: 0.728,
   Oswald: 0.81,
   'Barlow Condensed': 0.7,
@@ -766,7 +766,7 @@ function scoreboardName(team: Team, style: NameStyle): string {
 }
 
 /** Sin los caracteres que XML no admite ni espacios repetidos, que el SVG no muestra. */
-function cleanText(text: string): string {
+export function cleanText(text: string): string {
   return text
     .replace(/[^\t\n\r\u{20}-\u{d7ff}\u{e000}-\u{fffd}\u{10000}-\u{10ffff}]/gu, '')
     .replace(/\s+/g, ' ')
@@ -774,7 +774,7 @@ function cleanText(text: string): string {
 }
 
 /** Tamaño de letra con el que el texto cabe en el ancho dado. */
-function fit(size: number, maxWidth: number, textWidth: number): number {
+export function fit(size: number, maxWidth: number, textWidth: number): number {
   return textWidth * size > maxWidth ? maxWidth / textWidth : size;
 }
 
@@ -794,14 +794,14 @@ function wrap(
   return { svg, width, height, board };
 }
 
-function label(
+export function label(
   text: string,
   x: number,
   centerY: number,
   size: number,
   fontFamily: FontFamily,
   fill: Color,
-  anchor: 'start' | 'middle',
+  anchor: 'start' | 'middle' | 'end',
   opacity?: number,
 ): string {
   return tag(
@@ -824,7 +824,7 @@ function label(
 }
 
 /** Los atributos se escapan aquí; el contenido ya debe ser SVG. */
-function tag(
+export function tag(
   name: string,
   attributes: Readonly<Record<string, string | number>>,
   content = '',
@@ -847,7 +847,7 @@ function escapeXml(text: string): string {
 const logoUrls = new WeakMap<TeamLogo, string>();
 
 /** Se recuerda porque la vista previa se redibuja con cada cambio. */
-function logoUrl(logo: TeamLogo): string {
+export function logoUrl(logo: TeamLogo): string {
   let url = logoUrls.get(logo);
   if (url === undefined) {
     let binary = '';

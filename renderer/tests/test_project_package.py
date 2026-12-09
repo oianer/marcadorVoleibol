@@ -8,7 +8,7 @@ import pytest
 
 from conftest import FIXTURES
 from volleyscore_renderer.errors import RendererError
-from volleyscore_renderer.project_package import read_package
+from volleyscore_renderer.project_package import Intro, IntroScreen, read_package
 
 FRAME = "overlay/frames/0001.svg"
 PNG = (
@@ -47,6 +47,21 @@ def test_reads_the_package_exported_by_the_web():
         (30000, "0006"), (35000, "0007"), (40000, "0008"), (45000, "0009"), (48000, "0010"),
         (50000, "0009"),
     ]  # fmt: skip
+
+
+def test_without_presentation():
+    assert read_package(FIXTURES / "match.zip").intro == Intro("#0f172a", ())
+
+
+def test_reads_the_presentation():
+    package = read_package(FIXTURES / "presentation.zip")
+
+    with zipfile.ZipFile(FIXTURES / "presentation.zip") as source:
+        screens = [source.read(f"overlay/intro/000{number}.svg").decode() for number in (1, 2)]
+    assert package.intro == Intro("#0f172a", (IntroScreen(screens[0], 3000), IntroScreen(screens[1], 4000)))
+    assert package.intro.duration_ms == 7000
+    assert "Con presentación" in screens[0]
+    assert "Lucía &lt;Pérez&gt; &amp; Co." in screens[1]
 
 
 def test_package_of_version_1():
@@ -117,7 +132,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (3, "Actualiza el programa"),
+    (4, "Actualiza el programa"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),
     (True, "Vuelve a intentarlo"),
@@ -167,6 +182,44 @@ STATE = {"fromMs": 0, "frame": FRAME}
 ])  # fmt: skip
 def test_invalid_timeline(make_package, timeline):
     assert "overlay/timeline.json del proyecto no es válido" in error_of(make_package(timeline=timeline))
+
+
+SCREEN = "overlay/intro/0001.svg"
+INTRO = {"background": "#000000", "screens": [{"frame": SCREEN, "durationMs": 3000}]}
+
+
+@pytest.mark.parametrize("intro", [
+    None,
+    {},
+    INTRO | {"background": "black"},
+    INTRO | {"background": None},
+    INTRO | {"screens": None},
+    INTRO | {"screens": [{"frame": SCREEN}]},
+    INTRO | {"screens": [{"frame": SCREEN, "durationMs": 0}]},
+    INTRO | {"screens": [{"frame": SCREEN, "durationMs": 30001}]},
+    INTRO | {"screens": [{"frame": SCREEN, "durationMs": 3000.5}]},
+    INTRO | {"screens": [{"frame": "overlay/frames/0001.svg", "durationMs": 3000}]},
+    INTRO | {"screens": [{"frame": "overlay/intro/../../project.json", "durationMs": 3000}]},
+    INTRO | {"screens": [{"frame": SCREEN, "durationMs": 3000}] * 2},
+])  # fmt: skip
+def test_invalid_intro(make_package, intro):
+    path = make_package(timeline={"intro": intro}, base="presentation.zip")
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+def test_missing_screen(make_package):
+    path = make_package({SCREEN: None}, base="presentation.zip")
+    assert f"falta el archivo {SCREEN}" in error_of(path)
+
+
+@pytest.mark.parametrize("content", [
+    svg(),
+    svg().replace(f'width="{WIDTH}" height="{HEIGHT}"', 'width="1920" height="1080"')
+    .replace("</svg>", "<script>1</script></svg>"),
+])  # fmt: skip
+def test_rejects_unsafe_or_wrong_sized_screens(make_package, content):
+    path = make_package({SCREEN: content}, base="presentation.zip")
+    assert f"La imagen {SCREEN}" in error_of(path)
 
 
 def test_no_end(make_package):

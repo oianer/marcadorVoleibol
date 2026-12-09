@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
+import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts';
 import { exportProject } from '../export/export-project';
 import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from '../export/sample-project.testing';
@@ -87,8 +88,12 @@ describe('proyectos en disco', () => {
     expect((await repository.list()).map((p) => p.match.name)).toEqual(['03', '02', '01']);
   });
 
-  it('migra los de un esquema anterior', async () => {
-    const blob = new Blob([await readFile('../fixtures/match-v1.zip')]);
+  it.each([
+    ['match-v1.zip', 1],
+    // Exportado por la web publicada.
+    ['match-web.zip', 2],
+  ])('migra los de un esquema anterior: %s', async (fixture, version) => {
+    const blob = new Blob([await readFile(`../fixtures/${fixture}`)]);
     const zip = await openZip(blob, Infinity);
     const json = async (name: string): Promise<unknown> =>
       JSON.parse(new TextDecoder().decode((await zip.read(name))!));
@@ -96,17 +101,19 @@ describe('proyectos en disco', () => {
     for (const name of ['assets/team_a_logo.png', 'assets/team_b_logo.png']) {
       logos[name] = toBase64((await zip.read(name))!);
     }
-    const { id } = sampleProject();
+    const { id } = (await json('project.json')) as { id: string };
     files.set(
       id,
       JSON.stringify({
-        schema_version: 1,
+        schema_version: version,
         project: await json('project.json'),
         scoreboard: await json('design/scoreboard.json'),
         logos,
       }),
     );
-    expect({ ok: true, project: await repository.get(id) }).toEqual(await readPackage(blob));
+    const project = await repository.get(id);
+    expect({ ok: true, project }).toEqual(await readPackage(blob));
+    expect(project?.presentation).toEqual(DEFAULT_PRESENTATION);
   });
 
   const edited = async (change: (file: Record<string, unknown>) => void) => {

@@ -1,5 +1,6 @@
 // Proyectos para las pruebas de exportación e importación y para los paquetes de `fixtures/`.
 import { createDesign, createProject } from '../domain/create-project';
+import { withPresentation } from '../domain/presentation.testing';
 import type { MatchEvent, Project, TeamId, TeamLogo } from '../domain/project';
 import { placeScoreboard, positionOf } from '../domain/scoreboard-placement';
 import { drawScoreboard, scoreboardSlots } from '../domain/scoreboard-svg';
@@ -132,6 +133,11 @@ export function sampleProject(): Project {
     ],
     activeDesignId: uuid(0xd2),
   };
+}
+
+/** El mismo, con todos los datos de la portada, jugadoras y las dos pantallas, cortas. */
+export function presentationProject(): Project {
+  return withPresentation({ ...sampleProject(), id: uuid(0xa3) });
 }
 
 /** El mismo, con un tiempo pendiente, uno negativo y uno desordenado, y sin escudos. */

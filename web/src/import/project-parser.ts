@@ -8,11 +8,20 @@ import {
   type MatchEvent,
   type MatchRules,
   type PerTeam,
+  type Player,
+  type Presentation,
+  type PresentationScreen,
   type PreviousSets,
   type ScoreboardDesign,
   type SetRules,
   type TeamId,
 } from '../domain/project';
+import {
+  MAX_PLAYER_NUMBER,
+  MAX_SCREEN_MS,
+  MIN_SCREEN_MS,
+  playerProblems,
+} from '../domain/presentation';
 import { MAX_TIMEOUTS, validateInitialState } from '../domain/volleyball-rules';
 import { PackageError } from './package-error';
 
@@ -20,6 +29,11 @@ export function parseProjectFile(value: unknown): ProjectFile {
   const project = projectFile(value, 'project.json');
   const [reason] = validateInitialState(project.rules, project.initialState);
   if (reason) throw new PackageError(`El estado inicial del proyecto no es válido. ${reason}`);
+  for (const team of ['A', 'B'] as const) {
+    const { name, players } = project.teams[team];
+    const [problem] = playerProblems(players);
+    if (problem) throw new PackageError(`Las jugadoras de ${name || `el equipo ${team}`} no son válidas. ${problem}`);
+  }
   return project;
 }
 
@@ -140,6 +154,17 @@ const percent = number(0, 100);
 
 type LogoFile = NonNullable<TeamFile['logo']>;
 
+const player = object<Player>({
+  number: integer(0, MAX_PLAYER_NUMBER),
+  name: text,
+  libero: flag,
+});
+
+const screen = object<PresentationScreen>({
+  enabled: flag,
+  durationMs: integer(MIN_SCREEN_MS, MAX_SCREEN_MS),
+});
+
 const teamFile = (team: TeamId) =>
   object<TeamFile>({
     name: text,
@@ -153,6 +178,7 @@ const teamFile = (team: TeamId) =>
         height: integer(1),
       }),
     ),
+    players: list(player),
   });
 
 const setRules = {
@@ -218,6 +244,9 @@ const projectFile = object<ProjectFile>({
     date: text,
     competition: text,
     category: text,
+    time: string((value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value)),
+    venue: text,
+    note: text,
     videoDurationMs: nullable(integer(1)),
   }),
   teams: object<ProjectFile['teams']>({ A: teamFile('A'), B: teamFile('B') }),
@@ -241,6 +270,7 @@ const projectFile = object<ProjectFile>({
     endMs: nullable(integer(0)),
   }),
   activeDesignId: id,
+  presentation: object<Presentation>({ cover: screen, lineup: screen }),
 });
 
 // --- design/scoreboard.json ---
