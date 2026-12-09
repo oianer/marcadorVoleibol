@@ -48,3 +48,7 @@ dialog p {
   padding-left: 1.25rem;
   color: var(--accent);
 }
+
+.warnings:empty {
+  display: none;
+}

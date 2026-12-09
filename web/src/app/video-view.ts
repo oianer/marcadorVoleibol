@@ -1,6 +1,7 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
 import { choice, radio } from '../components/field';
+import { presentationWarnings } from '../domain/presentation';
 import { timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
 import {
@@ -46,6 +47,7 @@ function createGenerator(
 ): HTMLElement {
   const project = store.state.project!;
   const problems = timelineProblems(project);
+  const presentationNotes = presentationWarnings(project);
   /** Del vídeo elegido; `null` si no hay o aún se está comprobando. */
   let check: VideoCheck | null = null;
   let checkFailed = false;
@@ -90,6 +92,7 @@ function createGenerator(
   });
 
   const missing = element('ul', { className: 'warnings' });
+  const presentationList = element('ul', { className: 'warnings' });
   const error = alert();
   const progressText = element('p');
   const progressBar = element('progress', { max: 1, ariaLabel: 'Progreso del vídeo' });
@@ -155,6 +158,7 @@ function createGenerator(
     const running = status.state === 'running' ? status : null;
     const lacking = whatIsMissing();
     showItems(missing, lacking);
+    showItems(presentationList, presentationNotes);
     generate.disabled = preparing || running !== null || lacking.length > 0 || !check;
     cancel.hidden = !running;
     cancel.disabled = running?.cancelling ?? false;
@@ -321,6 +325,7 @@ function createGenerator(
       { className: 'card' },
       element('h3', {}, 'Generar'),
       missing,
+      presentationList,
       progressText,
       progressBar,
       outcome,

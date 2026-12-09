@@ -1,6 +1,7 @@
 import { element } from '../components/element';
-import { errorMessage, field, group } from '../components/field';
-import type { Team, TeamColors, TeamId } from '../domain/project';
+import { errorMessage, field, group, numberInput } from '../components/field';
+import { MAX_PLAYER_NUMBER, MAX_PLAYERS, playerProblems } from '../domain/presentation';
+import type { Player, Team, TeamColors, TeamId } from '../domain/project';
 import { loadLogo } from '../services/logo-loader';
 import type { ProjectStore } from '../services/project-store';
 
@@ -70,6 +71,151 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): HTMLEle
     field('Nombre corto para el marcador (opcional)', shortName),
     group('Colores', ...COLORS.map(color)),
     logoControls(store, id, signal, (logo) => save(() => ({ logo }))),
+    playerControls(id, team.players, (players) => save(() => ({ players }))),
+  );
+}
+
+interface PlayerRow {
+  /** Texto escrito; vacío o inválido hasta que se complete. */
+  number: string;
+  name: string;
+  libero: boolean;
+}
+
+/**
+ * Jugadoras de la alineación. Se edita una copia y solo se guarda cuando la lista es válida:
+ * mientras no lo sea se explica por qué y se conserva lo último guardado.
+ */
+function playerControls(
+  id: TeamId,
+  saved: readonly Player[],
+  save: (players: Player[]) => void,
+): HTMLElement {
+  let rows: PlayerRow[] = saved.map(({ number, name, libero }) => ({
+    number: String(number),
+    name,
+    libero,
+  }));
+  const list = element('ul', { className: 'players' });
+  const errors = element('ul', { className: 'error', role: 'alert' });
+  const add = element('button', { type: 'button' }, 'Añadir jugadora');
+  const count = element('p', { className: 'muted' });
+
+  const parsed = (): Player[] =>
+    rows.map(({ number, name, libero }) => ({
+      number: number.trim() === '' ? NaN : Number(number),
+      name: name.trim(),
+      libero,
+    }));
+
+  /** Dice si la lista vale y, si no, por qué. */
+  const check = (): Player[] | null => {
+    const players = parsed();
+    const problems = playerProblems(players);
+    errors.replaceChildren(
+      ...(problems.length > 0 ? [...problems, 'Se conserva la última lista válida.'] : []).map(
+        (text) => element('li', {}, text),
+      ),
+    );
+    add.disabled = rows.length >= MAX_PLAYERS;
+    count.textContent = `${rows.length} de ${MAX_PLAYERS} jugadoras.`;
+    return problems.length === 0 ? players : null;
+  };
+
+  /** Guarda si la lista vale. */
+  const commit = () => {
+    const players = check();
+    if (players) save(players);
+  };
+
+  const render = () => {
+    list.replaceChildren(
+      ...rows.map((row, index) => {
+        const number = numberInput(undefined, 0, MAX_PLAYER_NUMBER);
+        number.value = row.number;
+        number.ariaLabel = `Dorsal de la jugadora ${index + 1}`;
+        number.addEventListener('input', () => {
+          row.number = number.value;
+          commit();
+        });
+        const name = element('input', {
+          value: row.name,
+          autocomplete: 'off',
+          ariaLabel: `Nombre de la jugadora ${index + 1}`,
+          placeholder: 'Nombre',
+        });
+        name.addEventListener('input', () => {
+          row.name = name.value;
+          commit();
+        });
+        const libero = element('input', { type: 'checkbox', checked: row.libero });
+        libero.addEventListener('change', () => {
+          row.libero = libero.checked;
+          commit();
+        });
+        const move = (label: string, offset: number) => {
+          const target = index + offset;
+          const button = element(
+            'button',
+            { type: 'button', ariaLabel: `${label} a la jugadora ${index + 1}` },
+            offset < 0 ? '↑' : '↓',
+          );
+          button.disabled = target < 0 || target >= rows.length;
+          button.addEventListener('click', () => {
+            [rows[index], rows[target]] = [rows[target]!, rows[index]!];
+            render();
+            commit();
+          });
+          return button;
+        };
+        const remove = element(
+          'button',
+          { type: 'button', className: 'danger', ariaLabel: `Quitar a la jugadora ${index + 1}` },
+          'Quitar',
+        );
+        remove.addEventListener('click', () => {
+          rows = rows.filter((other) => other !== row);
+          render();
+          commit();
+        });
+        return element(
+          'li',
+          { className: 'player-row' },
+          number,
+          name,
+          element(
+            'div',
+            { className: 'player-actions' },
+            element('label', { className: 'choice' }, libero, element('span', {}, 'Líbero')),
+            move('Subir', -1),
+            move('Bajar', 1),
+            remove,
+          ),
+        );
+      }),
+    );
+  };
+
+  add.addEventListener('click', () => {
+    const used = new Set(rows.map(({ number }) => Number(number)));
+    let next = 1;
+    while (used.has(next) && next < MAX_PLAYER_NUMBER) next++;
+    rows.push({ number: String(next), name: '', libero: false });
+    render();
+    commit();
+    [...list.querySelectorAll<HTMLInputElement>('input[placeholder="Nombre"]')].at(-1)?.focus();
+  });
+
+  render();
+  check();
+  return element(
+    'div',
+    { className: 'players-editor', role: 'group', ariaLabel: `Jugadoras del equipo ${id}` },
+    element('span', { className: 'group-title' }, 'Jugadoras (alineación)'),
+    list,
+    count,
+    errors,
+    add,
   );
 }
 

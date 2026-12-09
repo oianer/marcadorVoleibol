@@ -103,3 +103,35 @@
   width: 1.25rem;
   height: 2.5rem;
 }
+
+/* La pantalla de la presentación, siempre 16:9 y sobre el color de fondo del diseño. */
+.match-view {
+  display: grid;
+  gap: 1rem;
+}
+
+.intro-preview-box {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.intro-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+}
+
+.intro-preview svg {
+  display: block;
+}
+
+.presentation-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.match-view input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--accent);
+}

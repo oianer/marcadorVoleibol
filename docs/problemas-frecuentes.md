@@ -70,6 +70,18 @@ Son las marcas de tiempos muertos. Para quitarlas, desmarca **Marcas de tiempos 
 
 No tiene el nombre elegido en **Nombre que se muestra**, así que sale el completo. Rellénalo en **Equipos** o elige **Abreviatura**.
 
+## La alineación no sale en el vídeo
+
+La alineación solo se incluye si algún equipo tiene jugadoras. Añádelas en **Equipos**, en **Jugadoras (alineación)**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está marcada.
+
+## No me deja guardar las jugadoras
+
+Mientras la lista no sea válida, el programa explica el motivo bajo ella y conserva la última lista válida, así que no sigas editando sin leerlo. Los motivos son un dorsal repetido en el mismo equipo, un dorsal fuera del 0 al 99 o vacío, o más de 14 jugadoras.
+
+## Las pantallas de la presentación no duran lo que he puesto
+
+Cada una dura de 3 a 30 segundos. Si escribes otro valor, se avisa y se conserva el anterior; al salir del campo vuelve a verse el que está guardado.
+
 ## No se puede generar el vídeo
 
 - **Eventos sin tiempo o desordenados**: complétalos en **Cronología** (con el vídeo abierto, **Ponerle este momento**). La sección **Vídeo** dice qué falta.
