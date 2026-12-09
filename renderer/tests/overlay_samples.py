@@ -1,6 +1,13 @@
 """Scoreboards whose state can be read back from the pixels of a video."""
 
-from volleyscore_renderer.project_package import OverlayState, ProjectPackage
+from volleyscore_renderer.project_package import (
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+    Intro,
+    IntroScreen,
+    OverlayState,
+    ProjectPackage,
+)
 
 # The number of the state, in binary, and a last cell that is always on.
 BITS = 7
@@ -27,6 +34,16 @@ def make_project(times=(0,), **changes) -> ProjectPackage:
         "offset_y": 0, "scale": 1, "states": tuple(states), "end_ms": None, "frames": frames,
     }  # fmt: skip
     return ProjectPackage(**values | changes)
+
+
+def screen(color: str) -> str:
+    """An intro screen of a single color."""
+    size = f'width="{SCREEN_WIDTH}" height="{SCREEN_HEIGHT}"'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" {size}><rect x="0" y="0" {size} fill="{color}"/></svg>'
+
+
+def make_intro(*durations_ms: int, color: str = "#000000", background: str = "#000000") -> Intro:
+    return Intro(background, tuple(IntroScreen(screen(color), duration) for duration in durations_ms))
 
 
 def _numbered(number: int) -> str:

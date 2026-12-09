@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from overlay_samples import make_project
+from overlay_samples import make_intro, make_project
 from volleyscore_renderer import render_job
 from volleyscore_renderer.composition import (
     BALANCED,
@@ -541,3 +541,100 @@ def test_result_unlike_the_original(results):
 def test_result_with_another_codec(results, make_video):
     with pytest.raises(RendererError, match="no contiene el vídeo"):
         results.check(make_video("other.mp4", "-c:v", "mpeg4", size=SIZE))
+
+
+# --- Intro (F2) ---
+
+
+def test_duration_with_intro(make_video, make_job, tools):
+    """As 25 minutes with 18 seconds of intro, in seconds."""
+    original = make_video("a.mp4", "-c:a", "aac", seconds=25, size=SIZE, inputs=tone(25))
+    job = make_job(original, package=make_project([0, 1000], intro=make_intro(8000, 10_000)))
+    result = render(job)
+    (video,), (audio,) = streams(result.file, tools, "video"), streams(result.file, tools, "audio")
+    assert video["nb_read_frames"] == str(18 * 25 + 25 * 25)
+    assert float(video["duration"]) == pytest.approx(43, abs=0.001)
+    assert float(audio["duration"]) == pytest.approx(43, abs=0.05)
+    assert instants(result.file, tools)[18 * 25] == 18
+
+
+@pytest.mark.parametrize("codec, extension", [
+    ("aac", "mp4"), ("pcm_s16le", "mov"), ("aac", "mts"), ("pcm_s16le", "mkv"),
+])  # fmt: skip
+@pytest.mark.parametrize("offset", ["0", "0.7", "-0.7"])
+def test_audio_stays_synchronized_after_the_intro(tools, make_job, tmp_path, codec, extension, offset):
+    original = tmp_path / f"a.{extension}"
+    subprocess.run(
+        [tools.ffmpeg, "-v", "error", "-f", "lavfi", "-i",
+         "color=black:size=320x180:rate=50:duration=6,geq=lum='if(lt(mod(T,1),0.1),235,16)':cb=128:cr=128",
+         "-itsoffset", offset, "-f", "lavfi", "-i",
+         "aevalsrc='if(lt(mod(t,1),0.1),sin(2*PI*1000*t),0)':s=48000:d=6",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", codec, "-b:a", "192k", original],
+        check=True,
+    )  # fmt: skip
+    job = make_job(original, package=make_project([0], intro=make_intro(3001, 4250)))
+    result = render(job)
+    old, new = beeps(original, tools), beeps(result.file, tools)
+    assert len(new) == len(old) >= 5
+    assert new == pytest.approx([beep + 7.251 for beep in old], abs=0.005)
+    # The recording starts with a flash, which after the black intro is seen as one more.
+    first, *rest = flashes(result.file, tools)
+    assert first == pytest.approx(float(instants(original, tools)[0]) + 7.251, abs=0.001)
+    assert rest == pytest.approx([flash + 7.251 for flash in flashes(original, tools)], abs=0.001)
+    (audio,) = streams(result.file, tools, "audio")
+    assert audio["codec_name"] == "aac"
+    (notice,) = result.notices
+    assert "AAC" in notice and "presentación" in notice
+
+
+def test_several_audio_streams_with_intro(make_video, make_job, tools):
+    maps = ("-map", "0", "-map", "1", "-map", "2", "-c:a:0", "pcm_s16le", "-c:a:1", "ac3")
+    original = make_video("a.mkv", *maps, size=SIZE, inputs=(*tone(), *tone()))
+    result = render(make_job(original, package=make_project([0], intro=make_intro(3000))))
+    audio = streams(result.file, tools, "audio")
+    assert [stream["codec_name"] for stream in audio] == ["aac", "aac"]
+    assert [float(stream["duration"]) for stream in audio] == pytest.approx([5, 5], abs=0.05)
+    assert len(result.notices) == 1
+
+
+def test_without_audio_with_intro(make_video, make_job, tools):
+    package = make_project([0], intro=make_intro(3000))
+    result = render(make_job(make_video("a.mp4", size=SIZE), package=package))
+    assert streams(result.file, tools, "audio") == []
+    assert streams(result.file, tools, "video")[0]["nb_read_frames"] == "125"
+    assert result.notices == ()
+
+
+def test_progress_with_intro(long_video, make_job):
+    seen = []
+    job = make_job(long_video, quality=FAST, package=make_project([0], intro=make_intro(30_000)))
+    render(job, seen.append)
+    fractions = [progress.fraction for progress in seen if progress.phase == GENERATING]
+    assert fractions == sorted(fractions)
+    assert fractions[-1] > 0.95
+    # It would be full halfway if the intro were not counted.
+    assert sum(fraction > 0.99 for fraction in fractions) <= 2
+
+
+def test_check_counts_the_intro(results, tools):
+    with pytest.raises(RendererError, match="no dura lo mismo"):
+        results.check(results.mp4, end_ms=original_end_ms(results.video, tools) + 3000)
+
+
+def test_space_with_intro(make_video, make_job, monkeypatch):
+    job = make_job(make_video("a.mp4", "-c:a", "aac", size=SIZE, inputs=tone()))
+    with_intro = replace(job, package=make_project([0], intro=make_intro(8000, 10_000)))
+    alone = estimate_mp4_bytes(job.video, job.quality)
+    assert estimate_mp4_bytes(job.video, job.quality, 18_000) > alone
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=alone + 1))
+    assert space_warning(job) is None
+    assert "Puede faltar espacio" in space_warning(with_intro)
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_estimated_size_with_intro(make_video, make_job, quality):
+    options = ("-vf", "noise=alls=4:allf=t", "-preset", "veryfast", "-crf", "20")
+    original = make_video("a.mp4", *options, "-c:a", "aac", seconds=4, size="1280x720", inputs=tone(4))
+    job = make_job(original, quality=quality, package=make_project([0], intro=make_intro(3000)))
+    mp4 = render(job).file
+    assert 0.3 < mp4.stat().st_size / estimate_mp4_bytes(job.video, quality, 3000) < 1.5

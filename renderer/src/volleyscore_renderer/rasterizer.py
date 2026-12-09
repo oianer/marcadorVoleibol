@@ -1,5 +1,6 @@
 """Draws the SVG of the scoreboard. The only module that knows resvg (D2)."""
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from functools import cache
@@ -10,6 +11,7 @@ import resvg_py
 from .errors import RendererError
 
 _NAMESPACE = "http://www.w3.org/2000/svg"
+_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def rasterize(svg: str, width: int, height: int) -> bytes:
@@ -22,6 +24,27 @@ def rasterize(svg: str, width: int, height: int) -> bytes:
         )
     except ValueError as error:
         raise RendererError("No se ha podido dibujar el marcador.") from error
+
+
+def rasterize_screen(svg: str, width: int, height: int, background: str) -> bytes:
+    """Opaque PNG of that size, with the drawing as large as fits, centered, over `background` (F1)."""
+    if not _COLOR.fullmatch(background):
+        raise RendererError("No se ha podido dibujar la presentación.")
+    screen = ET.fromstring(svg)
+    design_width, design_height = float(screen.get("width")), float(screen.get("height"))
+    if "viewBox" not in screen.attrib:
+        screen.set("viewBox", f"0 0 {screen.get('width')} {screen.get('height')}")
+    factor = min(width / design_width, height / design_height)
+    fitted_width, fitted_height = design_width * factor, design_height * factor
+    screen.set("x", f"{(width - fitted_width) / 2:g}")
+    screen.set("y", f"{(height - fitted_height) / 2:g}")
+    screen.set("width", f"{fitted_width:g}")
+    screen.set("height", f"{fitted_height:g}")
+    page = ET.Element(f"{{{_NAMESPACE}}}svg", width=str(width), height=str(height))
+    ET.SubElement(page, f"{{{_NAMESPACE}}}rect", width=str(width), height=str(height), fill=background)
+    page.append(screen)
+    ET.register_namespace("", _NAMESPACE)
+    return rasterize(ET.tostring(page, encoding="unicode"), width, height)
 
 
 def transparent(width: int, height: int) -> bytes:

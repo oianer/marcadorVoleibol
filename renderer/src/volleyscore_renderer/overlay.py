@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
+from .intro import IntroImages, intro_filter
 from .placement import Placement, place_scoreboard
 from .project_package import ProjectPackage
 from .rasterizer import rasterize, transparent
@@ -66,8 +67,9 @@ def _list(changes: list[tuple[int, str]], video_ms: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def composition_filter(video: VideoInfo, overlay: Overlay) -> str:
-    """With the video as input 0 and the overlay as input 1. The result is `[out]`, in yuv420p."""
+def composition_filter(video: VideoInfo, overlay: Overlay, intro: IntroImages | None = None) -> str:
+    """With the video as input 0, the overlay as input 1 and the intro, if any, as input 2. The result is
+    `[out]`, in yuv420p."""
     place = overlay.placement
     base = [f"[0:{video.stream_index}]settb=1/90000"]
     if video.color_matrix is None and _is_hd(video):
@@ -78,11 +80,18 @@ def composition_filter(video: VideoInfo, overlay: Overlay) -> str:
     scoreboard = ["[1:v]format=rgba"]
     if odd_x or odd_y:
         scoreboard.append(f"pad=iw+{odd_x}:ih+{odd_y}:{odd_x}:{odd_y}:black@0")
-    return (
-        f"{','.join(base)}[base];{','.join(scoreboard)}[scoreboard];"
+    if intro:
+        base.append("split[base][first]")
+    else:
+        base[-1] += "[base]"
+    graph = (
+        f"{','.join(base)};{','.join(scoreboard)}[scoreboard];"
         f"[base][scoreboard]overlay={place.x - odd_x}:{place.y - odd_y}:"
-        "format=yuv420:shortest=1:eof_action=repeat[out]"
+        f"format=yuv420:shortest=1:eof_action=repeat{'[recording]' if intro else '[out]'}"
     )
+    if intro:
+        graph += ";" + intro_filter(intro, "[first]", "[recording]", "[2:v]", "[out]")
+    return graph
 
 
 def _is_hd(video: VideoInfo) -> bool:
