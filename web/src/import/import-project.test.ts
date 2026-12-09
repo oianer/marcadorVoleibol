@@ -49,18 +49,34 @@ function isolatedSet(): Project {
   return { ...project, initialState: { ...project.initialState, previousSets } };
 }
 
+function withPreviousSets(): Project {
+  const project = sampleProject();
+  const designs = project.designs.map((design) => ({
+    ...design,
+    visible: { ...design.visible, previousSets: true },
+  }));
+  return { ...project, designs };
+}
+
 describe('readPackage', () => {
   it.each([
     ['completo', sampleProject()],
     ['incompleto', incompleteProject()],
     ['recién creado', createProject({ name: 'Nuevo' })],
     ['set aislado', isolatedSet()],
+    ['con sets anteriores', withPreviousSets()],
   ])('devuelve un proyecto idéntico: %s', async (_, project) => {
     expect(await readPackage(await pack(project))).toEqual({ ok: true, project });
   });
 
   it('solo necesita los archivos de origen', async () => {
     const file = await packWith({ 'overlay/timeline.json': null, 'overlay/frames/0001.svg': null });
+    expect(await readPackage(file)).toEqual({ ok: true, project: sampleProject() });
+  });
+
+  it('sin la opción de sets anteriores, está desactivada', async () => {
+    const path = 'designs.0.visible.previousSets';
+    const file = await packSetting('design/scoreboard.json', path, undefined);
     expect(await readPackage(file)).toEqual({ ok: true, project: sampleProject() });
   });
 
@@ -151,6 +167,7 @@ describe('readPackage', () => {
     ['designs.0.position.offsetY', 100.5],
     ['designs.0.nameStyle', 'otro'],
     ['designs.0.visible.timeouts', undefined],
+    ['designs.0.visible.previousSets', 1],
     ['designs.0.scale', 0],
   ])('design/scoreboard.json con %s = %j', async (path, value) => {
     const error = await errorOf(await packSetting('design/scoreboard.json', path, value));

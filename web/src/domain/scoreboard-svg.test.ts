@@ -3,7 +3,13 @@ import { createDesign, createProject } from './create-project';
 import { logOf, points, s, setStart, timeout } from './match-log.testing';
 import { currentState } from './match-state';
 import type { Anchor, ScoreboardDesign, Team, TeamLogo } from './project';
-import { drawScoreboard, mostTimeouts, scoreboardState, type ScoreboardState } from './scoreboard-svg';
+import {
+  drawScoreboard,
+  mostTimeouts,
+  scoreboardSlots,
+  scoreboardState,
+  type ScoreboardState,
+} from './scoreboard-svg';
 
 const measure = (text: string) => text.length * 0.5;
 const logo: TeamLogo = { png: new Uint8Array([1, 2, 3]), width: 10, height: 20 };
@@ -19,6 +25,7 @@ const state: ScoreboardState = {
   timeouts: s(0, 0),
   maxTimeouts: 2,
   timeoutNotice: null,
+  resultsBefore: [],
 };
 
 interface Options {
@@ -29,6 +36,8 @@ interface Options {
   state?: Partial<ScoreboardState>;
   /** El mayor máximo de tiempos muertos del proyecto. */
   slots?: number;
+  /** Los sets anteriores a los que se deja sitio. */
+  resultSlots?: number;
 }
 
 function draw(options: Options = {}) {
@@ -38,7 +47,7 @@ function draw(options: Options = {}) {
     { A: { ...teams.A, ...options.A }, B: { ...teams.B, ...options.B } },
     { ...state, ...options.state },
     measure,
-    options.slots ?? 2,
+    { marks: options.slots ?? 2, results: options.resultSlots ?? 0 },
   );
 }
 
@@ -554,6 +563,177 @@ it('escapa los textos y los atributos', () => {
   expect(svg).not.toContain('<script');
 });
 
+describe.each(['horizontal', 'compact'] as const)('sets anteriores en el %s', (layout) => {
+  const ALL = [
+    { score: s(25, 21), winner: 'A' },
+    { score: s(22, 25), winner: 'B' },
+    { score: s(31, 29), winner: 'A' },
+    { score: s(18, 25), winner: 'B' },
+  ] as const;
+  const none = { A: false, B: false };
+  const colors = { primary: '#aa0001', secondary: '#aa0002', text: '#aa0003' };
+  /** Con `count` sets a la vista de los `resultSlots` que llegará a haber. */
+  const withSets = (count: number, resultSlots = count, options: Options = {}) =>
+    draw({
+      resultSlots,
+      ...options,
+      state: { resultsBefore: ALL.slice(0, count), ...options.state },
+      visible: { previousSets: true, ...options.visible },
+      design: { layout, ...options.design },
+    });
+  /** Las cifras de los resultados, por posición, y si van atenuadas. */
+  const results = (svg: string) =>
+    [...svg.matchAll(/<text ([^>]*)>(\d+)</g)].flatMap(([, rest = '', text = '']) => {
+      const get = (key: string) => Number(new RegExp(`(?:^| )${key}="([^"]*)"`).exec(rest)?.[1]);
+      if (get('font-size') > 29) return [];
+      return [{ text, x: get('x'), y: get('y'), size: get('font-size'), dim: rest.includes('opacity="0.55"') }];
+    });
+
+  it('desactivados, el dibujo es el mismo haya los que haya', () => {
+    const off = { previousSets: false };
+    expect(withSets(3, 4, { visible: off })).toEqual(draw({ design: { layout } }));
+    expect(withSets(0)).toEqual(draw({ design: { layout } }));
+  });
+
+  it.each([1, 2, 3, 4])('con %d, salen en orden con el ganador resaltado', (count) => {
+    const { svg, width, height } = withSets(count, count, { A: { colors }, B: { colors } });
+    const shown = results(svg);
+    const sets = ALL.slice(0, count);
+    const a = sets.map(({ score, winner }) => ({ text: String(score.A), dim: winner !== 'A' }));
+    const b = sets.map(({ score, winner }) => ({ text: String(score.B), dim: winner !== 'B' }));
+    const expected = layout === 'compact' ? [...a, ...b] : a.flatMap((item, i) => [item, b[i]!]);
+    expect(shown.map(({ text, dim }) => ({ text, dim }))).toEqual(expected);
+
+    // Cada ganador, en su recuadro, y dentro del marcador.
+    const boxes = rects(svg);
+    for (const { x, y, size, dim } of shown) {
+      const boxed = boxes.some(
+        (box) => Math.abs(box.x + box.width / 2 - x) < 0.01 && box.height < 48 && box.y < y && y < box.y + box.height,
+      );
+      expect(boxed).toBe(!dim);
+      expect(x - size).toBeGreaterThanOrEqual(0);
+      expect(x + size).toBeLessThanOrEqual(width);
+      expect(y).toBeLessThanOrEqual(height);
+    }
+    if (layout === 'compact') {
+      for (let i = 0; i < count; i++) expect(shown[i]!.x).toBe(shown[count + i]!.x);
+    }
+  });
+
+  it('el horizontal no se ensancha y el apilado no crece en alto', () => {
+    const [without, four] = [withSets(0), withSets(4)];
+    const fixed = layout === 'horizontal' ? 'width' : 'height';
+    const grows = layout === 'horizontal' ? 'height' : 'width';
+    expect(four.board[fixed]).toBe(without.board[fixed]);
+    expect(four.board[grows]).toBeGreaterThan(without.board[grows]);
+  });
+
+  it('las cifras no cambian de tamaño al añadirse sets', () => {
+    for (const visible of [{}, { name: none, logo: none, serve: false }]) {
+      const sizes = [1, 2, 3, 4].flatMap((count) =>
+        results(withSets(count, 4, { visible }).svg).map(({ size }) => size),
+      );
+      expect(new Set(sizes).size).toBe(1);
+    }
+  });
+
+  it('sin los colores de equipo usa los generales', () => {
+    const { svg } = withSets(1, 1, { A: { colors }, design: { useTeamColors: false } });
+    expect(svg).not.toContain('#aa000');
+    expect(results(svg).map(({ dim }) => dim)).toEqual([false, true]);
+  });
+
+  it.each([
+    ['sin sets ganados', { setsWon: false }],
+    ['sin puntos', { score: false }],
+    ['sin nombres ni escudos', { name: none, logo: none }],
+    ['solos', { name: none, logo: none, score: false, setsWon: false, serve: false, timeouts: false }],
+  ])('%s, se siguen viendo sin solaparse', (_, visible) => {
+    for (const radius of [0, 8, 100]) {
+      const { svg, board } = withSets(4, 4, { visible, design: { radius, gap: 0 } });
+      expect(results(svg)).toHaveLength(8);
+      const boxes = contentBoxes(svg);
+      for (const [index, a] of boxes.entries()) {
+        expect(a.left).toBeGreaterThanOrEqual(board.left);
+        expect(a.right).toBeLessThanOrEqual(board.left + board.width);
+        expect(a.bottom).toBeLessThanOrEqual(board.top + board.height);
+        for (const b of boxes.slice(index + 1)) {
+          expect(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('solos y sin ninguno todavía, la imagen está vacía pero mide igual', () => {
+    const visible = { name: none, logo: none, score: false, setsWon: false, serve: false, timeouts: false };
+    const { width, height } = withSets(2, 2, { visible });
+    const drawing = withSets(0, 2, { visible, state: { timeoutNotice: 'A' } });
+    expect(drawing).toMatchObject({ width, height });
+    expect(count(drawing.svg, 'rect')).toBe(0);
+  });
+
+  describe.each(['top', 'middle', 'bottom'] as const)('anclaje %s', (vertical) => {
+    it.each(
+      (['left', 'center', 'right'] as const).flatMap((horizontal) => [
+        [horizontal, true] as const,
+        [horizontal, false] as const,
+      ]),
+    )('%s, letrero %s: conserva sus bordes y crece hacia dentro', (horizontal, timeoutNotice) => {
+      const options = {
+        visible: { timeoutNotice },
+        state: { timeoutNotice: 'A' as const },
+        design: {
+          layout,
+          position: { anchor: `${vertical}-${horizontal}` as Anchor, offsetX: 2, offsetY: 4 },
+        },
+      };
+      const last = withSets(4, 4, options);
+      let previous = 0;
+      for (const count of [0, 1, 2, 3, 4]) {
+        const { svg, width, height, board } = withSets(count, 4, options);
+        expect([width, height]).toEqual([last.width, last.height]);
+        expect(rects(svg)[0]).toMatchObject({ x: board.left, y: board.top, width: board.width, height: board.height });
+        expect(board.width * board.height).toBeGreaterThanOrEqual(previous);
+        previous = board.width * board.height;
+
+        const edges = (box: typeof board) => ({
+          left: box.left,
+          right: box.left + box.width,
+          center: box.left + box.width / 2,
+          top: box.top,
+          bottom: box.top + box.height,
+          middle: box.top + box.height / 2,
+        });
+        expect(edges(board)[horizontal]).toBe(edges(last.board)[horizontal]);
+        expect(edges(board)[vertical]).toBe(edges(last.board)[vertical]);
+
+        if (!timeoutNotice) continue;
+        const notice = rects(svg).at(-1)!;
+        expect(notice).toMatchObject({ x: board.left, width: board.width });
+        const distance =
+          vertical === 'bottom'
+            ? board.top - (notice.y + notice.height)
+            : notice.y - (board.top + board.height);
+        expect(distance).toBe(8);
+        expect(notice.y).toBeGreaterThanOrEqual(0);
+        expect(notice.y + notice.height).toBeLessThanOrEqual(height);
+      }
+    });
+  });
+});
+
+it('reserva sitio para todos los sets que llegan a verse', () => {
+  const previousSets = { kind: 'results', results: [s(25, 21)] } as const;
+  const events = [
+    setStart({ setNumber: 2, targetPoints: 1, minLead: 1 }),
+    ...points('A'),
+    setStart({ setNumber: 3 }),
+  ];
+  expect(scoreboardSlots(logOf(events, { setNumber: 2, previousSets }))).toEqual({ marks: 2, results: 2 });
+});
+
 describe('estado que se muestra', () => {
   it('antes del primer set es el inicial', () => {
     const log = logOf([], {
@@ -569,6 +749,7 @@ describe('estado que se muestra', () => {
       timeouts: s(1, 0),
       maxTimeouts: 2,
       timeoutNotice: null,
+      resultsBefore: [],
     });
   });
 
@@ -584,6 +765,7 @@ describe('estado que se muestra', () => {
       timeouts: s(0, 1),
       maxTimeouts: 3,
       timeoutNotice: 'B',
+      resultsBefore: [],
     });
   });
 });

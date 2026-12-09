@@ -42,7 +42,7 @@ export function placeScoreboard(
 const CENTER_SNAP = 0.02;
 
 /**
- * La posición que deja el marcador, sin la franja del letrero, en `board`. El anclaje es el de la
+ * La posición que deja el marcador, sin el hueco reservado, en `board`. El anclaje es el de la
  * mitad en la que queda su centro; la distancia, en décimas.
  */
 export function positionOf(board: Placement, video: Size, snap = CENTER_SNAP): Position {

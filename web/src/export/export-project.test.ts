@@ -90,6 +90,28 @@ describe('línea temporal', () => {
   });
 });
 
+describe('sets anteriores', () => {
+  it.each(['horizontal', 'compact'] as const)('%s: todas las imágenes miden igual', async (layout) => {
+    const base = sampleProject();
+    const designs = base.designs.map((design) => ({
+      ...design,
+      layout,
+      visible: { ...design.visible, previousSets: true },
+    }));
+    const { text, timeline } = await pack({ ...base, designs });
+    const { width, height } = timeline.size;
+    for (const { frame } of timeline.states) {
+      expect(text(frame)).toContain(` width="${width}" height="${height}" `);
+    }
+    // El 1.º, 20-25, se ve desde el principio; el 2.º, 25-22, desde que empieza el 3.º.
+    const dimmed = (frame: string) =>
+      [...frame.matchAll(/<text[^>]*opacity="0.55"[^>]*>(\d+)</g)].map((match) => match[1]);
+    const shown = timeline.states.map(({ frame }) => dimmed(text(frame)));
+    expect(shown[7]).toEqual(['20']);
+    expect(shown[8]).toEqual(['20', '22']);
+  });
+});
+
 describe('proyectos incompletos', () => {
   it('se exportan marcados como no aptos para vídeo', async () => {
     const project = incompleteProject();

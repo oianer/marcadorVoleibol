@@ -2,10 +2,11 @@
 //
 // Solo usa rectángulos, textos e imágenes embebidas, que el navegador y resvg dibujan igual. En el
 // navegador debe insertarse en la página: dentro de un <img> no tendría acceso a las tipografías.
-import type { MatchLog, MatchState } from './match-state';
+import { currentState, type MatchLog, type MatchState } from './match-state';
 import type {
   Color,
   FontFamily,
+  HorizontalAnchor,
   NameStyle,
   PerTeam,
   Score,
@@ -15,6 +16,7 @@ import type {
   TeamLogo,
   VerticalAnchor,
 } from './project';
+import type { SetResult } from './volleyball-rules';
 
 /** Lo que cambia en el marcador durante el partido. */
 export interface ScoreboardState {
@@ -26,18 +28,38 @@ export interface ScoreboardState {
   readonly maxTimeouts: number;
   /** Equipo que nombra el letrero de tiempo muerto; `null` si no se ve. */
   readonly timeoutNotice: TeamId | null;
+  /** Sets anteriores al actual, en orden. */
+  readonly resultsBefore: readonly SetResult[];
+}
+
+/** Lo que más llega a verse en un proyecto: el sitio que reservan todas sus imágenes. */
+export interface ScoreboardSlots {
+  /** Marcas de tiempos muertos por equipo. */
+  readonly marks: number;
+  /** Resultados de sets anteriores. */
+  readonly results: number;
 }
 
 /** Ancho de un texto en negrita, en proporción al tamaño de letra. */
 export type TextMeasurer = (text: string, fontFamily: FontFamily) => number;
+
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface ScoreboardDrawing {
   readonly svg: string;
   /** En unidades de diseño. No depende del estado: todas las imágenes de un diseño miden igual. */
   readonly width: number;
   readonly height: number;
-  /** El marcador dentro de la imagen, que puede incluir además la franja del letrero. */
-  readonly board: { readonly top: number; readonly height: number };
+  /**
+   * El marcador dentro de la imagen, que puede incluir además la franja del letrero y el sitio de
+   * los resultados que aún no se ven.
+   */
+  readonly board: Box;
 }
 
 /** Altura de las mayúsculas y las cifras respecto al tamaño de letra; es la de cada archivo. */
@@ -65,18 +87,28 @@ const NOTICE_SIZE = 0.7;
 const MARKS_GAP = 4;
 const NOTICE_GAP = 8;
 const MARK_OFF_OPACITY = 0.3;
+/** Cifras de los sets anteriores, respecto a las de los puntos. */
+const RESULT_SIZE = 0.6;
+/** Recuadro y huecos de un resultado, respecto a sus cifras. */
+const RESULT_PADDING = 0.2;
+const RESULT_HEIGHT = 1.1;
+const RESULT_MARGIN = 0.1;
+const DASH_WIDTH = 0.7;
+const PAIR_GAP = 1.4;
+const STRIP_PADDING = 4;
+const LOSER_OPACITY = 0.55;
 
 const TEAM_IDS = ['A', 'B'] as const;
 
 /** Lo que muestra el marcador en un momento. Antes del primer set, el estado inicial. */
 export function scoreboardState(
   { rules, initialState }: Pick<MatchLog, 'rules' | 'initialState'>,
-  { set, setsWon }: MatchState,
+  { set, setsWon, resultsBefore }: MatchState,
   timeoutNotice: TeamId | null = null,
 ): ScoreboardState {
   const { score, serving, timeouts } = set ?? initialState;
   const { maxTimeouts } = set?.rules ?? rules.sets[initialState.setNumber - 1]!;
-  return { score, setsWon, serving, timeouts, maxTimeouts, timeoutNotice };
+  return { score, setsWon, serving, timeouts, maxTimeouts, timeoutNotice, resultsBefore };
 }
 
 /** El mayor máximo de tiempos muertos de un proyecto: las marcas a las que hay que dejar sitio. */
@@ -85,19 +117,85 @@ export function mostTimeouts({ rules, events }: Pick<MatchLog, 'rules' | 'events
   return Math.max(0, ...[...rules.sets, ...started].map(({ maxTimeouts }) => maxTimeouts));
 }
 
+export function scoreboardSlots(log: MatchLog): ScoreboardSlots {
+  // Los resultados solo se acumulan: el último estado es el que más tiene.
+  return { marks: mostTimeouts(log), results: currentState(log).resultsBefore.length };
+}
+
 /**
- * Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. `markSlots` es `mostTimeouts`:
- * el tamaño no cambia aunque los sets tengan máximos distintos (E6).
+ * Los escudos deben venir ya reducidos; ver `withScoreboardLogos`. Con los mismos `slots` la imagen
+ * mide siempre igual (E6); el marcador se pega al lado de su anclaje y el resto es transparente (S2).
  */
 export function drawScoreboard(
   design: ScoreboardDesign,
   teams: PerTeam<Team>,
   state: ScoreboardState,
   measure: TextMeasurer,
-  markSlots: number,
+  slots: ScoreboardSlots,
 ): ScoreboardDrawing {
-  const rows = layOut(design, teams, state, measure, markSlots).filter((row) => row.length > 0);
-  if (rows.length === 0) return wrap(1, 1, '');
+  const { previousSets, timeoutNotice } = design.visible;
+  const results = previousSets ? state.resultsBefore : [];
+  const missing = previousSets ? Math.max(0, slots.results - results.length) : 0;
+  const build = (resultsBefore: readonly SetResult[]) =>
+    buildBoard(design, teams, { ...state, resultsBefore }, measure, slots);
+
+  const largest = build([...results, ...Array<SetResult>(missing).fill(BLANK_RESULT)]);
+  if (!largest) return wrap(1, 1, '');
+  const board = missing > 0 ? build(results) : largest;
+
+  const [vertical, horizontal] = design.position.anchor.split('-') as [
+    VerticalAnchor,
+    HorizontalAnchor,
+  ];
+  // La franja del letrero se reserva aunque no se vea, para que el marcador no se mueva (E3).
+  const band = timeoutNotice ? noticeHeight(design) + NOTICE_GAP : 0;
+  const { width } = largest;
+  const height = largest.height + band * (vertical === 'middle' ? 2 : 1);
+  const firstTop = vertical === 'top' ? 0 : band;
+  // Solo puede faltar si lo único visible son resultados y aún no hay ninguno.
+  if (!board) return wrap(width, height, '', { left: 0, top: firstTop, width, height: largest.height });
+
+  const left = before(horizontal, width - board.width);
+  const top = firstTop + before(vertical, largest.height - board.height);
+  const scoreboard = tag('g', { opacity: design.opacity }, board.draw(left, top));
+  const noticeTop = vertical === 'bottom' ? top - band : top + board.height + NOTICE_GAP;
+  const notice =
+    timeoutNotice && state.timeoutNotice
+      ? drawNotice(design, teams[state.timeoutNotice], left, noticeTop, board.width, measure)
+      : '';
+  return wrap(width, height, scoreboard + notice, {
+    left,
+    top,
+    width: board.width,
+    height: board.height,
+  });
+}
+
+const BLANK_RESULT: SetResult = { score: { A: 0, B: 0 }, winner: 'A' };
+
+/** Lo que queda antes del marcador de un espacio libre. */
+function before(anchor: VerticalAnchor | HorizontalAnchor, free: number): number {
+  if (anchor === 'left' || anchor === 'top') return 0;
+  return anchor === 'right' || anchor === 'bottom' ? free : free / 2;
+}
+
+interface Board {
+  readonly width: number;
+  readonly height: number;
+  readonly draw: (left: number, top: number) => string;
+}
+
+/** El marcador sin letrero; `null` si no hay nada que mostrar. */
+function buildBoard(
+  design: ScoreboardDesign,
+  teams: PerTeam<Team>,
+  state: ScoreboardState,
+  measure: TextMeasurer,
+  slots: ScoreboardSlots,
+): Board | null {
+  const rows = layOut(design, teams, state, measure, slots.marks).filter((row) => row.length > 0);
+  const inStrip = design.layout === 'horizontal' ? state.resultsBefore : [];
+  if (rows.length === 0 && inStrip.length === 0) return null;
 
   const { border, radius, gap } = design;
   const inset = border.width + gap;
@@ -105,11 +203,11 @@ export function drawScoreboard(
   const hosts = cells.filter((cell) => cell.marks !== null);
   const markSide = Math.min(
     design.sizes.name * MARK_SIZE,
-    ...hosts.map((cell) => cell.marks!.space / marksWidth(markSlots, 1)),
+    ...hosts.map((cell) => cell.marks!.space / marksWidth(slots.marks, 1)),
   );
-  const strip = hosts.length > 0 ? MARKS_GAP + markSide : 0;
+  const marksStrip = hosts.length > 0 ? MARKS_GAP + markSide : 0;
   // El escudo sube para quedar, con sus marcas, centrado; el resto no se mueve del centro.
-  const lift = strip / 2;
+  const lift = marksStrip / 2;
   // Las marcas de los dos equipos van a la misma altura, bajo el que más baje.
   const marksTop =
     MARKS_GAP +
@@ -119,53 +217,157 @@ export function drawScoreboard(
     Math.max(marksBottom * 2, ...cells.map((cell) => cell.height)) + PADDING_Y * 2;
   const rowWidth = (row: readonly Cell[]) =>
     row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
-  const width = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
-  const height = Math.ceil(rows.length * (rowHeight + gap) - gap + inset * 2);
-  const notice = noticeBand(design, height);
-  const { top } = notice;
+  const rowsHeight = rows.length * (rowHeight + gap) - gap;
 
-  const parts = [
-    tag('rect', { x: 0, y: top, width, height, rx: radius, fill: design.colors.background }),
-  ];
-  // Esquinas concéntricas con las del fondo.
-  const cellRadius = Math.max(0, radius - inset);
-  rows.forEach((row, index) => {
-    const y = top + inset + index * (rowHeight + gap);
-    const center = y + rowHeight / 2;
-    let x = inset;
-    for (const cell of row) {
-      if (cell.fill !== null) {
-        const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
-        parts.push(tag('rect', { ...box, fill: cell.fill }));
-      }
-      parts.push(cell.draw(x, center, lift));
-      if (cell.marks) {
-        parts.push(drawMarks(cell.marks, state, x, center + marksTop, markSide));
-      }
-      x += cell.width + gap;
-    }
-  });
-  if (border.width > 0) {
-    const half = border.width / 2;
-    parts.push(
-      tag('rect', {
-        x: half,
-        y: top + half,
-        width: width - border.width,
-        height: height - border.width,
-        rx: Math.max(0, radius - half),
-        fill: 'none',
-        stroke: border.color,
-        'stroke-width': border.width,
-      }),
+  let width = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
+  let height = Math.ceil(rowsHeight + inset * 2);
+  let resultSize = design.sizes.score * RESULT_SIZE;
+  if (inStrip.length > 0) {
+    const widthOf = (count: number) => pairsWidth(count, resultSize, design, measure);
+    // Sin nada más, no hay un ancho al que ajustarse.
+    if (rows.length === 0) width = Math.ceil(widthOf(inStrip.length) + (inset + PADDING) * 2);
+    const heightFor = (size: number) => Math.ceil(rowsHeight + inset * 2 + gap + stripHeight(size));
+    // Con el tamaño para todos los que llegue a haber, para que no encojan al añadirse.
+    const count = rows.length === 0 ? inStrip.length : Math.max(slots.results, inStrip.length);
+    const sides = Math.max(
+      inset + STRIP_PADDING,
+      cornerInset(radius, width, heightFor(resultSize), inset + STRIP_PADDING),
     );
+    resultSize *= Math.min(1, Math.max(1, width - sides * 2) / widthOf(count));
+    height = heightFor(resultSize);
   }
-  const scoreboard = tag('g', { opacity: design.opacity }, parts.join(''));
-  const shown =
-    design.visible.timeoutNotice && state.timeoutNotice
-      ? drawNotice(design, teams[state.timeoutNotice], width, notice.y, measure)
-      : '';
-  return wrap(width, notice.total, scoreboard + shown, { top, height });
+
+  const draw = (left: number, top: number) => {
+    const parts = [
+      tag('rect', { x: left, y: top, width, height, rx: radius, fill: design.colors.background }),
+    ];
+    // Esquinas concéntricas con las del fondo.
+    const cellRadius = Math.max(0, radius - inset);
+    rows.forEach((row, index) => {
+      const y = top + inset + index * (rowHeight + gap);
+      const center = y + rowHeight / 2;
+      let x = left + inset;
+      for (const cell of row) {
+        if (cell.fill !== null) {
+          const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
+          parts.push(tag('rect', { ...box, fill: cell.fill }));
+        }
+        parts.push(cell.draw(x, center, lift));
+        if (cell.marks) {
+          parts.push(drawMarks(cell.marks, state, x, center + marksTop, markSide));
+        }
+        x += cell.width + gap;
+      }
+    });
+    if (inStrip.length > 0) {
+      const centerY = top + inset + rowsHeight + gap + stripHeight(resultSize) / 2;
+      parts.push(drawPairs(inStrip, left + width / 2, centerY, resultSize, design, teams, measure));
+    }
+    if (border.width > 0) {
+      const half = border.width / 2;
+      parts.push(
+        tag('rect', {
+          x: left + half,
+          y: top + half,
+          width: width - border.width,
+          height: height - border.width,
+          rx: Math.max(0, radius - half),
+          fill: 'none',
+          stroke: border.color,
+          'stroke-width': border.width,
+        }),
+      );
+    }
+    return parts.join('');
+  };
+  return { width, height, draw };
+}
+
+// --- Sets anteriores (S3) ---
+
+/** Hueco de dos cifras. */
+function resultSlot(size: number, { fontFamily }: ScoreboardDesign, measure: TextMeasurer): number {
+  return digitWidth(fontFamily, measure) * 2 * size;
+}
+
+function resultWidth(size: number, design: ScoreboardDesign, measure: TextMeasurer): number {
+  return resultSlot(size, design, measure) + size * RESULT_PADDING * 2;
+}
+
+/** Los puntos de un equipo en un set, en un recuadro si lo ganó y atenuados si no. */
+function drawResult(
+  id: TeamId,
+  { score, winner }: SetResult,
+  centerX: number,
+  centerY: number,
+  size: number,
+  design: ScoreboardDesign,
+  teams: PerTeam<Team>,
+  measure: TextMeasurer,
+): string {
+  const { fontFamily, radius } = design;
+  const text = String(score[id]);
+  const fitted = fit(size, resultSlot(size, design, measure), measure(text, fontFamily));
+  const number = (color: Color, opacity?: number) =>
+    label(text, centerX, centerY, fitted, fontFamily, color, 'middle', opacity);
+  if (id !== winner) return number(design.colors.text, LOSER_OPACITY);
+
+  const { primary, text: color } = colorsOf(design, teams[id]);
+  const width = resultWidth(size, design, measure);
+  const height = size * RESULT_HEIGHT;
+  const box = { x: centerX - width / 2, y: centerY - height / 2, width, height };
+  return tag('rect', { ...box, rx: Math.min(radius, height / 4), fill: primary }) + number(color);
+}
+
+/** Ancho de las parejas «A-B» del horizontal. */
+function pairsWidth(
+  count: number,
+  size: number,
+  design: ScoreboardDesign,
+  measure: TextMeasurer,
+): number {
+  const pair = resultWidth(size, design, measure) * 2 + size * DASH_WIDTH;
+  return pair * count + size * PAIR_GAP * (count - 1);
+}
+
+function stripHeight(size: number): number {
+  return size * RESULT_HEIGHT + STRIP_PADDING * 2;
+}
+
+function drawPairs(
+  results: readonly SetResult[],
+  centerX: number,
+  centerY: number,
+  size: number,
+  design: ScoreboardDesign,
+  teams: PerTeam<Team>,
+  measure: TextMeasurer,
+): string {
+  const pair = pairsWidth(1, size, design, measure);
+  const fromDash = (resultWidth(size, design, measure) + size * DASH_WIDTH) / 2;
+  const first = centerX - pairsWidth(results.length, size, design, measure) / 2 + pair / 2;
+  return results
+    .map((result, index) => {
+      const x = first + index * (pair + size * PAIR_GAP);
+      const number = (id: TeamId, at: number) =>
+        drawResult(id, result, at, centerY, size, design, teams, measure);
+      const { fontFamily, colors } = design;
+      return (
+        number('A', x - fromDash) +
+        label('-', x, centerY, size, fontFamily, colors.text, 'middle', LOSER_OPACITY) +
+        number('B', x + fromDash)
+      );
+    })
+    .join('');
+}
+
+/** Lo que se come de cada lado una esquina redondeada, a esa distancia del borde inferior. */
+function cornerInset(radius: number, width: number, height: number, distance: number): number {
+  // Como en SVG, cada radio se limita por su cuenta.
+  const rx = Math.min(radius, width / 2);
+  const ry = Math.min(radius, height / 2);
+  if (distance >= ry) return 0;
+  return rx * (1 - Math.sqrt(1 - (1 - distance / ry) ** 2));
 }
 
 // --- Tiempos muertos ---
@@ -201,34 +403,17 @@ function noticeHeight({ sizes }: ScoreboardDesign): number {
   return Math.ceil(sizes.name * NOTICE_SIZE * 1.6);
 }
 
-/**
- * Dónde van el marcador (`top`) y el letrero (`y`) en la imagen, que mide `total`. La franja del
- * letrero se reserva aunque no se vea, para que el marcador no se mueva (E3).
- */
-function noticeBand(design: ScoreboardDesign, height: number) {
-  if (!design.visible.timeoutNotice) return { top: 0, y: 0, total: height };
-  const band = noticeHeight(design) + NOTICE_GAP;
-  const below = (top: number) => top + height + NOTICE_GAP;
-  switch (design.position.anchor.split('-')[0] as VerticalAnchor) {
-    case 'top':
-      return { top: 0, y: below(0), total: height + band };
-    case 'bottom':
-      return { top: band, y: 0, total: height + band };
-    case 'middle':
-      return { top: band, y: below(band), total: height + band * 2 };
-  }
-}
-
 /** Del ancho del marcador; si el texto no cabe, se reduce. */
 function drawNotice(
   design: ScoreboardDesign,
   team: Team,
-  width: number,
+  x: number,
   y: number,
+  width: number,
   measure: TextMeasurer,
 ): string {
   const { fontFamily, radius } = design;
-  const { primary, text: color } = design.useTeamColors ? team.colors : design.colors;
+  const { primary, text: color } = colorsOf(design, team);
   const height = noticeHeight(design);
   const text = `TIEMPO MUERTO · ${scoreboardName(team, design.nameStyle)}`;
   const padding = Math.min(PADDING, width / 10);
@@ -238,8 +423,8 @@ function drawNotice(
     measure(text, fontFamily),
   );
   return (
-    tag('rect', { x: 0, y, width, height, rx: Math.min(radius, height / 2), fill: primary }) +
-    label(text, width / 2, y + height / 2, size, fontFamily, color, 'middle')
+    tag('rect', { x, y, width, height, rx: Math.min(radius, height / 2), fill: primary }) +
+    label(text, x + width / 2, y + height / 2, size, fontFamily, color, 'middle')
   );
 }
 
@@ -294,7 +479,7 @@ function layOut(
   const { visible, fontFamily, sizes, colors } = design;
   const compact = design.layout === 'compact';
   const showMarks = visible.timeouts && markSlots > 0;
-  const teamColors = (id: TeamId) => (design.useTeamColors ? teams[id].colors : colors);
+  const teamColors = (id: TeamId) => colorsOf(design, teams[id]);
 
   const names = {
     A: scoreboardName(teams.A, design.nameStyle),
@@ -410,7 +595,6 @@ function layOut(
   };
 
   // Los números tienen un ancho fijo para que el marcador no cambie de tamaño durante el partido.
-  const digitWidth = Math.max(...[...'0123456789'].map((digit) => measure(digit, fontFamily)));
   const numberCell = (
     id: TeamId,
     value: number,
@@ -420,7 +604,7 @@ function layOut(
     color: Color,
     withMarks: boolean,
   ): Cell => {
-    const slot = digitWidth * digits * size;
+    const slot = digitWidth(fontFamily, measure) * digits * size;
     const width = slot + PADDING * 2;
     const text = String(value);
     const fitted = fit(size, slot, measure(text, fontFamily));
@@ -443,6 +627,19 @@ function layOut(
     };
   };
 
+  /** Todas del mismo ancho, para que las columnas coincidan en las dos filas. */
+  const resultCell = (id: TeamId, result: SetResult): Cell => {
+    const size = sizes.score * RESULT_SIZE;
+    const width = resultWidth(size, design, measure) + size * RESULT_MARGIN * 2;
+    return {
+      width,
+      height: size * RESULT_HEIGHT,
+      fill: null,
+      marks: null,
+      draw: (x, y) => drawResult(id, result, x + width / 2, y, size, design, teams, measure),
+    };
+  };
+
   const teamCells = (id: TeamId, mirrored: boolean): Cell[] => {
     const { secondary, text } = teamColors(id);
     const hasItems =
@@ -457,6 +654,7 @@ function layOut(
       ...(visible.setsWon
         ? [numberCell(id, state.setsWon[id], 1, setsSize, secondary, text, underNumbers && !visible.score)]
         : []),
+      ...(compact ? state.resultsBefore.map((result) => resultCell(id, result)) : []),
       ...(visible.score ? [numberCell(id, state.score[id], 2, sizes.score, null, colors.text, underNumbers)] : []),
     ];
     return mirrored ? cells.reverse() : cells;
@@ -465,6 +663,15 @@ function layOut(
   return compact
     ? [teamCells('A', false), teamCells('B', false)]
     : [[...teamCells('A', false), ...teamCells('B', true)]];
+}
+
+function colorsOf(design: ScoreboardDesign, team: Team) {
+  return design.useTeamColors ? team.colors : design.colors;
+}
+
+/** La de la cifra más ancha. */
+function digitWidth(fontFamily: FontFamily, measure: TextMeasurer): number {
+  return Math.max(...[...'0123456789'].map((digit) => measure(digit, fontFamily)));
 }
 
 /** El elegido en el diseño o, si el equipo no lo tiene, el completo. */
@@ -492,7 +699,7 @@ function wrap(
   width: number,
   height: number,
   content: string,
-  board = { top: 0, height },
+  board: Box = { left: 0, top: 0, width, height },
 ): ScoreboardDrawing {
   const svg = tag(
     'svg',
@@ -510,6 +717,7 @@ function label(
   fontFamily: FontFamily,
   fill: Color,
   anchor: 'start' | 'middle',
+  opacity?: number,
 ): string {
   return tag(
     'text',
@@ -524,6 +732,7 @@ function label(
       // Sin ajuste a píxeles: el ancho es el medido, a cualquier resolución.
       'text-rendering': 'geometricPrecision',
       fill,
+      ...(opacity !== undefined && { opacity }),
     },
     escapeXml(text),
   );

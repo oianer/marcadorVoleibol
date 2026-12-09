@@ -85,6 +85,7 @@ export function createDesign(name: string): ScoreboardDesign {
       serve: true,
       timeouts: true,
       timeoutNotice: true,
+      previousSets: false,
     },
     colors: { primary: '#1e293b', secondary: '#f59e0b', background: '#0f172a', text: '#ffffff' },
     useTeamColors: true,
