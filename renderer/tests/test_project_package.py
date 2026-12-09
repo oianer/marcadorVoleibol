@@ -75,8 +75,8 @@ def test_explains_what_is_missing_in_an_incomplete_project():
     message = error_of(FIXTURES / "incomplete.zip")
 
     assert "Complétalo" in message
-    assert "- 1 evento no tiene tiempo." in message
-    assert "- 1 evento tiene un tiempo negativo." in message
+    assert "- 1 evento no tiene tiempo: n.º 3 (Punto)." in message
+    assert "- 1 evento tiene un tiempo negativo: n.º 1 (Inicio de set, -00:00.500)." in message
 
 
 def test_path_with_special_characters(tmp_path):

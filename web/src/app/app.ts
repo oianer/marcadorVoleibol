@@ -5,7 +5,14 @@ import type { AppContext } from './app-context';
 import { createDesignView } from './design-view';
 import { createHomeView } from './home-view';
 import { createMatchView } from './match-view';
-import { HOME_HASH, parseHash, projectHash, SECTIONS, type SectionId } from './routes';
+import {
+  HOME_HASH,
+  parseHash,
+  projectHash,
+  SECTIONS,
+  type ProjectRoute,
+  type SectionId,
+} from './routes';
 import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
 import { createTeamsView } from './teams-view';
@@ -13,7 +20,12 @@ import { createTimelineView } from './timeline-view';
 import { createVideoView } from './video-view';
 
 /** Parte del proyecto abierto. `signal` se cancela al salir de la vista. */
-type View = (store: ProjectStore, signal: AbortSignal, context: AppContext) => HTMLElement;
+type View = (
+  store: ProjectStore,
+  signal: AbortSignal,
+  context: AppContext,
+  route: ProjectRoute,
+) => HTMLElement;
 
 const VIEWS: Record<SectionId, View> = {
   match: createMatchView,
@@ -103,7 +115,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     current = route.section;
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
-    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal, context));
+    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal, context, route));
   };
 
   store.subscribe(showProjectName);

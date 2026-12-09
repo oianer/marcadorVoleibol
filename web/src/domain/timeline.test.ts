@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from './create-project';
 import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import type { InitialState, MatchEvent, OverlayVisibility } from './project';
+import { checkEvents } from './event-issues';
 import {
+  hasTimeProblem,
+  MAX_NAMED_EVENTS,
   scoreboardChanges,
   scoreboardPreview,
   timelineProblems,
@@ -200,18 +203,22 @@ describe('timelineProblems', () => {
     [
       'sin tiempos',
       source([setStart(), point('A', null), point('A', null), point('B', null)]),
-      ['3 eventos no tienen tiempo.'],
+      ['3 eventos no tienen tiempo: n.º 2 (Punto), n.º 3 (Punto) y n.º 4 (Punto).'],
     ],
-    ['inicio de set sin tiempo', source([setStart({}, null)]), ['1 evento no tiene tiempo.']],
+    [
+      'inicio de set sin tiempo',
+      source([setStart({}, null)]),
+      ['1 evento no tiene tiempo: n.º 1 (Inicio de set).'],
+    ],
     [
       'negativo',
       source([setStart({}, -5), correction(1, 0)]),
-      ['1 evento tiene un tiempo negativo.'],
+      ['1 evento tiene un tiempo negativo: n.º 1 (Inicio de set, -00:00.005).'],
     ],
     [
       'desordenados',
       source([setStart({}, 10), point('A', 5)]),
-      ['1 evento tiene un tiempo anterior al del evento que le precede.'],
+      ['1 evento tiene un tiempo anterior al del evento que le precede: n.º 2 (Punto, 00:00.005).'],
     ],
     [
       'sin inicio de set',
@@ -225,6 +232,65 @@ describe('timelineProblems', () => {
     ],
   ])('%s', (_, project, expected) => {
     expect(timelineProblems(project)).toEqual(expected);
+  });
+
+  describe('qué eventos son', () => {
+    const disordered = (count: number) => {
+      // Cada punto es anterior al evento que le precede.
+      const points = Array.from({ length: count }, (_, index) => point('A', 1000 - index));
+      return source([setStart({}, 5000), ...points]);
+    };
+
+    it('uno: su posición, su tipo y su tiempo', () => {
+      const project = source([setStart({}, 1000), point('A', 83_500), point('B', 72_000)]);
+      expect(timelineProblems(project)).toEqual([
+        '1 evento tiene un tiempo anterior al del evento que le precede: n.º 3 (Punto, 01:12.000).',
+      ]);
+    });
+
+    it('varios: todos, unidos con «y»', () => {
+      const project = source([setStart({}, 9000), point('A', 5000), point('B', 4000)]);
+      expect(timelineProblems(project)).toEqual([
+        '2 eventos tienen un tiempo anterior al del evento que les precede: ' +
+          'n.º 2 (Punto, 00:05.000) y n.º 3 (Punto, 00:04.000).',
+      ]);
+    });
+
+    it('muchos: los primeros y cuántos más hay', () => {
+      const [problem] = timelineProblems(disordered(8));
+      expect(problem).toBe(
+        '8 eventos tienen un tiempo anterior al del evento que les precede: ' +
+          'n.º 2 (Punto, 00:01.000), n.º 3 (Punto, 00:00.999), n.º 4 (Punto, 00:00.998), ' +
+          'n.º 5 (Punto, 00:00.997), n.º 6 (Punto, 00:00.996) y 3 más.',
+      );
+    });
+
+    it('justo en el límite nombra todos, sin «y 0 más»', () => {
+      const [problem] = timelineProblems(disordered(MAX_NAMED_EVENTS + 1));
+      expect(problem).toMatch(/ y 1 más\.$/);
+      expect(timelineProblems(disordered(MAX_NAMED_EVENTS))[0]).not.toContain('más');
+    });
+  });
+});
+
+describe('hasTimeProblem', () => {
+  const flagged = (events: MatchEvent[]) =>
+    checkEvents(source(events)).map((step) => hasTimeProblem(step));
+
+  it('marca los que no tienen tiempo, lo tienen negativo o desordenado', () => {
+    expect(flagged([setStart({}, 10), point('A', 5), point('A', null), point('A', 20)])).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('no marca las incoherencias con las reglas ni un tiempo posterior al final del vídeo', () => {
+    const events = [setStart({}, 0), correction(3, 2), point('A', 9000)];
+    const project = source(events);
+    const match = { ...project.match, videoDurationMs: 5000 };
+    expect(checkEvents({ ...project, match }).map(hasTimeProblem)).toEqual([false, false, false]);
   });
 });
 

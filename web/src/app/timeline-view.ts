@@ -1,8 +1,9 @@
 import { element } from '../components/element';
-import { EVENT_LABELS, eventDialog } from '../components/event-dialog';
-import { errorMessage, field } from '../components/field';
+import { eventDialog } from '../components/event-dialog';
+import { choice, errorMessage, field } from '../components/field';
 import { keepFocusOnClick } from '../components/keyboard';
 import { createPlayerPanel } from '../components/player-panel';
+import { EVENT_LABELS } from '../domain/event-labels';
 import { checkEvents, type CheckedStep } from '../domain/event-issues';
 import {
   createEvent,
@@ -18,10 +19,12 @@ import {
 import { searchEvents } from '../domain/event-search';
 import { currentState } from '../domain/match-state';
 import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/project';
+import { hasTimeProblem } from '../domain/timeline';
 import { formatTime, parseOffset } from '../domain/video-time';
 import { nextSetNumber, proposeSet } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
+import type { ProjectRoute } from './routes';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 /** Antes del evento, para ver la jugada. */
@@ -33,6 +36,7 @@ export function createTimelineView(
   store: ProjectStore,
   signal: AbortSignal,
   { player }: AppContext,
+  { timeProblems }: Pick<ProjectRoute, 'timeProblems'>,
 ): HTMLElement {
   const { id: projectId, teams, rules } = store.state.project!;
   const playerPanel = player && createPlayerPanel(store, signal, player);
@@ -78,6 +82,8 @@ export function createTimelineView(
   const setFilter = select('Todos', rules.sets.map((_, index) => [String(index + 1), `Set ${index + 1}`]));
   const textFilter = element('input', { type: 'search', autocomplete: 'off', placeholder: '18:30 o 18-20' });
   const textError = errorMessage('timeline-search-error', textFilter);
+  // Desde el aviso de «Generar vídeo» se llega con estos eventos solos.
+  const problemsFilter = element('input', { type: 'checkbox', checked: timeProblems });
   const filters = element(
     'form',
     { className: 'toolbar', role: 'search' },
@@ -85,11 +91,13 @@ export function createTimelineView(
     field('Equipo', teamFilter),
     field('Set', setFilter),
     field('Tiempo o marcador', textFilter),
+    choice(problemsFilter, 'Solo con problemas de tiempo'),
   );
   filters.addEventListener('submit', (event) => event.preventDefault());
   filters.addEventListener('input', () => showRows());
 
-  const filtering = () => [typeFilter, teamFilter, setFilter, textFilter].some((c) => c.value.trim());
+  const searching = () => [typeFilter, teamFilter, setFilter, textFilter].some((c) => c.value.trim());
+  const filtering = () => problemsFilter.checked || searching();
 
   // --- Desplazar ---
 
@@ -202,7 +210,9 @@ export function createTimelineView(
       text: textFilter.value,
     });
     textError(search.error);
-    visible = steps.filter(search.matches);
+    visible = steps.filter(
+      (step) => search.matches(step) && (!problemsFilter.checked || hasTimeProblem(step)),
+    );
 
     // La tabla se rehace entera: hay que devolver el foco al control que lo tenía.
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
@@ -214,7 +224,9 @@ export function createTimelineView(
       steps.length === 0
         ? 'Todavía no hay eventos. Regístralos en Marcador o añádelos aquí.'
         : visible.length === 0
-          ? 'Ningún evento coincide con la búsqueda.'
+          ? problemsFilter.checked && !searching()
+            ? 'Ningún evento tiene problemas de tiempo.'
+            : 'Ningún evento coincide con la búsqueda.'
           : '';
     showSelection();
   };

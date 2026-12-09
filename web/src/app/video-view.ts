@@ -1,8 +1,9 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
 import { choice, radio } from '../components/field';
+import { checkEvents } from '../domain/event-issues';
 import { presentationWarnings } from '../domain/presentation';
-import { timelineProblems } from '../domain/timeline';
+import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
 import {
   QUALITIES,
@@ -16,6 +17,7 @@ import { createPackage } from '../services/save-copy';
 import { describeProgress } from '../services/video-progress';
 import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
 import type { AppContext } from './app-context';
+import { timeProblemsHash } from './routes';
 
 const POLL_MS = 500;
 
@@ -47,6 +49,7 @@ function createGenerator(
 ): HTMLElement {
   const project = store.state.project!;
   const problems = timelineProblems(project);
+  const hasTimeProblems = checkEvents(project).some(hasTimeProblem);
   const presentationNotes = presentationWarnings(project);
   /** Del vídeo elegido; `null` si no hay o aún se está comprobando. */
   let check: VideoCheck | null = null;
@@ -92,6 +95,12 @@ function createGenerator(
   });
 
   const missing = element('ul', { className: 'warnings' });
+  const showProblemEvents = element(
+    'a',
+    { className: 'button', href: timeProblemsHash(project.id) },
+    'Ver esos eventos en la cronología',
+  );
+  showProblemEvents.hidden = !hasTimeProblems;
   const presentationList = element('ul', { className: 'warnings' });
   const error = alert();
   const progressText = element('p');
@@ -325,6 +334,7 @@ function createGenerator(
       { className: 'card' },
       element('h3', {}, 'Generar'),
       missing,
+      showProblemEvents,
       presentationList,
       progressText,
       progressBar,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHash, projectHash, SECTIONS } from './routes';
+import { parseHash, projectHash, SECTIONS, timeProblemsHash } from './routes';
 
 describe('enrutado por hash', () => {
   it('recupera el proyecto y la sección de cada dirección', () => {
@@ -8,6 +8,7 @@ describe('enrutado por hash', () => {
         kind: 'project',
         projectId: 'abc',
         section: id,
+        timeProblems: false,
       });
     }
   });
@@ -19,7 +20,28 @@ describe('enrutado por hash', () => {
   it.each(['#/proyecto/abc', '#/proyecto/abc/', '#/proyecto/abc/no-existe'])(
     'abre el partido con "%s"',
     (hash) => {
-      expect(parseHash(hash)).toEqual({ kind: 'project', projectId: 'abc', section: 'match' });
+      expect(parseHash(hash)).toEqual({
+        kind: 'project',
+        projectId: 'abc',
+        section: 'match',
+        timeProblems: false,
+      });
     },
   );
+
+  it('la cronología puede pedir solo los eventos con problemas de tiempo', () => {
+    expect(parseHash(timeProblemsHash('abc'))).toEqual({
+      kind: 'project',
+      projectId: 'abc',
+      section: 'timeline',
+      timeProblems: true,
+    });
+  });
+
+  it('ignora una consulta que no reconoce', () => {
+    expect(parseHash('#/proyecto/abc/cronologia?otra')).toMatchObject({
+      section: 'timeline',
+      timeProblems: false,
+    });
+  });
 });
