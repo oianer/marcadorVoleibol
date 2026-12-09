@@ -33,6 +33,7 @@ const LOGOS = {
 export const SAMPLE_OPTIONS: ExportOptions = {
   measure: (text) => text.length * 0.5,
   now: new Date('2026-12-07T20:00:00Z'),
+  version: '0.0.0',
   reduceLogos: async (teams) => teams,
 };
 

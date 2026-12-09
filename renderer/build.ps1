@@ -22,6 +22,12 @@ $ffmpeg = & "$renderer/fetch-ffmpeg.ps1"
 $venv = Join-Path $build "venv"
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
+# La fecha de la versión es la del commit, no la de cada arranque. Lo lee `build_info.py`.
+$date = (git -C $repository log -1 --format=%cs).Trim()
+if ($date -notmatch '^\d{4}-\d{2}-\d{2}$') { throw "No se puede leer la fecha del commit" }
+New-Item -ItemType Directory $build | Out-Null
+$info = Join-Path $build "build-info.json"
+Set-Content $info (@{ date = $date } | ConvertTo-Json -Compress) -Encoding utf8NoBOM
 py -3.12 -m venv $venv
 $python = Join-Path $venv "Scripts/python.exe"
 & $python -m pip install --quiet --disable-pip-version-check -r "$renderer/requirements-build.txt"
@@ -32,6 +38,7 @@ $python = Join-Path $venv "Scripts/python.exe"
     --exclude-module tkinter `
     --add-data "$repository/fonts;fonts" `
     --add-data "$repository/web/dist;interface" `
+    --add-data "${info};." `
     --distpath $dist --workpath "$build/pyinstaller" --specpath $build `
     "$renderer/src/volleyscore_renderer/__main__.py"
 

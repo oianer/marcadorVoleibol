@@ -29,6 +29,7 @@ beforeEach(() => {
   files = new Map();
   settings = null;
   api = {
+    app_info: async () => ({ version: '1.0.0', date: null }),
     list_projects: async () => [...files].map(([id, content]) => ({ id, content })),
     read_project: async (id) => files.get(id) ?? null,
     save_project: async (id, content) => void files.set(id, content),

@@ -4,6 +4,7 @@ import { element } from '../components/element';
 import { field } from '../components/field';
 import { createImportForm } from '../components/import-form';
 import { createProject } from '../domain/create-project';
+import { APP_VERSION, versionLabel } from '../domain/app-info';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
 import { timelineProblems } from '../domain/timeline';
@@ -111,6 +112,15 @@ export function createHomeView(
 
   void refresh();
 
+  // En un navegador no hay fecha de versión: solo la versión. En el programa, la fecha llega después.
+  const about = element('p', { className: 'muted version' }, versionLabel(APP_VERSION, undefined));
+  void desktop?.appInfo().then(
+    ({ version, date }) => {
+      about.textContent = versionLabel(version, date);
+    },
+    (error) => console.error('No se ha podido leer la versión', error),
+  );
+
   return element(
     'div',
     {},
@@ -122,6 +132,7 @@ export function createHomeView(
     status,
     saved,
     list,
+    about,
   );
 }
 

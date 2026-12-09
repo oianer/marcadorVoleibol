@@ -27,6 +27,8 @@ import { createZip, type ZipFile } from './zip-writer';
 export interface ExportOptions {
   readonly measure: TextMeasurer;
   readonly now?: Date;
+  /** La de la aplicación, salvo en las pruebas de los paquetes de `fixtures/`, que no deben cambiar con cada versión. */
+  readonly version?: string;
   /** Prepara los escudos para el marcador. */
   readonly reduceLogos?: (
     teams: PerTeam<Team>,
@@ -44,14 +46,14 @@ export async function exportProject(project: Project, options: ExportOptions): P
 
 export async function packageFiles(
   project: Project,
-  { measure, now = new Date(), reduceLogos = withScoreboardLogos }: ExportOptions,
+  { measure, now = new Date(), reduceLogos = withScoreboardLogos, version = APP_VERSION }: ExportOptions,
 ): Promise<ZipFile[]> {
   const design = activeDesign(project);
   const scoreboard: ScoreboardFile = { designs: project.designs };
-  const version: VersionFile = {
+  const versionFile: VersionFile = {
     schema_version: SCHEMA_VERSION,
     application: APP_NAME,
-    version: APP_VERSION,
+    version,
     createdAt: now.toISOString(),
   };
   const projectFile = json('project.json', toProjectFile(project));
@@ -83,7 +85,7 @@ export async function packageFiles(
   };
 
   return [
-    json('metadata/version.json', version),
+    json('metadata/version.json', versionFile),
     projectFile,
     scoreboardFile,
     ...logoFiles(project.teams),

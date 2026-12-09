@@ -261,3 +261,8 @@ dialog::backdrop {
 dialog p {
   margin: 0;
 }
+
+.version {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+}
