@@ -8,9 +8,9 @@
 
 ## 2. [SONNET] Pantalla de anotar
 
-- [ ] 2.1 Añadir el formulario de inicio con los datos mínimos y la ruta `#/anotar/<id>` (L1); verificar en el navegador el rechazo sin nombre y el arranque en 0-0 con el saque elegido
-- [ ] 2.2 Dibujar la pantalla de anotar (zonas por equipo, sets, tiempos muertos, saque, deshacer, cerrar set) en horizontal y en vertical; verificar en un móvil real o en el emulador del navegador que todo cabe sin desplazar y que cada toque suma al instante
-- [ ] 2.3 Ofrecer en el inicio del navegador «Anotar un partido en directo» y «Seguir un partido», sin mostrar anotar en el ejecutable; verificar en los dos entornos
+- [x] 2.1 Añadir el formulario de inicio con los datos mínimos y la ruta `#/anotar/<id>` (L1); verificar en el navegador el rechazo sin nombre y el arranque en 0-0 con el saque elegido
+- [x] 2.2 Dibujar la pantalla de anotar (zonas por equipo, sets, tiempos muertos, saque, deshacer, cerrar set) en horizontal y en vertical; verificar en un móvil real o en el emulador del navegador que todo cabe sin desplazar y que cada toque suma al instante
+- [x] 2.3 Ofrecer en el inicio del navegador «Anotar un partido en directo» y «Seguir un partido», sin mostrar anotar en el ejecutable; verificar en los dos entornos
 
 ## 3. [OPUS] Servidor y base de datos
 
