@@ -14,26 +14,53 @@ import {
 } from '../domain/live-match';
 import type { PerTeam, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
+import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
+import { LiveSync } from '../services/live-sync';
+import { deviceId } from '../storage/device-id';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
-import { HOME_HASH } from './routes';
+import { createShareDialog, syncLabel } from './live-share';
+import { createTakeControl } from './live-take-control';
+import { followHash, HOME_HASH, liveHash } from './routes';
 
 const TEAMS = ['A', 'B'] as const;
 const other = (team: TeamId): TeamId => (team === 'A' ? 'B' : 'A');
 
-/** Pantalla de anotar (L1). `signal` se cancela al salir de la pantalla. */
+/**
+ * Pantalla de anotar (L1). Con `editKey` (el enlace de edición), si este dispositivo no anota el
+ * partido, ofrece tomar el control (L4). `signal` se cancela al salir de la pantalla.
+ */
 export function createLiveView(
   live: LiveMatchRepository,
   matchId: string,
+  editKey: string | null,
   signal: AbortSignal,
 ): HTMLElement {
   const root = element('div', { className: 'live' });
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
+  const cloud = new LiveCloudClient();
+  const device = deviceId();
+
+  const score = (match: LiveMatch, notice = '') => {
+    const keeper = new LiveMatchKeeper(live, match);
+    const sync = new LiveSync(keeper, cloud, device);
+    root.replaceChildren(...mount(keeper, sync, signal, notice));
+    sync.start(signal);
+  };
 
   live.get(matchId).then(
     (match) => {
       if (signal.aborted) return;
-      root.replaceChildren(...(match ? mount(new LiveMatchKeeper(live, match)) : [notFound()]));
+      const scoringHere = match && !match.cloud.lost && match.cloud.editKey === editKey;
+      if (match && (editKey === null || scoringHere)) {
+        score(match);
+      } else if (editKey !== null) {
+        root.replaceChildren(
+          createTakeControl({ matchId, editKey, local: match ?? null, cloud, deviceId: device, live, signal, onTaken: score }),
+        );
+      } else {
+        root.replaceChildren(notFound());
+      }
     },
     (error) => {
       console.error('No se ha podido abrir el partido', error);
@@ -59,12 +86,21 @@ function notFound(): HTMLElement {
   return message('Este partido no está guardado en este dispositivo.');
 }
 
-function mount(keeper: LiveMatchKeeper): HTMLElement[] {
+function mount(
+  keeper: LiveMatchKeeper,
+  sync: LiveSync,
+  signal: AbortSignal,
+  handOver: string,
+): HTMLElement[] {
   const { teams } = keeper.match;
 
   const setLabel = element('span', { className: 'live-set' });
   const setsLabel = element('span', { className: 'live-sets' });
+  const status = element('span', { className: 'live-status', role: 'status' });
+  const share = element('button', { type: 'button', className: 'live-share' });
+  share.addEventListener('click', () => createShareDialog(keeper, sync));
   const warning = element('p', { className: 'live-warning', role: 'alert' });
+  const notice = element('p', { className: 'live-notice', role: 'status' }, handOver);
 
   const zone = (team: TeamId) => {
     const name = element('span', { className: 'live-name' }, teams[team].name);
@@ -86,17 +122,36 @@ function mount(keeper: LiveMatchKeeper): HTMLElement[] {
   const bar = element('div', { className: 'live-bar' });
 
   const change = (apply: (match: LiveMatch) => LiveMatch) => {
+    // Con el control en otro dispositivo, aquí ya no se anota.
+    if (keeper.match.cloud.lost) return;
     keeper.apply(apply);
+    notice.textContent = '';
     render();
     // El guardado es asíncrono: si falla, se avisa cuando termina.
     void keeper.saved.then(showWarning);
+    void sync.flush();
   };
 
   const showWarning = () => {
     warning.textContent = keeper.saveFailed
       ? 'No se ha podido guardar en este dispositivo. Sigue anotando: se reintentará con el siguiente cambio.'
-      : '';
+      : sync.status === 'rejected'
+        ? 'La nube no acepta este partido: el enlace no es válido o el partido ha caducado. Se sigue guardando en este dispositivo.'
+        : '';
   };
+
+  const showSync = () => {
+    status.textContent = syncLabel(keeper.match, sync.status);
+    const { code } = keeper.match.cloud;
+    share.textContent = code ? `Código ${code}` : 'Compartir';
+  };
+  const stopListening = sync.onChange(() => {
+    showSync();
+    showWarning();
+    // Al perder el control cambian los botones.
+    if (keeper.match.cloud.lost) render();
+  });
+  signal.addEventListener('abort', stopListening);
 
   const requestTimeout = async (team: TeamId) => {
     if (timeoutNeedsConfirmation(keeper.match, team)) {
@@ -113,11 +168,12 @@ function mount(keeper: LiveMatchKeeper): HTMLElement[] {
   const render = () => {
     const view = viewLiveMatch(keeper.match);
     const { state, phase } = view;
+    const lost = keeper.match.cloud.lost !== null;
     setLabel.textContent = headline(view);
     setsLabel.textContent = `Sets ${state.setsWon.A} – ${state.setsWon.B}`;
     for (const team of TEAMS) {
       const { score, points, serve, timeout } = zones[team];
-      const playing = phase === 'playing';
+      const playing = phase === 'playing' && !lost;
       points.textContent = String(state.set?.score[team] ?? 0);
       score.disabled = !playing;
       score.setAttribute('aria-label', `Punto para ${teams[team].name}. Van ${points.textContent}`);
@@ -127,7 +183,26 @@ function mount(keeper: LiveMatchKeeper): HTMLElement[] {
       timeout.disabled = !playing;
       timeout.textContent = `Tiempo muerto ${state.set?.timeouts[team] ?? 0}/${state.set?.rules.maxTimeouts ?? 2}`;
     }
-    bar.replaceChildren(...controls(view));
+    bar.replaceChildren(...(lost ? lostControls() : controls(view)));
+    showSync();
+  };
+
+  /** Otro dispositivo anota: se avisa y se ofrece seguirlo o volver a tomar el control. */
+  const lostControls = (): HTMLElement[] => {
+    const { id, cloud } = keeper.match;
+    const discarded = cloud.lost?.discarded ?? 0;
+    const text =
+      'Otro dispositivo ha tomado el control: desde aquí ya no se anota.' +
+      (discarded === 0
+        ? ''
+        : discarded === 1
+          ? ' Se ha descartado 1 cambio que no se había enviado.'
+          : ` Se han descartado ${discarded} cambios que no se habían enviado.`);
+    return [
+      element('p', { className: 'live-offer live-lost', role: 'alert' }, text),
+      ...(cloud.code ? [element('a', { className: 'button', href: followHash(cloud.code) }, 'Seguir el partido')] : []),
+      element('a', { className: 'button', href: liveHash(id, cloud.editKey) }, 'Volver a tomar el control'),
+    ];
   };
 
   const headline = ({ phase, state }: LiveView): string => {
@@ -201,8 +276,10 @@ function mount(keeper: LiveMatchKeeper): HTMLElement[] {
       element('a', { className: 'button', href: HOME_HASH }, '‹ Inicio'),
       setLabel,
       setsLabel,
+      status,
+      share,
     ),
-    warning,
+    element('div', { className: 'live-messages' }, warning, notice),
     element('div', { className: 'live-zones' }, zones.A.section, zones.B.section),
     bar,
   ];

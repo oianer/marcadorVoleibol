@@ -35,6 +35,8 @@ export function createLiveHome(live: LiveMatchRepository, signal: AbortSignal): 
   const matchItem = (match: LiveMatch): HTMLElement => {
     const { phase, state } = viewLiveMatch(match);
     const result = phase === 'finished' ? 'terminado' : `set ${state.set?.setNumber ?? 1}`;
+    const { code, lost } = match.cloud;
+    const cloud = [code ? `código ${code}` : 'sin código todavía', ...(lost ? ['ya no lo anotas aquí'] : [])];
     const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
     const title = `${match.teams.A.name} – ${match.teams.B.name}`;
     remove.addEventListener('click', async () => {
@@ -56,11 +58,11 @@ export function createLiveHome(live: LiveMatchRepository, signal: AbortSignal): 
       'li',
       { className: 'card' },
       element('h3', {}, title),
-      element('p', { className: 'muted' }, `Sets ${state.setsWon.A}–${state.setsWon.B} · ${result}`),
+      element('p', { className: 'muted' }, [`Sets ${state.setsWon.A}–${state.setsWon.B}`, result, ...cloud].join(' · ')),
       element(
         'div',
         { className: 'actions' },
-        element('a', { className: 'button primary', href: liveHash(match.id) }, 'Continuar'),
+        element('a', { className: 'button primary', href: liveHash(match.id) }, lost ? 'Abrir' : 'Continuar'),
         remove,
       ),
     );

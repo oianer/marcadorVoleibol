@@ -1,5 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+/** `/api/` en `npm run dev`, con una base de datos en memoria (en Vercel son las funciones de `api/`). */
+const devApi: Plugin = {
+  name: 'volleyscore-dev-api',
+  // Solo con `npm run dev`: las pruebas llaman a las funciones directamente.
+  apply: (_, { command }) => command === 'serve' && !process.env.VITEST,
+  async configureServer(server) {
+    // Se carga con Vite, como el resto del código de `src/`.
+    const module = (await server.ssrLoadModule('/src/server/dev-api.ts')) as typeof import('./src/server/dev-api');
+    server.middlewares.use(module.devLiveApi());
+  },
+};
 
 /** La versión es la de `__version__` en Python: la misma que el `.exe` y la etiqueta. */
 function appVersion(): string {
@@ -16,6 +28,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   // La aplicación de Windows la sirve bajo una ruta que cambia en cada arranque.
   base: './',
+  plugins: [devApi],
   server: {
     // Las fuentes están en `fonts/`, fuera de `web/`; hay que permitir servirlas.
     // Al fijar `allow` se pierde el valor por defecto, así que se incluye `.` (web/).

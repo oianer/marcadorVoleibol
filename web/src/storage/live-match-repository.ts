@@ -1,4 +1,4 @@
-import type { LiveMatch } from '../domain/live-match';
+import { newCloudLink, type LiveMatch } from '../domain/live-match';
 
 /** Partidos en directo guardados en el móvil (L2), aparte de los proyectos. */
 export interface LiveMatchRepository {
@@ -10,6 +10,13 @@ export interface LiveMatchRepository {
 }
 
 const DATABASE_VERSION = 1;
+
+/** Los partidos guardados antes del envío a la nube no tienen credenciales. */
+type StoredMatch = Omit<LiveMatch, 'cloud'> & Partial<Pick<LiveMatch, 'cloud'>>;
+
+function upgrade({ cloud, ...match }: StoredMatch): LiveMatch {
+  return { ...match, cloud: cloud ?? newCloudLink() };
+}
 const MATCHES = 'matches';
 
 /** Su propia base de datos: su versión no depende del esquema de los proyectos. */
@@ -22,12 +29,13 @@ export class IndexedDbLiveMatchRepository implements LiveMatchRepository {
   }
 
   async list(): Promise<LiveMatch[]> {
-    const matches = await this.#run<LiveMatch[]>('readonly', (store) => store.getAll());
-    return matches.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const matches = await this.#run<StoredMatch[]>('readonly', (store) => store.getAll());
+    return matches.map(upgrade).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  get(id: string): Promise<LiveMatch | undefined> {
-    return this.#run<LiveMatch | undefined>('readonly', (store) => store.get(id));
+  async get(id: string): Promise<LiveMatch | undefined> {
+    const match = await this.#run<StoredMatch | undefined>('readonly', (store) => store.get(id));
+    return match && upgrade(match);
   }
 
   async save(match: LiveMatch): Promise<void> {

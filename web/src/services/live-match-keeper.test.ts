@@ -109,3 +109,16 @@ describe('guardar en el móvil', () => {
     expect(await repository.list()).toEqual([recent]);
   });
 });
+
+describe('partidos guardados antes del envío a la nube', () => {
+  it('reciben un secreto de edición al leerlos', async () => {
+    const old: { -readonly [K in keyof LiveMatch]?: LiveMatch[K] } = { ...create() };
+    delete old.cloud;
+    const repository = new IndexedDbLiveMatchRepository();
+    await repository.save(old as LiveMatch);
+    const match = (await repository.get(old.id!))!;
+    expect(match.cloud).toMatchObject({ code: null, lost: null });
+    expect(match.cloud.editKey).toMatch(/^[\w-]{22}$/);
+    expect((await repository.list())[0]!.cloud.code).toBeNull();
+  });
+});

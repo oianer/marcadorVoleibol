@@ -67,7 +67,7 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
       ],
       writes: {
         [keys.edit(id)]: JSON.stringify(edit),
-        [keys.summary(edit.code)]: JSON.stringify(summarize(match)),
+        [keys.summary(edit.code)]: JSON.stringify(summarizeLiveMatch(match)),
         [keys.log(edit.code)]: JSON.stringify(record),
       },
       ttlSeconds: MATCH_TTL_SECONDS,
@@ -204,17 +204,13 @@ export function preflight(): Response {
 
 // --- Piezas ---
 
-function summarize(match: CloudMatch) {
-  return summarizeLiveMatch({ ...match, id: '', sent: null });
-}
-
 /** Dispositivo y registro de crear y enviar; `null` si no son válidos. */
 function parseDocument(body: unknown): { deviceId: string; match: CloudMatch } | null {
   if (!isObject(body) || !isCloudId(body.deviceId)) return null;
   try {
     const match = parseCloudMatch(body.match);
     // Que se pueda calcular el marcador con las reglas del dominio.
-    summarize(match);
+    summarizeLiveMatch(match);
     return { deviceId: body.deviceId, match };
   } catch {
     return null;

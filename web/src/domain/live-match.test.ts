@@ -4,6 +4,9 @@ import {
   closeSet,
   correctServe,
   createLiveMatch,
+  fromCloudRecord,
+  hasUnsentChanges,
+  loseControl,
   markSent,
   scorePoint,
   startNextSet,
@@ -12,9 +15,11 @@ import {
   unsentChanges,
   validateNewLiveMatch,
   viewLiveMatch,
+  withReadCode,
   type LiveMatch,
   type NewLiveMatch,
 } from './live-match';
+import { isEditKey, toCloudMatch } from './live-cloud';
 import type { TeamId } from './project';
 
 const input = (over: Partial<NewLiveMatch> = {}): NewLiveMatch => ({
@@ -248,5 +253,56 @@ describe('estado de envío', () => {
     expect(markSent(sent, old)).toBe(sent);
     // Lo confirmado puede ser anterior a lo que ya hay.
     expect(unsentChanges(markSent(newer, old))).toBe(1);
+  });
+});
+
+describe('nube y relevo', () => {
+  it('nace con un secreto de edición propio, sin código y con el control', () => {
+    const match = start();
+    expect(isEditKey(match.cloud.editKey)).toBe(true);
+    expect(start().cloud.editKey).not.toBe(match.cloud.editKey);
+    expect(match.cloud).toMatchObject({ code: null, lost: null });
+    expect(hasUnsentChanges(match)).toBe(true);
+  });
+
+  it('el secreto y el control no se envían a la nube', () => {
+    const cloud = toCloudMatch(withReadCode(start(), 'K7M2QX'));
+    expect(cloud).not.toHaveProperty('cloud');
+    expect(JSON.stringify(cloud)).not.toContain('K7M2QX');
+  });
+
+  it('guardar el código no cambia la revisión ni lo pendiente', () => {
+    const match = start();
+    const coded = withReadCode(match, 'K7M2QX');
+    expect(coded.cloud.code).toBe('K7M2QX');
+    expect(coded.revision).toBe(match.revision);
+    expect(withReadCode(coded, 'K7M2QX')).toBe(coded);
+  });
+
+  it('al perder el control cuenta lo que se descarta', () => {
+    const played = play(start(), 'AB');
+    const match = markSent(played, played);
+    const discarding = loseControl(play(match, 'AA'));
+    expect(discarding.cloud.lost).toEqual({ discarded: 2 });
+    expect(discarding.events).toEqual(match.events);
+    expect(score(discarding)).toEqual({ A: 1, B: 1 });
+    expect(loseControl(undoLast(match)).cloud.lost).toEqual({ discarded: 1 });
+    const lost = loseControl(match);
+    expect(lost.cloud.lost).toEqual({ discarded: 0 });
+    expect(loseControl(lost)).toBe(lost);
+  });
+
+  it('al tomar el control se sigue desde la nube, con todo enviado', () => {
+    const cloudMatch = play(start(), 'ABA');
+    const match = fromCloudRecord(cloudMatch.id, cloudMatch.cloud.editKey, {
+      code: 'K7M2QX',
+      match: toCloudMatch(cloudMatch),
+    });
+    expect(match.events).toEqual(cloudMatch.events);
+    expect(match.revision).toBe(cloudMatch.revision);
+    expect(match.cloud).toEqual({ editKey: cloudMatch.cloud.editKey, code: 'K7M2QX', lost: null });
+    expect(hasUnsentChanges(match)).toBe(false);
+    expect(score(scorePoint(match, 'B'))).toEqual({ A: 2, B: 2 });
+    expect(hasUnsentChanges(scorePoint(match, 'B'))).toBe(true);
   });
 });

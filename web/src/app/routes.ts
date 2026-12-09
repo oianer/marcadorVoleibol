@@ -1,4 +1,5 @@
 // Enrutado por `#hash` (D10): la dirección dice qué proyecto y qué sección se ven.
+import { isEditKey } from '../domain/live-cloud';
 
 export const SECTIONS = [
   { id: 'match', slug: 'partido', label: 'Partido' },
@@ -16,8 +17,11 @@ export type Route =
   | { readonly kind: 'home' }
   /** Formulario para empezar a anotar un partido en directo (L1). */
   | { readonly kind: 'live-new' }
-  /** Pantalla de anotar el partido guardado en este dispositivo. */
-  | { readonly kind: 'live'; readonly matchId: string }
+  /**
+   * Pantalla de anotar. Con `editKey`, es el enlace de edición: si este dispositivo no anota el
+   * partido, se ofrece tomar el control (L4).
+   */
+  | { readonly kind: 'live'; readonly matchId: string; readonly editKey: string | null }
   /** Seguir un partido por su código de lectura. */
   | { readonly kind: 'follow'; readonly code: string }
   | {
@@ -36,15 +40,18 @@ export const HOME_HASH = '#/';
 
 const PROJECT_HASH = /^#\/proyecto\/([^/?]+)(?:\/([^/?]*))?(\?.*)?$/;
 const LIVE_NEW_PATTERN = /^#\/anotar\/?(?:\?.*)?$/;
-// Tras `?` puede ir el secreto de edición (`?k=…`), que solo usa el envío a la nube.
-const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(?:\?.*)?$/;
+// Tras `?` puede ir el secreto de edición (`?k=…`).
+const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(\?.*)?$/;
 const FOLLOW_PATTERN = /^#\/ver\/([^/?]+)\/?(?:\?.*)?$/;
 
 /** Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. */
 export function parseHash(hash: string): Route {
   if (LIVE_NEW_PATTERN.test(hash)) return { kind: 'live-new' };
-  const liveId = LIVE_PATTERN.exec(hash)?.[1];
-  if (liveId) return { kind: 'live', matchId: liveId };
+  const [, liveId, liveQuery] = LIVE_PATTERN.exec(hash) ?? [];
+  if (liveId) {
+    const editKey = new URLSearchParams(liveQuery ?? '').get('k');
+    return { kind: 'live', matchId: liveId, editKey: editKey && isEditKey(editKey) ? editKey : null };
+  }
   const code = FOLLOW_PATTERN.exec(hash)?.[1];
   if (code) return { kind: 'follow', code: code };
   const [, projectId, slug, query] = PROJECT_HASH.exec(hash) ?? [];
@@ -55,8 +62,9 @@ export function parseHash(hash: string): Route {
 
 export const LIVE_NEW_HASH = '#/anotar';
 
-export function liveHash(matchId: string): string {
-  return `#/anotar/${matchId}`;
+/** Con `editKey`, el enlace de edición, que se pasa a quien toma el relevo. */
+export function liveHash(matchId: string, editKey?: string): string {
+  return `#/anotar/${matchId}` + (editKey ? `?k=${editKey}` : '');
 }
 
 export function followHash(code: string): string {
