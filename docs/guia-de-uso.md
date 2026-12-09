@@ -22,11 +22,20 @@ En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre al vídeo) y
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en la pantalla de inicio para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
-- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** sirve para avisar de tiempos que se salen de él; se rellena sola al abrir el vídeo.
-- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve.
+- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** sirve para avisar de tiempos que se salen de él; se rellena sola al abrir el vídeo. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
+- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Jugadoras (alineación)** se añaden hasta 14 por equipo, cada una con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y la marca **Líbero**, que se ve como «L». Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
 - **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras. Cada equipo tiene por defecto 2 **Tiempos muertos** por set (de 0 a 5); si el vídeo empieza con alguno ya pedido, anótalo en **Tiempos muertos ya pedidos**.
 
 Todo se guarda solo, según lo escribes.
+
+### Portada y alineación (opcionales)
+
+En **Partido**, la tarjeta **Presentación** permite poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con sus jugadoras). Están desactivadas de partida; marca **Portada en el vídeo** y **Alineación en el vídeo** para activarlas, cada una por separado.
+
+- Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
+- **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
+- El vídeo final dura lo mismo que la grabación más lo que duren las pantallas. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin presentación.
+- Si activas la alineación y ningún equipo tiene jugadoras, se avisa en **Partido** y en **Vídeo**, y esa pantalla no se incluye.
 
 ## 3. Anotar el partido en **Marcador**
 
@@ -87,7 +96,7 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.
+5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio o que la alineación está activada sin jugadoras, se pregunta si quieres continuar.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 

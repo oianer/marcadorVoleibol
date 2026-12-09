@@ -14,8 +14,8 @@
 
 ## 3. [SONNET] Presentación en la aplicación
 
-- [ ] 3.1 Añadir a «Partido» los datos, la activación, las duraciones y la vista previa, y a «Equipos» las jugadoras (F4); verificar en la aplicación los rechazos y el aviso sin jugadoras
-- [ ] 3.2 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en la aplicación
+- [x] 3.1 Añadir a «Partido» los datos, la activación, las duraciones y la vista previa, y a «Equipos» las jugadoras (F4); verificar en la aplicación los rechazos y el aviso sin jugadoras
+- [x] 3.2 Actualizar la guía de uso y problemas frecuentes y verificar los pasos en la aplicación
 
 ## 4. [OPUS] Verificación integral
 
