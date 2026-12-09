@@ -24,9 +24,9 @@
 
 ## 4. [OPUS] Envío y relevo
 
-- [ ] 4.1 Enviar el documento entero cuando hay red y hay cambios, con reintentos al volver la conexión (L3); probar sin conexión, con cortes a mitad de envío y con envíos repetidos que no se duplica nada ni cambia la hora real
-- [ ] 4.2 Mostrar los eventos sin enviar y obtener enlace y código al crear el partido, también si se creó sin conexión; verificar en el navegador cortando la red
-- [ ] 4.3 Tomar el control al abrir el enlace de edición en otro dispositivo, mostrando la última modificación en la nube; pasar a solo lectura y avisar de lo descartado al recibir 409; verificar con dos navegadores
+- [x] 4.1 Enviar el documento entero cuando hay red y hay cambios, con reintentos al volver la conexión (L3); probar sin conexión, con cortes a mitad de envío y con envíos repetidos que no se duplica nada ni cambia la hora real
+- [x] 4.2 Mostrar los eventos sin enviar y obtener enlace y código al crear el partido, también si se creó sin conexión; verificar en el navegador cortando la red
+- [x] 4.3 Tomar el control al abrir el enlace de edición en otro dispositivo, mostrando la última modificación en la nube; pasar a solo lectura y avisar de lo descartado al recibir 409; verificar con dos navegadores
 
 ## 5. [SONNET] Seguir en directo
 

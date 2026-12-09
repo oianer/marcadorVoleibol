@@ -54,7 +54,7 @@ function createOtherView(
       if (live) return createLiveStartView(live);
       break;
     case 'live':
-      if (live) return createLiveView(live, route.matchId, signal);
+      if (live) return createLiveView(live, route.matchId, route.editKey, signal);
       break;
     case 'follow':
       if (live) return createFollowView(route.code);

@@ -51,7 +51,7 @@ Se llama `volleyscore-directo` y está en **Storage**, pero **no está conectada
 | `KV_REST_API_URL` | REST URL de la base de datos |
 | `KV_REST_API_TOKEN` | REST token **con permiso de escritura** |
 
-No hay valores para *Development*, porque Vercel no admite variables Sensitive en ese entorno. En local no hacen falta: las pruebas usan una base de datos simulada.
+No hay valores para *Development*, porque Vercel no admite variables Sensitive en ese entorno. En local no hacen falta: las pruebas usan una base de datos simulada, y `npm run dev` sirve `/api/` con el mismo código y una base de datos en memoria, que se vacía al parar el servidor.
 
 Para comprobar que están:
 

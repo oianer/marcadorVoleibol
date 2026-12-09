@@ -29,20 +29,56 @@ main.live-main {
   font-weight: 700;
 }
 
-.live-top .button {
+.live-top .button,
+.live-top button {
   min-height: 2.25rem;
   padding: 0.25rem 0.75rem;
 }
 
-.live-warning {
+/* Cómo va el envío: discreto, ocupa el hueco que quede. */
+.live-status {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-share {
+  white-space: nowrap;
+}
+
+.live-messages {
   grid-row: 2;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.live-warning,
+.live-notice {
   margin: 0;
-  color: var(--danger);
   font-size: 0.85rem;
 }
 
-.live-warning:empty {
+.live-warning {
+  color: var(--danger);
+}
+
+.live-notice {
+  color: var(--accent);
+}
+
+.live-warning:empty,
+.live-notice:empty {
   display: none;
+}
+
+.live-lost {
+  color: var(--accent);
 }
 
 .live-zones {
@@ -54,6 +90,17 @@ main.live-main {
 }
 
 @media (orientation: portrait) {
+  /* En vertical no cabe en la barra: va en su propia línea. */
+  .live-top {
+    flex-wrap: wrap;
+  }
+
+  .live-status {
+    order: 1;
+    flex-basis: 100%;
+    text-align: left;
+  }
+
   .live-zones {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -160,6 +207,7 @@ main.live-main {
 
 @media (orientation: landscape) and (max-height: 30rem) {
   .live-warning,
+  .live-notice,
   .live-top {
     font-size: 0.9rem;
   }
@@ -182,4 +230,70 @@ main.live-main {
 .live-home h2,
 .live-home h3 {
   margin: 0;
+}
+
+/* Tomar el control (L4). */
+.live-take {
+  max-width: 36rem;
+}
+
+.live-take h2,
+.live-take p {
+  margin: 0;
+}
+
+/* Compartir: código grande para dictarlo y enlaces para copiar. */
+.live-share-dialog {
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.live-share-content {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.live-share-content h2,
+.live-share-content h3 {
+  margin: 0;
+}
+
+.live-share-content h3 {
+  margin-top: 0.5rem;
+}
+
+.live-code {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-link {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.live-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.live-link button {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .live-share-content {
+    gap: 0.25rem;
+    font-size: 0.9rem;
+  }
+
+  .live-code {
+    font-size: 1.75rem;
+  }
 }

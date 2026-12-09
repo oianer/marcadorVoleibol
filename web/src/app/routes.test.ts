@@ -58,11 +58,17 @@ describe('rutas del marcador en directo', () => {
   it('anotar: sin id es el formulario y con id es la pantalla de anotar', () => {
     expect(parseHash(LIVE_NEW_HASH)).toEqual({ kind: 'live-new' });
     expect(parseHash('#/anotar/')).toEqual({ kind: 'live-new' });
-    expect(parseHash(liveHash('abc-123'))).toEqual({ kind: 'live', matchId: 'abc-123' });
+    expect(parseHash(liveHash('abc-123'))).toEqual({ kind: 'live', matchId: 'abc-123', editKey: null });
   });
 
-  it('el secreto de edición tras ? no cambia el partido', () => {
-    expect(parseHash('#/anotar/abc-123?k=secreto')).toEqual({ kind: 'live', matchId: 'abc-123' });
+  it('el enlace de edición lleva el secreto tras ?k=', () => {
+    const key = 'AbCdEfGhIjKlMnOpQrSt_-';
+    expect(liveHash('abc-123', key)).toBe(`#/anotar/abc-123?k=${key}`);
+    expect(parseHash(liveHash('abc-123', key))).toEqual({ kind: 'live', matchId: 'abc-123', editKey: key });
+  });
+
+  it('un secreto sin la forma de L4 se ignora', () => {
+    expect(parseHash('#/anotar/abc-123?k=secreto')).toEqual({ kind: 'live', matchId: 'abc-123', editKey: null });
   });
 
   it('seguir: lleva el código', () => {

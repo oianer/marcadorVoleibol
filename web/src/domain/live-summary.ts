@@ -1,6 +1,7 @@
 // Resumen público de un partido en directo (L5): lo que ve quien lo sigue. Lo calcula quien anota y
 // se envía con el registro. Solo lleva datos que `live-sharing` permite publicar.
-import { viewLiveMatch, type LiveMatch, type LivePhase, type LiveTeam } from './live-match';
+import type { CloudMatch } from './live-cloud';
+import { viewLiveMatch, type LivePhase, type LiveTeam } from './live-match';
 import type { BestOf, PerTeam, Score, TeamId, Timestamp } from './project';
 import type { SetResult } from './volleyball-rules';
 
@@ -23,7 +24,7 @@ export interface LiveSummary {
   readonly updatedAt: Timestamp;
 }
 
-export function summarizeLiveMatch(match: LiveMatch): LiveSummary {
+export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
   const { phase, state, results } = viewLiveMatch(match);
   // Siempre hay set: el registro nace con el inicio del set 1.
   const set = state.set!;

@@ -5,9 +5,9 @@ import type { LiveSummary } from './live-summary';
 
 /**
  * Lo que guarda la nube de un partido: sin el id, que forma parte del enlace de edición, ni el
- * estado de envío, que solo le importa al móvil.
+ * estado de envío y las credenciales, que solo le importan al móvil.
  */
-export type CloudMatch = Omit<LiveMatch, 'id' | 'sent'>;
+export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud'>;
 
 export function toCloudMatch(match: LiveMatch): CloudMatch {
   const { createdAt, updatedAt, teams, bestOf, firstServe, events, revision } = match;
@@ -70,15 +70,13 @@ export function isCloudId(value: unknown): value is string {
 /** `POST /api/matches`. Si el partido ya existe con el mismo secreto, devuelve su código. */
 export interface CreateMatchRequest {
   readonly deviceId: string;
-  /** Se descarta `sent`. */
-  readonly match: LiveMatch;
+  readonly match: CloudMatch & { readonly id: string };
 }
 
 /** `PUT /api/matches/<id>`: el registro entero (L3). */
 export interface SendMatchRequest {
   readonly deviceId: string;
-  /** Se descartan `id` y `sent`. */
-  readonly match: LiveMatch;
+  readonly match: CloudMatch;
 }
 
 /** `POST /api/matches/<id>/control`: este dispositivo pasa a ser el que anota. */

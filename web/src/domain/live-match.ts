@@ -3,6 +3,7 @@
 // devuelve un registro nuevo con la revisión siguiente, o el mismo si no tiene efecto.
 import { defaultSetRules } from './create-project';
 import { createEvent, type NewEvent } from './event-list';
+import { newEditKey, type CloudMatchRecord } from './live-cloud';
 import { currentState, type MatchLog, type MatchState } from './match-state';
 import type {
   BestOf,
@@ -34,6 +35,22 @@ export interface LiveMatch {
   readonly revision: number;
   /** Lo último que ha confirmado la nube; `null` si no se ha enviado nada. */
   readonly sent: SentState | null;
+  /** Credenciales y control en la nube; solo le importan a este dispositivo. */
+  readonly cloud: CloudLink;
+}
+
+export interface CloudLink {
+  /** Secreto del enlace de edición (L4). Sale del dispositivo solo en el enlace y en la cabecera. */
+  readonly editKey: string;
+  /** Código de lectura; `null` hasta que la nube ha creado el partido. */
+  readonly code: string | null;
+  /** Otro dispositivo ha tomado el control: desde aquí ya no se anota. `null` si se anota aquí. */
+  readonly lost: LostControl | null;
+}
+
+export interface LostControl {
+  /** Eventos registrados o deshechos aquí que no llegaron a la nube y se han descartado. */
+  readonly discarded: number;
 }
 
 export interface SentState {
@@ -91,12 +108,16 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
     events: [],
     revision: 0,
     sent: null,
+    cloud: newCloudLink(),
   };
   return addEvent(match, setStartEvent(match, 1, input.firstServe), now);
 }
 
+/** Lo que hace falta para calcular el marcador. */
+export type ScoredMatch = Pick<LiveMatch, 'bestOf' | 'firstServe' | 'events'>;
+
 /** Reglas, estado inicial y eventos, para calcular el marcador con el dominio. */
-export function liveLog(match: LiveMatch): MatchLog {
+export function liveLog(match: ScoredMatch): MatchLog {
   return {
     rules: { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
     initialState: {
@@ -110,7 +131,7 @@ export function liveLog(match: LiveMatch): MatchLog {
   };
 }
 
-export function viewLiveMatch(match: LiveMatch): LiveView {
+export function viewLiveMatch(match: ScoredMatch): LiveView {
   const state = currentState(liveLog(match));
   const { set, closed, setWinner, matchWinner } = state;
   const phase: LivePhase = state.inPlay
@@ -190,6 +211,49 @@ export function unsentChanges({ events, sent }: LiveMatch): number {
   const added = events.filter((event) => !sentIds.has(event.id)).length;
   const removed = [...sentIds].filter((id) => !currentIds.has(id)).length;
   return added + removed;
+}
+
+/** Credenciales de un partido que aún no está en la nube. */
+export function newCloudLink(): CloudLink {
+  return { editKey: newEditKey(), code: null, lost: null };
+}
+
+/** Lo que falta por enviar a la nube. */
+export function hasUnsentChanges({ revision, sent }: LiveMatch): boolean {
+  return sent === null || sent.revision < revision;
+}
+
+/** Guarda el código de lectura que ha dado la nube. */
+export function withReadCode(match: LiveMatch, code: string): LiveMatch {
+  if (match.cloud.code === code) return match;
+  return { ...match, cloud: { ...match.cloud, code } };
+}
+
+/**
+ * Otro dispositivo anota: este pasa a solo lectura y descarta los eventos que no ha enviado, para
+ * no mostrar un marcador que no existe en la nube. Lo deshecho tras el último envío no se recupera.
+ */
+export function loseControl(match: LiveMatch): LiveMatch {
+  if (match.cloud.lost) return match;
+  const sentIds = new Set(match.sent?.eventIds);
+  return {
+    ...match,
+    events: match.events.filter((event, index) => index === 0 || sentIds.has(event.id)),
+    cloud: { ...match.cloud, lost: { discarded: unsentChanges(match) } },
+  };
+}
+
+/**
+ * El partido tal como lo tiene la nube, al tomar el control con el enlace de edición: se sigue
+ * anotando desde ahí, y lo que había en este dispositivo se sustituye.
+ */
+export function fromCloudRecord(id: string, editKey: string, { code, match }: CloudMatchRecord): LiveMatch {
+  return {
+    ...match,
+    id,
+    sent: { revision: match.revision, eventIds: match.events.map((event) => event.id) },
+    cloud: { editKey, code, lost: null },
+  };
 }
 
 function setStartEvent(match: LiveMatch, setNumber: number, serving: TeamId): NewEvent {
