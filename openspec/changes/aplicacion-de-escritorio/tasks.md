@@ -31,7 +31,7 @@ Incluye lo hecho en `marcador-tiempos-muertos-y-posicion`.
 
 - [x] 4.1 Ampliar las pruebas integrales con tiempos muertos, apilado y posición arrastrada, del proyecto al MP4; verificar tiempos y posición
 - [x] 4.2 Recorrido completo con el ejecutable y una grabación real: importar un ZIP de la web publicada, anotar con el reproductor, mover el marcador, generar, cerrar y reabrir
-- [ ] 4.3 La persona usuaria sigue a mano la guía de uso
+- [x] 4.3 La persona usuaria sigue a mano la guía de uso
 
 ## Workflow follow-up
 
