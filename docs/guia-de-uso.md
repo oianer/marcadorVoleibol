@@ -55,6 +55,17 @@ Otras teclas: **Z** deshace, **Y** rehace, **S** cambia el saque y **C** inicia 
 
 Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a partir de ese momento.
 
+### Corregir un error o empezar de nuevo
+
+Un punto mal anotado no obliga a empezar de nuevo:
+
+- Si acabas de anotarlo, pulsa **Deshacer** (**Z**): se quita el último cambio, y puedes repetirlo para quitar más.
+- Si fue antes, ve a **Cronología** y pulsa **✕** (Eliminar) en la fila del evento, o marca varios y pulsa **Eliminar marcados**. El marcador se recalcula solo.
+
+**Empezar de nuevo** (en **Marcador**, junto a **Deshacer**) sirve cuando prefieres anotar todo otra vez: borra todos los eventos de la cronología y pone el cronómetro a cero. Antes te dice cuántos eventos se borrarán. Equipos, sets, diseños, presentación y vídeo se conservan, y vuelves a empezar desde el primer set. Si te arrepientes, **Deshacer** devuelve los eventos; el cronómetro no vuelve a como estaba, así que, si lo usabas, ajústalo con **Ajustar a**.
+
+**Poner a cero** el cronómetro no borra nada: si ya hay eventos, te pregunta si quieres poner a cero **Solo el cronómetro** o **Empezar de nuevo**. Si solo pones a cero el cronómetro y vuelves a anotar, los eventos nuevos quedarán por detrás de los viejos y no se podrá generar el vídeo.
+
 ### Escribir los tiempos o usar el cronómetro
 
 Si en **Tiempo del vídeo** escribes un tiempo, vale ese en lugar del momento del vídeo. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.

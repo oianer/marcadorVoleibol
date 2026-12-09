@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
-import { appendEvent, removeEvents, replaceEvent } from '../domain/event-list';
+import { appendEvent, clearEvents, removeEvents, replaceEvent } from '../domain/event-list';
 import { point, s, serve, setStart, timeout } from '../domain/match-log.testing';
 import { currentState } from '../domain/match-state';
 import type { MatchEvent, Project } from '../domain/project';
@@ -230,6 +230,34 @@ describe('deshacer y rehacer', () => {
     expect(store.state.project?.events).toHaveLength(1);
     store.redo();
     expect(state()).toMatchObject({ closed: true, setsWon: s(1, 0) });
+  });
+
+  it('empezar de nuevo vacía la cronología, devuelve los tiempos muertos y se puede deshacer', async () => {
+    await addProject();
+    add(setStart({ maxTimeouts: 2 }));
+    add(point('A', 1000));
+    add(timeout('A', 2000));
+    add(timeout('A', 3000));
+    const before = store.state.project?.events;
+    store.updateEvents(clearEvents);
+    expect(store.state.project?.events).toEqual([]);
+    expect(state()).toMatchObject({ set: null, inPlay: false });
+    add(setStart({ maxTimeouts: 2 }, 500));
+    add(timeout('A', 600));
+    expect(state().set?.timeouts).toEqual(s(1, 0));
+    store.undo();
+    store.undo();
+    expect(store.state.project?.events).toEqual([]);
+    store.undo();
+    expect(store.state.project?.events).toBe(before);
+    store.redo();
+    expect(store.state.project?.events).toEqual([]);
+  });
+
+  it('empezar de nuevo sin eventos no es un cambio', async () => {
+    await addProject();
+    store.updateEvents(clearEvents);
+    expect(store.canUndo).toBe(false);
   });
 
   it('deshace ediciones y eliminaciones', async () => {
