@@ -30,8 +30,8 @@
 
 ## 5. [SONNET] Seguir en directo
 
-- [ ] 5.1 Añadir `#/ver/<código>` y la redirección `/v/<código>` con consulta cada 4 s y al volver a la pestaña; verificar con dos navegadores que un punto aparece en menos de 10 s
-- [ ] 5.2 Mostrar «actualizado hace…», la falta de conexión de quien mira, el partido terminado con los resultados por set y el partido caducado o inexistente; verificar cada caso en el navegador
+- [x] 5.1 Añadir `#/ver/<código>` y la redirección `/v/<código>` con consulta cada 4 s y al volver a la pestaña; verificar con dos navegadores que un punto aparece en menos de 10 s
+- [x] 5.2 Mostrar «actualizado hace…», la falta de conexión de quien mira, el partido terminado con los resultados por set y el partido caducado o inexistente; verificar cada caso en el navegador
 
 ## 6. [OPUS] Importar por código
 

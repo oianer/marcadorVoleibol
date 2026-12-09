@@ -8,6 +8,7 @@ import './styles/video.css';
 import './styles/player.css';
 import './styles/save-warning.css';
 import './styles/live.css';
+import './styles/follow.css';
 import { startApp } from './app/app';
 import { confirmDialog } from './components/confirm-dialog';
 import { createSaveWarning } from './components/save-warning';

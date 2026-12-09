@@ -7,7 +7,7 @@ import {
   startNextSet,
   type LiveMatch,
 } from './live-match';
-import { summarizeLiveMatch } from './live-summary';
+import { isLiveSummary, summarizeLiveMatch } from './live-summary';
 import type { TeamId } from './project';
 
 const create = () =>
@@ -78,5 +78,29 @@ describe('resumen público', () => {
     }
     // Ni la cronología: va en el registro completo, no en el resumen.
     expect(text).not.toContain('recordedAt');
+  });
+});
+
+describe('comprobar un resumen recibido por la red', () => {
+  const summary = () => summarizeLiveMatch(play(create(), 'AB'));
+
+  it('acepta el que calcula el propio dominio, también tras pasar por JSON', () => {
+    expect(isLiveSummary(JSON.parse(JSON.stringify(summary())))).toBe(true);
+  });
+
+  it.each([
+    ['sin equipos', { teams: undefined }],
+    ['con un marcador roto', { score: { A: 'uno', B: 2 } }],
+    ['con un fase desconocida', { phase: 'jugando' }],
+    ['con el saque de otro', { serving: 'C' }],
+    ['sin hora', { updatedAt: undefined }],
+    ['con un set sin ganador', { sets: [{ score: { A: 25, B: 1 } }] }],
+  ])('rechaza uno %s', (_, change) => {
+    expect(isLiveSummary({ ...summary(), ...change })).toBe(false);
+  });
+
+  it('rechaza lo que no es un objeto', () => {
+    expect(isLiveSummary(null)).toBe(false);
+    expect(isLiveSummary('hola')).toBe(false);
   });
 });

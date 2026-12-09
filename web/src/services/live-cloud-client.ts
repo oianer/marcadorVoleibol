@@ -11,6 +11,7 @@ import {
   type TakeControlRequest,
 } from '../domain/live-cloud';
 import type { LiveMatch } from '../domain/live-match';
+import { isLiveSummary, type LiveSummary } from '../domain/live-summary';
 
 export type SendResult =
   | ({ readonly kind: 'saved' } & MatchSaved)
@@ -25,6 +26,16 @@ export type ControlResult =
   | { readonly kind: 'taken'; readonly record: CloudMatchRecord }
   | { readonly kind: 'rejected'; readonly reason: 'forbidden' | 'invalid' }
   | { readonly kind: 'failed' };
+
+/** Lo que ve quien sigue un partido (L5). */
+export type SummaryResult =
+  | { readonly kind: 'summary'; readonly summary: LiveSummary }
+  /** El código no existe o el partido ha caducado (404). */
+  | { readonly kind: 'missing' }
+  /** No ha llegado respuesta: quien mira no tiene conexión. Se reintenta. */
+  | { readonly kind: 'offline' }
+  /** Límite de consultas o servidor no disponible. Se reintenta. */
+  | { readonly kind: 'unavailable' };
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -60,6 +71,20 @@ export class LiveCloudClient {
       return record ? { kind: 'taken', record } : { kind: 'failed' };
     }
     return rejection(response.status) ?? { kind: 'failed' };
+  }
+
+  /** El resumen público de un partido por su código de lectura (L5). Sin credenciales. */
+  async readSummary(code: string): Promise<SummaryResult> {
+    let response: Response;
+    try {
+      response = await this.#fetch(`${this.#base}/api/live/${code}`, { method: 'GET', cache: 'no-store' });
+    } catch {
+      return { kind: 'offline' };
+    }
+    if (response.status === 404) return { kind: 'missing' };
+    if (!response.ok) return { kind: 'unavailable' };
+    const summary = await readJson<unknown>(response);
+    return isLiveSummary(summary) ? { kind: 'summary', summary } : { kind: 'unavailable' };
   }
 
   async #save(method: string, path: string, editKey: string, body: unknown): Promise<SendResult> {
