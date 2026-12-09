@@ -20,7 +20,7 @@
 - [x] 3.4 Crear las funciones de `api/` (crear, tomar el control, enviar, resumen público, registro completo) con secreto resumido con SHA-256, código de lectura de L4, control por dispositivo y caducidad de 30 días renovada en cada envío; probar con una base de datos simulada los rechazos por secreto, dispositivo y revisión, y que un secreto falso no revela si el partido existe
 - [x] 3.5 Añadir las cabeceras de caché de L5 al resumen y CORS para que el ejecutable lea el registro completo; verificar las cabeceras con una petición real a una versión de prueba
 - [x] 3.6 Aplicar los límites de L9 con `@upstash/ratelimit`; probar que probar cientos de códigos se rechaza y que cincuenta lectores de un partido no superan el límite
-- [ ] 3.7 Documentar las funciones y la instalación en `docs/despliegue.md`; verificar los pasos contra la versión de prueba
+- [x] 3.7 Documentar las funciones y la instalación en `docs/despliegue.md`; verificar los pasos contra la versión de prueba
 
 ## 4. [OPUS] Envío y relevo
 

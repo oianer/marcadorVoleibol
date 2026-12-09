@@ -94,7 +94,7 @@ Las versiones de prueba están protegidas con la autenticación de Vercel. `verc
 MSYS_NO_PATHCONV=1 npx vercel curl /api/live/ABCDEF --deployment <url de la versión de prueba> --scope rotamos -- -si
 ```
 
-Un código que no existe da `404` con `X-Vercel-Id: cdg1::fra1::…`: la segunda parte es la región donde se ha ejecutado la función. Con un partido creado, la segunda lectura en menos de 2 s da `X-Vercel-Cache: HIT`.
+Un código que no existe da `404` con `X-Vercel-Id: cdg1::fra1::…`: la segunda parte es la región donde se ha ejecutado la función. Con un partido creado, la primera lectura da `X-Vercel-Cache: MISS` y las siguientes, `HIT` si llegan en menos de 2 s o `STALE` si llegan en los 8 s siguientes: vienen de la caché. `vercel curl` tarda unos segundos en cada llamada, así que suele salir `STALE`.
 
 Para probar crear, enviar y el relevo hacen falta un secreto, un id de dispositivo y un registro válido; las pruebas de [`live-api.test.ts`](../web/src/server/live-api.test.ts) muestran cada caso con una base de datos simulada.
 
