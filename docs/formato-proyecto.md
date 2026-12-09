@@ -30,6 +30,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `designs` | Diseños guardados; al menos uno |
 | `activeDesignId` | El diseño que se usa |
 | `presentation` | Pantallas antes de la grabación: `cover` (portada) y `lineup` (alineación), cada una con `enabled` y `durationMs` |
+| `liveSource` | Opcional. Si se importó de un partido anotado en directo: su código de lectura (`code`) y el set importado (`setNumber`; `null`, el partido entero). Sirve para preguntar si reemplazar al importarlo de nuevo |
 
 ### Estado inicial
 

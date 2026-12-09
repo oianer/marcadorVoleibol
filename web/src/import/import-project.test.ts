@@ -71,6 +71,8 @@ describe('readPackage', () => {
     ['set aislado', isolatedSet()],
     ['con sets anteriores', withPreviousSets()],
     ['con presentación', presentationProject()],
+    ['importado de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: 2 } }],
+    ['importado entero de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: null } }],
   ])('devuelve un proyecto idéntico: %s', async (_, project) => {
     expect(await readPackage(await pack(project))).toEqual({ ok: true, project });
   });
@@ -89,6 +91,13 @@ describe('readPackage', () => {
   it('descarta lo que no conoce', async () => {
     const file = await packSetting('project.json', 'extra', 1);
     expect(await readPackage(file)).toEqual({ ok: true, project: sampleProject() });
+  });
+
+  it.each([
+    ['un código que no es de lectura', { code: 'abc', setNumber: 1 }],
+    ['un set que no es un número', { code: 'ABC234', setNumber: '2' }],
+  ])('rechaza el origen en la nube con %s', async (_, liveSource) => {
+    expect(await errorOf(await packSetting('project.json', 'liveSource', liveSource))).toContain('liveSource');
   });
 
   it('no es un ZIP', async () => {

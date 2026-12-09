@@ -30,6 +30,16 @@ export interface Project {
   readonly activeDesignId: string;
   /** Pantallas antes de la grabación (F3). */
   readonly presentation: Presentation;
+  /** Partido anotado en directo del que se importó (L7); falta si no viene de la nube. */
+  readonly liveSource?: LiveSource;
+}
+
+/** De dónde se importó un proyecto, para preguntar si reemplazarlo al importar de nuevo. */
+export interface LiveSource {
+  /** Código de lectura del partido. */
+  readonly code: string;
+  /** Set importado; `null` si es el partido entero. */
+  readonly setNumber: number | null;
 }
 
 export interface MatchInfo {

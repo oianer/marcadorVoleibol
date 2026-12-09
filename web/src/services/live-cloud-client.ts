@@ -12,6 +12,7 @@ import {
 } from '../domain/live-cloud';
 import type { LiveMatch } from '../domain/live-match';
 import { isLiveSummary, type LiveSummary } from '../domain/live-summary';
+import { parseCloudMatch } from '../import/project-parser';
 
 export type SendResult =
   | ({ readonly kind: 'saved' } & MatchSaved)
@@ -35,6 +36,14 @@ export type SummaryResult =
   /** No ha llegado respuesta: quien mira no tiene conexión. Se reintenta. */
   | { readonly kind: 'offline' }
   /** Límite de consultas o servidor no disponible. Se reintenta. */
+  | { readonly kind: 'unavailable' };
+
+/** El registro completo de un partido, para importarlo (L7). */
+export type LogResult =
+  | { readonly kind: 'record'; readonly record: CloudMatchRecord }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'offline' }
+  /** Límite de consultas, servidor no disponible o respuesta que no es un registro válido. */
   | { readonly kind: 'unavailable' };
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
@@ -75,16 +84,37 @@ export class LiveCloudClient {
 
   /** El resumen público de un partido por su código de lectura (L5). Sin credenciales. */
   async readSummary(code: string): Promise<SummaryResult> {
+    const response = await this.#read(`/api/live/${code}`);
+    if (typeof response === 'object') {
+      const summary = await readJson<unknown>(response);
+      return isLiveSummary(summary) ? { kind: 'summary', summary } : { kind: 'unavailable' };
+    }
+    return { kind: response };
+  }
+
+  /** El registro completo por su código de lectura, para importarlo (L7). Sin credenciales. */
+  async readLog(code: string): Promise<LogResult> {
+    const response = await this.#read(`/api/log/${code}`);
+    if (typeof response !== 'object') return { kind: response };
+    const body = await readJson<unknown>(response);
+    try {
+      if (typeof body !== 'object' || body === null || !('match' in body)) throw new Error();
+      return { kind: 'record', record: { code, match: parseCloudMatch(body.match) } };
+    } catch {
+      return { kind: 'unavailable' };
+    }
+  }
+
+  /** Lectura por código: la respuesta si es correcta o, si no, qué ha pasado. */
+  async #read(path: string): Promise<Response | 'missing' | 'offline' | 'unavailable'> {
     let response: Response;
     try {
-      response = await this.#fetch(`${this.#base}/api/live/${code}`, { method: 'GET', cache: 'no-store' });
+      response = await this.#fetch(this.#base + path, { method: 'GET', cache: 'no-store' });
     } catch {
-      return { kind: 'offline' };
+      return 'offline';
     }
-    if (response.status === 404) return { kind: 'missing' };
-    if (!response.ok) return { kind: 'unavailable' };
-    const summary = await readJson<unknown>(response);
-    return isLiveSummary(summary) ? { kind: 'summary', summary } : { kind: 'unavailable' };
+    if (response.status === 404) return 'missing';
+    return response.ok ? response : 'unavailable';
   }
 
   async #save(method: string, path: string, editKey: string, body: unknown): Promise<SendResult> {
