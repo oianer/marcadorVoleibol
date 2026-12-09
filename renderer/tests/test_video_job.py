@@ -85,15 +85,15 @@ def ready(make_package, make_video, folder):
         content = base64.b64encode(package.read_bytes()).decode()
         # It is a copy: from now on, it does not matter what happens to the project.
         package.unlink()
-        return ["id-1", content, str(path), str(folder), "fast"]
+        return ["id-1", content, str(path), str(folder), "fast", None]
 
     return make
 
 
-def start(api, args, overwrite=False):
+def start(api, args):
     prepared = api.prepare_video(*args)
     assert prepared["errors"] == []
-    api.start_video(prepared["id"], overwrite)
+    api.start_video(prepared["id"])
     return prepared
 
 
@@ -143,7 +143,7 @@ def test_file_that_is_not_a_video(api, tmp_path):
 
 def test_nothing_is_wrong(api, ready, folder, temporary):
     prepared = api.prepare_video(*ready())
-    assert prepared["id"] and prepared["warnings"] == [] and prepared["existing"] is None
+    assert prepared["id"] and prepared["warnings"] == []
     assert api.video_status() == {"state": "idle"}
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
 
@@ -155,7 +155,7 @@ def test_package_that_is_not_valid(api, ready):
     assert prepared["id"] is None and "no es un ZIP" in prepared["errors"][0]
 
 
-@pytest.mark.parametrize("index, value", [(0, 3), (1, "no!"), (2, "a.mp4"), (3, None), (4, "best")])
+@pytest.mark.parametrize("index, value", [(0, 3), (1, "no!"), (2, "a.mp4"), (3, None), (4, "best"), (5, 3)])
 def test_invalid_arguments(api, ready, index, value):
     args = ready()
     args[index] = value
@@ -175,13 +175,6 @@ def test_warnings(api, ready):
     assert prepared["id"] and "no se ver" in prepared["warnings"][0]
 
 
-def test_the_original_is_not_replaced(api, ready, folder):
-    args = ready()
-    name = start(api, args) and finish(api)["name"]
-    prepared = api.prepare_video(args[0], args[1], str(folder / name), args[3], args[4])
-    assert prepared["id"] is None and "vídeo original" in prepared["errors"][0]
-
-
 # --- Generating ---
 
 
@@ -192,7 +185,7 @@ def test_generate(api, ready, folder, temporary, opened):
     assert status == {
         "state": "done", "projectId": "id-1", "name": file.name, "path": str(file), "notices": [],
     }  # fmt: skip
-    assert file.name.endswith(" - marcador.mp4")
+    assert file.name == "Final.mp4"
     assert list(temporary.iterdir()) == []
     api.open_result_folder()
     assert opened == [folder]
@@ -212,11 +205,11 @@ def test_one_at_a_time(api, ready):
     start(api, args)
     other = api.prepare_video("id-2", *args[1:])
     with pytest.raises(RuntimeError):
-        api.start_video(other["id"], False)
+        api.start_video(other["id"])
     assert api.video_status()["projectId"] == "id-1"
     api.cancel_video()
     finish(api)
-    api.start_video(other["id"], False)
+    api.start_video(other["id"])
     assert api.video_status()["projectId"] == "id-2"
 
 
@@ -227,24 +220,27 @@ def test_each_preparation_is_used_once(api, ready):
     finish(api)
     for prepared in (old, last):
         with pytest.raises(ValueError):
-            api.start_video(prepared["id"], True)
+            api.start_video(prepared["id"])
 
 
-def test_replace(api, ready, folder):
+@pytest.mark.parametrize("name, expected", [
+    ("Set 1", "Set 1.mp4"), ("Set 1.mp4", "Set 1.mp4"), ("CON", "_CON.mp4"),
+])  # fmt: skip
+def test_chosen_name(api, ready, folder, name, expected):
+    start(api, [*ready()[:-1], name])
+    assert finish(api)["name"] == expected
+    assert [file.name for file in folder.iterdir()] == [expected]
+
+
+def test_repeat(api, ready, folder):
     args = ready()
     start(api, args)
-    previous = folder / finish(api)["name"]
-    previous.write_bytes(b"previous")
-    prepared = api.prepare_video(*args)
-    assert prepared["existing"] == previous.name and previous.read_bytes() == b"previous"
-
-    # Without permission, it is kept.
-    api.start_video(prepared["id"], False)
-    assert finish(api)["state"] == "failed" and previous.read_bytes() == b"previous"
-
-    start(api, args, overwrite=True)
-    assert finish(api)["state"] == "done"
-    assert list(folder.iterdir()) == [previous] and previous.stat().st_size > 1000
+    first = folder / finish(api)["name"]
+    content = first.read_bytes()
+    start(api, args)
+    status = finish(api)
+    assert status["name"] == f"{first.stem} (1).mp4" and status["path"] == str(folder / status["name"])
+    assert first.read_bytes() == content and len(list(folder.iterdir())) == 2
 
 
 def test_cancel(api, ready, folder, temporary):
@@ -273,7 +269,7 @@ def test_closing_cancels(api, jobs, ready, folder, temporary):
     jobs.close()
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
     with pytest.raises(RuntimeError):
-        api.start_video(api.prepare_video(*args)["id"], False)
+        api.start_video(api.prepare_video(*args)["id"])
 
 
 @pytest.mark.parametrize("error, message", [
@@ -295,14 +291,32 @@ def test_failure(api, ready, folder, opened, tmp_path, monkeypatch, caplog, erro
     assert opened == [tmp_path / "registro.txt"]
 
 
-@pytest.mark.parametrize("project, expected", [
-    ("Peñón vs Rivas", "Peñón vs Rivas - marcador"),
-    ('Final: A/B "2" <?>*|\\', "Final A B 2 - marcador"),
-    ("  ..  ", "partido - marcador"),
-    ("a" * 300, f"{'a' * 100} - marcador"),
+@pytest.mark.parametrize("chosen, match, expected", [
+    (None, "Peñón vs Rivas", "Peñón vs Rivas"),
+    ("", "Peñón vs Rivas", "Peñón vs Rivas"),
+    ("Set 1", "Peñón vs Rivas", "Set 1"),
+    ("Set 1.mp4", "P", "Set 1"),
+    ("Set 1.MP4 ", "P", "Set 1"),
+    (".mp4", "P", "P"),
+    ("a.mp4.mp4", "P", "a.mp4"),
+    ("Set 1.mov", "P", "Set 1.mov"),
+    ('Final: A/B "2" <?>*|\\', "P", "Final A B 2"),
+    (None, "Final: A/B", "Final A B"),
+    ("..\\..\\a", "P", "a"),
+    (" .. ", "P", "P"),
+    ("???", "  ..  ", "partido"),
+    ("CON", "P", "_CON"),
+    ("nul.mp4", "P", "_nul"),
+    ("Com1.set", "P", "_Com1.set"),
+    ("LPT9 .x", "P", "_LPT9 .x"),
+    (None, "aux", "_aux"),
+    ("Contra", "P", "Contra"),
+    ("COM10", "P", "COM10"),
+    ("a" * 300, "P", "a" * 100),
+    ("a" * 99 + " b", "P", "a" * 99),
 ])  # fmt: skip
-def test_output_name(project, expected):
-    assert output_name(project) == expected
+def test_output_name(chosen, match, expected):
+    assert output_name(chosen, match) == expected
 
 
 def test_playing_a_video(api, host, tmp_path):

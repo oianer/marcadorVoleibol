@@ -15,7 +15,7 @@ import { DesktopProjectRepository } from './desktop-project-repository';
 import { UnreadableProjectError } from './project-repository';
 import { DesktopSettings } from './desktop-settings';
 import { desktopShortcuts } from './shortcut-storage';
-import { VideoSettings } from './video-settings';
+import { chosenName, VideoSettings } from './video-settings';
 
 /** Lo que guardaría Python, en memoria. */
 let files: Map<string, string | null>;
@@ -39,7 +39,7 @@ beforeEach(() => {
     choose_folder: async () => null,
     check_video: async () => Promise.reject(new Error()),
     play_video: async () => null,
-    prepare_video: async () => ({ id: '1', errors: [], warnings: [], existing: null }),
+    prepare_video: async () => ({ id: '1', errors: [], warnings: [] }),
     start_video: async () => {},
     video_status: async () => ({ state: 'idle' }),
     cancel_video: async () => {},
@@ -202,7 +202,7 @@ it('guardar el ZIP pasa su contenido en base64', async () => {
 });
 
 describe('vídeo de cada proyecto', () => {
-  const NOTHING = { video: null, folder: null, quality: 'balanced' };
+  const NOTHING = { video: null, folder: null, quality: 'balanced', name: null };
   const openVideos = async () => new VideoSettings(await openSettings());
 
   it('se recuerda al reabrir, sin perder los atajos', async () => {
@@ -212,9 +212,9 @@ describe('vídeo de cada proyecto', () => {
     await Promise.all([
       videos.set('a', { video: 'C:\\Peñón.mp4' }),
       desktopShortcuts(opened).save({ ...DEFAULT_SHORTCUTS, pointA: 'l' }),
-      videos.set('a', { folder: 'D:\\', quality: 'high' }),
+      videos.set('a', { folder: 'D:\\', quality: 'high', name: 'Set 1' }),
     ]);
-    const choice = { video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high' };
+    const choice = { video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high', name: 'Set 1' };
     expect(videos.get('a')).toEqual(choice);
     expect((await openVideos()).get('a')).toEqual(choice);
     expect(desktopShortcuts(await openSettings()).load().pointA).toBe('l');
@@ -223,7 +223,7 @@ describe('vídeo de cada proyecto', () => {
   it('no pasa a la copia de un proyecto', async () => {
     const videos = await openVideos();
     const project = sampleProject();
-    await videos.set(project.id, { video: 'C:\\v.mp4' });
+    await videos.set(project.id, { video: 'C:\\v.mp4', name: 'Set 1' });
     expect(videos.get(duplicateProject(project).id)).toEqual(NOTHING);
   });
 
@@ -237,7 +237,7 @@ describe('vídeo de cada proyecto', () => {
     expect(reopened.get('b').video).toBe('C:\\b.mp4');
   });
 
-  it.each(['{"videos":3}', '{"videos":{"a":null}}', '{"videos":{"a":{"video":3,"quality":"x"}}}'])(
+  it.each(['{"videos":3}', '{"videos":{"a":null}}', '{"videos":{"a":{"video":3,"quality":"x","name":3}}}'])(
     'dañado: %s',
     async (content) => {
       settings = content;
@@ -256,10 +256,22 @@ describe('vídeo de cada proyecto', () => {
   });
 });
 
+it.each([
+  ['Set 1', 'Set 1'],
+  [' Set 1.mp4 ', 'Set 1'],
+  ['', null],
+  ['  ', null],
+  ['.mp4', null],
+  ['Peñón vs Rivas', null],
+  ['Peñón vs Rivas.MP4', null],
+])('nombre del vídeo escrito «%s»: se guarda %s', (text, expected) => {
+  expect(chosenName(text, 'Peñón vs Rivas')).toBe(expected);
+});
+
 it('para generar se pasa el ZIP en base64', async () => {
   const prepare = vi.spyOn(api, 'prepare_video');
   const zip = new Blob([new Uint8Array([0, 255, 128])]);
-  const options = { video: 'C:\\v.mp4', folder: 'C:\\', quality: 'fast' } as const;
+  const options = { video: 'C:\\v.mp4', folder: 'C:\\', quality: 'fast', name: 'Set 1' } as const;
   await createDesktop(api).prepareVideo('a', zip, options);
-  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast');
+  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1');
 });

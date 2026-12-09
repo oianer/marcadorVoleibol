@@ -85,12 +85,13 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 
 1. Comprueba que es el vídeo del partido; si no habías elegido ninguno, pulsa **Elegir vídeo…**.
 2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
-3. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-4. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.
+3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
+4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
+5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
-Al terminar, **Abrir carpeta** lleva al vídeo, un MP4 que se llama como el partido con ` - marcador` al final. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
+Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
 
 ## Copias de seguridad
 

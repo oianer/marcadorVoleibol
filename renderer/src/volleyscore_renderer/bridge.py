@@ -86,15 +86,17 @@ class Bridge:
     def check_video(self, path):
         return check_video(_path(path))
 
-    def prepare_video(self, project_id, content, video, folder, quality):
-        """`content`: the ZIP of the project, in base64."""
+    def prepare_video(self, project_id, content, video, folder, quality, name):
+        """`content`: the ZIP of the project, in base64. `name`: of the result, or `None`."""
         if not isinstance(project_id, str):
             raise ValueError("Invalid project identifier")
+        if name is not None and not isinstance(name, str):
+            raise ValueError("Invalid name")
         package = base64.b64decode(content, validate=True)
-        return self._jobs.prepare(project_id, package, _path(video), _path(folder), quality)
+        return self._jobs.prepare(project_id, package, _path(video), _path(folder), quality, name)
 
-    def start_video(self, prepared_id, overwrite):
-        self._jobs.start(prepared_id, overwrite)
+    def start_video(self, prepared_id):
+        self._jobs.start(prepared_id)
 
     def video_status(self):
         return self._jobs.status()

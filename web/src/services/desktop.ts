@@ -29,13 +29,11 @@ export interface PreparedVideo {
   readonly id: string | null;
   readonly errors: readonly string[];
   readonly warnings: readonly string[];
-  /** Archivo que se reemplazaría. */
-  readonly existing: string | null;
 }
 
 interface VideoJob {
   readonly projectId: string;
-  /** Del archivo. */
+  /** Del archivo; al terminar, aquel con el que se ha guardado. */
   readonly name: string;
 }
 
@@ -83,10 +81,16 @@ export interface Desktop {
   prepareVideo(
     projectId: string,
     zip: Blob,
-    options: { readonly video: string; readonly folder: string; readonly quality: Quality },
+    options: {
+      readonly video: string;
+      readonly folder: string;
+      readonly quality: Quality;
+      /** `null`: el del partido. */
+      readonly name: string | null;
+    },
   ): Promise<PreparedVideo>;
   /** `id` es el del último preparado. Solo puede haber uno en marcha. */
-  startVideo(id: string, overwrite: boolean): Promise<void>;
+  startVideo(id: string): Promise<void>;
   videoStatus(): Promise<VideoStatus>;
   cancelVideo(): Promise<void>;
   openResultFolder(): Promise<void>;
@@ -115,8 +119,9 @@ export interface PythonApi {
     video: string,
     folder: string,
     quality: string,
+    name: string | null,
   ): Promise<PreparedVideo>;
-  start_video(id: string, overwrite: boolean): Promise<void>;
+  start_video(id: string): Promise<void>;
   video_status(): Promise<VideoStatus>;
   cancel_video(): Promise<void>;
   open_result_folder(): Promise<void>;
@@ -155,9 +160,9 @@ export function createDesktop(api: PythonApi): Desktop {
     chooseFolder: (current) => api.choose_folder(current),
     checkVideo: (path) => api.check_video(path),
     playVideo: (path) => api.play_video(path),
-    prepareVideo: async (projectId, zip, { video, folder, quality }) =>
-      api.prepare_video(projectId, await encode(zip), video, folder, quality),
-    startVideo: (id, overwrite) => api.start_video(id, overwrite),
+    prepareVideo: async (projectId, zip, { video, folder, quality, name }) =>
+      api.prepare_video(projectId, await encode(zip), video, folder, quality, name),
+    startVideo: (id) => api.start_video(id),
     videoStatus: () => api.video_status(),
     cancelVideo: () => api.cancel_video(),
     openResultFolder: () => api.open_result_folder(),

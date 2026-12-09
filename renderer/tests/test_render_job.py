@@ -291,14 +291,12 @@ def test_qualities(make_video, make_job):
 # --- Existing files ---
 
 
-@pytest.mark.parametrize("overwrite", [False, True])
 @pytest.mark.parametrize("name", ["a", "A"])
-def test_never_over_the_original(make_video, make_job, tmp_path, overwrite, name):
+def test_never_over_the_original(make_video, make_job, tmp_path, name):
     original = make_video("a.mp4", size=SIZE)
     before = digest(original)
-    job = make_job(original, folder=tmp_path, name=name, overwrite=overwrite)
-    with pytest.raises(RendererError, match="no puede reemplazar al vídeo original"):
-        render(job)
+    result = render(make_job(original, folder=tmp_path, name=name)).file
+    assert result == tmp_path / f"{name} (1).mp4"
     assert digest(original) == before
 
 
@@ -321,33 +319,47 @@ def test_original_called_like_the_partial_file(make_video, make_job, tmp_path, c
     assert digest(original) == before
 
 
-def test_existing_file(make_video, make_job, folder):
-    job = make_job(make_video("a.mp4", size=SIZE))
+@pytest.mark.parametrize("existing, expected", [
+    ([], "Final.mp4"),
+    (["Final.mp4"], "Final (1).mp4"),
+    (["final.MP4"], "Final (1).mp4"),
+    (["Final.mp4", "Final (1).mp4"], "Final (2).mp4"),
+    (["Final.mp4", "Final (2).mp4"], "Final (1).mp4"),
+    (["Final (1).mp4"], "Final.mp4"),
+])  # fmt: skip
+def test_existing_files(make_video, make_job, folder, existing, expected):
+    for name in existing:
+        (folder / name).write_bytes(name.encode())
+    assert render(make_job(make_video("a.mp4", size=SIZE), name="Final")).file == folder / expected
+    assert all((folder / name).read_bytes() == name.encode() for name in existing)
+    assert len(list(folder.iterdir())) == len(existing) + 1
+
+
+def test_name_that_ends_in_a_number(make_video, make_job, folder):
+    job = make_job(make_video("a.mp4", size=SIZE), name="Final (1)")
     job.output.write_bytes(b"x")
-    with pytest.raises(RendererError, match="Ya existe"):
-        render(job)
-    assert job.output.read_bytes() == b"x"
-    render(replace(job, overwrite=True))
-    assert job.output.stat().st_size > 1000
-    assert list(folder.iterdir()) == [job.output]
+    assert render(job).file.name == "Final (1) (1).mp4"
 
 
 def test_file_created_meanwhile(make_video, make_job, folder):
     job = make_job(make_video("a.mp4", size=SIZE))
     result = render(job, lambda progress: job.output.write_bytes(b"x")).file
-    assert result == folder / f"{job.name} (2).mp4"
+    assert result == folder / f"{job.name} (1).mp4"
     assert job.output.read_bytes() == b"x"
     assert len(list(folder.iterdir())) == 2
 
 
-def test_existing_file_in_use(make_video, make_job, monkeypatch):
-    monkeypatch.setattr(render_job, "_RETRY_SECONDS", 0)
-    job = make_job(make_video("a.mp4", size=SIZE), overwrite=True)
-    job.output.write_bytes(b"x")
-    # On Windows a file that is open cannot be replaced.
-    with job.output.open("rb"):
-        result = render(job).file
-    assert result.name == f"{job.name} (2).mp4"
+def test_file_created_at_the_last_moment(make_video, make_job, monkeypatch):
+    job = make_job(make_video("a.mp4", size=SIZE))
+    rename = Path.rename
+
+    def rename_late(path, target):
+        if target == job.output:
+            target.write_bytes(b"x")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", rename_late)
+    assert render(job).file.name == f"{job.name} (1).mp4"
     assert job.output.read_bytes() == b"x"
 
 
@@ -400,8 +412,8 @@ def test_cancel(long_video, make_job, folder, temporary, monkeypatch):
     assert digest(long_video) == before
 
 
-def test_cancel_keeps_the_file_that_was_to_be_replaced(make_video, make_job, folder):
-    job = make_job(make_video("a.mp4", size=SIZE), overwrite=True)
+def test_cancel_keeps_the_file_with_that_name(make_video, make_job, folder):
+    job = make_job(make_video("a.mp4", size=SIZE))
     job.output.write_bytes(b"x")
     cancel = Event()
     with pytest.raises(JobCancelled):
