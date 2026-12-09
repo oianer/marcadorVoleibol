@@ -38,7 +38,7 @@ export interface ScoreboardState {
 export interface ScoreboardSlots {
   /** Marcas de tiempos muertos por equipo. */
   readonly marks: number;
-  /** Resultados de sets anteriores. */
+  /** Resultados de sets anteriores, sin el último del partido. */
   readonly results: number;
   /** El partido llega a terminar. */
   readonly matchEnd: boolean;
@@ -101,6 +101,8 @@ const DASH_WIDTH = 0.7;
 const PAIR_GAP = 1.4;
 const STRIP_PADDING = 4;
 const LOSER_OPACITY = 0.55;
+/** Lo que se desvían los cálculos con decimales. */
+const ROUNDING = 1e-6;
 
 const TEAM_IDS = ['A', 'B'] as const;
 
@@ -153,8 +155,12 @@ export function drawScoreboard(
   const { previousSets, timeoutNotice } = design.visible;
   const results = previousSets ? state.resultsBefore : [];
   const missing = previousSets ? Math.max(0, slots.results - results.length) : 0;
-  const build = (resultsBefore: readonly SetResult[], matchEnd: TeamId | null) =>
-    buildBoard(design, teams, { ...state, resultsBefore, matchEnd }, measure, slots);
+  const build = (earlier: readonly SetResult[], matchEnd: TeamId | null) => {
+    // Terminado el partido, el último set pasa a verse como los demás (U1).
+    const last = previousSets && matchEnd ? [{ score: state.score, winner: matchEnd }] : [];
+    const shown = { ...state, results: [...earlier, ...last], matchEnd };
+    return buildBoard(design, teams, shown, measure, slots);
+  };
 
   // Al terminar el partido puede crecer: la imagen mide lo que el mayor de los dos (F2).
   const all = [...results, ...Array<SetResult>(missing).fill(BLANK_RESULT)];
@@ -204,22 +210,38 @@ function before(anchor: VerticalAnchor | HorizontalAnchor, free: number): number
 interface Board {
   readonly width: number;
   readonly height: number;
+  readonly rowHeight: number;
   /** Cifras de los sets anteriores en el horizontal. */
   readonly resultSize: number;
   readonly draw: (left: number, top: number) => string;
+}
+
+interface BoardState extends Omit<ScoreboardState, 'resultsBefore'> {
+  /** Los que se ven. */
+  readonly results: readonly SetResult[];
+}
+
+/** Con los sets anteriores a la vista, al terminar el partido no se ven los puntos (U2). */
+function hidesScore({ visible }: ScoreboardDesign, { matchEnd }: BoardState): boolean {
+  return visible.previousSets && matchEnd !== null;
 }
 
 /** El marcador sin letrero; `null` si no hay nada que mostrar. */
 function buildBoard(
   design: ScoreboardDesign,
   teams: PerTeam<Team>,
-  state: ScoreboardState,
+  state: BoardState,
   measure: TextMeasurer,
   slots: ScoreboardSlots,
 ): Board | null {
   const rows = layOut(design, teams, state, measure, slots.marks).filter((row) => row.length > 0);
-  const inStrip = design.layout === 'horizontal' ? state.resultsBefore : [];
+  const inStrip = design.layout === 'horizontal' ? state.results : [];
   if (rows.length === 0 && inStrip.length === 0) return null;
+
+  // Como estaba justo antes de terminar el partido, para que nada cambie de tamaño (U3).
+  const unfinished = { ...state, results: state.results.slice(0, -1), matchEnd: null };
+  const ended = hidesScore(design, state);
+  const usual = ended ? buildBoard(design, teams, unfinished, measure, slots) : null;
 
   const { border, radius, gap } = design;
   const inset = border.width + gap;
@@ -237,8 +259,9 @@ function buildBoard(
     MARKS_GAP +
     Math.max(...hosts.map(({ marks }) => marks!.below - (marks!.lifted ? lift : 0)));
   const marksBottom = hosts.length > 0 ? marksTop + markSide : 0;
-  const rowHeight =
+  const ownRowHeight =
     Math.max(marksBottom * 2, ...cells.map((cell) => cell.height)) + PADDING_Y * 2;
+  const rowHeight = Math.max(ownRowHeight, usual?.rowHeight ?? 0);
   const rowWidth = (row: readonly Cell[]) =>
     row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
   const rowsHeight = rows.length * (rowHeight + gap) - gap;
@@ -248,26 +271,30 @@ function buildBoard(
   let height = Math.ceil(rowsHeight + inset * 2);
   let resultSize = design.sizes.score * RESULT_SIZE;
   const heightFor = (size: number) => Math.ceil(rowsHeight + inset * 2 + gap + stripHeight(size));
-  // Los sets ganados que aparecen al terminar el partido no cambian el tamaño de los resultados (F3).
-  const usual =
-    inStrip.length > 0 && state.matchEnd && !design.visible.setsWon
-      ? buildBoard(design, teams, { ...state, matchEnd: null }, measure, slots)
-      : null;
+  const widthOf = (count: number) => pairsWidth(count, resultSize, design, measure);
+  const sidesFor = (boardWidth: number) =>
+    Math.max(
+      inset + STRIP_PADDING,
+      cornerInset(radius, boardWidth, heightFor(resultSize), inset + STRIP_PADDING),
+    );
   if (usual) {
     resultSize = usual.resultSize;
-    width = Math.max(width, usual.width);
-    height = heightFor(resultSize);
-  } else if (inStrip.length > 0) {
-    const widthOf = (count: number) => pairsWidth(count, resultSize, design, measure);
+  } else if (design.layout === 'horizontal' && design.visible.previousSets && !ended) {
     // Sin nada más, no hay un ancho al que ajustarse.
     if (rows.length === 0) width = Math.ceil(widthOf(inStrip.length) + (inset + PADDING) * 2);
     // Con el tamaño para todos los que llegue a haber, para que no encojan al añadirse.
-    const count = rows.length === 0 ? inStrip.length : Math.max(slots.results, inStrip.length);
-    const sides = Math.max(
-      inset + STRIP_PADDING,
-      cornerInset(radius, width, heightFor(resultSize), inset + STRIP_PADDING),
-    );
-    resultSize *= Math.min(1, Math.max(1, width - sides * 2) / widthOf(count));
+    const most = Math.max(slots.results + (slots.matchEnd ? 1 : 0), inStrip.length);
+    const count = rows.length === 0 ? inStrip.length : most;
+    if (count > 0) {
+      resultSize *= Math.min(1, Math.max(1, width - sidesFor(width) * 2) / widthOf(count));
+    }
+  }
+  if (inStrip.length > 0) {
+    if (ended) {
+      // Sin los puntos, la fila puede ser más estrecha que los resultados.
+      const needed = widthOf(inStrip.length) + sidesFor(Infinity) * 2;
+      width = Math.max(width, Math.ceil(needed - ROUNDING));
+    }
     height = heightFor(resultSize);
   }
 
@@ -280,9 +307,14 @@ function buildBoard(
     rows.forEach((row, index) => {
       const y = top + inset + index * (rowHeight + gap);
       const center = y + rowHeight / 2;
-      // Solo sobra ancho si los resultados ocupan más que la fila.
-      let x = left + inset + (width - rowsWidth) / 2;
+      let x = left + inset;
+      let team: TeamId = 'A';
       for (const cell of row) {
+        if (cell.team !== team) {
+          // Si los resultados ocupan más que la fila, lo que sobra queda entre los dos equipos.
+          if (design.layout === 'horizontal') x += width - rowsWidth;
+          team = cell.team;
+        }
         if (cell.fill !== null) {
           const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
           parts.push(tag('rect', { ...box, fill: cell.fill }));
@@ -315,7 +347,7 @@ function buildBoard(
     }
     return parts.join('');
   };
-  return { width, height, resultSize, draw };
+  return { width, height, rowHeight, resultSize, draw };
 }
 
 // --- Sets anteriores (S3) ---
@@ -415,7 +447,7 @@ function marksWidth(count: number, side: number): number {
 /** `x` es el borde izquierdo de la celda e `y`, el superior de las marcas. */
 function drawMarks(
   { team, color, center }: Marks,
-  state: ScoreboardState,
+  state: BoardState,
   x: number,
   y: number,
   side: number,
@@ -507,6 +539,7 @@ interface Marks {
 }
 
 interface Cell extends Omit<Item, 'draw' | 'anchor'> {
+  readonly team: TeamId;
   /** `lift`: lo que sube el escudo. */
   readonly draw: (x: number, centerY: number, lift: number) => string;
   /** `null`: se ve el fondo del marcador. */
@@ -519,12 +552,13 @@ interface Cell extends Omit<Item, 'draw' | 'anchor'> {
 function layOut(
   design: ScoreboardDesign,
   teams: PerTeam<Team>,
-  state: ScoreboardState,
+  state: BoardState,
   measure: TextMeasurer,
   markSlots: number,
 ): Cell[][] {
   const { visible, fontFamily, sizes, colors } = design;
   const compact = design.layout === 'compact';
+  const showScore = visible.score && !hidesScore(design, state);
   const showMarks = visible.timeouts && markSlots > 0;
   const teamColors = (id: TeamId) => colorsOf(design, teams[id]);
 
@@ -620,6 +654,7 @@ function layOut(
     const [anchored] = items[id].flatMap((item) => placed.filter((p) => p.item === item && item.anchor));
     const anchor = anchored?.item.anchor;
     return {
+      team: id,
       width,
       height: Math.max(0, ...items[id].map((item) => item.height)),
       fill: teamColors(id).primary,
@@ -656,6 +691,7 @@ function layOut(
     const text = String(value);
     const fitted = fit(size, slot, measure(text, fontFamily));
     return {
+      team: id,
       width,
       height: size * 1.1,
       fill,
@@ -679,6 +715,7 @@ function layOut(
     const size = sizes.score * RESULT_SIZE;
     const width = resultWidth(size, design, measure) + size * RESULT_MARGIN * 2;
     return {
+      team: id,
       width,
       height: size * RESULT_HEIGHT,
       fill: null,
@@ -700,10 +737,10 @@ function layOut(
       ...(hasItems ? [teamCell(id, mirrored)] : []),
       // Al terminar el partido se ven siempre; lo demás va como si no estuvieran (F3).
       ...(visible.setsWon || state.matchEnd
-        ? [numberCell(id, state.setsWon[id], 1, setsSize, secondary, text, underNumbers && !visible.score)]
+        ? [numberCell(id, state.setsWon[id], 1, setsSize, secondary, text, underNumbers && !showScore)]
         : []),
-      ...(compact ? state.resultsBefore.map((result) => resultCell(id, result)) : []),
-      ...(visible.score ? [numberCell(id, state.score[id], 2, sizes.score, null, colors.text, underNumbers)] : []),
+      ...(compact ? state.results.map((result) => resultCell(id, result)) : []),
+      ...(showScore ? [numberCell(id, state.score[id], 2, sizes.score, null, colors.text, underNumbers)] : []),
     ];
     return mirrored ? cells.reverse() : cells;
   };
