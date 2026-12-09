@@ -43,3 +43,32 @@ export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
     updatedAt: match.updatedAt,
   };
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+const isScore = (value: unknown): value is Score =>
+  isRecord(value) && Number.isInteger(value.A) && Number.isInteger(value.B);
+const isTeam = (value: unknown): boolean =>
+  isRecord(value) && typeof value.name === 'string' && typeof value.color === 'string';
+const isTeamId = (value: unknown): value is TeamId => value === 'A' || value === 'B';
+
+/** Comprueba la forma de lo que llega por la red antes de dibujarlo. */
+export function isLiveSummary(value: unknown): value is LiveSummary {
+  return (
+    isRecord(value) &&
+    isRecord(value.teams) &&
+    isTeam(value.teams.A) &&
+    isTeam(value.teams.B) &&
+    (value.bestOf === 3 || value.bestOf === 5) &&
+    ['playing', 'set_won', 'between_sets', 'finished'].includes(value.phase as string) &&
+    Number.isInteger(value.setNumber) &&
+    isScore(value.score) &&
+    isScore(value.setsWon) &&
+    Array.isArray(value.sets) &&
+    value.sets.every((set) => isRecord(set) && isScore(set.score) && isTeamId(set.winner)) &&
+    isScore(value.timeouts) &&
+    isTeamId(value.serving) &&
+    (value.winner === null || isTeamId(value.winner)) &&
+    typeof value.updatedAt === 'string'
+  );
+}

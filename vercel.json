@@ -7,6 +7,13 @@
   "installCommand": "npm ci --prefix web",
   "buildCommand": "npm run build --prefix web",
   "outputDirectory": "web/dist",
+  "redirects": [
+    {
+      "source": "/v/:code",
+      "destination": "/#/ver/:code",
+      "permanent": false
+    }
+  ],
   "regions": [
     "fra1"
   ]

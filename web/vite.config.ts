@@ -10,6 +10,12 @@ const devApi: Plugin = {
     // Se carga con Vite, como el resto del código de `src/`.
     const module = (await server.ssrLoadModule('/src/server/dev-api.ts')) as typeof import('./src/server/dev-api');
     server.middlewares.use(module.devLiveApi());
+    // Como la redirección de `vercel.json`: `/v/<código>` lleva a seguir el partido.
+    server.middlewares.use((request, response, next) => {
+      const code = /^\/v\/([^/?#]+)\/?(?:\?.*)?$/.exec(request.url ?? '')?.[1];
+      if (!code) return next();
+      response.writeHead(307, { Location: `/#/ver/${code}` }).end();
+    });
   },
 };
 

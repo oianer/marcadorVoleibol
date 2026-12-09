@@ -57,7 +57,7 @@ function createOtherView(
       if (live) return createLiveView(live, route.matchId, route.editKey, signal);
       break;
     case 'follow':
-      if (live) return createFollowView(route.code);
+      if (live) return createFollowView(route.code, signal);
       break;
     case 'home':
       break;
@@ -111,8 +111,8 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     const { signal } = leaving;
     const route = parseHash(location.hash);
 
-    // La pantalla de anotar ocupa todo el móvil: sin cabecera ni márgenes.
-    const liveScreen = route.kind === 'live' && context.live !== null;
+    // Anotar y seguir ocupan todo el móvil: sin cabecera ni márgenes.
+    const liveScreen = (route.kind === 'live' || route.kind === 'follow') && context.live !== null;
     header.hidden = liveScreen;
     main.classList.toggle('live-main', liveScreen);
 
