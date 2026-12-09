@@ -14,6 +14,7 @@ from .desktop import TITLE, DesktopWindow
 from .errors import RendererError
 from .self_test import OPTION, self_test
 from .single_instance import SingleInstance, bring_to_front
+from .unblock import program_folder, unblock
 
 _log = logging.getLogger(__name__)
 _MAX_LOG_BYTES = 1_000_000
@@ -66,6 +67,7 @@ def main() -> None:
     option = sys.argv[1] if len(sys.argv) > 1 else None
     log_file = start_log(data_folder())
     _log.info("VolleyScore %s (%s)", __version__, build_date() or "development")
+    unblock(program_folder())
     if option == OPTION:
         sys.exit(self_test(sys.argv[2:]))
     try:
