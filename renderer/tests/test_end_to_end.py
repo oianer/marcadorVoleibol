@@ -7,6 +7,7 @@ packages are what it exports.
 import io
 import re
 import subprocess
+from array import array
 from fractions import Fraction
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -18,7 +19,7 @@ from conftest import FIXTURES
 from test_render_job import audio_packets, digest, instants, streams
 from volleyscore_renderer.composition import FAST
 from volleyscore_renderer.preflight import check_inputs
-from volleyscore_renderer.rasterizer import rasterize
+from volleyscore_renderer.rasterizer import rasterize, rasterize_screen
 from volleyscore_renderer.render_job import RenderJob, render
 
 WIDTH, HEIGHT = 640, 360
@@ -38,6 +39,16 @@ class Case(NamedTuple):
     # From each millisecond: sets, results and points of each team, whether A serves, their time-outs and
     # the notice. `None`: no scoreboard.
     timeline: list
+    # Duration of each screen before the recording, in milliseconds, in order.
+    intro: tuple[int, ...] = ()
+
+    @property
+    def intro_seconds(self):
+        return Fraction(sum(self.intro), 1000)
+
+    @property
+    def intro_frames(self):
+        return round(self.intro_seconds * Fraction(RATE))
 
 
 MATCH = Case(
@@ -82,6 +93,8 @@ LAST_SET = Case(
         (50_000, ((3, 25, 22, 25, 25), (1, 21, 25, 19, 19), True, (2, 2), "FIN DEL PARTIDO")),
     ],
 )
+# The same match with a cover of 3 seconds and the line-up, of 4: the recording starts at 7 seconds.
+PRESENTATION = MATCH._replace(file="presentation.zip", intro=(3000, 4000))
 # Of the luminance, out of 255.
 TOLERANCE = 3
 
@@ -103,7 +116,7 @@ def meaning(svg):
     return *numbers, svg.index(ball) < start_b, timeouts, notice
 
 
-@pytest.fixture(scope="module", params=[MATCH, LAST_SET], ids=lambda case: case.file)
+@pytest.fixture(scope="module", params=[MATCH, LAST_SET, PRESENTATION], ids=lambda case: case.file)
 def result(request, tools, tmp_path_factory):
     case = request.param
     folder = tmp_path_factory.mktemp("partido")
@@ -115,7 +128,8 @@ def result(request, tools, tmp_path_factory):
          "-i", f"color={color}:size={WIDTH}x{HEIGHT}:rate={RATE}:duration={SECONDS},format=gbrp",
          "-f", "lavfi",
          "-i", f"testsrc2=size={MOVING[0]}x{MOVING[1]}:rate={RATE}:duration={SECONDS},format=gbrp",
-         "-f", "lavfi", "-i", f"aevalsrc='sin(2*PI*(300+20*t)*t)':s=48000:d={SECONDS}",
+         # Unlike a tone, noise matches itself only once.
+         "-f", "lavfi", "-i", f"anoisesrc=color=pink:amplitude=0.3:seed=7:r=48000:d={SECONDS}",
          # A picture that moves, away from the scoreboard.
          "-filter_complex", "[0][1]overlay=format=gbrp,scale=out_color_matrix=bt709:out_range=tv,"
          "format=yuv420p,setparams=colorspace=bt709[v]", "-map", "[v]", "-map", "2",
@@ -126,11 +140,17 @@ def result(request, tools, tmp_path_factory):
 
     checks = check_inputs(FIXTURES / case.file, original, lambda: tools)
     assert checks.errors == checks.warnings == ()
-    job = RenderJob(
-        checks.package, checks.video, checks.tools, folder, "Final", quality=FAST
+    assert tuple(screen.duration_ms for screen in checks.package.intro.screens) == case.intro
+    job = RenderJob(checks.package, checks.video, checks.tools, folder, "Final", quality=FAST)
+    done = render(job)
+    return SimpleNamespace(
+        case=case,
+        package=checks.package,
+        original=original,
+        before=before,
+        mp4=done.file,
+        notices=done.notices,
     )
-    mp4 = render(job).file
-    return SimpleNamespace(case=case, package=checks.package, original=original, before=before, mp4=mp4)
 
 
 @pytest.fixture(scope="module")
@@ -179,25 +199,48 @@ def said_at(case, instant):
     return [said for from_ms, said in case.timeline if from_ms <= instant * 1000][-1]
 
 
+def screen_at(case, instant):
+    """Number of the screen of the intro that is shown at that instant of the MP4, from 1."""
+    ends = [sum(case.intro[: number + 1]) for number in range(len(case.intro))]
+    return next(number for number, end in enumerate(ends, 1) if instant * 1000 < end)
+
+
 def test_times_of_the_mp4(result, pictures, tools):
+    """The screens in their order, and then each scoreboard in its instant of the recording."""
+    case, skipped = result.case, result.case.intro_frames
     times = instants(result.original, tools)
     assert len(times) == 1799
-    found = seen(tools, pictures, result.case.area, ("-i", result.mp4), "[0:v]")
-    assert found == [said_at(result.case, time) for time in times]
+    video = f"[0:v]trim=start_frame={skipped}," if skipped else "[0:v]"
+    found = seen(tools, pictures, case.area, ("-i", result.mp4), video)
+    assert found == [said_at(case, time) for time in times]
+    if not skipped:
+        return
+    intro = result.package.intro
+    screens = {
+        number: Image.open(
+            io.BytesIO(rasterize_screen(screen.frame, WIDTH, HEIGHT, intro.background))
+        ).convert("RGBA")
+        for number, screen in enumerate(intro.screens, 1)
+    }
+    video = f"[0:v]trim=end_frame={skipped},"
+    found = seen(tools, screens, (0, 0, WIDTH, HEIGHT), ("-i", result.mp4), video)
+    assert found == [screen_at(case, time) for time in instants(result.mp4, tools)[:skipped]]
+    assert found[0] == 1 and found[-1] == len(case.intro)
 
 
 def test_position(result, tools):
     """Where the picture has changed."""
 
-    def frame(path):
+    def frame(path, seconds):
         raw = subprocess.run(
-            [tools.ffmpeg, "-v", "error", "-ss", "3", "-i", path, "-frames:v", "1",
+            [tools.ffmpeg, "-v", "error", "-ss", f"{float(seconds)}", "-i", path, "-frames:v", "1",
              "-vf", "format=gray", "-f", "rawvideo", "-"],
             check=True, capture_output=True, timeout=60,
         ).stdout  # fmt: skip
         return Image.frombytes("L", (WIDTH, HEIGHT), raw)
 
-    changed = ImageChops.difference(frame(result.original), frame(result.mp4)).point(lambda v: v > 30 and 255)
+    later = frame(result.mp4, 3 + result.case.intro_seconds)
+    changed = ImageChops.difference(frame(result.original, 3), later).point(lambda v: v > 30 and 255)
     # The picture that moves changes a little when it is compressed again.
     changed.paste(0, (0, 0, *MOVING))
     left, top, width, height = result.case.board
@@ -206,25 +249,81 @@ def test_position(result, tools):
 
 
 def test_instants(result, tools):
+    """Those of the recording, later by exactly what the intro lasts; before them, evenly spaced."""
     old, new = instants(result.original, tools), instants(result.mp4, tools)
-    assert len(new) == len(old)
-    assert max(abs(a - b) for a, b in zip(old, new, strict=True)) < Fraction(1, 1000)
+    case = result.case
+    intro, recording = new[: case.intro_frames], new[case.intro_frames :]
+    assert len(recording) == len(old)
+    late = [b - a - case.intro_seconds for a, b in zip(old, recording, strict=True)]
+    assert max(map(abs, late)) < Fraction(1, 1000)
+    step = case.intro_seconds / case.intro_frames if intro else 0
+    assert all(abs(time - n * step) < Fraction(1, 1000) for n, time in enumerate(intro))
+
+
+AUDIO_RATE = 8000
+
+
+def samples(path, tools):
+    """The first audio track, mono, from the start of the file."""
+    raw = subprocess.run(
+        [tools.ffmpeg, "-v", "error", "-i", path, "-map", "0:a:0", "-af",
+         f"aresample={AUDIO_RATE}:async=1:first_pts=0", "-f", "s16le", "-ac", "1", "-",
+         # Not used, but otherwise the start of the file could be that of the audio.
+         "-map", "0:v", "-c", "copy", "-f", "null", "-"],
+        check=True, capture_output=True, timeout=120,
+    ).stdout  # fmt: skip
+    return array("h", raw)
+
+
+def lag(reference, signal, at, search):
+    """Samples by which `signal` is late on the second of `reference` that starts at `at`."""
+    window = reference[at : at + AUDIO_RATE]
+
+    def correlation(shift):
+        return sum(a * b for a, b in zip(window, signal[at + shift : at + shift + AUDIO_RATE], strict=True))
+
+    return max(range(-search, search + 1), key=correlation)
 
 
 def test_audio(result, tools):
     (old,), (new,) = streams(result.original, tools, "audio"), streams(result.mp4, tools, "audio")
-    assert new["codec_name"] == old["codec_name"] == "aac"
-    assert float(new["duration"]) == pytest.approx(float(old["duration"]), abs=0.001)
-    assert float(new["start_time"]) == pytest.approx(float(old["start_time"]), abs=0.001)
-    packets = audio_packets(result.original, tools)
-    assert len(packets) > 2000 and audio_packets(result.mp4, tools) == packets
+    assert old["codec_name"] == new["codec_name"] == "aac"
+    case = result.case
+    delay = float(case.intro_seconds)
+    assert float(new["duration"]) == pytest.approx(float(old["duration"]) + delay, abs=0.05)
+    if not case.intro:
+        assert float(new["start_time"]) == pytest.approx(float(old["start_time"]), abs=0.001)
+        packets = audio_packets(result.original, tools)
+        assert len(packets) > 2000 and audio_packets(result.mp4, tools) == packets
+        assert result.notices == ()
+        return
+    (notice,) = result.notices
+    assert "presentación" in notice
+    before, after = samples(result.original, tools), samples(result.mp4, tools)
+    # Silence while the screens last; the end of the last one may get some noise when it is encoded.
+    start = round(delay * AUDIO_RATE)
+    assert max(map(abs, after[: start - AUDIO_RATE // 100])) < 30
+    # The noise, as loud and in the same instant, near the start, in the middle and near the end.
+    shifted = after[start:]
+    for second in (1, 30, SECONDS - 2):
+        assert lag(before, shifted, second * AUDIO_RATE, AUDIO_RATE // 100) == 0
+    level = [sum(map(abs, part)) for part in (before, after[start:])]
+    assert level[1] == pytest.approx(level[0], rel=0.02)
 
 
 def test_resolution(result, tools):
-    for path in (result.original, result.mp4):
+    frames = 1799 + result.case.intro_frames
+    for path, count in ((result.original, 1799), (result.mp4, frames)):
         (stream,) = streams(path, tools, "video")
-        assert (stream["width"], stream["height"], stream["avg_frame_rate"]) == (WIDTH, HEIGHT, RATE)
-        assert stream["nb_read_frames"] == "1799"
+        assert (stream["width"], stream["height"], stream["nb_read_frames"]) == (WIDTH, HEIGHT, str(count))
+        # The intro is evenly spaced in its exact duration, which is not a whole number of frames: its rate
+        # is not exactly that of the recording, whose instants `test_instants` checks.
+        assert float(Fraction(stream["avg_frame_rate"])) == pytest.approx(float(Fraction(RATE)), rel=0.001)
+        if path == result.original or not result.case.intro:
+            assert stream["avg_frame_rate"] == stream["r_frame_rate"] == RATE
+    (video,) = streams(result.mp4, tools, "video")
+    expected = SECONDS + result.case.intro_seconds
+    assert float(video["duration"]) == pytest.approx(float(expected), abs=1 / 30)
 
 
 def test_original_untouched(result):

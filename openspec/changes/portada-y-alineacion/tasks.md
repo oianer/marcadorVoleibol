@@ -19,5 +19,5 @@
 
 ## 4. [OPUS] Verificación integral
 
-- [ ] 4.1 Automatizar del proyecto con presentación al MP4; verificar duración, orden de las pantallas, tiempos del marcador y audio
+- [x] 4.1 Automatizar del proyecto con presentación al MP4; verificar duración, orden de las pantallas, tiempos del marcador y audio
 - [ ] 4.2 Recorrido completo con el ejecutable y una grabación real; verificar la legibilidad a 720p
