@@ -49,7 +49,7 @@ El sistema MUST permitir indicar por equipo hasta 14 jugadoras con dorsal, nombr
 
 #### Scenario: Sin jugadoras
 - **WHEN** la alineación está activada pero ningún equipo tiene jugadoras
-- **THEN** se avisa al exportar y no se incluye esa pantalla
+- **THEN** se avisa antes de generar el vídeo y no se incluye esa pantalla
 
 ### Requirement: Duración
 El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos, con 8 para la portada y 10 para la alineación por defecto. La portada va primero.
@@ -59,7 +59,7 @@ El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos,
 - **THEN** la grabación empieza a los 18 segundos del vídeo final
 
 ### Requirement: Aspecto y vista previa
-Las pantallas MUST usar los colores y la tipografía del diseño en uso, y MUST poder verse en la web tal como saldrán antes de exportar.
+Las pantallas MUST usar los colores y la tipografía del diseño en uso, y MUST poder verse en la aplicación tal como saldrán antes de generar el vídeo.
 
 #### Scenario: Cambiar el diseño
 - **WHEN** el usuario cambia la tipografía del diseño
@@ -75,3 +75,7 @@ Los tiempos de los eventos MUST seguir refiriéndose al vídeo original, con o s
 #### Scenario: Punto
 - **WHEN** hay 18 segundos de presentación y un punto en 05:00
 - **THEN** el marcador cambia en el mismo momento del juego, en 05:18 del vídeo final
+
+#### Scenario: Anotar con el reproductor
+- **WHEN** la presentación está activada y se toma un tiempo en el reproductor
+- **THEN** el reproductor muestra la grabación original, sin presentación, y el tiempo se refiere a ella
