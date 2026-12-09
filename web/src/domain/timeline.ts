@@ -1,9 +1,11 @@
 // Línea temporal del marcador: qué se ve desde cada milisegundo (D1, D4). Función pura.
-import { checkEvents, type EventIssue } from './event-issues';
+import { EVENT_LABELS } from './event-labels';
+import { checkEvents, type CheckedStep, type EventIssue } from './event-issues';
 import { initialMatchState, replay, type MatchStep } from './match-state';
 import { overlayStartMs } from './overlay-visibility';
 import type { Milliseconds, Project, TeamId } from './project';
 import { scoreboardState, type ScoreboardState } from './scoreboard-svg';
+import { formatTime } from './video-time';
 
 export type TimelineSource = Pick<
   Project,
@@ -18,15 +20,34 @@ export interface ScoreboardChange {
   readonly state: ScoreboardState;
 }
 
+/** Los avisos de tiempo que impiden generar el vídeo. */
+const TIME_PROBLEM_CODES: readonly EventIssue['code'][] = [
+  'time_missing',
+  'time_negative',
+  'time_out_of_order',
+];
+
+/** Cuántos eventos se nombran en un aviso; del resto solo se dice cuántos son. */
+export const MAX_NAMED_EVENTS = 5;
+
+/** Si el evento tiene un tiempo que impide generar el vídeo. */
+export function hasTimeProblem({ issues }: Pick<CheckedStep, 'issues'>): boolean {
+  return issues.some(({ code }) => TIME_PROBLEM_CODES.includes(code));
+}
+
 /** Por qué no se puede generar el vídeo; vacío si se puede. */
 export function timelineProblems(project: TimelineSource): string[] {
   if (project.events.length === 0) return ['No hay ningún evento registrado.'];
 
-  const issues = checkEvents(project).flatMap((step) => step.issues);
+  const steps = checkEvents(project);
   const problems: string[] = [];
   const add = (code: EventIssue['code'], one: string, many: string) => {
-    const count = issues.filter((issue) => issue.code === code).length;
-    if (count > 0) problems.push(count === 1 ? `1 evento ${one}.` : `${count} eventos ${many}.`);
+    const affected = steps.flatMap((step, index) =>
+      step.issues.some((issue) => issue.code === code) ? [nameEvent(step, index)] : [],
+    );
+    if (affected.length === 0) return;
+    const head = affected.length === 1 ? `1 evento ${one}` : `${affected.length} eventos ${many}`;
+    problems.push(`${head}: ${listEvents(affected)}.`);
   };
   add('time_missing', 'no tiene tiempo', 'no tienen tiempo');
   add('time_negative', 'tiene un tiempo negativo', 'tienen un tiempo negativo');
@@ -46,6 +67,20 @@ export function timelineProblems(project: TimelineSource): string[] {
     problems.push('El marcador no llega a verse: desaparece antes de aparecer.');
   }
   return problems;
+}
+
+/** `n.º 12 (Punto, 18:30.5)`: la posición en la cronología, el tipo y el tiempo si lo tiene. */
+function nameEvent({ event }: Pick<CheckedStep, 'event'>, index: number): string {
+  const time = event.videoTimeMs === null ? '' : `, ${formatTime(event.videoTimeMs)}`;
+  return `n.º ${index + 1} (${EVENT_LABELS[event.type]}${time})`;
+}
+
+/** Nombra los primeros y cuenta el resto. */
+function listEvents(names: readonly string[]): string {
+  const rest = names.length - MAX_NAMED_EVENTS;
+  if (rest > 0) return `${names.slice(0, MAX_NAMED_EVENTS).join(', ')} y ${rest} más`;
+  if (names.length === 1) return names[0]!;
+  return `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
 }
 
 /**

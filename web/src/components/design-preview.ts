@@ -1,5 +1,6 @@
 // Vista previa: un fotograma, del vídeo del proyecto o a la resolución elegida, con el marcador
 // donde irá.
+import { EVENT_LABELS } from '../domain/event-labels';
 import { initialMatchState, replay } from '../domain/match-state';
 import type { MatchEvent, PerTeam, Project, ScoreboardDesign, Team } from '../domain/project';
 import {
@@ -18,7 +19,6 @@ import {
 import { formatTime } from '../domain/video-time';
 import type { VideoPlayer } from '../services/video-player';
 import { element } from './element';
-import { EVENT_LABELS } from './event-dialog';
 import { field } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 

@@ -1,19 +1,11 @@
 // Diálogo para editar o insertar un evento de la cronología.
+import { EVENT_LABELS } from '../domain/event-labels';
 import type { NewEvent } from '../domain/event-list';
-import type { MatchEventType, PerTeam, Score, Team, TeamId } from '../domain/project';
+import type { PerTeam, Score, Team, TeamId } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import { isValidScore, MAX_TIMEOUTS, validateSetStart } from '../domain/volleyball-rules';
 import { element } from './element';
 import { choice, field, group, numberInput, radio, readNumber } from './field';
-
-export const EVENT_LABELS: Record<MatchEventType, string> = {
-  set_start: 'Inicio de set',
-  point: 'Punto',
-  timeout: 'Tiempo muerto',
-  serve_change: 'Cambio de saque',
-  score_correction: 'Corrección',
-  set_end: 'Final de set',
-};
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
