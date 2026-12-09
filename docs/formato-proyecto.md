@@ -134,4 +134,5 @@ Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web c
 | `match.zip` | Apto para vídeo: escudos, dos diseños, todos los tipos de evento, simultáneos, imágenes repetidas y final en 55 s |
 | `match-v1.zip` | El anterior, exportado con el esquema 1, para probar la migración |
 | `incomplete.zip` | No apto: un tiempo pendiente, uno negativo y uno desordenado; sin escudos |
+| `last-set.zip` | Apto para vídeo: el último set, con tiempos muertos, sets anteriores, fin del partido y el marcador apilado y arrastrado |
 | `placement.json` | Casos de colocación del marcador |
