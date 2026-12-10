@@ -5,9 +5,6 @@ name: CI
 on:
   pull_request:
     paths-ignore: [openspec/**, docs/**, "**/*.md"]
-  push:
-    branches: [main]
-    paths-ignore: [openspec/**, docs/**, "**/*.md"]
 
 permissions:
   contents: read

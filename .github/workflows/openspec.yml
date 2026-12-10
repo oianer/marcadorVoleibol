@@ -3,9 +3,6 @@ name: OpenSpec
 on:
   pull_request:
     paths: [openspec/**, .github/workflows/openspec.yml]
-  push:
-    branches: [main]
-    paths: [openspec/**, .github/workflows/openspec.yml]
 
 permissions:
   contents: read
