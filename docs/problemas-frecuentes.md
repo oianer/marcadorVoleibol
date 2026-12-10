@@ -115,7 +115,7 @@ La pantalla de inicio indica qué archivo no se puede leer. No se borra y los de
 
 ## No se puede importar por código
 
-- **«Hace falta conexión a internet»**: el programa no llega a la web. Comprueba la conexión (y, en una red con proxy o cortafuegos, que deja abrir `volleyscore-studio.vercel.app`) y vuelve a intentarlo. Importar un ZIP no necesita conexión.
+- **«Hace falta conexión a internet»**: el programa no llega a la web. Comprueba la conexión (y, en una red con proxy o cortafuegos, que deja abrir `marcador.rotamos.es`) y vuelve a intentarlo. Importar un ZIP no necesita conexión.
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
 - **«El servidor no responde ahora»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
 

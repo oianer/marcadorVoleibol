@@ -128,4 +128,4 @@ Marcha atrás: volver a publicar la versión anterior de la web. Los partidos de
 
 ## Open Questions
 
-- La dirección publicada definitiva (dominio propio o `*.vercel.app`) para el enlace corto. Se puede decidir al publicar.
+Ninguna. La dirección publicada para el enlace corto es `https://marcador.rotamos.es`, un subdominio propio (decidido al publicar la v1.1.0).

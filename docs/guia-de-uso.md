@@ -30,7 +30,7 @@ Todo se guarda solo, según lo escribes.
 
 ### Importar un partido anotado en directo
 
-Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://volleyscore-studio.vercel.app), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido. Hace falta conexión a internet.
+Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://marcador.rotamos.es), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido. Hace falta conexión a internet.
 
 1. En la pantalla de inicio, escribe el código en **Importar por código** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
 2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
@@ -145,4 +145,4 @@ Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba vari
 
 Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en la pantalla de inicio; se recupera con **Importar un proyecto**. El ZIP no incluye el vídeo.
 
-También se pueden importar los ZIP exportados desde la [web](https://volleyscore-studio.vercel.app).
+También se pueden importar los ZIP exportados desde la [web](https://marcador.rotamos.es).

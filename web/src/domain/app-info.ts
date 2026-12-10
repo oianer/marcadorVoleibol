@@ -28,4 +28,4 @@ export function formatBuildDate(date: string): string {
  * `VITE_LIVE_CLOUD_URL` la cambia al compilar, para probar con `npm run dev` o una versión de prueba.
  */
 export const PUBLISHED_WEB_URL: string =
-  (import.meta.env.VITE_LIVE_CLOUD_URL as string | undefined) || 'https://volleyscore-studio.vercel.app';
+  (import.meta.env.VITE_LIVE_CLOUD_URL as string | undefined) || 'https://marcador.rotamos.es';
