@@ -139,6 +139,10 @@ button:disabled {
   cursor: default;
 }
 
+.with-icon {
+  gap: 0.4rem;
+}
+
 .primary {
   border-color: var(--accent);
   background: var(--accent);

@@ -1,4 +1,5 @@
 // El vídeo del proyecto con el marcador encima, sus controles y los tiempos que faltan (G7).
+import { projectHash } from '../app/routes';
 import { activeDesign } from '../domain/designs';
 import { checkEvents } from '../domain/event-issues';
 import { replaceEvent, syncEvents } from '../domain/event-list';
@@ -11,7 +12,7 @@ import type { ProjectStore } from '../services/project-store';
 import type { PlayerStatus, VideoPlayer } from '../services/video-player';
 import { describeEvent } from './describe-event';
 import { element } from './element';
-import { filmIcon } from './icons';
+import { filmIcon, paletteIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 
@@ -48,6 +49,14 @@ export function createPlayerPanel(
       error.textContent = 'No se ha podido elegir o recordar el vídeo.';
     });
   });
+
+  choose.className = 'with-icon';
+  const toDesign = element(
+    'a',
+    { className: 'button with-icon', href: projectHash(projectId, 'design') },
+    paletteIcon(),
+    'Modificar diseño',
+  );
 
   // --- Imagen y marcador ---
 
@@ -264,7 +273,7 @@ export function createPlayerPanel(
     provisional,
     pending,
     error,
-    element('div', { className: 'actions' }, choose),
+    element('div', { className: 'actions' }, choose, toDesign),
   );
   keepFocusOnClick(node);
   // Primero, para que el reproductor ya sea el de este proyecto.

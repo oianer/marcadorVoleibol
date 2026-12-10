@@ -44,7 +44,7 @@ def make_bridge(folder, chosen=None, asked=None):
             asked.append(name)
         return chosen
 
-    return Bridge(Storage(folder), None, SimpleNamespace(ask_where_to_save=ask), None)
+    return Bridge(Storage(folder), None, SimpleNamespace(ask_where_to_save=ask))
 
 
 def test_the_interface_knows_the_same_functions():
@@ -132,7 +132,7 @@ def opened(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "interface_folder", lambda: interface)
     monkeypatch.setattr(desktop.webview, "create_window", lambda *args, **options: fake)
     monkeypatch.setattr(desktop, "_ANSWER_SECONDS", 0.3)
-    window = DesktopWindow(tmp_path / "data", None)
+    window = DesktopWindow(tmp_path / "data")
     yield SimpleNamespace(desktop=window, window=fake)
     fake.frozen.set()
     window.server.close()
@@ -236,7 +236,7 @@ def start(monkeypatch, tmp_path):
     )
     window = SimpleNamespace(run=lambda: done.append("opened"), handle=None)
     monkeypatch.setattr(app, "SingleInstance", lambda: instance)
-    monkeypatch.setattr(app, "DesktopWindow", lambda folder, log: window)
+    monkeypatch.setattr(app, "DesktopWindow", lambda folder: window)
     monkeypatch.setattr(app, "data_folder", lambda: tmp_path)
     monkeypatch.setattr(app, "start_log", lambda *args: None)
     monkeypatch.setattr(webview2, "explain_missing", lambda: done.append("explained"))

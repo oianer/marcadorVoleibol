@@ -133,4 +133,4 @@ def _check_exit(code: int, messages: IO[bytes]) -> None:
     _log.error("FFmpeg exit code: %s", code)
     if "No space left on device" in text:
         raise RendererError("No queda espacio en el disco de destino.")
-    raise RendererError("FFmpeg ha fallado al generar el archivo. El registro contiene los detalles.")
+    raise RendererError("FFmpeg ha fallado al generar el archivo.")

@@ -37,10 +37,10 @@ def interface_folder() -> Path:
 
 
 class DesktopWindow:
-    def __init__(self, data_folder: Path, log_file: Path | None, hidden: bool = False):
+    def __init__(self, data_folder: Path, hidden: bool = False):
         self.server = LocalServer(interface_folder())
         self.jobs = VideoJobs()
-        bridge = Bridge(Storage(data_folder), self.jobs, self, log_file)
+        bridge = Bridge(Storage(data_folder), self.jobs, self)
         self._page_ready = False
         self._can_close = False
         self.window = webview.create_window(

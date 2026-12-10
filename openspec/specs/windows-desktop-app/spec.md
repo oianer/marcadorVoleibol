@@ -21,11 +21,11 @@ El programa MUST permitir cancelar, también al cerrar la ventana, deteniendo FF
 - **THEN** no quedan procesos ni temporales, y los demás archivos siguen intactos
 
 ### Requirement: Errores y registro
-El programa MUST mostrar los errores en lenguaje comprensible y guardar un registro técnico accesible desde la ventana.
+El programa MUST mostrar los errores en lenguaje comprensible y guardar un registro técnico en su carpeta de datos. La ventana MUST NOT ofrecer abrirlo, que confunde a quien no es técnico.
 
 #### Scenario: Falla FFmpeg
 - **WHEN** FFmpeg termina con error
-- **THEN** se explica lo ocurrido y se ofrece abrir el registro
+- **THEN** se explica lo ocurrido y los detalles quedan en el registro
 
 ### Requirement: Finalización
 Al terminar, la ventana MUST indicar los archivos generados y permitir abrir su carpeta.

@@ -101,7 +101,6 @@ export interface Desktop {
   videoStatus(): Promise<VideoStatus>;
   cancelVideo(): Promise<void>;
   openResultFolder(): Promise<void>;
-  openLog(): Promise<void>;
   /** A partir de ahora, al cerrar la ventana se llama a `ask`, que decide si se cierra. */
   onClose(ask: () => void): Promise<void>;
   closeWindow(): Promise<void>;
@@ -133,7 +132,6 @@ export interface PythonApi {
   video_status(): Promise<VideoStatus>;
   cancel_video(): Promise<void>;
   open_result_folder(): Promise<void>;
-  open_log(): Promise<void>;
   page_ready(): Promise<void>;
   close_window(): Promise<void>;
 }
@@ -175,7 +173,6 @@ export function createDesktop(api: PythonApi): Desktop {
     videoStatus: () => api.video_status(),
     cancelVideo: () => api.cancel_video(),
     openResultFolder: () => api.open_result_folder(),
-    openLog: () => api.open_log(),
     onClose: (ask) => {
       window.addEventListener('volleyscore-close', ask);
       return api.page_ready();

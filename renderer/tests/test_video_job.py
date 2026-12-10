@@ -67,7 +67,7 @@ def jobs():
 
 @pytest.fixture
 def api(tmp_path, jobs, host, opened):
-    return Bridge(Storage(tmp_path / "data"), jobs, host, tmp_path / "registro.txt", opened.append)
+    return Bridge(Storage(tmp_path / "data"), jobs, host, opened.append)
 
 
 @pytest.fixture
@@ -276,7 +276,7 @@ def test_closing_cancels(api, jobs, ready, folder, temporary):
     (RendererError("FFmpeg ha fallado al generar el archivo."), "FFmpeg ha fallado"),
     (ValueError("boom"), "error inesperado"),
 ])  # fmt: skip
-def test_failure(api, ready, folder, opened, tmp_path, monkeypatch, caplog, error, message):
+def test_failure(api, ready, folder, monkeypatch, caplog, error, message):
     def fail(*args, **kwargs):
         raise error
 
@@ -287,8 +287,6 @@ def test_failure(api, ready, folder, opened, tmp_path, monkeypatch, caplog, erro
     assert status["state"] == "failed" and message in status["error"]
     assert "Traceback" in caplog.text
     assert list(folder.iterdir()) == []
-    api.open_log()
-    assert opened == [tmp_path / "registro.txt"]
 
 
 @pytest.mark.parametrize("chosen, match, expected", [

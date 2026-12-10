@@ -8,8 +8,12 @@
   max-width: none;
 }
 
-.design-view .form .actions {
+.design-view .actions {
   margin-top: 0;
+}
+
+.design-view > .actions {
+  justify-content: center;
 }
 
 .design-controls {

@@ -29,7 +29,7 @@ _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _MAX_SCREEN_MS = 30_000
 _ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
 _MAX_SIDE = 20_000
-_TRY_AGAIN = "Vuelve a intentarlo; si se repite, consulta el registro."
+_TRY_AGAIN = "Vuelve a intentarlo."
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@ import { element } from '../components/element';
 import { createDesignControls } from '../components/design-controls';
 import { createDesignPreview } from '../components/design-preview';
 import { errorMessage, field } from '../components/field';
+import { scoreboardIcon } from '../components/icons';
 import { createOverlayVisibility } from '../components/overlay-visibility';
 import {
   activeDesign,
@@ -15,6 +16,7 @@ import {
 import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
+import { projectHash } from './routes';
 
 /** Diseño del marcador: los guardados, sus ajustes, la vista previa y cuándo se ve. */
 export function createDesignView(
@@ -100,6 +102,16 @@ export function createDesignView(
       element('div', { className: 'actions' }, add, duplicate, remove),
     ),
     ...preview.nodes,
+    element(
+      'div',
+      { className: 'actions' },
+      element(
+        'a',
+        { className: 'button with-icon', href: projectHash(project().id, 'scoreboard') },
+        scoreboardIcon(),
+        'Modificar valores marcador',
+      ),
+    ),
     controls,
     createOverlayVisibility(store),
   );

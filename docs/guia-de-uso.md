@@ -109,6 +109,8 @@ Los demás eventos quedan a la misma distancia de ese que cuando se anotaron; lo
 
 ## 4. Diseñar el marcador en **Diseño**
 
+Desde **Marcador**, el botón **Modificar diseño**, junto al de elegir vídeo, lleva aquí; **Modificar valores marcador**, bajo la vista previa, te devuelve.
+
 La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en que hayas dejado el vídeo; en **Resolución** puedes verlo también sobre una cuadrícula. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
 
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
@@ -128,7 +130,7 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 ## 5. Generar el vídeo en **Vídeo**
 
 1. Comprueba que es el vídeo del partido; si no habías elegido ninguno, pulsa **Elegir vídeo…**.
-2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
+2. En **Vídeo con marcador**, la **Carpeta de destino** es la del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
 5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio o que la alineación está activada pero vacía, se pregunta si quieres continuar.
