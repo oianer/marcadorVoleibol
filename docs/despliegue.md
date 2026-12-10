@@ -81,15 +81,20 @@ y crear las dos variables como se indica arriba.
 
 <https://volleyscore-studio.vercel.app>, proyecto `volleyscore-studio` del equipo `rotamos`.
 
-`vercel.json` tiene desactivados los despliegues automáticos (`git.deploymentEnabled`), así que ni las fusiones ni los PR publican nada. La web de producción sigue como estaba el 2026-12-08, sin las funciones, hasta que se publique la v1.1.
+El ejecutable importa de esa dirección los partidos anotados en directo (`PUBLISHED_WEB_URL`, en [`web/src/domain/app-info.ts`](../web/src/domain/app-info.ts)).
 
 ## Publicar
 
-Con `deploymentEnabled`, cada fusión en `main` publicaría en producción y cada PR obtendría una vista previa. Para conectarlo (**Settings** → **Git**), la aplicación de Vercel necesita acceso a `oianer/marcadorVoleibol` en GitHub; si solo está autorizada sobre repositorios concretos, hay que añadirlo.
+El proyecto está conectado al repositorio en GitHub (**Settings** → **Git**, rama de producción `main`):
+
+- Cada fusión en `main` publica en producción. Fusionar un PR es, por tanto, publicar la web: la web y el ejecutable de una versión salen del mismo `main`.
+- Cada PR obtiene una versión de prueba, cuyo enlace pone Vercel en el propio PR. Está protegida con la autenticación de Vercel: para abrirla, hay que iniciar sesión con una cuenta del equipo `rotamos`.
+
+Si la aplicación de Vercel pierde el acceso a `oianer/marcadorVoleibol` en GitHub, deja de publicar; hay que volver a darle acceso desde **Settings** → **Git**.
 
 ### A mano
 
-Con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio y con `main` actualizado:
+No suele hacer falta. Sirve para publicar algo que no está en `main` o si falla la conexión con GitHub. Con la sesión iniciada (`npx vercel login`), desde la raíz del repositorio:
 
 ```bash
 npx vercel link --project volleyscore-studio --scope rotamos   # solo la primera vez
@@ -97,7 +102,7 @@ npx vercel deploy --scope rotamos                              # versión de pru
 npx vercel deploy --prod --scope rotamos                       # producción
 ```
 
-Se sube la carpeta local, también lo que esté sin confirmar; `api/_lib/` se genera en Vercel. `link` crea un `.env.local` que no hace falta.
+Se sube la carpeta local, también lo que esté sin confirmar; `api/_lib/` se genera en Vercel. `link` crea un `.env.local` que no hace falta. La siguiente fusión en `main` sustituye lo publicado a mano.
 
 ## Comprobar
 
