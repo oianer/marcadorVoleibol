@@ -79,7 +79,9 @@ y crear las dos variables como se indica arriba.
 
 ## Dónde está publicada
 
-<https://volleyscore-studio.vercel.app>, proyecto `volleyscore-studio` del equipo `rotamos`.
+<https://marcador.rotamos.es>, proyecto `volleyscore-studio` del equipo `rotamos`.
+
+El DNS de `rotamos.es` se gestiona en DonDominio: `marcador` es un registro CNAME con el valor que indica Vercel en *Settings → Domains*. La dirección anterior, <https://volleyscore-studio.vercel.app>, se mantiene sin redirigir, para los enlaces ya compartidos y las versiones del programa que la llevan. Lo guardado en el navegador (proyectos y partidos a medio anotar) no pasa de una dirección a la otra.
 
 El ejecutable importa de esa dirección los partidos anotados en directo (`PUBLISHED_WEB_URL`, en [`web/src/domain/app-info.ts`](../web/src/domain/app-info.ts)).
 

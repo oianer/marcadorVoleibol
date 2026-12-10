@@ -128,4 +128,4 @@ Marcha atrás: volver a publicar la versión anterior de la web. Los partidos de
 
 ## Open Questions
 
-Ninguna. La dirección publicada para el enlace corto es `https://volleyscore-studio.vercel.app`, sin dominio propio (decidido al publicar la v1.1.0).
+Ninguna. La dirección publicada para el enlace corto es `https://marcador.rotamos.es`, un subdominio propio (decidido al publicar la v1.1.0).
