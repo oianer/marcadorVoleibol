@@ -5,32 +5,31 @@ import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { liveHash } from './routes';
 
 /**
- * Los partidos que se anotan en este dispositivo, para continuarlos o eliminarlos (L1). Sin
- * ninguno no ocupa nada. Solo existe en el navegador.
+ * Los partidos que se anotan en este dispositivo, plegados, para continuarlos o eliminarlos (L1).
+ * Sin ninguno no ocupa nada. Solo existe en el navegador.
  */
 export function createLiveMatchList(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
-  const list = element('section', { ariaLabel: 'Partidos que anotas en este dispositivo' });
+  const items = element('ul', { className: 'project-list' });
+  // Se crea una sola vez: al eliminar un partido, la lista sigue desplegada.
+  const previous = element(
+    'details',
+    { hidden: true },
+    element('summary', { className: 'button' }, 'Partidos anteriores'),
+    items,
+  );
   const status = element('p', { className: 'error', role: 'alert' });
 
   const refresh = async () => {
     try {
       const matches = await live.list();
       if (signal.aborted) return;
-      list.replaceChildren(...(matches.length > 0 ? [matchList(matches)] : []));
+      items.replaceChildren(...matches.map(matchItem));
+      previous.hidden = matches.length === 0;
     } catch (error) {
       console.error('No se han podido leer los partidos en directo', error);
       status.textContent = 'No se han podido leer los partidos que anotas en este dispositivo.';
     }
   };
-
-  const matchList = (matches: LiveMatch[]): HTMLElement =>
-    element(
-      'div',
-      {},
-      element('h3', {}, 'Partidos anotados en este dispositivo'),
-      element('ul', { className: 'project-list' }, ...matches.map(matchItem)),
-      element('h3', {}, 'Partido nuevo'),
-    );
 
   const matchItem = (match: LiveMatch): HTMLElement => {
     const { phase, state } = viewLiveMatch(match);
@@ -70,5 +69,5 @@ export function createLiveMatchList(live: LiveMatchRepository, signal: AbortSign
 
   void refresh();
 
-  return element('div', { className: 'live-matches' }, status, list);
+  return element('div', { className: 'live-matches' }, status, previous);
 }
