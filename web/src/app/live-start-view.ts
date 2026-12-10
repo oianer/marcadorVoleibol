@@ -8,7 +8,7 @@ import {
 import type { BestOf, TeamId } from '../domain/project';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { createLiveMatchList } from './live-match-list';
-import { liveHash } from './routes';
+import { HOME_HASH, liveHash } from './routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
@@ -94,7 +94,8 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'div',
     { className: 'live-start' },
     element('h2', {}, 'Anotar un partido en directo'),
-    createLiveMatchList(live, signal),
     form,
+    createLiveMatchList(live, signal),
+    element('a', { className: 'button', href: HOME_HASH }, 'Volver'),
   );
 }

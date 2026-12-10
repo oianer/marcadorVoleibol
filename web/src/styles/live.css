@@ -215,15 +215,36 @@ main.live-main {
 
 /* Anotar un partido nuevo, centrado en pantallas anchas. */
 .live-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
   max-width: 30rem;
   margin: 0 auto;
 }
 
-/* Partidos anotados en el dispositivo, antes del formulario de uno nuevo. */
-.live-matches > section > div {
-  display: grid;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+.live-start h2 {
+  margin: 0;
+}
+
+/* Partidos anteriores, plegados bajo el formulario del nuevo. */
+.live-matches summary {
+  display: flex;
+  cursor: pointer;
+}
+
+.live-matches summary::after {
+  content: '▾';
+  content: '▾' / '';
+  margin-left: 0.5rem;
+}
+
+.live-matches details[open] > summary::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.live-matches ul {
+  margin-top: 0.75rem;
 }
 
 /* Tomar el control (L4). */

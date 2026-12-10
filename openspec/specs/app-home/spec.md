@@ -127,13 +127,28 @@ La portada del `.exe` MUST ser la pantalla de partidos disputados y MUST NOT ofr
 - **WHEN** se abre el `.exe`
 - **THEN** se ven «Nuevo proyecto», «Importar proyecto» y «Abrir proyecto existente»
 
-### Requirement: Partidos a medias al anotar
-La pantalla de anotar un partido nuevo MUST mostrar, antes del formulario, los partidos que se anotan en ese dispositivo, y permitir continuarlos y eliminarlos con confirmación.
+### Requirement: Pantalla para anotar un partido nuevo
+La pantalla de anotar MUST mostrar directamente el formulario del partido nuevo, sin un título «Partido nuevo», y MUST terminar con un botón «Volver» que lleve a la portada.
+
+#### Scenario: Abrir
+- **WHEN** se pulsa «Anotar un partido en directo»
+- **THEN** bajo el título de la pantalla aparece el formulario, y al final «Volver»
+
+#### Scenario: Volver
+- **WHEN** se pulsa «Volver»
+- **THEN** se muestra la portada
+
+### Requirement: Partidos anteriores al anotar
+Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer «Partidos anteriores» entre el formulario y el botón «Volver», plegado de entrada, y al desplegarlo MUST permitir continuarlos y eliminarlos con confirmación. Si no hay ninguno, MUST NOT aparecer.
 
 #### Scenario: Continuar
-- **WHEN** hay un partido a medias y se pulsa «Anotar un partido en directo»
-- **THEN** aparece con su opción de continuar, y debajo el formulario de uno nuevo
+- **WHEN** hay un partido a medias y se despliega «Partidos anteriores»
+- **THEN** aparece con su opción de continuar
+
+#### Scenario: Eliminar el último
+- **WHEN** se elimina el único partido que quedaba
+- **THEN** «Partidos anteriores» desaparece
 
 #### Scenario: Ninguno
 - **WHEN** no hay partidos en el dispositivo
-- **THEN** solo se ve el formulario
+- **THEN** solo se ven el formulario y «Volver»
