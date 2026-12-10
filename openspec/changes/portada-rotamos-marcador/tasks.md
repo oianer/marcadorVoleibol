@@ -10,11 +10,11 @@
 
 ## 2. Portada y partidos disputados
 
-- [ ] 2.1 Añadir la ruta `#/disputado`; verificar con las pruebas de `routes.test.ts`
-- [ ] 2.2 Pantalla de partidos disputados con los tres botones desplegables (nuevo; ZIP y código; lista), portada del `.exe`; al crear varios proyectos por código se despliega la lista; verificar a mano cada escenario de «Pantalla de partidos disputados» y que ZIP, duplicar, exportar y eliminar siguen funcionando
-- [ ] 2.3 Portada de la web con los tres botones y el desplegable de «Seguir un partido», con la versión al pie; verificar con `npm run dev` seguir un código y volver atrás desde cada destino
-- [ ] 2.4 Mover los partidos anotados en el dispositivo a la pantalla de anotar y quitar de ella «‹ Inicio»; verificar continuar y eliminar uno, y la pantalla sin ninguno
-- [ ] 2.5 Revisar la web a 400 px de ancho, sin desplazamiento horizontal, y regenerar el `.exe` para comprobar que su portada es la de disputados; verificar con `npm test`, `npm run lint`, `npm run build` y `smoke-test.ps1`
+- [x] 2.1 Añadir la ruta `#/disputado`; verificar con las pruebas de `routes.test.ts`
+- [x] 2.2 Pantalla de partidos disputados con los tres botones desplegables (nuevo; ZIP y código; lista), portada del `.exe`; al crear varios proyectos por código se despliega la lista; verificar a mano cada escenario de «Pantalla de partidos disputados» y que ZIP, duplicar, exportar y eliminar siguen funcionando
+- [x] 2.3 Portada de la web con los tres botones y el desplegable de «Seguir un partido», con la versión al pie; verificar con `npm run dev` seguir un código y volver atrás desde cada destino
+- [x] 2.4 Mover los partidos anotados en el dispositivo a la pantalla de anotar y quitar de ella «‹ Inicio»; verificar continuar y eliminar uno, y la pantalla sin ninguno
+- [x] 2.5 Revisar la web a 400 px de ancho, sin desplazamiento horizontal, y regenerar el `.exe` para comprobar que su portada es la de disputados; verificar con `npm test`, `npm run lint`, `npm run build` y `smoke-test.ps1`
 
 ## Workflow follow-up
 
