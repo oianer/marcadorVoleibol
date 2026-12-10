@@ -124,6 +124,13 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     const { signal } = leaving;
     const route = parseHash(location.hash);
 
+    // Los partidos disputados son solo del programa de escritorio. Se sustituye la entrada del
+    // historial para que «atrás» no vuelva a una dirección que redirige.
+    if (route.kind === 'disputed' && context.live !== null) {
+      location.replace(HOME_HASH);
+      return;
+    }
+
     // Anotar y seguir ocupan todo el móvil: sin cabecera ni márgenes.
     const liveScreen = (route.kind === 'live' || route.kind === 'follow') && context.live !== null;
     header.hidden = liveScreen;

@@ -14,7 +14,7 @@ Necesitas Windows 10 u 11 de 64 bits. No hay que instalar Python ni FFmpeg.
 2. Haz clic derecho sobre él y elige **Extraer todo**. No abras el programa desde dentro del ZIP.
 3. Abre `VolleyScore.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
 
-Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyectos se conservan. La versión que tienes y su fecha se ven al pie de la pantalla de inicio («Marcador 1.0.0 · 9 dic 2026»): compárala con la de la página de versiones.
+Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyectos se conservan. La versión que tienes y su fecha se ven al pie de la pantalla de inicio («Marcador v1.0.0 · 9 dic 2026»): compárala con la de la página de versiones.
 
 ## 2. Crear el proyecto
 

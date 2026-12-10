@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Presentar la aplicación con la marca Rotamos y llevar desde la portada a cada tarea: anotar en directo, seguir un partido o hacer el marcador de un partido ya disputado.
+Presentar la aplicación con la marca Rotamos y llevar a cada tarea: anotar en directo y seguir un partido desde la portada de la web, y hacer el marcador de un partido ya disputado desde el `.exe`.
 
 ## Requirements
 
@@ -40,15 +40,26 @@ El nombre «Marcador» de la cabecera, con su logotipo, MUST llevar a la portada
 - **THEN** la pantalla ofrece su propio enlace para volver a la portada
 
 ### Requirement: Portada de la web
-La portada de la web MUST ofrecer tres botones: «Anotar un partido en directo», «Seguir un partido» y «Crear un marcador de un partido ya disputado». Cada uno MUST tener un color distinto, armónico con los demás, y el de anotar MUST ser el que más destaque.
+La portada de la web MUST ofrecer dos botones, centrados horizontal y verticalmente en el espacio que deja la cabecera: «Anotar un partido en directo» y «Seguir un partido». Cada uno MUST tener un color distinto, armónico con el otro, y el de anotar MUST ser el que más destaque. MUST NOT ofrecer hacer el marcador de un partido ya disputado, que necesita el `.exe`: en la web, la dirección de los partidos disputados MUST llevar a la portada.
 
 #### Scenario: Anotar
 - **WHEN** se pulsa «Anotar un partido en directo»
 - **THEN** se muestra la pantalla para anotar un partido nuevo
 
-#### Scenario: Partido disputado
-- **WHEN** se pulsa «Crear un marcador de un partido ya disputado»
-- **THEN** se muestra la pantalla de partidos disputados, a la que el navegador permite volver atrás
+#### Scenario: Solo dos opciones
+- **WHEN** se abre la web
+- **THEN** la portada solo ofrece anotar y seguir un partido
+
+#### Scenario: Dirección de los disputados
+- **WHEN** se abre en la web `#/disputado`
+- **THEN** se muestra la portada, y «atrás» no vuelve a esa dirección
+
+### Requirement: Versión al pie
+El pie de la portada y de la pantalla de partidos disputados MUST mostrar, centrados, «Marcador» y la versión precedida de «v».
+
+#### Scenario: Pie de la web
+- **WHEN** se abre la portada de la web con la versión `1.1.0`
+- **THEN** abajo, centrado, se lee «Marcador v1.1.0»
 
 ### Requirement: Seguir desde la portada
 El botón «Seguir un partido» MUST desplegar en la propia portada el campo para el código del partido, y plegarlo al volver a pulsarlo.
