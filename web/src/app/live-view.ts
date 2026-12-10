@@ -1,11 +1,15 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
+import { shareIcon, undoIcon, volleyballIcon } from '../components/icons';
 import {
   addTimeout,
   closeSet,
   correctServe,
+  formatCountdown,
   scorePoint,
+  setBreakCountdown,
   startNextSet,
+  timeoutCountdown,
   timeoutNeedsConfirmation,
   undoLast,
   viewLiveMatch,
@@ -94,10 +98,16 @@ function mount(
 ): HTMLElement[] {
   const { teams } = keeper.match;
 
-  const setLabel = element('span', { className: 'live-set' });
-  const setsLabel = element('span', { className: 'live-sets' });
-  const status = element('span', { className: 'live-status', role: 'status' });
-  const share = element('button', { type: 'button', className: 'live-share' });
+  const setLabel = element('h1', { className: 'live-set' });
+  const setsLabel = element('strong', { className: 'live-result-score' });
+  const result = element(
+    'div',
+    { className: 'live-result' },
+    element('span', { className: 'live-result-label' }, 'Resultado partido'),
+    setsLabel,
+  );
+  const status = element('p', { className: 'live-status', role: 'status' });
+  const share = element('button', { type: 'button', className: 'live-share' }, shareIcon(), 'Compartir');
   share.addEventListener('click', () => createShareDialog(keeper, sync));
   const warning = element('p', { className: 'live-warning', role: 'alert' });
   const notice = element('p', { className: 'live-notice', role: 'status' }, handOver);
@@ -105,8 +115,9 @@ function mount(
   const zone = (team: TeamId) => {
     const name = element('span', { className: 'live-name' }, teams[team].name);
     const points = element('span', { className: 'live-points' });
-    const serve = element('span', { className: 'live-serve' }, 'Saque');
-    const score = element('button', { type: 'button', className: 'live-score' }, name, points, serve);
+    const serve = element('span', { className: 'live-serve' }, volleyballIcon(), 'Saque');
+    const marks = element('span', { className: 'live-marks' });
+    const score = element('button', { type: 'button', className: 'live-score' }, name, points, marks, serve);
     score.style.background = teams[team].color;
     score.style.color = readableTextColor(teams[team].color);
     score.addEventListener('click', () => change((match) => scorePoint(match, team)));
@@ -115,7 +126,7 @@ function mount(
     timeout.addEventListener('click', () => void requestTimeout(team));
 
     const section = element('section', { className: 'live-team', ariaLabel: teams[team].name }, score, timeout);
-    return { section, score, points, serve, timeout };
+    return { section, score, points, marks, serve, timeout };
   };
   const zones: PerTeam<ReturnType<typeof zone>> = { A: zone('A'), B: zone('B') };
 
@@ -127,6 +138,7 @@ function mount(
     keeper.apply(apply);
     notice.textContent = '';
     render();
+    tick();
     // El guardado es asíncrono: si falla, se avisa cuando termina.
     void keeper.saved.then(showWarning);
     void sync.flush();
@@ -141,9 +153,9 @@ function mount(
   };
 
   const showSync = () => {
+    // Al reintentar sin red se mantiene el aviso, para que no parpadee.
+    if (sync.status === 'sending') return;
     status.textContent = syncLabel(keeper.match, sync.status);
-    const { code } = keeper.match.cloud;
-    share.textContent = code ? `Código ${code}` : 'Compartir';
   };
   const stopListening = sync.onChange(() => {
     showSync();
@@ -169,23 +181,80 @@ function mount(
     const view = viewLiveMatch(keeper.match);
     const { state, phase } = view;
     const lost = keeper.match.cloud.lost !== null;
+    // Entre sets ya se muestra el siguiente, a 0-0: lo empieza el primer punto.
+    const set = phase === 'between_sets' ? null : state.set;
     setLabel.textContent = headline(view);
-    setsLabel.textContent = `Sets ${state.setsWon.A} – ${state.setsWon.B}`;
+    setsLabel.textContent = `${state.setsWon.A} – ${state.setsWon.B}`;
+    result.ariaLabel = `Resultado partido: ${teams.A.name} ${state.setsWon.A}, ${teams.B.name} ${state.setsWon.B}`;
     for (const team of TEAMS) {
-      const { score, points, serve, timeout } = zones[team];
-      const playing = phase === 'playing' && !lost;
-      points.textContent = String(state.set?.score[team] ?? 0);
-      score.disabled = !playing;
-      score.setAttribute('aria-label', `Punto para ${teams[team].name}. Van ${points.textContent}`);
-      const serving = state.set?.serving === team && phase !== 'finished';
+      const { score, points, marks, serve } = zones[team];
+      points.textContent = String(set?.score[team] ?? 0);
+      score.disabled = lost || (phase !== 'playing' && phase !== 'between_sets');
+      const serving = set?.serving === team && phase !== 'finished';
       serve.hidden = !serving;
       score.classList.toggle('serving', serving);
-      timeout.disabled = !playing;
-      timeout.textContent = `Tiempo muerto ${state.set?.timeouts[team] ?? 0}/${state.set?.rules.maxTimeouts ?? 2}`;
+
+      const taken = set?.timeouts[team] ?? 0;
+      const max = state.set?.rules.maxTimeouts ?? 2;
+      marks.replaceChildren(
+        element('span', {}, 'T. M.'),
+        ...Array.from({ length: max }, (_, index) =>
+          element('span', { className: index < taken ? 'live-mark used' : 'live-mark' }),
+        ),
+      );
+      score.setAttribute(
+        'aria-label',
+        `Punto para ${teams[team].name}. Van ${points.textContent}. ${taken} de ${max} tiempos muertos pedidos.${serving ? ' Tiene el saque.' : ''}`,
+      );
     }
     bar.replaceChildren(...(lost ? lostControls() : controls(view)));
     showSync();
   };
+
+  // Cuentas atrás, solo informativas: la del tiempo muerto en su botón y la del descanso delante.
+  const breakTitle = element('h2', {});
+  const breakTime = element('p', { className: 'live-countdown', role: 'timer' });
+  const breakDialog = element(
+    'dialog',
+    { className: 'live-break' },
+    breakTitle,
+    breakTime,
+    element('form', { method: 'dialog' }, element('button', { autofocus: true }, 'Cerrar')),
+  );
+  /** Descanso que ya se ha enseñado: una vez cerrado no vuelve a salir. */
+  let shownBreak: string | null = null;
+
+  const tick = () => {
+    const now = Date.now();
+    const lost = keeper.match.cloud.lost !== null;
+    const playing = !lost && viewLiveMatch(keeper.match).phase === 'playing';
+    const timeout = timeoutCountdown(keeper.match);
+    for (const team of TEAMS) {
+      const button = zones[team].timeout;
+      const left = timeout?.team === team ? Math.min(timeout.endsAt - now, timeout.durationMs) : 0;
+      const running = playing && left > 0;
+      const text = running ? `Tiempo muerto ${formatCountdown(left)}` : 'Tiempo muerto';
+      if (button.textContent !== text) button.textContent = text;
+      button.classList.toggle('running', running);
+      button.disabled = !playing || running;
+    }
+
+    const rest = setBreakCountdown(keeper.match);
+    const left = rest && !lost ? Math.min(rest.endsAt - now, rest.durationMs) : 0;
+    if (!rest || left <= 0) {
+      if (breakDialog.open) breakDialog.close();
+      return;
+    }
+    breakTime.textContent = formatCountdown(left);
+    if (shownBreak !== rest.eventId && breakDialog.isConnected) {
+      shownBreak = rest.eventId;
+      const { setsWon } = viewLiveMatch(keeper.match).state;
+      breakTitle.textContent = `Descanso · fin del set ${setsWon.A + setsWon.B}`;
+      breakDialog.showModal();
+    }
+  };
+  const timer = setInterval(tick, 250);
+  signal.addEventListener('abort', () => clearInterval(timer));
 
   /** Otro dispositivo anota: se avisa y se ofrece seguirlo o volver a tomar el control. */
   const lostControls = (): HTMLElement[] => {
@@ -200,19 +269,24 @@ function mount(
           : ` Se han descartado ${discarded} cambios que no se habían enviado.`);
     return [
       element('p', { className: 'live-offer live-lost', role: 'alert' }, text),
-      ...(cloud.code ? [element('a', { className: 'button', href: followHash(cloud.code) }, 'Seguir el partido')] : []),
-      element('a', { className: 'button', href: liveHash(id, cloud.editKey) }, 'Volver a tomar el control'),
+      actions(
+        ...(cloud.code ? [element('a', { className: 'button', href: followHash(cloud.code) }, 'Seguir el partido')] : []),
+        element('a', { className: 'button', href: liveHash(id, cloud.editKey) }, 'Volver a tomar el control'),
+      ),
     ];
   };
+
+  const actions = (...buttons: HTMLElement[]) => element('div', { className: 'live-actions' }, ...buttons);
 
   const headline = ({ phase, state }: LiveView): string => {
     const number = state.set?.setNumber ?? 1;
     if (phase === 'finished') return 'Partido terminado';
-    return phase === 'between_sets' ? `Set ${number} terminado` : `Set ${number}`;
+    if (phase === 'set_won') return `Set ${number} terminado`;
+    return `En curso: Set ${phase === 'between_sets' ? number + 1 : number}`;
   };
 
   const undo = () => {
-    const button = element('button', { type: 'button', className: 'live-undo' }, 'Deshacer');
+    const button = element('button', { type: 'button', className: 'live-undo' }, undoIcon(), 'Deshacer');
     button.disabled = !viewLiveMatch(keeper.match).canUndo;
     button.addEventListener('click', () => change((match) => undoLast(match)));
     return button;
@@ -229,7 +303,7 @@ function mount(
           `Saca ${teams[serving].name} · Cambiar`,
         );
         toggle.addEventListener('click', () => change((match) => correctServe(match, other(serving))));
-        return [undo(), toggle];
+        return [actions(undo(), toggle)];
       }
       case 'set_won': {
         const winner = state.setWinner ?? 'A';
@@ -241,17 +315,22 @@ function mount(
             { className: 'live-offer' },
             `Set ganado por ${teams[winner].name}, ${set?.score.A}-${set?.score.B}.`,
           ),
-          undo(),
-          close,
+          actions(undo(), close),
         ];
       }
       case 'between_sets': {
         const serves = TEAMS.map((team) => {
-          const button = element('button', { type: 'button', className: 'primary' }, `Saca ${teams[team].name}`);
+          // La pregunta ya dice que es para el saque: basta el nombre, que así cabe.
+          const button = element('button', { type: 'button', className: 'primary' }, teams[team].name);
+          button.ariaLabel = `Saca ${teams[team].name}`;
           button.addEventListener('click', () => change((match) => startNextSet(match, team)));
           return button;
         });
-        return [element('p', { className: 'live-offer' }, `Set ${nextSet}: ¿quién saca?`), undo(), ...serves];
+        const question = element('p', { className: 'live-question' }, '¿Quién saca?');
+        question.ariaLabel = `Set ${nextSet}: ¿quién saca?`;
+        const row = actions(undo(), question, ...serves);
+        row.classList.add('live-choose');
+        return [row];
       }
       case 'finished': {
         const winner = state.matchWinner ?? 'A';
@@ -261,26 +340,26 @@ function mount(
             { className: 'live-offer' },
             `${teams[winner].name} gana el partido ${state.setsWon[winner]}-${state.setsWon[other(winner)]}.`,
           ),
-          undo(),
-          element('a', { className: 'button primary', href: HOME_HASH }, 'Inicio'),
+          actions(undo(), element('a', { className: 'button primary', href: HOME_HASH }, 'Volver')),
         ];
       }
     }
   };
 
   render();
+  tick();
   return [
     element(
       'div',
       { className: 'live-top' },
-      element('a', { className: 'button', href: HOME_HASH }, '‹ Inicio'),
-      setLabel,
-      setsLabel,
-      status,
+      element('a', { className: 'button live-back', href: HOME_HASH }, '‹ Volver'),
+      result,
       share,
     ),
-    element('div', { className: 'live-messages' }, warning, notice),
+    setLabel,
+    element('div', { className: 'live-messages' }, status, warning, notice),
     element('div', { className: 'live-zones' }, zones.A.section, zones.B.section),
     bar,
+    breakDialog,
   ];
 }

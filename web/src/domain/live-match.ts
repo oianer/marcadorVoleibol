@@ -151,8 +151,14 @@ export function viewLiveMatch(match: ScoredMatch): LiveView {
   };
 }
 
-/** Suma un punto con la hora del toque; el saque pasa a quien anota. */
+/**
+ * Suma un punto con la hora del toque; el saque pasa a quien anota. Entre sets, el primer punto
+ * empieza además el set siguiente.
+ */
 export function scorePoint(match: LiveMatch, team: TeamId, now = new Date()): LiveMatch {
+  if (viewLiveMatch(match).phase === 'between_sets') {
+    return scorePoint(startNextSet(match, alternateServe(match), now), team, now);
+  }
   if (viewLiveMatch(match).phase !== 'playing') return match;
   return addEvent(match, { type: 'point', team, videoTimeMs: null, payload: {} }, now);
 }
@@ -192,10 +198,53 @@ export function startNextSet(match: LiveMatch, serving: TeamId, now = new Date()
   return addEvent(match, setStartEvent(match, nextSet, serving), now);
 }
 
-/** Quita el último evento. El inicio del set 1 no se deshace. */
+/**
+ * Quita el último evento. El inicio del set 1 no se deshace. El primer punto de un set que empezó
+ * él mismo (misma hora que su inicio) se lleva también ese inicio: fue un solo toque.
+ */
 export function undoLast(match: LiveMatch, now = new Date()): LiveMatch {
   if (!viewLiveMatch(match).canUndo) return match;
-  return changed(match, match.events.slice(0, -1), now);
+  const { events } = match;
+  const last = events.at(-1)!;
+  const previous = events.at(-2)!;
+  const startedSet =
+    events.length > 2 &&
+    last.type === 'point' &&
+    previous.type === 'set_start' &&
+    previous.recordedAt === last.recordedAt;
+  return changed(match, events.slice(0, startedSet ? -2 : -1), now);
+}
+
+/** Cuenta atrás informativa: no se guarda, sale de la hora del evento que la arranca. */
+export interface Countdown {
+  readonly eventId: string;
+  readonly durationMs: number;
+  /** Hora, en milisegundos, a la que llega a cero. */
+  readonly endsAt: number;
+}
+
+export const TIMEOUT_MS = 30_000;
+export const SET_BREAK_MS = 180_000;
+
+/** El último tiempo muerto, mientras no se haya reanudado el juego. */
+export function timeoutCountdown({ events }: ScoredMatch): (Countdown & { team: TeamId }) | null {
+  const event = [...events].reverse().find(({ type }) => ['timeout', 'point', 'set_end'].includes(type));
+  if (event?.type !== 'timeout') return null;
+  return { ...countdown(event, TIMEOUT_MS), team: event.team };
+}
+
+/** El descanso tras cerrar un set, hasta que empieza el siguiente. No lo hay al acabar el partido. */
+export function setBreakCountdown(match: ScoredMatch): Countdown | null {
+  const last = match.events.at(-1);
+  if (last?.type !== 'set_end' || viewLiveMatch(match).phase !== 'between_sets') return null;
+  return countdown(last, SET_BREAK_MS);
+}
+
+/** `mm:ss` de lo que queda, redondeando hacia arriba: empieza en 00:30 y acaba en 00:00. */
+export function formatCountdown(remainingMs: number): string {
+  const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }
 
 /** Anota lo que ha confirmado la nube: la versión enviada, que puede ser anterior a la actual. */
@@ -259,6 +308,17 @@ export function fromCloudRecord(id: string, editKey: string, { code, match }: Cl
 function setStartEvent(match: LiveMatch, setNumber: number, serving: TeamId): NewEvent {
   const payload = { ...proposeSet(liveLog(match), setNumber), serving };
   return { type: 'set_start', videoTimeMs: null, payload };
+}
+
+function countdown(event: MatchEvent, durationMs: number): Countdown {
+  return { eventId: event.id, durationMs, endsAt: Date.parse(event.recordedAt) + durationMs };
+}
+
+/** El saque que toca por turno si nadie lo elige: el contrario al del set anterior. */
+function alternateServe({ events, firstServe }: LiveMatch): TeamId {
+  const start = [...events].reverse().find((event) => event.type === 'set_start');
+  const previous = start?.type === 'set_start' ? start.payload.serving : firstServe;
+  return previous === 'A' ? 'B' : 'A';
 }
 
 function addEvent(match: LiveMatch, event: NewEvent, now: Date): LiveMatch {

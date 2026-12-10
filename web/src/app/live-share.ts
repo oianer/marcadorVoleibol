@@ -4,17 +4,16 @@ import type { LiveMatchKeeper } from '../services/live-match-keeper';
 import type { LiveSync, SyncStatus } from '../services/live-sync';
 import { followHash, liveHash } from './routes';
 
-/** Cómo va el envío, en pocas palabras, para la barra de la pantalla de anotar. */
+/**
+ * Aviso de la pantalla de anotar: solo hay texto si la red falla y quedan cambios en cola. Que se
+ * envíe bien no se anuncia, y perder el control o un enlace no válido tienen su propio mensaje.
+ */
 export function syncLabel(match: LiveMatch, status: SyncStatus): string {
-  if (status === 'lost') return 'Ya no anotas';
-  if (status === 'rejected') return 'No se envía';
   const pending = unsentChanges(match);
-  if (status === 'sending') return 'Enviando…';
-  if (status === 'offline') {
-    if (pending === 0) return 'Sin conexión';
-    return `Sin conexión · ${pending} ${pending === 1 ? 'evento' : 'eventos'} sin enviar`;
-  }
-  return 'Enviado';
+  if (status !== 'offline' || pending === 0) return '';
+  return pending === 1
+    ? 'Sin conexión · 1 cambio guardado, se enviará solo'
+    : `Sin conexión · ${pending} cambios guardados, se enviarán solos`;
 }
 
 /** Dirección de la página con otro `#hash`. */
