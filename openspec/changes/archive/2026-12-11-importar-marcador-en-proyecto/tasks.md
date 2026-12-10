@@ -15,8 +15,8 @@
 ## 3. Versión 1.2.1
 
 - [x] 3.1 Subir `__version__` a `1.2.1`, poner lo nuevo en `renderer/bundle/notas.md` y la versión en `docs/documento-funcional.md`; verificar con `npm test`, `npm run lint`, `npm run build`, `build.ps1` y `smoke-test.ps1`, y que el pie muestra 1.2.1
-- [ ] 3.2 Con el PR fusionado, etiquetar `v1.2.1` en `main` y esperar a que «Ejecutable de Windows» deje la versión en borrador; verificar el ZIP descargado en una carpeta limpia: importa en un proyecto con diseño propio un partido de la web publicada, pegando el enlace, y genera el vídeo
-- [ ] 3.3 Publicar la versión en borrador, con la aprobación de la persona usuaria; verificar que aparece como la última versión
+- [x] 3.2 Con el PR fusionado, etiquetar `v1.2.1` en `main` y esperar a que «Ejecutable de Windows» deje la versión en borrador; verificar el ZIP descargado en una carpeta limpia: importa en un proyecto con diseño propio un partido de la web publicada, pegando el enlace, y genera el vídeo
+- [x] 3.3 Publicar la versión en borrador, con la aprobación de la persona usuaria; verificar que aparece como la última versión
 
 ## Workflow follow-up
 
