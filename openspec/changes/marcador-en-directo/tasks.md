@@ -48,7 +48,7 @@
 ## 8. [OPUS] Publicación y verificación integral
 
 - [ ] 8.1 Revisar en un móvil el aspecto de toda la web publicada en su versión actual y corregir lo que quede mal; verificar en Android e iOS
-- [ ] 8.2 Reactivar el despliegue desde `main` o documentar la publicación manual, publicar la web con las funciones y apuntar el ejecutable a esa dirección; verificar que el ejecutable importa de la web publicada
+- [x] 8.2 Reactivar el despliegue desde `main` o documentar la publicación manual, publicar la web con las funciones y apuntar el ejecutable a esa dirección; verificar que el ejecutable importa de la web publicada
 - [ ] 8.3 Recorrido completo: anotar un partido real (o simulado) desde un móvil con cortes de cobertura y un relevo, seguirlo desde otro, importarlo por sets, sincronizarlo y generar el vídeo; verificar que el marcador coincide con la grabación
 
 ## Workflow follow-up
