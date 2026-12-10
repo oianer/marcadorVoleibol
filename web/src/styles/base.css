@@ -293,12 +293,30 @@ dialog p {
   margin: 0.75rem auto 0;
 }
 
-.tone-follow {
-  --tone: #38bdf8;
+/* La portada de la web, con los botones en el centro de lo que deja la cabecera y la versión abajo. */
+#app:has(.home-view),
+#app:has(.home-view) > main,
+.home-view {
+  display: flex;
+  flex-direction: column;
 }
 
-.tone-played {
-  --tone: #34d399;
+#app:has(.home-view) {
+  min-height: 100dvh;
+}
+
+#app:has(.home-view) > main,
+.home-view {
+  flex: 1;
+}
+
+.home-view > .menu {
+  width: 100%;
+  margin: auto;
+}
+
+.tone-follow {
+  --tone: #38bdf8;
 }
 
 .menu > button,
@@ -383,6 +401,12 @@ dialog p {
     max-width: none;
   }
 
+  /* La portada de la web solo tiene dos: no se estiran hasta los bordes. */
+  .menu.home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 40rem;
+  }
+
   .menu > button,
   .menu > .button,
   .menu > .button.primary {
@@ -435,4 +459,5 @@ dialog p {
 .version {
   margin-top: 2rem;
   font-size: 0.85rem;
+  text-align: center;
 }

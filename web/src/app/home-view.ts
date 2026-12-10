@@ -2,9 +2,9 @@ import { disclosureGroup } from '../components/disclosure';
 import { element } from '../components/element';
 import { field } from '../components/field';
 import { createVersionLine } from '../components/version-line';
-import { DISPUTED_HASH, followHash, LIVE_NEW_HASH } from './routes';
+import { followHash, LIVE_NEW_HASH } from './routes';
 
-/** Portada de la web: anotar en directo, seguir un partido o hacer el marcador de uno disputado. */
+/** Portada de la web: anotar en directo o seguir un partido. */
 export function createHomeView(): HTMLElement {
   const code = element('input', { name: 'code', autocomplete: 'off', autocapitalize: 'characters' });
   const follow = element(
@@ -23,13 +23,12 @@ export function createHomeView(): HTMLElement {
 
   return element(
     'div',
-    {},
+    { className: 'home-view' },
     element(
       'div',
-      { className: 'menu' },
+      { className: 'menu home' },
       element('a', { className: 'button primary', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
       ...disclosure('Seguir un partido', [follow], 'tone-follow').nodes,
-      element('a', { className: 'button tone-played', href: DISPUTED_HASH }, 'Crear un marcador de un partido ya disputado'),
     ),
     createVersionLine(null),
   );

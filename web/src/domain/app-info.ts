@@ -8,7 +8,7 @@ export const APP_VERSION = __APP_VERSION__;
 
 /** `fecha` es `AAAA-MM-DD`; `null` si no se ha empaquetado; `undefined` si no hay (un navegador). */
 export function versionLabel(version: string, date: string | null | undefined): string {
-  const parts = [`${APP_NAME} ${version}`];
+  const parts = [`${APP_NAME} v${version}`];
   if (date !== undefined) parts.push(date === null ? 'desarrollo' : formatBuildDate(date));
   return parts.join(' · ');
 }

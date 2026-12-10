@@ -24,8 +24,8 @@ describe('app-info', () => {
   });
 
   it('compone la etiqueta', () => {
-    expect(versionLabel('1.0.0', '2026-12-09')).toBe('Marcador 1.0.0 · 9 dic 2026');
-    expect(versionLabel('1.0.0', null)).toBe('Marcador 1.0.0 · desarrollo');
-    expect(versionLabel('1.0.0', undefined)).toBe('Marcador 1.0.0');
+    expect(versionLabel('1.0.0', '2026-12-09')).toBe('Marcador v1.0.0 · 9 dic 2026');
+    expect(versionLabel('1.0.0', null)).toBe('Marcador v1.0.0 · desarrollo');
+    expect(versionLabel('1.0.0', undefined)).toBe('Marcador v1.0.0');
   });
 });

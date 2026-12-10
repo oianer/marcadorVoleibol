@@ -141,11 +141,11 @@ La aplicación MUST mostrar en un sitio siempre accesible, el pie de la pantalla
 
 #### Scenario: Ejecutable
 - **WHEN** se abre el `.exe` generado con la versión `1.0.0` desde un commit del 9 dic 2026
-- **THEN** el pie de la pantalla de inicio dice «Marcador 1.0.0 · 9 dic 2026» y el registro lo recoge
+- **THEN** el pie de la pantalla de inicio dice «Marcador v1.0.0 · 9 dic 2026» y el registro lo recoge
 
 #### Scenario: Desarrollo
 - **WHEN** se abre el programa desde el código fuente
-- **THEN** el pie dice «Marcador 1.0.0 · desarrollo»
+- **THEN** el pie dice «Marcador v1.0.0 · desarrollo»
 
 #### Scenario: Proyecto exportado
 - **WHEN** se exporta un proyecto desde el `.exe` `1.0.0`
