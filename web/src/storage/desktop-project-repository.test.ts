@@ -46,7 +46,6 @@ beforeEach(() => {
     video_status: async () => ({ state: 'idle' }),
     cancel_video: async () => {},
     open_result_folder: async () => {},
-    open_log: async () => {},
     page_ready: async () => {},
     close_window: async () => {},
   };

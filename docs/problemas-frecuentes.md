@@ -103,7 +103,7 @@ Se puede continuar; avisan de lo que puede notarse en el resultado.
 
 ## Algo ha fallado
 
-Pulsa **Abrir registro** en la sección **Vídeo**. El archivo está en `%LOCALAPPDATA%\VolleyScore\registro.txt` y contiene los detalles técnicos. Incluye las rutas de tus archivos: revísalo antes de compartirlo. Al informar del problema, indica también la versión y la fecha que aparecen al pie de la pantalla de inicio (la primera línea del registro las repite).
+El programa guarda los detalles técnicos en `%LOCALAPPDATA%\VolleyScore\registro.txt`: pega esa ruta en la barra del Explorador para abrirlo. Incluye las rutas de tus archivos: revísalo antes de compartirlo. Al informar del problema, indica también la versión y la fecha que aparecen al pie de la pantalla de inicio (la primera línea del registro las repite).
 
 ## El programa dice que falta WebView2
 

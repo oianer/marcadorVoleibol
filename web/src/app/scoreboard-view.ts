@@ -120,9 +120,11 @@ export function createScoreboardView(
   const serveButton = button('', changeServe);
   const undoLabel = element('span');
   const undoButton = button('', moveInHistory(() => store.undo()));
+  undoButton.className = 'with-icon';
   undoButton.append(undoIcon(), undoLabel);
   const redoLabel = element('span');
   const redoButton = button('', moveInHistory(() => store.redo()));
+  redoButton.className = 'with-icon';
   redoButton.append(redoIcon(), redoLabel);
   const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }));
 

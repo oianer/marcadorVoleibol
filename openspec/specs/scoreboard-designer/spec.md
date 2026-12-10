@@ -6,6 +6,13 @@ Personalizar el aspecto del marcador y comprobar, antes de generar el vídeo, c�
 
 ## Requirements
 
+### Requirement: Ir y volver entre el marcador y el diseño
+Junto al botón de elegir vídeo, el programa MUST ofrecer «Modificar diseño», con un icono de paleta, que lleva a «Diseño». Bajo la vista previa del diseño MUST ofrecerse «Modificar valores marcador», con un icono de marcador, que lleva a «Marcador».
+
+#### Scenario: Ida y vuelta
+- **WHEN** en «Marcador» se pulsa «Modificar diseño» y después «Modificar valores marcador»
+- **THEN** se ve «Diseño» y se vuelve a «Marcador», con el vídeo en el mismo momento
+
 ### Requirement: Dos formatos
 El sistema MUST ofrecer un marcador horizontal de estilo televisivo, con un equipo a cada lado, y otro apilado, con un equipo encima del otro.
 

@@ -70,10 +70,6 @@
   margin-top: 0;
 }
 
-.control-panel button .icon {
-  margin-right: 0.4rem;
-}
-
 .control-panel .error:empty {
   position: absolute;
 }

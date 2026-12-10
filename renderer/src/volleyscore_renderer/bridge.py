@@ -32,13 +32,11 @@ class Bridge:
         storage: Storage,
         jobs: VideoJobs,
         host: Host,
-        log_file: Path | None,
         open_path: Callable[[Path], object] = os.startfile,
     ):
         self._storage = storage
         self._jobs = jobs
         self._host = host
-        self._log_file = log_file
         self._open_path = open_path
 
     # --- Program ---
@@ -116,11 +114,6 @@ class Bridge:
         if result is None:
             raise ValueError("There is no result")
         self._open_path(result.parent)
-
-    def open_log(self):
-        if self._log_file is None:
-            raise ValueError("There is no log")
-        self._open_path(self._log_file)
 
     # --- Window ---
 

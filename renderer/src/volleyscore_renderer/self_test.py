@@ -68,7 +68,7 @@ class _Window(DesktopWindow):
     """With the answers of the user."""
 
     def __init__(self, data: Path, copy: Path, video: Path, folder: Path):
-        super().__init__(data, None, hidden=True)
+        super().__init__(data, hidden=True)
         self._copy, self._video, self._folder = copy, video, folder
 
     def ask_where_to_save(self, name: str) -> str:

@@ -1,6 +1,7 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
 import { choice, radio } from '../components/field';
+import { folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { presentationWarnings } from '../domain/presentation';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
@@ -70,8 +71,9 @@ function createGenerator(
   const videoWarnings = element('ul', { className: 'warnings' });
   const chooseVideo = button('Elegir vídeo…');
 
-  const folderPath = element('p');
-  const chooseFolder = button('Cambiar carpeta…');
+  const folderPath = element('p', { className: 'folder-path' });
+  const chooseFolder = button('', 'with-icon');
+  chooseFolder.append(folderIcon(), 'Cambiar carpeta…');
   const matchName = project.match.name;
   const shownName = () => videos.get(project.id).name ?? matchName;
   const fileName = element('input', {
@@ -110,7 +112,6 @@ function createGenerator(
   const generate = button('Generar vídeo', 'primary');
   const cancel = button('Cancelar');
   const openFolder = button('Abrir carpeta');
-  const openLog = button('Abrir registro');
 
   const attempt = async (message: string, action: () => Promise<void>) => {
     try {
@@ -290,10 +291,6 @@ function createGenerator(
   openFolder.addEventListener('click', () =>
     attempt('No se ha podido abrir la carpeta.', () => desktop.openResultFolder()),
   );
-  openLog.addEventListener('click', () =>
-    attempt('No se ha podido abrir el registro.', () => desktop.openLog()),
-  );
-
   void checkVideo();
   void poll();
 
@@ -313,26 +310,23 @@ function createGenerator(
     element(
       'section',
       { className: 'card' },
-      element('h3', {}, 'Carpeta de destino'),
-      folderPath,
-      element('div', { className: 'actions' }, chooseFolder),
+      element('h3', {}, 'Vídeo con marcador'),
+      row(element('span', {}, 'Carpeta de destino'), folderPath, chooseFolder),
+      row(
+        element('label', { htmlFor: 'video-name' }, 'Nombre del vídeo'),
+        fileName,
+        element('span', {}, '.mp4'),
+      ),
+      element(
+        'div',
+        { className: 'video-row qualities', role: 'radiogroup', ariaLabel: 'Calidad' },
+        element('span', { className: 'row-label' }, 'Calidad'),
+        element('div', {}, ...qualities),
+      ),
     ),
     element(
-      'section',
-      { className: 'card' },
-      element('h3', {}, element('label', { htmlFor: 'video-name' }, 'Nombre del vídeo')),
-      element('p', { className: 'file-name' }, fileName, element('span', {}, '.mp4')),
-    ),
-    element(
-      'section',
-      { className: 'card', role: 'radiogroup', ariaLabel: 'Calidad' },
-      element('h3', {}, 'Calidad'),
-      ...qualities,
-    ),
-    element(
-      'section',
-      { className: 'card' },
-      element('h3', {}, 'Generar'),
+      'div',
+      { className: 'generate' },
       missing,
       showProblemEvents,
       presentationList,
@@ -341,9 +335,15 @@ function createGenerator(
       outcome,
       notices,
       error,
-      element('div', { className: 'actions' }, generate, cancel, openFolder, openLog),
+      element('div', { className: 'actions' }, generate, cancel, openFolder),
     ),
   );
+}
+
+/** Una línea con su nombre a la izquierda; en una ventana estrecha, encima. */
+function row(label: HTMLElement, ...controls: HTMLElement[]): HTMLElement {
+  label.className = 'row-label';
+  return element('div', { className: 'video-row' }, label, element('div', { className: 'row-value' }, ...controls));
 }
 
 /** Sin repetir el mismo, que los lectores de pantalla volverían a anunciar. */
@@ -369,7 +369,7 @@ function describeOutcome(status: Exclude<VideoStatus, { state: 'idle' }>): strin
     case 'cancelled':
       return 'Cancelado. No se ha guardado ningún archivo.';
     case 'failed':
-      return `No se ha podido generar el vídeo. ${status.error}\nPuedes ver los detalles con «Abrir registro».`;
+      return `No se ha podido generar el vídeo. ${status.error}`;
   }
 }
 

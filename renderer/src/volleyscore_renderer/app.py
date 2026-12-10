@@ -41,7 +41,7 @@ def start_log(folder: Path) -> Path | None:
     return path
 
 
-def _desktop(log_file: Path | None) -> None:
+def _desktop() -> None:
     if not webview2.is_installed():
         _log.error("WebView2 is not installed")
         webview2.explain_missing()
@@ -51,7 +51,7 @@ def _desktop(log_file: Path | None) -> None:
         if not instance.is_first:
             instance.call_first()
             return
-        desktop = DesktopWindow(data_folder(), log_file)
+        desktop = DesktopWindow(data_folder())
 
         def show() -> None:
             if handle := desktop.handle:
@@ -71,7 +71,7 @@ def main() -> None:
     if option == OPTION:
         sys.exit(self_test(sys.argv[2:]))
     try:
-        _desktop(log_file)
+        _desktop()
     except RendererError as error:
         _fail(str(error))
     except Exception:

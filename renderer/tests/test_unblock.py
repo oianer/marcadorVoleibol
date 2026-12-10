@@ -86,6 +86,6 @@ def test_main_unblocks_before_opening_the_window(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["VolleyScore.exe"])
     monkeypatch.setattr(app, "start_log", lambda folder: None)
     monkeypatch.setattr(app, "unblock", lambda folder: calls.append("unblock"))
-    monkeypatch.setattr(app, "_desktop", lambda log_file: calls.append("window"))
+    monkeypatch.setattr(app, "_desktop", lambda: calls.append("window"))
     app.main()
     assert calls == ["unblock", "window"]
