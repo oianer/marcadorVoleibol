@@ -12,7 +12,7 @@
 
 ## La interfaz
 
-Es la de la aplicación de Windows y también funciona sola en un navegador, que guarda sus propios proyectos y no puede generar el vídeo.
+Es la de la aplicación de Windows. En un navegador es la web del marcador en directo: anota y sigue partidos, pero no gestiona proyectos ni genera el vídeo.
 
 Desde `web/`:
 
@@ -28,6 +28,16 @@ npm run build       # resultado en web/dist y, las funciones de Vercel, en api/_
 `npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web y las funciones del marcador en directo (`src/server/`), en [`despliegue.md`](despliegue.md). `npm run dev` sirve las funciones de `api/` con una base de datos en memoria.
 
 El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar.
+
+## Capturas del documento funcional
+
+[`documento-funcional.md`](documento-funcional.md) describe cada pantalla con sus capturas, en `capturas/`. Al repetir una, conserva su nombre de archivo.
+
+- **Datos inventados**, nunca los proyectos reales. El programa se arranca desde el código creando `DesktopWindow(carpeta)` (`desktop.py`) con una carpeta temporal; así tampoco choca con la ventana que ya esté abierta.
+- **Programa**, a 1264 × 821: con `webview.settings["REMOTE_DEBUGGING_PORT"]` se puede manejar y capturar con Playwright. Para importar por código contra `npm run dev`, compila la interfaz con `VITE_LIVE_CLOUD_URL`.
+- **Web**, con `npm run dev`, a 390 × 800 y escala 2.
+- En las capturas de página completa, quita antes el `position: sticky` de `.player` y `.preview-screen`: tapa parte del contenido.
+- Revisa que no se vean rutas ni nombres personales. Los diálogos de Windows muestran las carpetas del equipo: tápalas.
 
 ## El programa de Windows
 

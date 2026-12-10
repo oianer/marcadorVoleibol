@@ -1,0 +1,609 @@
+# Documento funcional de Marcador
+
+Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.2.0** (10 dic 2026).
+
+Las capturas están en [`capturas/`](capturas/). Los equipos, nombres y el vídeo que aparecen en ellas son inventados.
+
+## Índice
+
+1. [Visión general](#1-visión-general)
+2. [Conceptos comunes](#2-conceptos-comunes)
+3. [Web: marcador en directo](#3-web-marcador-en-directo)
+4. [Programa de Windows](#4-programa-de-windows)
+5. [Ventanas de Windows](#5-ventanas-de-windows)
+6. [El vídeo generado](#6-el-vídeo-generado)
+7. [Reglas transversales](#7-reglas-transversales)
+
+---
+
+## 1. Visión general
+
+| | Web | Programa de Windows (`VolleyScore.exe`) |
+|---|---|---|
+| Para qué | Anotar un partido mientras se juega y seguirlo desde otros dispositivos | Poner el marcador en el vídeo grabado de un partido |
+| Dónde | <https://marcador.rotamos.es>, pensada para el móvil | Windows 10 u 11 de 64 bits |
+| Datos | El partido se guarda en el dispositivo y en la nube durante 30 días | Los proyectos y los vídeos no salen del ordenador |
+| Cuentas | No hay. Se comparte con un código y un enlace | No hay |
+
+Las dos se conectan en un sentido: el programa **importa por código** un partido anotado en la web.
+
+```mermaid
+flowchart LR
+  A[Web: anotar en directo] -- código --> B[Web: seguir el partido]
+  A -- enlace de edición --> C[Web: relevo en otro móvil]
+  A -- código --> D[Windows: importar el partido]
+  D --> E[Situar en el vídeo, diseñar] --> F[MP4 con marcador]
+```
+
+### Mapa de pantallas
+
+| Aplicación | Pantalla | Dirección interna | Apartado |
+|---|---|---|---|
+| Web | Portada | `#/` | [3.1](#31-portada) |
+| Web | Anotar un partido (formulario) | `#/anotar` | [3.2](#32-anotar-un-partido-en-directo-formulario) |
+| Web | Pantalla de anotar | `#/anotar/<id>` | [3.3](#33-pantalla-de-anotar) |
+| Web | Tomar el control | `#/anotar/<id>?k=<clave>` | [3.5](#35-relevo-tomar-el-control) |
+| Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
+| Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
+| Windows | Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
+
+Una dirección que no se reconoce lleva a la portada. En la web no se gestionan proyectos; en el programa no se anota en directo.
+
+---
+
+## 2. Conceptos comunes
+
+| Concepto | Significado |
+|---|---|
+| **Equipo A / Equipo B** | Local y visitante |
+| **Proyecto** | Un partido en el programa de Windows: datos, equipos, reglas, eventos, diseños y el vídeo elegido. Un proyecto corresponde a un archivo de vídeo |
+| **Evento** | Algo que ocurre en el partido: *Inicio de set*, *Punto*, *Tiempo muerto*, *Cambio de saque*, *Corrección* y *Final de set*. El marcador se calcula a partir de ellos |
+| **Tiempo del vídeo** | Momento de la grabación en que ocurre un evento |
+| **Reglas oficiales** | Sets a 25 puntos, salvo el último, a 15, con diferencia de 2; dos tiempos muertos por set y equipo; al mejor de 3 o de 5 sets |
+| **Diseño** | Aspecto y posición del marcador sobre el vídeo. Un proyecto puede tener varios |
+| **Código** | 6 letras y números que identifican un partido en directo (sin 0, O, 1, I ni L) |
+
+---
+
+## 3. Web: marcador en directo
+
+Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera.
+
+### 3.1 Portada
+
+| Portada | «Seguir un partido» desplegado |
+|---|---|
+| <img src="capturas/web-01-portada.png" width="280" alt="Portada de la web"> | <img src="capturas/web-02-portada-seguir.png" width="280" alt="Portada con el código del partido"> |
+
+| Elemento | Función |
+|---|---|
+| **Anotar un partido en directo** | Abre el formulario de un partido nuevo |
+| **Seguir un partido** | Despliega el campo **Código del partido** y el botón **Seguir**. No distingue mayúsculas |
+| Pie | Versión de la aplicación |
+
+En una pantalla ancha los dos botones se colocan en paralelo:
+
+![Portada en un navegador de escritorio](capturas/web-25-portada-escritorio.png)
+
+### 3.2 Anotar un partido en directo (formulario)
+
+| Formulario | Validación | Partidos anteriores |
+|---|---|---|
+| <img src="capturas/web-03-anotar-formulario.png" width="250" alt="Formulario de partido nuevo"> | <img src="capturas/web-04-anotar-formulario-avisos.png" width="250" alt="Avisos de nombres obligatorios"> | <img src="capturas/web-20-partidos-anteriores.png" width="250" alt="Lista de partidos anteriores"> |
+
+| Campo | Valores | Por defecto |
+|---|---|---|
+| **Nombre del equipo local / visitante** | Texto, obligatorio | Vacío |
+| **Color del local / visitante** | Selector de color | Azul / rojo |
+| **Se juega** | Al mejor de 5 o de 3 sets | 5 |
+| **Saca primero** | El local o el visitante | El local |
+
+- **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Si falta un nombre, se avisa junto al campo.
+- Si el navegador no permite guardar datos, se explica y no se empieza.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**.
+- **Volver** regresa a la portada.
+
+Eliminar un partido pide confirmación y lo borra del dispositivo:
+
+<img src="capturas/web-21-dialogo-eliminar-partido.png" width="280" alt="Confirmación para eliminar un partido">
+
+### 3.3 Pantalla de anotar
+
+| Inicio | En juego | Tiempo muerto en curso |
+|---|---|---|
+| <img src="capturas/web-05-anotar-inicio.png" width="250" alt="Anotar, 0-0"> | <img src="capturas/web-06-anotar-en-juego.png" width="250" alt="Anotar, set en juego"> | <img src="capturas/web-07-anotar-tiempo-muerto.png" width="250" alt="Cuenta atrás del tiempo muerto"> |
+
+| Zona | Contenido y función |
+|---|---|
+| **‹ Volver** | Vuelve a la portada. El partido queda guardado |
+| **Resultado partido** | Sets ganados por cada equipo |
+| **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
+| Título | *En curso: Set N*, *Set N terminado* o *Partido terminado* |
+| Zona de cada equipo | Nombre, puntos, marcas de tiempos muertos (**T. M.**) e indicador **Saque**. **Tocarla suma un punto**; el saque pasa a quien puntúa |
+| **Tiempo muerto** | Lo registra y muestra una cuenta atrás de 30 s, solo informativa |
+| **Deshacer** | Quita el último cambio |
+| **Saca … · Cambiar** | Corrige quién saca |
+
+Si un equipo ya ha agotado los tiempos muertos del set, se puede registrar otro tras confirmarlo:
+
+<img src="capturas/web-08-dialogo-tiempo-muerto-extra.png" width="280" alt="Confirmación de un tiempo muerto de más">
+
+#### Fin de set, descanso y fin de partido
+
+| Set ganado | Descanso | ¿Quién saca? | Partido terminado |
+|---|---|---|---|
+| <img src="capturas/web-09-anotar-set-ganado.png" width="200" alt="Set ganado"> | <img src="capturas/web-10-dialogo-descanso.png" width="200" alt="Cuenta atrás del descanso"> | <img src="capturas/web-11-anotar-quien-saca.png" width="200" alt="Elegir quién saca"> | <img src="capturas/web-14-anotar-partido-terminado.png" width="200" alt="Partido terminado"> |
+
+1. Al alcanzar el set, se indica quién lo gana y con qué resultado. **Cerrar set** lo confirma; **Deshacer** quita el último punto.
+2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
+3. Entre sets se elige **quién saca** con el nombre del equipo. El siguiente set ya se muestra a 0-0.
+4. Al terminar el partido se indica quién gana y el resultado en sets, con **Deshacer** y **Volver**.
+
+#### Sin conexión
+
+Se sigue anotando. Los cambios quedan guardados y se envían solos al volver la red; mientras haya cambios en cola se muestra cuántos son.
+
+<img src="capturas/web-13-anotar-sin-conexion.png" width="280" alt="Aviso de sin conexión">
+
+Otros avisos de esta pantalla:
+
+- «No se ha podido guardar en este dispositivo…»: se reintenta con el siguiente cambio.
+- «La nube no acepta este partido…»: enlace no válido o partido caducado. Se sigue guardando en el dispositivo.
+
+### 3.4 Compartir el partido
+
+<img src="capturas/web-12-dialogo-compartir.png" width="280" alt="Diálogo para compartir">
+
+| Bloque | Contenido | Para quién |
+|---|---|---|
+| **Para seguirlo** | Código de 6 caracteres y enlace | Quien quiera ver el marcador. No permite anotar |
+| **Para tomar el relevo** | Enlace de edición | Solo para quien vaya a seguir anotando. Sin él no se puede relevar |
+
+Cada enlace tiene **Copiar** y, si el navegador lo admite, **Compartir** (con las aplicaciones del móvil). Sin conexión todavía no hay código: aparece en cuanto la hay.
+
+### 3.5 Relevo: tomar el control
+
+Solo anota un dispositivo a la vez. Quien abre el enlace de edición en otro ve:
+
+| Tomar el control | Tras el relevo | Dispositivo anterior |
+|---|---|---|
+| <img src="capturas/web-17-tomar-el-control.png" width="250" alt="Tomar el control"> | <img src="capturas/web-18-anotar-tras-relevo.png" width="250" alt="Anotando tras el relevo"> | <img src="capturas/web-19-control-perdido.png" width="250" alt="Control perdido"> |
+
+- **Tomar el control** continúa desde lo que tiene la nube. **Cancelar** vuelve a la portada.
+- Al entrar se indica la hora del último cambio en la nube, para comprobar que no falta nada.
+- El dispositivo anterior pasa a solo lectura, avisa de los cambios sin enviar que se descartan y ofrece **Seguir el partido** o **Volver a tomar el control**.
+- Un enlace incorrecto o de un partido borrado se explica en la misma pantalla.
+
+### 3.6 Seguir un partido
+
+| En juego | Terminado |
+|---|---|
+| <img src="capturas/web-15-seguir-en-juego.png" width="280" alt="Seguir un partido en juego"> | <img src="capturas/web-16-seguir-terminado.png" width="280" alt="Seguir un partido terminado"> |
+
+Es de solo lectura y no necesita cuenta.
+
+| Elemento | Contenido |
+|---|---|
+| **‹ Inicio** | Vuelve a la portada |
+| Cabecera | Set en juego o terminado, sets ganados y antigüedad de los datos («Actualizado hace…») |
+| Zonas de equipo | Nombre, puntos, tiempos muertos pedidos y **Saque** |
+| Pie | **Sets terminados** o, al acabar, **Resultado final** con cada set |
+
+Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla la conexión, lo avisa y reintenta.
+
+### 3.7 Mensajes
+
+| Código no encontrado | Código no válido | Partido que no está en el dispositivo |
+|---|---|---|
+| <img src="capturas/web-22-codigo-no-encontrado.png" width="250" alt="Partido no encontrado"> | <img src="capturas/web-23-codigo-no-valido.png" width="250" alt="Código no válido"> | <img src="capturas/web-24-partido-no-guardado.png" width="250" alt="Partido no guardado"> |
+
+Los tres ofrecen **Volver al inicio**.
+
+---
+
+## 4. Programa de Windows
+
+### 4.1 Ventana y elementos comunes
+
+![Ventana principal](capturas/exe-00-ventana-principal.png)
+
+- Una sola ventana, titulada **Marcador**, de 1280 × 860 al abrir y como mínimo 400 × 500. Abrir el programa otra vez trae al frente la que ya está.
+- Dentro de un proyecto, la cabecera tiene:
+
+| Elemento | Función |
+|---|---|
+| **Marcador** (logotipo) | Vuelve al inicio |
+| Nombre del partido y **lápiz** | Cambia el nombre allí mismo: Intro guarda, Esc cancela; un nombre vacío no se admite |
+| **‹ Volver** | Vuelve al inicio |
+| Pestañas | **Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo**. Se puede pasar de una a otra en cualquier orden |
+
+![Edición del nombre en la cabecera](capturas/exe-09-cabecera-editar-nombre.png)
+
+- **Todo se guarda solo.** No hay botón de guardar. Los valores no válidos se explican y se conserva el anterior.
+
+Si no se puede escribir en el disco, aparece una franja con **Reintentar**, y al cerrar se pide confirmación:
+
+| No se puede guardar | Cerrar con cambios sin guardar |
+|---|---|
+| ![Aviso de que no se puede guardar](capturas/exe-48-aviso-no-se-puede-guardar.png) | ![Confirmación para cerrar sin guardar](capturas/exe-49-dialogo-cerrar-sin-guardar.png) |
+
+### 4.2 Inicio
+
+Es la portada del programa. Sus tres botones despliegan su contenido debajo, de uno en uno. Al pie se ve la versión y su fecha.
+
+![Inicio](capturas/exe-01-inicio.png)
+
+#### Nuevo proyecto
+
+Abre directamente la sección **Partido** con el nombre «Partido sin nombre» seleccionado. El proyecto no se guarda hasta que se cambia algo.
+
+#### Importar proyecto
+
+![Importar proyecto](capturas/exe-03-importar.png)
+
+**Desde un archivo ZIP** (exportado antes): al elegirlo se importa y se abre. Si ese proyecto ya existe, se pregunta qué hacer:
+
+![El proyecto del ZIP ya existe](capturas/exe-43-dialogo-zip-conflicto.png)
+
+**Por código** (partido anotado en la web; necesita internet):
+
+1. Se escribe el código y se pulsa **Buscar**.
+2. Se muestran los equipos, los sets ganados, si ha terminado y el resultado de cada set.
+3. Se elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** (marcando cuáles).
+4. **Importar**. Con un proyecto se abre; con varios aparecen en la lista, nombrados «Local - Visitante · Set N».
+
+| Partido encontrado | Importar por sets |
+|---|---|
+| ![Partido encontrado por código](capturas/exe-36-importar-codigo-encontrado.png) | ![Elegir sets](capturas/exe-37-importar-por-sets.png) |
+
+Si ya se había importado, se puede **Reemplazar** (se pierden los cambios hechos en el programa) o **Guardar como copia**:
+
+![Partido ya importado](capturas/exe-39-dialogo-ya-importado.png)
+
+Mensajes posibles: código no válido, sin conexión, partido no encontrado, servidor que no responde y ningún set elegido. Si el partido aún se está anotando, se avisa de que se importa lo anotado hasta ese momento.
+
+![Código no válido](capturas/exe-35-importar-codigo-no-valido.png)
+
+#### Abrir proyecto existente
+
+| Sin proyectos | Con proyectos |
+|---|---|
+| ![Lista vacía](capturas/exe-02-inicio-sin-proyectos.png) | ![Lista de proyectos](capturas/exe-38-lista-proyectos.png) |
+
+Los proyectos se ordenan por la última modificación y muestran nombre, fecha, competición y categoría.
+
+| Botón | Función |
+|---|---|
+| **Abrir** | Abre el proyecto en **Partido** |
+| **Duplicar** | Crea una copia con «(copia)» en el nombre. Sirve para partidos grabados en varios vídeos |
+| **Exportar ZIP** | Guarda una copia (sin el vídeo) donde se elija. Nombre propuesto: `AAAA-MM-DD Nombre.zip` |
+| **Eliminar** | Borra el proyecto tras confirmar. No se puede deshacer |
+
+| Copia guardada | Proyecto incompleto | Eliminar |
+|---|---|---|
+| ![ZIP exportado](capturas/exe-40-lista-zip-exportado.png) | ![Exportar un proyecto incompleto](capturas/exe-41-dialogo-exportar-incompleto.png) | ![Confirmar la eliminación](capturas/exe-42-dialogo-eliminar-proyecto.png) |
+
+Un proyecto dañado, o de una versión posterior, se señala sin borrarlo; los demás siguen funcionando:
+
+![Proyecto dañado](capturas/exe-50-lista-proyecto-danado.png)
+
+### 4.3 Partido
+
+Datos del partido y pantallas previas al vídeo.
+
+| Proyecto nuevo | Completo, con portada |
+|---|---|
+| ![Partido nuevo](capturas/exe-04-partido-nuevo.png) | ![Partido con portada](capturas/exe-05-partido-portada.png) |
+
+| Campo | Notas |
+|---|---|
+| **Nombre del partido** | Obligatorio. Da nombre al vídeo |
+| **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada |
+| **Texto libre para la portada** | Opcional, una línea |
+| **Formato** | Al mejor de 3 o de 5 sets (5 al crear). Si no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
+
+**Tarjeta «Portada (opcional)»**
+
+| Elemento | Notas |
+|---|---|
+| **Portada en el vídeo** | Escudos, nombres y datos del partido. Desactivada al crear; 8 s |
+| **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
+| Duración | De 3 a 30 segundos cada pantalla |
+| **Vista previa** | La portada o la alineación tal como saldrá, con los colores y la tipografía del diseño en uso |
+
+La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
+
+<img src="capturas/exe-06-partido-alineacion.png" width="440" alt="Vista previa de la alineación">
+
+### 4.4 Equipos
+
+Un formulario por equipo.
+
+| Sin rellenar | Completo |
+|---|---|
+| ![Equipos por defecto](capturas/exe-07-equipos-vacio.png) | ![Equipos rellenos](capturas/exe-08-equipos.png) |
+
+| Campo | Notas |
+|---|---|
+| **Nombre** y **Abreviatura** | Obligatorios |
+| **Nombre corto para el marcador** | Opcional |
+| **Colores** | Principal, secundario y texto |
+| **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa y **Quitar escudo** |
+| **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**. Se ordena con ↑ ↓ y se borra con **Quitar** |
+
+Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
+
+### 4.5 Sets
+
+![Sets con las reglas oficiales](capturas/exe-10-sets.png)
+
+Normalmente no hay que tocar nada. Dos casillas despliegan lo demás:
+
+![Sets con las dos opciones desplegadas](capturas/exe-11-sets-opciones.png)
+
+| Opción | Qué permite |
+|---|---|
+| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set. Al desmarcarla vuelven las oficiales |
+| **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo** |
+
+- Los cambios no se guardan hasta que el conjunto es válido; los motivos se listan al pie.
+- Con eventos ya registrados se avisa de que los sets empezados conservan sus reglas, su marcador inicial y su saque.
+
+### 4.6 Marcador
+
+Panel para anotar el partido sobre el vídeo.
+
+#### Reproductor
+
+Antes de elegir el vídeo se puede anotar igualmente (los eventos quedan sin tiempo):
+
+![Marcador sin vídeo](capturas/exe-12-marcador-sin-video.png)
+
+| Elemento | Función |
+|---|---|
+| **Elegir vídeo… / Elegir otro vídeo…** | Abre el diálogo de Windows. El programa recuerda el vídeo; no lo copia |
+| **Reproducir / Pausar** (Espacio) | También pulsando sobre la imagen |
+| **−5 s / +5 s** (← →) y barra | Moverse por el vídeo |
+| **Marcador** | Muestra u oculta el marcador sobre la imagen. Se ve como saldrá en ese instante |
+| **Modificar diseño** | Va a la sección **Diseño** |
+
+#### Inicio de set
+
+![Antes de empezar el primer set](capturas/exe-13-marcador-inicio-set.png)
+
+- Se elige quién saca y **Empezar el set N desde 0-0**, o se pulsa directamente el primer punto, que empieza el set y cuenta.
+- Si en **Sets** se indicó un marcador de partida, aparece además **Empezar el set N desde** ese resultado.
+- **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos.
+- Si el primer set se empieza con un marcador distinto del indicado en **Sets**, se pide confirmación y **Sets** pasa a indicar el nuevo.
+
+#### Durante el set
+
+![Set en juego](capturas/exe-14-marcador-en-juego.png)
+
+| Control | Tecla | Función |
+|---|---|---|
+| **Punto** del equipo | A / B | Suma un punto; el saque cambia solo |
+| **Tiempo muerto** del equipo | Q / W | Lo registra. Sin disponibles, se desactiva |
+| **Deshacer** / **Rehacer** | Z / Y | Recorre el historial de cambios |
+| **Cambiar saque** | S | Corrige quién saca |
+| **Empezar de nuevo** | — | Borra todos los eventos tras confirmar. Se puede deshacer |
+
+Cada evento toma el momento en que está el vídeo, en marcha o en pausa. El tiempo muerto muestra su letrero sobre la imagen:
+
+![Letrero de tiempo muerto](capturas/exe-15-marcador-tiempo-muerto.png)
+
+Al ganar un equipo el set, se cierra solo, se avisa y se propone el siguiente:
+
+![Set terminado](capturas/exe-16-marcador-set-terminado.png)
+
+#### Corregir el marcador y atajos
+
+![Corrección y atajos desplegados](capturas/exe-17-marcador-corregir-atajos.png)
+
+- **Corregir el marcador** fija los puntos del set a partir del momento actual del vídeo.
+- **Atajos de teclado**: se pulsa el botón de una acción y la tecla nueva (Esc cancela). Se admite una letra o un símbolo, sin Ctrl, Alt ni Windows, que no esté en uso; los números y `: . ,` se reservan para escribir tiempos. **Restablecer** recupera los de partida.
+
+![Confirmación de Empezar de nuevo](capturas/exe-18-dialogo-empezar-de-nuevo.png)
+
+#### Eventos sin tiempo
+
+Si quedan eventos sin tiempo, bajo el vídeo se indica cuál toca y **Ponerle este momento** se lo asigna. En un partido importado por código basta con situar un punto: **Situar todos desde aquí** coloca los demás según la hora real a la que se anotaron.
+
+![Situar un partido importado](capturas/exe-44-marcador-situar-importado.png)
+
+Si el vídeo se ha movido o renombrado, se pide elegirlo de nuevo. Si su formato no se puede reproducir, se puede anotar y generar igualmente.
+
+![Vídeo no encontrado](capturas/exe-47-marcador-video-no-encontrado.png)
+
+### 4.7 Cronología
+
+Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproductor que **Marcador**.
+
+![Cronología](capturas/exe-19-cronologia.png)
+
+![Cronología filtrada por set](capturas/exe-20-cronologia-filtro-set.png)
+
+**Búsqueda:** por **Tipo**, **Equipo**, **Set**, **Tiempo o marcador** (`18:30` o `18-20`) y **Solo con problemas de tiempo**.
+
+**Desplazar (segundos):** adelanta (negativo) o retrasa los eventos **marcados**, **desde el primero marcado** o **todos**.
+
+**Acciones generales:** **Deshacer**, **Rehacer**, **Añadir al final**, **Eliminar marcados (N)**.
+
+**Tabla:** casilla, Tiempo, Tipo, Equipo, Set, Marcador, Saque y Acciones:
+
+| Botón | Acción |
+|---|---|
+| ▶ | Lleva el vídeo a 5 s antes del evento (con vídeo abierto) |
+| ◎ | Situar en el vídeo |
+| ✎ | Editar |
+| ＋ | Insertar antes |
+| ↑ ↓ | Cambiar el orden (desactivados mientras se filtra) |
+| ✕ | Eliminar |
+
+#### Avisos
+
+Las filas con ⚠ explican el problema: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**.
+
+![Filas con avisos](capturas/exe-24-cronologia-avisos.png)
+
+#### Editar o insertar un evento
+
+Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pendiente; admite `1830`, `18:30` o `1:18:30.250`). El resto depende del tipo:
+
+| Tipo | Campos |
+|---|---|
+| Punto, Tiempo muerto, Cambio de saque | Equipo |
+| Corrección | Marcador del set |
+| Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
+| Final de set | Ninguno más |
+
+| Editar | Insertar un inicio de set |
+|---|---|
+| ![Editar un evento](capturas/exe-21-dialogo-editar-evento.png) | <img src="capturas/exe-22-dialogo-insertar-evento.png" width="320" alt="Insertar un inicio de set"> |
+
+#### Situar en el vídeo
+
+Indica en qué momento ocurre un evento; los demás se colocan según el tiempo que pasó entre ellos al anotarlos. Se aplica a **Todos** o a **Este y los siguientes**. Si van a cambiar tiempos que ya existían, se pide confirmación.
+
+![Situar en el vídeo](capturas/exe-23-dialogo-situar.png)
+
+### 4.8 Diseño
+
+![Diseño](capturas/exe-25-diseno.png)
+
+#### Diseños guardados
+
+**Diseño en uso**, **Nombre del diseño** y **Nuevo**, **Duplicar** y **Eliminar** (no se puede eliminar el único).
+
+![Confirmación para eliminar un diseño](capturas/exe-28-dialogo-eliminar-diseno.png)
+
+#### Vista previa
+
+- **Resolución:** fotograma del vídeo, o 1280 × 720, 1920 × 1080 o 3840 × 2160 sobre cuadrícula.
+- **Momento:** cualquier evento, para ver cómo quedará el marcador entonces.
+- El marcador se **arrastra** con el ratón o el dedo, o se mueve con las flechas (0,5 % del vídeo; con Mayús, 5 %).
+- Debajo se indican su tamaño y posición en píxeles.
+- **Modificar valores marcador** vuelve a la sección **Marcador**.
+
+| Momento de tiempo muerto | Formato apilado con sets anteriores |
+|---|---|
+| ![Vista previa con tiempo muerto](capturas/exe-26-diseno-tiempo-muerto.png) | ![Vista previa apilada](capturas/exe-27-diseno-apilado.png) |
+
+#### Ajustes
+
+| Grupo | Ajuste | Opciones o intervalo |
+|---|---|---|
+| Formato y elementos | **Formato** | Horizontal o Apilado |
+| | **Nombre que se muestra** | Completo, corto o abreviatura |
+| | **Se muestra** | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
+| Colores y letra | **Usar los colores de cada equipo** | Sí o no |
+| | Colores generales | Principal, secundario, fondo y texto |
+| | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
+| | Tamaños | Números 12–200, nombres 8–150, escudos 8–250 |
+| Acabado | Opacidad, radio, separación, borde | 0–100 %, 0–100, 0–60, 0–20 y color |
+| Posición y escala | **Posición** | Nueve anclajes |
+| | **Distancia al borde** | 0–100 % del vídeo, horizontal y vertical |
+| | **Escala** | 10–400 % |
+| Cuándo se ve | **Aparece** | Con el primer inicio de set o al comenzar el vídeo |
+| | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
+
+«Cuándo se ve» es del proyecto y vale para todos sus diseños.
+
+### 4.9 Vídeo
+
+Genera el MP4 con el marcador.
+
+![Vídeo listo para generar](capturas/exe-29-video.png)
+
+| Elemento | Notas |
+|---|---|
+| **Vídeo del partido** | Ruta, resolución y duración; **Elegir otro vídeo…** |
+| **Carpeta de destino** | La del vídeo, salvo que se cambie |
+| **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
+| **Calidad** | Rápida, Equilibrada (recomendada) o Alta |
+| **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué |
+
+#### Qué impide generar
+
+No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, o que todos los cambios sean posteriores al final del vídeo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
+
+| Eventos sin tiempo o desordenados | Partido recién importado | Vídeo no encontrado |
+|---|---|---|
+| ![Faltan datos](capturas/exe-30-video-faltan-datos.png) | ![Eventos sin tiempo](capturas/exe-45-video-eventos-sin-tiempo.png) | ![Vídeo no encontrado](capturas/exe-46-video-no-encontrado.png) |
+
+#### Advertencias
+
+No impiden generar, pero se pide confirmación antes de empezar: cambios posteriores al final del vídeo, poco espacio en la carpeta, frecuencia de fotogramas variable, HDR o más de 8 bits, vídeo entrelazado y píxeles no cuadrados.
+
+La alineación activada pero vacía solo se avisa encima del botón, sin pedir confirmación.
+
+#### Generación y resultado
+
+| Generando | Terminado |
+|---|---|
+| ![Generando el vídeo](capturas/exe-32-video-generando.png) | ![Vídeo terminado](capturas/exe-34-video-terminado.png) |
+
+- Se ven el avance y el tiempo restante, y se puede **Cancelar** (no queda ningún archivo a medias).
+- Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo.
+- Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
+- Cerrar el programa mientras genera pide confirmación:
+
+![Cerrar mientras se genera](capturas/exe-33-dialogo-cerrar-generando.png)
+
+---
+
+## 5. Ventanas de Windows
+
+Son diálogos del propio sistema, así que su aspecto depende de la versión de Windows. En las capturas se han tapado el panel lateral y alguna ruta para no mostrar carpetas personales.
+
+### Elegir vídeo
+
+Desde **Marcador**, **Cronología** o **Vídeo**. Filtra `mp4, mov, mkv, mts, m2ts, m4v, avi, webm`, con la opción «Todos los archivos».
+
+![Diálogo para elegir vídeo](capturas/exe-51-dialogo-elegir-video.png)
+
+### Elegir carpeta de destino
+
+![Diálogo para elegir carpeta](capturas/exe-52-dialogo-elegir-carpeta.png)
+
+### Guardar el ZIP
+
+![Diálogo para guardar el ZIP](capturas/exe-53-dialogo-guardar-zip.png)
+
+### Avisos de arranque
+
+| Falta WebView2 | El programa no puede abrirse |
+|---|---|
+| ![Falta WebView2](capturas/exe-54-aviso-falta-webview2.png) | ![No se ha podido abrir](capturas/exe-55-aviso-no-arranca.png) |
+
+**Sí** abre la página de descarga de WebView2. Los detalles técnicos de cualquier fallo quedan en `%LOCALAPPDATA%\VolleyScore\registro.txt`.
+
+---
+
+## 6. El vídeo generado
+
+MP4 con las pantallas previas activadas y la grabación con el marcador superpuesto. El vídeo original no se modifica.
+
+| Portada | Alineación | Grabación con marcador |
+|---|---|---|
+| ![Portada](capturas/video-01-portada.png) | ![Alineación](capturas/video-02-alineacion.png) | ![Marcador sobre la grabación](capturas/video-03-marcador.png) |
+
+- El vídeo dura lo mismo que la grabación más las pantallas previas.
+- El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
+- Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».
+
+---
+
+## 7. Reglas transversales
+
+| Tema | Comportamiento |
+|---|---|
+| Guardado | Automático en las dos aplicaciones |
+| Acciones destructivas | Piden confirmación; **Cancelar** (o Esc) es la respuesta por defecto |
+| Marcador | Siempre se calcula a partir de la lista de eventos: al corregir uno, se actualiza todo lo posterior |
+| Almacenamiento web | En el navegador del dispositivo y en la nube; los partidos se borran de la nube 30 días después del último cambio |
+| Almacenamiento Windows | `%LOCALAPPDATA%\VolleyScore`: proyectos, preferencias y registro técnico |
+| Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
+| Idioma | Español |
+
+Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).

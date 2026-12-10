@@ -121,4 +121,7 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 ## Mis proyectos de la web no aparecen
 
-La web los guarda en el navegador y el programa, en el ordenador. Ábrela en el mismo navegador en que los creaste, exporta su ZIP en **Exportación** e impórtalo en el programa.
+La web ya no gestiona proyectos: solo sirve para anotar y seguir partidos en directo. Los que se crearon en ella cuando sí lo hacía siguen guardados en ese navegador, pero la web ya no los muestra ni permite exportarlos.
+
+- Si conservas un ZIP exportado entonces, impórtalo en el programa con **Importar proyecto**.
+- Un partido anotado en directo se trae al programa por su código.

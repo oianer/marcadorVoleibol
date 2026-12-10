@@ -1,6 +1,6 @@
 # Despliegue de VolleyScore Studio en Vercel
 
-La web es una aplicación estática. Lo único que tiene servidor es el marcador en directo: unas funciones de Vercel en [`api/`](../api) que guardan los partidos en una base de datos Upstash Redis. Los proyectos siguen guardándose en el navegador y no se envían a ninguna parte.
+La web es una aplicación estática. Lo único que tiene servidor es el marcador en directo: unas funciones de Vercel en [`api/`](../api) que guardan los partidos en una base de datos Upstash Redis. Los proyectos son del programa de Windows: la web no los gestiona.
 
 ## Configuración
 
@@ -81,7 +81,7 @@ y crear las dos variables como se indica arriba.
 
 <https://marcador.rotamos.es>, proyecto `volleyscore-studio` del equipo `rotamos`.
 
-El DNS de `rotamos.es` se gestiona en DonDominio: `marcador` es un registro CNAME con el valor que indica Vercel en *Settings → Domains*. La dirección anterior, <https://volleyscore-studio.vercel.app>, se mantiene sin redirigir, para los enlaces ya compartidos y las versiones del programa que la llevan. Lo guardado en el navegador (proyectos y partidos a medio anotar) no pasa de una dirección a la otra.
+El DNS de `rotamos.es` se gestiona en DonDominio: `marcador` es un registro CNAME con el valor que indica Vercel en *Settings → Domains*. La dirección anterior, <https://volleyscore-studio.vercel.app>, se mantiene sin redirigir, para los enlaces ya compartidos y las versiones del programa que la llevan. Lo guardado en el navegador (partidos a medio anotar y proyectos antiguos) no pasa de una dirección a la otra.
 
 El ejecutable importa de esa dirección los partidos anotados en directo (`PUBLISHED_WEB_URL`, en [`web/src/domain/app-info.ts`](../web/src/domain/app-info.ts)).
 
@@ -112,11 +112,11 @@ Se sube la carpeta local, también lo que esté sin confirmar; `api/_lib/` se ge
 
 Abrir la URL pública y:
 
-1. Crear un proyecto, o importar [`fixtures/match.zip`](../fixtures/match.zip).
-2. En **Exportación**, descargar el ZIP.
-3. Recargar la página: el proyecto sigue ahí.
+1. **Anotar un partido en directo** y sumar unos puntos.
+2. En **Compartir**, abrir en otro dispositivo el enlace para seguirlo: se ve el marcador.
+3. Recargar la pantalla de anotar: el partido sigue ahí.
 
-Cada dirección guarda sus propios proyectos: los de una vista previa o de `localhost` no aparecen en producción. Para pasarlos de una a otra, exportar e importar.
+Cada dirección guarda sus propios partidos: los de una vista previa o de `localhost` no aparecen en producción.
 
 ### Las funciones
 
