@@ -44,7 +44,7 @@ Sin set en juego, sumar un punto, con su botón o su tecla, MUST empezar el set 
 - **THEN** empieza el set en el momento del vídeo y A tiene un punto más que al empezar
 
 ### Requirement: Opciones de inicio de set
-El panel MUST ofrecer empezar el set desde 0-0 y, si en «Sets» se ha indicado otro marcador de partida, también y destacado desde él. Debajo MUST ofrecer empezarlo con puntos ya acumulados, que despliega el marcador inicial y los tiempos muertos ya pedidos. En todos los casos se elige quién saca. MUST NOT pedir las reglas, que se definen en «Sets».
+El panel MUST ofrecer empezar el set desde 0-0 y, si en «Sets» se ha indicado otro marcador de partida, también y destacado desde él. En la línea del destacado MUST ofrecer, más discreto, «Modificar los puntos de partida», que despliega el marcador inicial y los tiempos muertos ya pedidos. En todos los casos se elige quién saca. MUST NOT pedir las reglas, que se definen en «Sets».
 
 #### Scenario: Desde cero
 - **WHEN** no se ha indicado otro marcador y se pulsa «Empezar el set 1 desde 0-0»
@@ -54,8 +54,8 @@ El panel MUST ofrecer empezar el set desde 0-0 y, si en «Sets» se ha indicado 
 - **WHEN** en «Sets» se ha indicado 13-10
 - **THEN** se ve 13-10 y se ofrecen «Empezar el set 1 desde 0-0» y, destacado, «Empezar el set 1 desde 13-10»
 
-#### Scenario: Con puntos acumulados
-- **WHEN** se despliega la otra opción, se indica 12-9 y un tiempo muerto de A y se confirma
+#### Scenario: Modificar los puntos de partida
+- **WHEN** se pulsa «Modificar los puntos de partida», se indica 12-9 y un tiempo muerto de A y se confirma
 - **THEN** el set empieza 12-9 y a A le queda un tiempo muerto menos
 
 ### Requirement: Coherencia con el estado inicial
@@ -65,8 +65,8 @@ El marcador, los tiempos muertos ya pedidos y el saque con los que empieza el pr
 - **WHEN** en «Sets» se ha indicado 13-10 y se pulsa «Empezar el set 1 desde 0-0»
 - **THEN** se avisa de la diferencia y, al confirmar, el set empieza 0-0 y «Sets» indica 0-0
 
-#### Scenario: Acumulados sin indicar antes
-- **WHEN** el primer set se empieza 5-3 con puntos acumulados
+#### Scenario: Marcador no indicado antes
+- **WHEN** el primer set se empieza 5-3 tras modificar los puntos de partida
 - **THEN** «Sets» indica 5-3
 
 ### Requirement: Atajos configurables

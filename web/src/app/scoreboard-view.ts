@@ -247,22 +247,25 @@ export function createScoreboardView(
     accumulatedButton,
   );
   accumulatedForm.id = 'set-accumulated';
-  const accumulatedToggle = button('Empezar un set con puntos ya acumulados', () =>
+  const accumulatedToggle = button('Modificar los puntos de partida', () =>
     showAccumulated(accumulatedToggle.ariaExpanded !== 'true'),
   );
+  accumulatedToggle.className = 'edit-start';
   accumulatedToggle.setAttribute('aria-controls', accumulatedForm.id);
   const showAccumulated = (open: boolean) => {
     accumulatedForm.hidden = !open;
     accumulatedToggle.ariaExpanded = String(open);
   };
+  // «Modificar» va en la línea del botón destacado, que es lo que modifica.
+  const zeroRow = element('div', { className: 'start-row' }, zeroButton);
+  const headStartRow = element('div', { className: 'start-row' }, headStartButton);
   const startCard = element(
     'section',
     { className: 'card set-start', ariaLabel: 'Inicio de set' },
     startTitle,
     group('Saca', ...TEAMS.map((team) => choice(serving[team], teams[team].name))),
-    zeroButton,
-    headStartButton,
-    accumulatedToggle,
+    zeroRow,
+    headStartRow,
     accumulatedForm,
     startError,
   );
@@ -280,7 +283,8 @@ export function createScoreboardView(
     zeroButton.textContent = `Empezar el set ${setNumber} desde 0-0`;
     // Destaca el que corresponde a lo indicado.
     zeroButton.className = expected ? '' : 'primary';
-    headStartButton.hidden = !expected;
+    headStartRow.hidden = !expected;
+    (expected ? headStartRow : zeroRow).append(accumulatedToggle);
     headStartButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
     accumulatedButton.textContent = `Empezar el set ${setNumber} con este marcador`;
     accumulated.score.write(score);

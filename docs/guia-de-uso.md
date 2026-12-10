@@ -59,7 +59,7 @@ Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa
 - Encima del vídeo se ve el marcador como saldrá en ese instante. Desmarca **Marcador** si te tapa algo.
 - Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
 
-1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**, o pulsa directamente el punto de quien lo consiga: el set empieza en ese momento y el punto cuenta. Si el vídeo empieza con el set ya en marcha y lo has indicado en **Sets**, aparece además **Empezar el set 1 desde** ese marcador. También puedes indicarlo aquí con **Empezar un set con puntos ya acumulados**; queda anotado en **Sets**.
+1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**, o pulsa directamente el punto de quien lo consiga: el set empieza en ese momento y el punto cuenta. Si el vídeo empieza con el set ya en marcha y lo has indicado en **Sets**, aparece además **Empezar el set 1 desde** ese marcador. Para indicar o corregir aquí el marcador y los tiempos muertos ya pedidos, pulsa **Modificar los puntos de partida**; lo del primer set queda anotado en **Sets**.
 2. Por cada punto, pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
 3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2 desde 0-0**, o su primer punto. Si el último punto estaba mal, **Deshacer** reabre el set.
 
