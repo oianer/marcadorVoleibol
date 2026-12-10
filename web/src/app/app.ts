@@ -3,6 +3,7 @@ import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createDesignView } from './design-view';
+import { createDisputedView } from './disputed-view';
 import { createFollowView } from './follow-view';
 import { createHomeView } from './home-view';
 import { createLiveStartView } from './live-start-view';
@@ -41,7 +42,7 @@ const VIEWS: Record<SectionId, View> = {
   video: createVideoView,
 };
 
-/** Lo que no es un proyecto: el inicio y las pantallas del marcador en directo (solo en el navegador). */
+/** Lo que no es un proyecto: la portada, los partidos disputados y el directo (solo en el navegador). */
 function createOtherView(
   route: Exclude<Route, ProjectRoute>,
   store: ProjectStore,
@@ -51,7 +52,7 @@ function createOtherView(
   const { live } = context;
   switch (route.kind) {
     case 'live-new':
-      if (live) return createLiveStartView(live);
+      if (live) return createLiveStartView(live, signal);
       break;
     case 'live':
       if (live) return createLiveView(live, route.matchId, route.editKey, signal);
@@ -60,10 +61,13 @@ function createOtherView(
       if (live) return createFollowView(route.code, signal);
       break;
     case 'home':
+      if (live) return createHomeView();
+      break;
+    case 'disputed':
       break;
   }
-  // En el ejecutable no se anota: esas direcciones llevan al inicio.
-  return createHomeView(store, signal, context);
+  // En el ejecutable no se anota: su portada, y las direcciones del directo, son los disputados.
+  return createDisputedView(store, signal, context);
 }
 
 /** Cabecera, navegación y la vista que indique la dirección. */

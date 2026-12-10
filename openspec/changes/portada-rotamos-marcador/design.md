@@ -16,7 +16,7 @@ La interfaz de `web/` es la misma en el navegador y en el `.exe`; las distingue 
 
 2. **Desplegables.** Botones con `aria-expanded` que muestran u ocultan paneles creados una sola vez, de modo que lo escrito o una importación en curso no se pierden al cambiar de opción. Uno abierto como máximo; no se recuerda en la dirección. Se descarta `<details>`, que no se ve como los botones pedidos.
 
-3. **Reparto del código.** `home-view.ts` queda como portada de la web; la pantalla de disputados pasa a un módulo propio. La lista de partidos de `live-home.ts` se usa desde `live-start-view.ts`.
+3. **Reparto del código.** `home-view.ts` queda como portada de la web; la pantalla de disputados pasa a un módulo propio. La lista de partidos de `live-home.ts` pasa a `live-match-list.ts`, que usa `live-start-view.ts`.
 
 4. **Nombre.** `APP_NAME = 'Marcador'` y los textos de `renderer/` que lee la persona usuaria (título, diálogos, errores, `LEEME.txt`). Se mantienen `VolleyScore.exe`, el ZIP, `%LOCALAPPDATA%\VolleyScore`, el mutex, los paquetes de código y los nombres de las bases de datos del navegador: renombrarlos obligaría a migrar datos sin que se note nada.
 

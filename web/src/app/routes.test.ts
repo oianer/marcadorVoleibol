@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DISPUTED_HASH,
   followHash,
   liveHash,
   LIVE_NEW_HASH,
@@ -23,6 +24,12 @@ describe('enrutado por hash', () => {
 
   it.each(['', '#', '#/', '#/otra-cosa', '#/proyecto/'])('lleva al inicio con "%s"', (hash) => {
     expect(parseHash(hash)).toEqual({ kind: 'home' });
+  });
+
+  it('los partidos disputados tienen su dirección', () => {
+    expect(DISPUTED_HASH).toBe('#/disputado');
+    expect(parseHash(DISPUTED_HASH)).toEqual({ kind: 'disputed' });
+    expect(parseHash('#/disputado/')).toEqual({ kind: 'disputed' });
   });
 
   it.each(['#/proyecto/abc', '#/proyecto/abc/', '#/proyecto/abc/no-existe'])(

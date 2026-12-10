@@ -213,23 +213,11 @@ main.live-main {
   }
 }
 
-.live-home {
+/* Partidos anotados en el dispositivo, antes del formulario de uno nuevo. */
+.live-matches > section > div {
   display: grid;
-  justify-items: start;
   gap: 0.75rem;
-}
-
-.live-home .form {
-  width: 100%;
-}
-
-.live-home > section {
-  width: 100%;
-}
-
-.live-home h2,
-.live-home h3 {
-  margin: 0;
+  margin-bottom: 0.75rem;
 }
 
 /* Tomar el control (L4). */

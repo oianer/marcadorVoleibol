@@ -162,7 +162,6 @@ export function createLiveImportForm(
     }
     // Al guardarlos han quedado abiertos; ninguno se está editando.
     store.close();
-    progress.textContent = `Se han creado ${projects.length} proyectos.`;
     onImported(projects);
   };
 

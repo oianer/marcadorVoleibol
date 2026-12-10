@@ -275,6 +275,31 @@ dialog p {
   margin: 0;
 }
 
+/* Portada y partidos disputados: botones uno bajo otro, cada panel bajo el suyo. */
+.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-width: 30rem;
+  margin-top: 0.75rem;
+}
+
+.menu > button,
+.menu > .button {
+  min-height: 3.25rem;
+  text-align: center;
+}
+
+.menu > button[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .version {
   margin-top: 2rem;
   font-size: 0.85rem;

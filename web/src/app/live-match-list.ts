@@ -1,15 +1,14 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
-import { field } from '../components/field';
 import { viewLiveMatch, type LiveMatch } from '../domain/live-match';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
-import { followHash, liveHash, LIVE_NEW_HASH } from './routes';
+import { liveHash } from './routes';
 
 /**
- * Entradas al marcador en directo (L1): anotar un partido, seguir uno por su código y seguir
- * anotando los que ya hay en este dispositivo. Solo existe en el navegador.
+ * Los partidos que se anotan en este dispositivo, para continuarlos o eliminarlos (L1). Sin
+ * ninguno no ocupa nada. Solo existe en el navegador.
  */
-export function createLiveHome(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
+export function createLiveMatchList(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
   const list = element('section', { ariaLabel: 'Partidos que anotas en este dispositivo' });
   const status = element('p', { className: 'error', role: 'alert' });
 
@@ -30,6 +29,7 @@ export function createLiveHome(live: LiveMatchRepository, signal: AbortSignal): 
       {},
       element('h3', {}, 'Partidos anotados en este dispositivo'),
       element('ul', { className: 'project-list' }, ...matches.map(matchItem)),
+      element('h3', {}, 'Partido nuevo'),
     );
 
   const matchItem = (match: LiveMatch): HTMLElement => {
@@ -68,28 +68,7 @@ export function createLiveHome(live: LiveMatchRepository, signal: AbortSignal): 
     );
   };
 
-  const code = element('input', { name: 'code', autocomplete: 'off', autocapitalize: 'characters' });
-  const follow = element(
-    'form',
-    { className: 'card form' },
-    field('Código del partido', code),
-    element('button', {}, 'Seguir un partido'),
-  );
-  follow.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = code.value.trim().toUpperCase();
-    if (value) location.hash = followHash(value);
-  });
-
   void refresh();
 
-  return element(
-    'div',
-    { className: 'live-home' },
-    element('h2', {}, 'Marcador en directo'),
-    element('p', {}, element('a', { className: 'button primary', href: LIVE_NEW_HASH }, 'Anotar un partido en directo')),
-    follow,
-    status,
-    list,
-  );
+  return element('div', { className: 'live-matches' }, status, list);
 }
