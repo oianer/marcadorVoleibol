@@ -142,5 +142,3 @@ Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba vari
 ## Copias de seguridad
 
 Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en **Abrir proyecto existente**; se recupera con **Importar proyecto**. El ZIP no incluye el vídeo.
-
-También se pueden importar los ZIP que se exportaron desde la web cuando guardaba proyectos.
