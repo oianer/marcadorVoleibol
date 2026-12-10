@@ -15,6 +15,7 @@
 }
 
 .player .actions {
+  justify-content: center;
   margin-top: 0;
 }
 

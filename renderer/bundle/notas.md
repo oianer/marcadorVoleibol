@@ -1,11 +1,14 @@
 Programa para Windows 10 y 11 de 64 bits que permite anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo. No necesita Python ni FFmpeg.
 
-## Novedades de la 1.1.0
+## Novedades de la 1.2.0
 
-- **Anotar en directo desde el móvil**: en <https://marcador.rotamos.es>, «Anotar un partido en directo». Funciona aunque se pierda la cobertura.
-- **Seguir el partido con un enlace**: quien tenga el enlace o el código ve el marcador mientras se juega.
-- **Importar por código**: el partido anotado en el móvil se trae a este programa, entero o por sets. Necesita conexión.
-- **Situar en el vídeo con un solo punto**: se indica en qué momento del vídeo está un punto y los demás se colocan solos.
+- **Nuevo nombre y portada**: el programa y la web se llaman Marcador y llevan la marca Rotamos.
+- **Anotar en el móvil**, con una pantalla más clara.
+- **Empezar un set** basta con sumar el primer punto. Si el vídeo empieza con el partido ya en marcha, se puede partir de ese marcador y modificarlo desde «Marcador» o «Sets».
+- **Pantallas más ordenadas** en «Sets», «Marcador» y «Vídeo», con botones para ir y volver entre el marcador y su diseño.
+- **Capitanía** en la alineación.
+- **Cambiar el nombre del partido** con el lápiz de la cabecera.
+- Ya no hay cronómetro manual: los tiempos se toman del vídeo.
 
 ## Instalación
 

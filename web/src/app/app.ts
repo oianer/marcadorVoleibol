@@ -1,4 +1,5 @@
 import { element } from '../components/element';
+import { createProjectTitle } from '../components/project-title';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
@@ -80,9 +81,9 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     element('img', { src: './apple-touch-icon.png', alt: '' }),
     APP_NAME,
   );
-  const projectName = element('p', { className: 'project-name' });
+  const title = createProjectTitle(store);
   const back = element('a', { className: 'button', href: DISPUTED_HASH }, '‹ Volver');
-  const projectBar = element('div', { className: 'project-bar' }, back, projectName);
+  const projectBar = element('div', { className: 'project-bar' }, ...title.nodes, back);
   const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
   const sections = element('nav', { ariaLabel: 'Secciones' }, ...links.map(({ link }) => link));
   const main = element('main');
@@ -102,7 +103,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
 
   const showProjectName = () => {
     const name = current ? (store.state.project?.match.name ?? '') : '';
-    projectName.textContent = name;
+    title.show(name);
     const section = SECTIONS.find(({ id }) => id === current)?.label;
     document.title = [section, name, APP_NAME].filter(Boolean).join(' · ');
   };
@@ -167,7 +168,9 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     current = route.section;
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
-    main.replaceChildren(element('h2', {}, label), VIEWS[route.section](store, signal, context, route));
+    // La pestaña marcada ya dice dónde se está; el título queda para los lectores de pantalla.
+    const heading = element('h2', { className: 'visually-hidden' }, label);
+    main.replaceChildren(heading, VIEWS[route.section](store, signal, context, route));
   };
 
   store.subscribe(showProjectName);
