@@ -1,7 +1,7 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
 import { choice, radio } from '../components/field';
-import { folderIcon } from '../components/icons';
+import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { presentationWarnings } from '../domain/presentation';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
@@ -65,17 +65,18 @@ function createGenerator(
     element('button', { type: 'button', className }, label);
   const alert = () => element('p', { className: 'error', role: 'alert' });
 
-  const videoPath = element('p');
+  const videoPath = element('p', { className: 'path-field' });
   const videoDetails = element('p', { className: 'muted' });
   const videoError = alert();
   const videoWarnings = element('ul', { className: 'warnings' });
-  const chooseVideo = button('Elegir vídeo…');
+  const chooseVideo = button('', 'with-icon');
 
-  const folderPath = element('p', { className: 'folder-path' });
+  const folderPath = element('p', { className: 'path-field' });
   const chooseFolder = button('', 'with-icon');
   chooseFolder.append(folderIcon(), 'Cambiar carpeta…');
-  const matchName = project.match.name;
-  const shownName = () => videos.get(project.id).name ?? matchName;
+  // Puede cambiar desde la cabecera sin salir de aquí.
+  const matchName = () => store.state.project!.match.name;
+  const shownName = () => videos.get(project.id).name ?? matchName();
   const fileName = element('input', {
     id: 'video-name',
     value: shownName(),
@@ -83,12 +84,16 @@ function createGenerator(
     spellcheck: false,
   });
   fileName.addEventListener('input', () =>
-    remember({ name: chosenName(fileName.value, matchName) }),
+    remember({ name: chosenName(fileName.value, matchName()) }),
   );
   // Al salir del campo; antes estorbaría al escribir.
   fileName.addEventListener('change', () => {
     fileName.value = shownName();
   });
+  const unsubscribe = store.subscribe(({ project: current }) => {
+    if (current?.id === project.id && document.activeElement !== fileName) fileName.value = shownName();
+  });
+  signal.addEventListener('abort', unsubscribe);
   const qualities = QUALITIES.map((quality) => {
     const input = radio('quality', videos.get(project.id).quality === quality);
     input.value = quality;
@@ -159,7 +164,9 @@ function createGenerator(
     videoDetails.textContent = describeCheck();
     show(videoError, describeCheckError());
     showItems(videoWarnings, check?.warnings ?? []);
-    chooseVideo.textContent = video ? 'Elegir otro vídeo…' : 'Elegir vídeo…';
+    const label = video ? 'Elegir otro vídeo…' : 'Elegir vídeo…';
+    // Solo si cambia, para no quitarle un clic mientras se consulta el progreso.
+    if (chooseVideo.textContent !== label) chooseVideo.replaceChildren(filmIcon(), label);
     folderPath.textContent = targetFolder() ?? 'La del vídeo.';
     chooseFolder.disabled = !video;
   };
@@ -241,7 +248,8 @@ function createGenerator(
     const { video, quality, name } = videos.get(project.id);
     const folder = targetFolder();
     if (!video || !folder) return false;
-    const zip = await createPackage(project);
+    // La última versión: el nombre ha podido cambiar.
+    const zip = await createPackage((await store.get(project.id)) ?? project);
     const prepared = await desktop.prepareVideo(project.id, zip, { video, folder, quality, name });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
@@ -301,11 +309,10 @@ function createGenerator(
       'section',
       { className: 'card' },
       element('h3', {}, 'Vídeo del partido'),
-      videoPath,
+      element('div', { className: 'video-file' }, videoPath, chooseVideo),
       videoDetails,
       videoError,
       videoWarnings,
-      element('div', { className: 'actions' }, chooseVideo),
     ),
     element(
       'section',

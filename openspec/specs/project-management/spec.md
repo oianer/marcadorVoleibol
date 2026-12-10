@@ -77,3 +77,15 @@ La aplicación MUST NOT enviar vídeos ni datos de los proyectos fuera del equip
 #### Scenario: Página ajena
 - **WHEN** una página abierta en un navegador del equipo intenta leer el vídeo a través de la aplicación
 - **THEN** se rechaza
+
+### Requirement: Cabecera del proyecto
+Con un proyecto abierto, la cabecera MUST mostrar su nombre, a su derecha un lápiz para cambiarlo allí mismo y, al final de la línea, «Volver». Intro o salir del campo guarda; Escape cancela; un nombre vacío conserva el anterior. Las secciones MUST NOT repetir su nombre como título visible.
+
+#### Scenario: Cambiar el nombre
+- **WHEN** se pulsa el lápiz, se escribe otro nombre y se confirma con Intro
+- **THEN** la cabecera, «Partido» y el nombre propuesto para el vídeo muestran el nuevo
+
+#### Scenario: Cancelar
+- **WHEN** se pulsa el lápiz, se escribe y se pulsa Escape
+- **THEN** el nombre sigue siendo el anterior
+

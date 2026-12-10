@@ -29,6 +29,20 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     nameError(value ? '' : 'El nombre del partido es obligatorio; se conserva el anterior.');
     if (value) save({ name: value });
   });
+  // También se puede cambiar desde la cabecera.
+  const projectId = store.state.project!.id;
+  let shownName = match.name;
+  const unsubscribe = store.subscribe(({ project }) => {
+    if (project?.id !== projectId || project.match.name === shownName) return;
+    shownName = project.match.name;
+    // Mientras se escribe aquí, no se toca.
+    if (document.activeElement !== name) {
+      name.value = shownName;
+      nameError('');
+    }
+    preview.refresh();
+  });
+  signal.addEventListener('abort', unsubscribe);
   // En uno nuevo, el nombre provisional queda seleccionado para escribir encima.
   if (store.isNew) {
     queueMicrotask(() => {

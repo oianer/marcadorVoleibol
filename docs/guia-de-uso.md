@@ -18,7 +18,7 @@ Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyecto
 
 ## 2. Crear el proyecto
 
-Pulsa **Nuevo proyecto** y escribe el **Nombre del partido** (da nombre al vídeo) sobre «Partido sin nombre». El proyecto se guarda en cuanto cambias algo; **‹ Volver** te devuelve al inicio.
+Pulsa **Nuevo proyecto** y escribe el **Nombre del partido** (da nombre al vídeo) sobre «Partido sin nombre». El proyecto se guarda en cuanto cambias algo. Arriba, el **lápiz** junto al nombre permite cambiarlo desde cualquier sección y **‹ Volver**, a la derecha, te devuelve al inicio.
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en **Abrir proyecto existente** para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 

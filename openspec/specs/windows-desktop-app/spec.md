@@ -98,6 +98,13 @@ La aplicación MUST generar el vídeo a partir del proyecto abierto, tal como es
 - **WHEN** hay eventos sin tiempo o no hay vídeo elegido
 - **THEN** no se puede generar y se indica qué falta
 
+### Requirement: Pantalla de vídeo
+La sección «Vídeo» MUST mostrar el vídeo del partido con el botón de elegirlo en su misma línea y, debajo, un recuadro «Vídeo con marcador» con la carpeta de destino junto al botón de cambiarla, el nombre del vídeo en otra línea y la calidad. «Generar vídeo» MUST ir debajo, fuera del recuadro.
+
+#### Scenario: Preparar el vídeo
+- **WHEN** se abre «Vídeo» con un vídeo elegido
+- **THEN** se ven el vídeo y «Elegir otro vídeo…», después «Vídeo con marcador» y, debajo, «Generar vídeo»
+
 ### Requirement: Nombre del vídeo
 La aplicación MUST permitir elegir el nombre del MP4 antes de generarlo, proponiendo el nombre del partido, y recordar el elegido para ese proyecto en ese equipo.
 

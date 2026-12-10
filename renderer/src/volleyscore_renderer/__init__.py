@@ -1,3 +1,3 @@
 """Marcador: adds the scoreboard to a match video."""
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
