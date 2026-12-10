@@ -30,9 +30,9 @@ Todo se guarda solo, según lo escribes.
 
 ### Importar un partido anotado en directo
 
-Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://marcador.rotamos.es), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido. Hace falta conexión a internet.
+Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://marcador.rotamos.es), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido, o con el enlace para seguirlo. Hace falta conexión a internet.
 
-1. En la pantalla de inicio, pulsa **Importar proyecto**, escribe el código en **Importar por código** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
+1. En la pantalla de inicio, pulsa **Importar proyecto**, escribe el código o pega el enlace en **Código o enlace del partido** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
 2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
 3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Abrir proyecto existente** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
 
@@ -41,6 +41,17 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
 - Los partidos se borran de la nube 30 días después de su último cambio.
+
+### Importar el marcador en un proyecto ya empezado
+
+Si ya tienes el proyecto con sus equipos, alineaciones, diseño o vídeo, no crees otro: trae lo anotado a ese.
+
+1. En **Marcador** o en **Cronología**, pulsa **Importar marcador**, junto a **Modificar diseño**.
+2. Elige un **ZIP** de otro proyecto, o escribe el código o pega el enlace de un partido en directo, pulsa **Buscar**, elige el partido entero o un solo set y pulsa **Importar**.
+3. Comprueba qué equipo importado va a cada equipo del proyecto. Si están al revés, marca **Intercambiar los equipos**. Marca **Usar los nombres y colores del partido importado** si quieres los de la anotación.
+4. Pulsa **Importar**.
+
+Se sustituyen los eventos, el estado de partida y las reglas; los datos del partido, el diseño, los escudos, las alineaciones y el vídeo se quedan como estaban. **Esta importación no se puede deshacer**: si quieres conservar lo que había anotado, antes duplica el proyecto o expórtalo a ZIP. Después, sitúa en el vídeo los eventos que no tengan tiempo (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 
 ### Portada y alineación (opcionales)
 

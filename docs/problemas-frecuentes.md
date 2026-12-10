@@ -115,6 +115,9 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 ## No se puede importar por código
 
+- **«Escribe el código del partido… o pega el enlace»**: el texto no es un código ni contiene un enlace para seguir un partido.
+- **«Ese enlace es para anotar el partido»**: el de anotar no sirve para importar. Pide el código o el enlace para seguirlo (están en **Compartir**).
+
 - **«Hace falta conexión a internet»**: el programa no llega a la web. Comprueba la conexión (y, en una red con proxy o cortafuegos, que deja abrir `marcador.rotamos.es`) y vuelve a intentarlo. Importar un ZIP no necesita conexión.
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
 - **«El servidor no responde ahora»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.

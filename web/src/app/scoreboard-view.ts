@@ -416,7 +416,7 @@ export function createScoreboardView(
   return element(
     'div',
     { className: 'control-panel' },
-    ...(playerPanel ? [playerPanel] : []),
+    ...(playerPanel ?? []),
     heading,
     teamPanels,
     notice,

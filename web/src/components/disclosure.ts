@@ -17,9 +17,9 @@ export function disclosureGroup() {
     }
   };
 
-  return (label: string, content: HTMLElement[], tone = '') => {
+  return (label: string | (Node | string)[], content: HTMLElement[], tone = '') => {
     const panel = element('div', { id: `panel-${++panels}`, className: `panel ${tone}`.trim(), hidden: true }, ...content);
-    const button = element('button', { type: 'button', className: tone, ariaExpanded: 'false' }, label);
+    const button = element('button', { type: 'button', className: tone, ariaExpanded: 'false' }, ...[label].flat());
     button.setAttribute('aria-controls', panel.id);
     button.addEventListener('click', () => show(panel.hidden ? button : null));
     items.push({ button, panel });

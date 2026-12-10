@@ -14,6 +14,7 @@ import { describeEvent } from './describe-event';
 import { element } from './element';
 import { filmIcon, paletteIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
+import { createScoreboardImport } from './scoreboard-import';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 
 const SKIP_MS = 5000;
@@ -35,7 +36,7 @@ export function createPlayerPanel(
   store: ProjectStore,
   signal: AbortSignal,
   player: VideoPlayer,
-): HTMLElement {
+): HTMLElement[] {
   const { id: projectId, teams, liveSource } = store.state.project!;
   const project = () => store.state.project!;
   const { media } = player;
@@ -57,6 +58,7 @@ export function createPlayerPanel(
     paletteIcon(),
     'Modificar diseño',
   );
+  const importing = createScoreboardImport(store, signal);
 
   // --- Imagen y marcador ---
 
@@ -273,13 +275,14 @@ export function createPlayerPanel(
     provisional,
     pending,
     error,
-    element('div', { className: 'actions' }, choose, toDesign),
+    element('div', { className: 'actions' }, choose, toDesign, importing.button),
   );
   keepFocusOnClick(node);
   // Primero, para que el reproductor ya sea el de este proyecto.
   void player.open(projectId);
   showStatus();
-  return node;
+  // El panel va fuera de `.player`, para que lo que se escriba en él no dispare los atajos.
+  return [node, importing.panel];
 }
 
 /** Una tecla que se queda quien tiene el foco. */

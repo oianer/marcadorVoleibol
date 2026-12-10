@@ -6,8 +6,11 @@ import { choiceDialog } from './choice-dialog';
 import { element } from './element';
 import { errorMessage, field } from './field';
 
-/** Elegir un ZIP exportado e importarlo. Al terminar abre el proyecto. */
-export function createImportForm(store: ProjectStore, signal: AbortSignal): HTMLElement {
+/** Importar el archivo elegido. Devuelve el problema, para mostrarlo, o nada. */
+export type ImportFile = (file: File) => Promise<string | void>;
+
+/** Elegir un ZIP exportado y hacer con él lo que diga `importFile`. */
+export function createImportForm(label: string, importFile: ImportFile): HTMLElement {
   const input = element('input', { type: 'file', accept: '.zip,application/zip' });
   const error = errorMessage('import-error', input);
   const progress = element('p', { className: 'muted', role: 'status' });
@@ -21,14 +24,8 @@ export function createImportForm(store: ProjectStore, signal: AbortSignal): HTML
     error('');
     progress.textContent = `Importando «${file.name}»…`;
     try {
-      const result = await importProject(store, file, askConflict);
-      if (result.kind === 'failed') error(`«${file.name}»: ${result.error}`);
-      if (result.kind === 'imported') {
-        // Si mientras tanto se ha ido a otra parte, no se le saca de allí: se vuelve a mostrar,
-        // porque al importar ha quedado abierto el proyecto del archivo.
-        if (signal.aborted) window.dispatchEvent(new HashChangeEvent('hashchange'));
-        else location.hash = projectHash(result.project.id);
-      }
+      const problem = await importFile(file);
+      if (problem) error(`«${file.name}»: ${problem}`);
     } catch (cause) {
       console.error('No se ha podido importar el proyecto', cause);
       error(`No se ha podido importar «${file.name}».`);
@@ -40,10 +37,24 @@ export function createImportForm(store: ProjectStore, signal: AbortSignal): HTML
   return element(
     'form',
     { className: 'card form', onsubmit: (event) => event.preventDefault() },
-    field('Importar un proyecto (archivo ZIP)', input),
+    field(label, input),
     error.node,
     progress,
   );
+}
+
+/** El ZIP como proyecto propio. Al terminar lo abre. */
+export function importAsProject(store: ProjectStore, signal: AbortSignal): ImportFile {
+  return async (file) => {
+    const result = await importProject(store, file, askConflict);
+    if (result.kind === 'failed') return result.error;
+    if (result.kind === 'imported') {
+      // Si mientras tanto se ha ido a otra parte, no se le saca de allí: se vuelve a mostrar,
+      // porque al importar ha quedado abierto el proyecto del archivo.
+      if (signal.aborted) window.dispatchEvent(new HashChangeEvent('hashchange'));
+      else location.hash = projectHash(result.project.id);
+    }
+  };
 }
 
 function askConflict(existing: Project, imported: Project): Promise<ConflictChoice> {

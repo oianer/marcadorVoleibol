@@ -2,8 +2,8 @@ import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { disclosureGroup } from '../components/disclosure';
-import { createImportForm } from '../components/import-form';
-import { createLiveImportForm } from '../components/live-import-form';
+import { createImportForm, importAsProject } from '../components/import-form';
+import { createLiveImportForm, importAsProjects } from '../components/live-import-form';
 import { createVersionLine } from '../components/version-line';
 import { createProject, UNTITLED_NAME } from '../domain/create-project';
 import { PUBLISHED_WEB_URL } from '../domain/app-info';
@@ -123,18 +123,17 @@ export function createDisputedView(
 
   const disclosure = disclosureGroup();
   const imports = disclosure('Importar proyecto', [
-    createImportForm(store, signal),
+    createImportForm('Importar un proyecto (archivo ZIP)', importAsProject(store, signal)),
     // El ejecutable se sirve en local: lee de la web publicada.
     createLiveImportForm(
-      store,
       new LiveCloudClient(undefined, desktop ? PUBLISHED_WEB_URL : ''),
       signal,
-      (projects) => {
+      importAsProjects(store, signal, (projects) => {
         status.textContent = '';
         saved.textContent = `Se han creado ${projects.length} proyectos.`;
         void refresh();
         existing.open();
-      },
+      }),
     ),
   ]);
   const existing = disclosure('Abrir proyecto existente', [status, saved, list]);

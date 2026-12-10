@@ -369,7 +369,7 @@ export function createTimelineView(
   const node = element(
     'div',
     { className: 'timeline-view' },
-    ...(playerPanel ? [playerPanel] : []),
+    ...(playerPanel ?? []),
     element('div', { className: 'card' }, filters, textError.node),
     element('div', { className: 'card' }, shiftForm, amountError.node),
     sortWarning,
