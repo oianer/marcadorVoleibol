@@ -16,6 +16,9 @@ export type NewProject = Pick<MatchInfo, 'name'> &
 /** Nombre provisional de un proyecto nuevo, que se cambia en la sección Partido. */
 export const UNTITLED_NAME = 'Partido sin nombre';
 
+/** Los de un proyecto nuevo, que se cambian en la sección Equipos. */
+export const DEFAULT_TEAM_NAMES = { A: 'Equipo A', B: 'Equipo B' } as const;
+
 /** Crea un proyecto con los valores por defecto. Lanza un error si falta el nombre. */
 export function createProject(input: NewProject, now = new Date()): Project {
   const name = input.name.trim();
@@ -38,8 +41,8 @@ export function createProject(input: NewProject, now = new Date()): Project {
       videoDurationMs: null,
     },
     teams: {
-      A: createTeam('Equipo A', 'A', { primary: '#1d4ed8', secondary: '#1e3a8a', text: '#ffffff' }),
-      B: createTeam('Equipo B', 'B', { primary: '#b91c1c', secondary: '#7f1d1d', text: '#ffffff' }),
+      A: createTeam(DEFAULT_TEAM_NAMES.A, 'A', { primary: '#1d4ed8', secondary: '#1e3a8a', text: '#ffffff' }),
+      B: createTeam(DEFAULT_TEAM_NAMES.B, 'B', { primary: '#b91c1c', secondary: '#7f1d1d', text: '#ffffff' }),
     },
     rules: { bestOf: 5, sets: defaultSetRules(5) },
     initialState: {

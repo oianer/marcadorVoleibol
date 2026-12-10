@@ -419,6 +419,10 @@ dialog p {
   border-top: 1px solid var(--border);
 }
 
+.form .actions.centered {
+  justify-content: center;
+}
+
 .panel > p:empty {
   position: absolute;
 }

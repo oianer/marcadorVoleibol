@@ -33,6 +33,25 @@ export function normalizeReadCode(input: string): string | null {
   return READ_CODE.test(code) ? code : null;
 }
 
+/** Lo que se puede haber escrito o pegado para importar un partido. */
+export type LiveReference =
+  | { readonly kind: 'code'; readonly code: string }
+  /** El enlace para anotar no lleva el código de lectura. */
+  | { readonly kind: 'edit-link' }
+  | { readonly kind: 'invalid' };
+
+// `/v/<código>` o `#/ver/<código>`, en cualquier punto del texto. El dominio no se comprueba: solo
+// se usa el código, y la consulta va siempre a nuestro servidor.
+const FOLLOW_LINK = /(?:\/v\/|#\/ver\/)([a-z\d]+)/i;
+const EDIT_LINK = /#\/anotar\//i;
+
+/** El código de lectura, escrito tal cual o dentro de un enlace para seguir el partido. */
+export function parseLiveReference(input: string): LiveReference {
+  const code = normalizeReadCode(input) ?? normalizeReadCode(FOLLOW_LINK.exec(input)?.[1] ?? '');
+  if (code) return { kind: 'code', code };
+  return { kind: EDIT_LINK.test(input) ? 'edit-link' : 'invalid' };
+}
+
 export function newReadCode(): string {
   // Se descartan los bytes del final para que todas las letras salgan con la misma probabilidad.
   const limit = 256 - (256 % READ_CODE_ALPHABET.length);

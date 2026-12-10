@@ -19,6 +19,29 @@
   margin-top: 0;
 }
 
+/* «Importar marcador»: el botón y, bajo el vídeo, lo que despliega. */
+.player button[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.player-import {
+  margin: 0.75rem 0;
+  border-radius: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+  .player-import {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .player-import > .form + .form {
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+
 /* El vídeo y, encima, el marcador, en la misma caja. */
 .player-screen {
   position: relative;
@@ -86,4 +109,9 @@
     top: 0;
     z-index: 2;
   }
+}
+
+/* Con la importación desplegada, el vídeo no se queda fijo encima de ella. */
+.player:has(+ .player-import:not([hidden])) {
+  position: static;
 }

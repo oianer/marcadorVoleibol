@@ -1,5 +1,5 @@
 import { projectHash } from '../app/routes';
-import { normalizeReadCode, type CloudMatchRecord } from '../domain/live-cloud';
+import { parseLiveReference, type CloudMatchRecord } from '../domain/live-cloud';
 import {
   liveMatchName,
   overviewLiveMatch,
@@ -16,7 +16,9 @@ import { element } from './element';
 import { choice, errorMessage, field, radio } from './field';
 
 const MESSAGES = {
-  invalid: 'El código tiene 6 letras y números, como «K7M3QX».',
+  invalid:
+    'Escribe el código del partido (6 letras y números, como «K7M3QX») o pega el enlace para seguirlo.',
+  editLink: 'Ese enlace es para anotar el partido. Hace falta el código o el enlace para seguirlo.',
   offline: 'Para importar por código hace falta conexión a internet. Comprueba la conexión y vuelve a intentarlo.',
   missing: (code: string) =>
     `No hay ningún partido con el código ${code}. Comprueba que está bien escrito: los partidos se ` +
@@ -25,24 +27,29 @@ const MESSAGES = {
   noSets: 'Elige al menos un set.',
 };
 
+/** Qué se hace con lo elegido de un partido en directo. */
+export interface LiveImportTarget {
+  /** Solo se puede elegir un set: en un proyecto cabe uno. */
+  readonly singleSet: boolean;
+  /** Devuelve `false` si no se ha importado nada y hay que seguir mostrando la elección. */
+  importChoice(record: CloudMatchRecord, choice: LiveImportChoice): Promise<boolean>;
+}
+
 /**
- * Buscar un partido anotado en directo por su código, elegir el partido entero o algunos sets e
- * importarlo. Con un proyecto, lo abre; con varios, llama a `onImported` para que se vean en la lista.
+ * Buscar un partido anotado en directo por su código o su enlace, elegir qué importar de él y
+ * dárselo a `target`.
  */
 export function createLiveImportForm(
-  store: ProjectStore,
   cloud: LiveCloudClient,
   signal: AbortSignal,
-  onImported: (projects: readonly Project[]) => void,
+  target: LiveImportTarget,
 ): HTMLElement {
   const input = element('input', {
     name: 'live-code',
     autocomplete: 'off',
     spellcheck: false,
-    maxLength: 8,
-    placeholder: 'K7M3QX',
+    placeholder: 'K7M3QX o el enlace para seguirlo',
   });
-  input.autocapitalize = 'characters';
   const search = element('button', { className: 'primary' }, 'Buscar');
   const error = errorMessage('live-import-error', input);
   const progress = element('p', { className: 'muted', role: 'status' });
@@ -51,8 +58,9 @@ export function createLiveImportForm(
   const form = element(
     'form',
     { className: 'card form', noValidate: true },
-    field('Importar por código (partido anotado en directo)', input),
-    element('div', { className: 'actions' }, search),
+    element('h3', {}, 'Partido anotado en directo'),
+    field('Código o enlace del partido', input),
+    element('div', { className: 'actions centered' }, search),
     error.node,
     progress,
     found,
@@ -66,12 +74,13 @@ export function createLiveImportForm(
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     found.replaceChildren();
-    const code = normalizeReadCode(input.value);
-    if (!code) {
-      error(MESSAGES.invalid);
+    const reference = parseLiveReference(input.value);
+    if (reference.kind !== 'code') {
+      error(reference.kind === 'edit-link' ? MESSAGES.editLink : MESSAGES.invalid);
       input.focus();
       return;
     }
+    const { code } = reference;
     error('');
     search.disabled = true;
     progress.textContent = `Buscando el partido ${code}…`;
@@ -88,36 +97,22 @@ export function createLiveImportForm(
     const overview = overviewLiveMatch(record);
     const { teams, setsWon, sets, inProgress } = overview;
 
-    const whole = radio('live-import-kind', true);
-    const bySets = radio('live-import-kind', false);
-    const setInputs = sets.map((set) => ({
-      set,
-      input: element('input', { type: 'checkbox', checked: true, disabled: true }),
-    }));
-    const showSets = () => setInputs.forEach(({ input }) => (input.disabled = !bySets.checked));
-    whole.addEventListener('change', showSets);
-    bySets.addEventListener('change', showSets);
-
+    const options = target.singleSet ? oneOfMatchOrSet(sets) : matchOrSets(sets);
     const choiceError = element('p', { className: 'error', role: 'alert' });
     const confirm = element('button', { type: 'button', className: 'primary' }, 'Importar');
 
     confirm.addEventListener('click', async () => {
-      const selected = setInputs.filter(({ input }) => input.checked).map(({ set }) => set.setNumber);
-      if (bySets.checked && selected.length === 0) {
+      const chosen = options.read();
+      if (!chosen) {
         choiceError.textContent = MESSAGES.noSets;
         return;
       }
       choiceError.textContent = '';
-      const chosen: LiveImportChoice = bySets.checked
-        ? { kind: 'sets', setNumbers: selected }
-        : { kind: 'match' };
       confirm.disabled = true;
       try {
-        const result = await importLiveMatch(store, record, chosen, askConflict);
-        if (result.kind === 'imported') {
+        if (await target.importChoice(record, chosen)) {
           found.replaceChildren();
           input.value = '';
-          finish(result.projects);
         }
       } catch (cause) {
         console.error('No se ha podido importar el partido', cause);
@@ -141,31 +136,89 @@ export function createLiveImportForm(
             ),
           ]
         : []),
-      element(
-        'fieldset',
-        {},
-        element('legend', {}, 'Qué importar'),
-        choice(whole, 'El partido entero, en un proyecto'),
-        choice(bySets, 'Sets por separado, un proyecto por set'),
-        ...setInputs.map(({ set, input }) => choice(input, setLabel(set))),
-      ),
+      element('fieldset', {}, element('legend', {}, 'Qué importar'), ...options.nodes),
       choiceError,
       element('div', { className: 'actions' }, confirm),
     );
   };
 
-  const finish = (projects: readonly Project[]) => {
-    const [first] = projects;
-    if (projects.length === 1 && first) {
-      if (!signal.aborted) location.hash = projectHash(first.id);
-      return;
-    }
-    // Al guardarlos han quedado abiertos; ninguno se está editando.
-    store.close();
-    onImported(projects);
-  };
-
   return form;
+}
+
+/** Lo que se marca antes de pulsar «Importar»; `read` da `null` si falta elegir. */
+interface ImportOptions {
+  readonly nodes: HTMLElement[];
+  read(): LiveImportChoice | null;
+}
+
+/** El partido entero en un proyecto, o un proyecto por cada set marcado. */
+function matchOrSets(sets: readonly LiveSet[]): ImportOptions {
+  const whole = radio('live-import-kind', true);
+  const bySets = radio('live-import-kind', false);
+  const setInputs = sets.map((set) => ({
+    set,
+    input: element('input', { type: 'checkbox', checked: true, disabled: true }),
+  }));
+  const showSets = () => setInputs.forEach(({ input }) => (input.disabled = !bySets.checked));
+  whole.addEventListener('change', showSets);
+  bySets.addEventListener('change', showSets);
+
+  return {
+    nodes: [
+      choice(whole, 'El partido entero, en un proyecto'),
+      choice(bySets, 'Sets por separado, un proyecto por set'),
+      ...setInputs.map(({ set, input }) => choice(input, setLabel(set))),
+    ],
+    read() {
+      if (!bySets.checked) return { kind: 'match' };
+      const setNumbers = setInputs.filter(({ input }) => input.checked).map(({ set }) => set.setNumber);
+      return setNumbers.length > 0 ? { kind: 'sets', setNumbers } : null;
+    },
+  };
+}
+
+/** El partido entero o un solo set. */
+function oneOfMatchOrSet(sets: readonly LiveSet[]): ImportOptions {
+  const whole = radio('live-import-kind', true);
+  const setInputs = sets.map((set) => ({ set, input: radio('live-import-kind', false) }));
+  return {
+    nodes: [
+      choice(whole, 'El partido entero'),
+      ...setInputs.map(({ set, input }) => choice(input, `Solo el ${setLabel(set).replace('Set', 'set')}`)),
+    ],
+    read() {
+      const chosen = setInputs.find(({ input }) => input.checked);
+      return chosen ? { kind: 'sets', setNumbers: [chosen.set.setNumber] } : { kind: 'match' };
+    },
+  };
+}
+
+/**
+ * Los proyectos nuevos que salen de lo elegido. Con uno, lo abre; con varios, llama a `onImported`
+ * para que se vean en la lista.
+ */
+export function importAsProjects(
+  store: ProjectStore,
+  signal: AbortSignal,
+  onImported: (projects: readonly Project[]) => void,
+): LiveImportTarget {
+  return {
+    singleSet: false,
+    async importChoice(record, chosen) {
+      const result = await importLiveMatch(store, record, chosen, askConflict);
+      if (result.kind !== 'imported') return false;
+      const { projects } = result;
+      const [first] = projects;
+      if (projects.length === 1 && first) {
+        if (!signal.aborted) location.hash = projectHash(first.id);
+      } else {
+        // Al guardarlos han quedado abiertos; ninguno se está editando.
+        store.close();
+        onImported(projects);
+      }
+      return true;
+    },
+  };
 }
 
 function setLabel({ setNumber, score, winner }: LiveSet): string {

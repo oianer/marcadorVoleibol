@@ -1,6 +1,6 @@
 # Documento funcional de Marcador
 
-Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.2.0** (10 dic 2026).
+Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.2.1** (10 dic 2026).
 
 Las capturas están en [`capturas/`](capturas/). Los equipos, nombres y el vídeo que aparecen en ellas son inventados.
 
@@ -245,9 +245,9 @@ Abre directamente la sección **Partido** con el nombre «Partido sin nombre» s
 
 ![El proyecto del ZIP ya existe](capturas/exe-43-dialogo-zip-conflicto.png)
 
-**Por código** (partido anotado en la web; necesita internet):
+**Partido anotado en directo** (anotado en la web; necesita internet):
 
-1. Se escribe el código y se pulsa **Buscar**.
+1. En **Código o enlace del partido** se escribe el código o se pega el enlace para seguirlo (`/v/<código>` o `#/ver/<código>`) y se pulsa **Buscar**.
 2. Se muestran los equipos, los sets ganados, si ha terminado y el resultado de cada set.
 3. Se elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** (marcando cuáles).
 4. **Importar**. Con un proyecto se abre; con varios aparecen en la lista, nombrados «Local - Visitante · Set N».
@@ -260,9 +260,9 @@ Si ya se había importado, se puede **Reemplazar** (se pierden los cambios hecho
 
 ![Partido ya importado](capturas/exe-39-dialogo-ya-importado.png)
 
-Mensajes posibles: código no válido, sin conexión, partido no encontrado, servidor que no responde y ningún set elegido. Si el partido aún se está anotando, se avisa de que se importa lo anotado hasta ese momento.
+Mensajes posibles: texto que no es un código ni un enlace, enlace para anotar (no sirve para importar), sin conexión, partido no encontrado, servidor que no responde y ningún set elegido. Si el partido aún se está anotando, se avisa de que se importa lo anotado hasta ese momento.
 
-![Código no válido](capturas/exe-35-importar-codigo-no-valido.png)
+![Texto no válido](capturas/exe-35-importar-codigo-no-valido.png)
 
 #### Abrir proyecto existente
 
@@ -366,6 +366,29 @@ Antes de elegir el vídeo se puede anotar igualmente (los eventos quedan sin tie
 | **−5 s / +5 s** (← →) y barra | Moverse por el vídeo |
 | **Marcador** | Muestra u oculta el marcador sobre la imagen. Se ve como saldrá en ese instante |
 | **Modificar diseño** | Va a la sección **Diseño** |
+| **Importar marcador** | Despliega, bajo el vídeo, la importación en este proyecto; al volver a pulsarlo se pliega |
+
+#### Importar marcador en el proyecto
+
+Para un proyecto ya preparado (equipos, alineaciones, diseño, vídeo) al que se le quiere incorporar un partido anotado aparte. Está en **Marcador** y en **Cronología**.
+
+![Importar marcador](capturas/exe-56-marcador-importar.png)
+
+- **Desde un archivo ZIP** de otro proyecto. Si no es válido, se explica; si no tiene ningún evento, se avisa de que no tiene nada anotado.
+- **Desde un partido en directo**, con su código o enlace, como en **Inicio**. Se elige **El partido entero** o **Solo el set N**: en un proyecto cabe un partido o un set.
+
+Antes de cambiar nada se pide confirmación:
+
+![Confirmación para importar el marcador](capturas/exe-57-dialogo-importar-marcador.png)
+
+| Elemento | Función |
+|---|---|
+| Correspondencia de equipos | Qué equipo importado pasa a cada equipo del proyecto |
+| **Intercambiar los equipos** | El local importado pasa a ser el equipo B, con sus puntos, sets, saques y tiempos muertos |
+| **Usar los nombres y colores del partido importado** | Trae nombre, abreviatura, nombre corto y colores. Aparece marcado si los equipos aún se llaman «Equipo A» y «Equipo B» |
+| Aviso | Si ya había eventos, cuántos se sustituyen. La importación no se puede deshacer |
+
+Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los datos del partido, el diseño, la portada y la alineación, los escudos, las alineaciones y el vídeo no cambian, y no se crea otro proyecto.
 
 #### Inicio de set
 
