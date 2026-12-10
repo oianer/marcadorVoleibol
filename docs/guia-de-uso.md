@@ -88,7 +88,7 @@ Se puede anotar sin abrir el vídeo aquí (o si [no se puede ver](problemas-frec
 
 ### Poner los tiempos que faltan
 
-Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo él se indica qué evento toca: ve a su momento y pulsa **Ponerle este momento**; pasa al siguiente. Si te equivocas, **Deshacer**. El final de un set recibe el tiempo del punto que lo cierra.
+Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo él se indica qué evento toca: ve a su momento y pulsa **Ponerle este momento**; pasa al siguiente. Si te equivocas, **Deshacer**. El final de un set recibe el tiempo del punto que lo cierra. En un partido importado del móvil basta con uno: ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado).
 
 ### Revisar en **Cronología**
 
@@ -99,13 +99,12 @@ Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo q
 
 ### Situar en el vídeo un partido importado
 
-Un partido anotado en directo guarda la hora de cada toque, así que basta con decir en qué momento del vídeo ocurre uno:
+Un partido anotado en directo guarda la hora de cada toque, así que no hay que volver a ver el partido: basta con decir en qué momento del vídeo ocurre un punto.
 
-1. Abre el vídeo y busca un evento fácil de reconocer, como el primer punto: deja el vídeo en el instante en que acaba la jugada.
-2. En **Cronología**, pulsa **◎** (Situar en el vídeo) en la fila de ese evento.
-3. **Momento del vídeo** trae el instante en que está el vídeo; puedes cambiarlo o escribirlo si no lo tienes abierto. Deja **Todos** y pulsa **Situar**.
+1. Abre el vídeo. Debajo se indica el primer punto sin tiempo, por ejemplo «el punto de Peñón (set 1, 1-0)».
+2. Deja el vídeo en el instante en que acaba esa jugada y pulsa **Situar todos desde aquí**.
 
-Los demás eventos quedan a la misma distancia de ese que cuando se anotaron. Comprueba algunos con **▶**: si todos van unos segundos adelantados o atrasados (quien anota tarda en tocar), corrígelo con **Desplazar (segundos)**.
+Los demás eventos quedan a la misma distancia de ese que cuando se anotaron; los que ya tenían tiempo no cambian. Para situar a partir de otro evento, o sin el vídeo abierto, pulsa **◎** (Situar en el vídeo) en su fila de **Cronología**: **Momento del vídeo** trae el instante en que está el vídeo y se puede cambiar o escribir; deja **Todos** y pulsa **Situar**. Comprueba algunos con **▶**: si todos van unos segundos adelantados o atrasados (quien anota tarda en tocar), corrígelo con **Desplazar (segundos)**.
 
 - Si la grabación se cortó y siguió en el mismo vídeo, sitúa primero todos y después, en el primer evento tras el corte, elige **Este y los siguientes**: los anteriores no cambian. Sirve también si otro móvil tomó el relevo y su reloj iba distinto.
 - Si algún evento ya tenía tiempo, se avisa de cuántos cambiarán antes de aplicarlo. **Deshacer** los recupera.
