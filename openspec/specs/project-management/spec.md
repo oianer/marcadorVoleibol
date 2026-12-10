@@ -7,15 +7,15 @@ Crear, conservar y organizar proyectos de partido en el propio equipo, sin cuent
 ## Requirements
 
 ### Requirement: Crear proyecto
-El sistema MUST permitir crear un proyecto con nombre de partido obligatorio y fecha, competición y categoría opcionales.
+El sistema MUST permitir crear un proyecto sin rellenar nada antes, con el nombre provisional «Partido sin nombre», y MUST NOT guardarlo hasta que se cambie algo. El nombre del partido MUST seguir siendo obligatorio.
 
 #### Scenario: Solo con nombre
-- **WHEN** el usuario crea un proyecto indicando solo el nombre
-- **THEN** el proyecto se crea y aparece en la lista
+- **WHEN** en un proyecto nuevo se escribe el nombre
+- **THEN** el proyecto se guarda y aparece en la lista
 
 #### Scenario: Sin nombre
-- **WHEN** el usuario intenta crear un proyecto sin nombre
-- **THEN** no se crea y se indica que el nombre es obligatorio
+- **WHEN** se borra el nombre del partido
+- **THEN** se indica que es obligatorio y se conserva el anterior
 
 ### Requirement: Guardado automático local
 El sistema MUST guardar automáticamente cada cambio en el equipo y MUST avisar si el guardado falla. Un fallo a mitad de un guardado MUST NOT estropear lo guardado antes.
@@ -33,7 +33,7 @@ El sistema MUST guardar automáticamente cada cambio en el equipo y MUST avisar 
 - **THEN** se indica, no se borra y los demás se pueden usar
 
 ### Requirement: Lista de proyectos
-La pantalla de inicio MUST mostrar los proyectos guardados, del más reciente al más antiguo, y permitir abrirlos, duplicarlos, exportarlos y eliminarlos.
+Al pulsar «Abrir proyecto existente», el sistema MUST mostrar los proyectos guardados, del más reciente al más antiguo, y permitir abrirlos, duplicarlos, exportarlos y eliminarlos.
 
 #### Scenario: Sin proyectos
 - **WHEN** no hay ningún proyecto
@@ -54,7 +54,7 @@ El sistema MUST pedir confirmación, mostrando el nombre, antes de eliminar un p
 - **THEN** el proyecto se conserva
 
 ### Requirement: Navegación
-El sistema MUST dar acceso directo a inicio, partido, equipos, sets, marcador, cronología, diseño con vista previa y vídeo, e indicar el proyecto y la sección actuales.
+El sistema MUST dar acceso directo a inicio, partido, equipos, sets, marcador, cronología, diseño con vista previa y vídeo, e indicar el proyecto y la sección actuales. Al inicio se vuelve pulsando el nombre de la aplicación.
 
 #### Scenario: Cambiar de sección
 - **WHEN** el usuario pasa de la cronología al diseño de un proyecto
