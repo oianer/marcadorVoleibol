@@ -206,6 +206,7 @@ describe('alineación', () => {
       number: index + 1,
       name: `Jugadora ${index + 1}`,
       libero: false,
+      captain: false,
       ...extra,
     }));
 
@@ -266,11 +267,25 @@ describe('alineación', () => {
     expect(textOf(none, 'L')).toBeUndefined();
   });
 
+  it('la capitanía lleva «C», también junto a la «L»', () => {
+    const [first, second] = players(2);
+    const svg = drawLineup(
+      sourceOf({
+        A: { players: [{ ...first!, captain: true, libero: true }, second!] },
+        B: { players: [] },
+      }),
+      measure,
+    );
+    expect(texts(svg).filter(({ text }) => text === 'C')).toHaveLength(1);
+    expect(texts(svg).filter(({ text }) => text === 'L')).toHaveLength(1);
+    expectTidy(svg);
+  });
+
   it('nombres largos y equipos sin escudo', () => {
     const long = 'Maite Zubizarreta Goikoetxea Etxeberria Arrieta '.repeat(2);
     const svg = drawLineup(
       sourceOf({
-        A: { name: long, logo: null, players: players(14, { name: long, libero: true }) },
+        A: { name: long, logo: null, players: players(14, { name: long, libero: true, captain: true }) },
         B: { players: players(14, { name: long }) },
       }),
       measure,
@@ -281,7 +296,7 @@ describe('alineación', () => {
 
   it('sin nombre, solo el dorsal', () => {
     const svg = drawLineup(
-      sourceOf({ A: { players: [{ number: 4, name: '', libero: false }] }, B: { players: [] } }),
+      sourceOf({ A: { players: [{ number: 4, name: '', libero: false, captain: false }] }, B: { players: [] } }),
       measure,
     );
     expect(texts(svg).map(({ text }) => text)).toEqual(['CV Ñuñoa', '4']);

@@ -7,11 +7,11 @@ Registrar con rapidez y sin riesgo lo que ocurre en el partido, con el historial
 ## Requirements
 
 ### Requirement: Panel de control
-El panel MUST mostrar marcador, sets ganados, saque y los tiempos muertos que le quedan a cada equipo, y ofrecer botones grandes para sumar un punto a cada equipo, además de pedir un tiempo muerto de cada uno, cambiar el saque, corregir el marcador, deshacer y rehacer.
+El panel MUST mostrar marcador, sets ganados, saque y los tiempos muertos que le quedan a cada equipo, y ofrecer botones grandes para sumar un punto a cada equipo, además de pedir un tiempo muerto de cada uno, cambiar el saque, corregir el marcador, deshacer y rehacer. Deshacer, rehacer, cambiar saque y empezar de nuevo MUST verse juntos y centrados, y los de deshacer y rehacer con su icono.
 
 #### Scenario: Sumar punto
 - **WHEN** el usuario pulsa el botón del equipo A con un set en juego
-- **THEN** se añade un punto de A con el tiempo indicado y se actualizan marcador y saque
+- **THEN** se añade un punto de A con el momento del vídeo y se actualizan marcador y saque
 
 #### Scenario: Sin set en juego
 - **WHEN** no hay ningún set en juego
@@ -19,36 +19,43 @@ El panel MUST mostrar marcador, sets ganados, saque y los tiempos muertos que le
 
 #### Scenario: Pedir un tiempo muerto
 - **WHEN** el usuario pulsa el tiempo muerto del equipo B con un set en juego
-- **THEN** se registra con el tiempo indicado y a B le queda uno menos
+- **THEN** se registra con el momento del vídeo y a B le queda uno menos
 
 #### Scenario: Sin tiempos disponibles
 - **WHEN** un equipo no tiene tiempos muertos disponibles
 - **THEN** su botón está desactivado
 
-### Requirement: Registro rápido con teclado
-El sistema MUST permitir registrar un punto y su tiempo sin ratón: tiempo en un único campo y una tecla por equipo, con el campo listo para el siguiente.
+### Requirement: Registro con teclado
+El sistema MUST permitir registrar un punto sin ratón, con una tecla por equipo.
 
-#### Scenario: Punto completo
-- **WHEN** el usuario escribe `1830` y pulsa la tecla del equipo B
-- **THEN** se registra un punto de B en 18:30.000 y el campo queda vacío y activo
+#### Scenario: Punto
+- **WHEN** con un set en juego se pulsa la tecla del equipo B
+- **THEN** se registra un punto de B
 
-#### Scenario: Tiempo no válido
-- **WHEN** el tiempo escrito no es válido
-- **THEN** no se registra el punto y se señala el error
+#### Scenario: Después de pulsar un botón con el ratón
+- **WHEN** se suma un punto con el ratón y se pulsa `Espacio`
+- **THEN** el vídeo se reproduce o se pausa y no se suma otro punto
 
-#### Scenario: Campo vacío
-- **WHEN** se suma un punto con el campo vacío y sin el cronómetro iniciado
-- **THEN** el punto se registra sin tiempo y queda señalado como pendiente
+### Requirement: Inicio de set
+El panel MUST ofrecer primero empezar el set propuesto desde su marcador, 0-0 si no se ha indicado otro, y debajo MUST ofrecer empezarlo con puntos ya acumulados, que despliega el marcador inicial y los tiempos muertos ya pedidos. En los dos casos se elige quién saca. MUST NOT pedir las reglas, que se definen en «Sets».
+
+#### Scenario: Desde cero
+- **WHEN** se pulsa «Empezar el set 1 desde 0-0»
+- **THEN** el set empieza 0-0 con las reglas definidas para él
+
+#### Scenario: Con puntos acumulados
+- **WHEN** se despliega la otra opción, se indica 12-9 y un tiempo muerto de A y se confirma
+- **THEN** el set empieza 12-9 y a A le queda un tiempo muerto menos
 
 ### Requirement: Atajos configurables
-El sistema MUST permitir cambiar los atajos de punto A, punto B, tiempo muerto A, tiempo muerto B, deshacer, rehacer, cambiar saque y cronómetro, y conservarlos en el equipo. Los de tiempo muerto son `Q` (A) y `W` (B) por defecto.
+El sistema MUST permitir cambiar los atajos de punto A, punto B, tiempo muerto A, tiempo muerto B, deshacer, rehacer y cambiar saque, y conservarlos en el equipo. Los de tiempo muerto son `Q` (A) y `W` (B) por defecto.
 
 #### Scenario: Conflicto
 - **WHEN** se asigna a una acción una tecla ya usada por otra o necesaria para escribir tiempos
 - **THEN** se rechaza y se indica el conflicto
 
-#### Scenario: Escribir en otro campo
-- **WHEN** el usuario escribe en un campo distinto del tiempo rápido
+#### Scenario: Escribir en un campo
+- **WHEN** el usuario escribe en un campo
 - **THEN** los atajos no modifican el marcador
 
 #### Scenario: Atajos personalizados anteriores
@@ -96,7 +103,7 @@ El sistema MUST permitir deshacer y rehacer, durante la sesión, cualquier cambi
 - **THEN** ya no se puede rehacer lo deshecho
 
 ### Requirement: Empezar de nuevo
-El panel MUST ofrecer empezar de nuevo la anotación: tras confirmar, indicando cuántos eventos se borran, MUST vaciar la cronología y poner el cronómetro a cero, y MUST conservar equipos, sets, diseños, presentación y vídeo elegido. Se MUST poder deshacer como cualquier otro cambio en los eventos; el cronómetro no se restaura.
+El panel MUST ofrecer empezar de nuevo la anotación: tras confirmar, indicando cuántos eventos se borran, MUST vaciar la cronología, y MUST conservar equipos, sets, diseños, portada y vídeo elegido. Se MUST poder deshacer como cualquier otro cambio en los eventos.
 
 #### Scenario: Empezar de nuevo
 - **WHEN** con un set en juego, 5-3 y un tiempo muerto de A, el usuario pulsa «Empezar de nuevo» y confirma
@@ -108,7 +115,7 @@ El panel MUST ofrecer empezar de nuevo la anotación: tras confirmar, indicando 
 
 #### Scenario: Deshacer
 - **WHEN** tras empezar de nuevo el usuario deshace
-- **THEN** vuelven todos los eventos y el marcador que había, y el cronómetro sigue a cero
+- **THEN** vuelven todos los eventos y el marcador que había
 
 #### Scenario: Sin eventos
 - **WHEN** la cronología está vacía

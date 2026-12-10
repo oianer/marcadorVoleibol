@@ -22,7 +22,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `id` | Identificador único (UUID) |
 | `createdAt`, `updatedAt` | Creación y última modificación |
 | `match` | Nombre (obligatorio), fecha, competición, categoría, hora (`time`, `HH:MM`), lugar (`venue`), una línea libre para la portada (`note`) y `videoDurationMs` o `null` |
-| `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores, escudo o `null` y jugadoras (`players`) |
+| `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores, escudo o `null` y alineación (`players`) |
 | `rules` | `bestOf` (3 o 5) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set |
 | `initialState` | Desde dónde empieza el proyecto |
 | `events` | Lista ordenada de eventos |
@@ -45,9 +45,9 @@ El estado inicial y `rules.sets` son lo que se **propone** al empezar un set. Un
 
 Las dos pantallas están desactivadas por defecto; duran de 3000 a 30 000 ms, 8000 la portada y 10 000 la alineación si no se cambia. La portada va primero.
 
-- `players`: hasta 14 por equipo, `{ "number": 7, "name": "Ane", "libero": false }`, en el orden en que se muestran. El dorsal va del 0 al 99 y no se repite en el equipo; el nombre puede estar vacío.
+- `players`: hasta 14 por equipo, `{ "number": 7, "name": "Ane", "libero": false, "captain": true }`, en el orden en que se muestran. El dorsal va del 0 al 99 y no se repite en el equipo; el nombre puede estar vacío. `captain` marca la capitanía, como mucho una por equipo; si falta, es `false`.
 - La portada muestra escudos y nombres de los equipos y, de los demás datos del partido, solo los rellenos.
-- La alineación muestra una columna por equipo con jugadoras; si ninguno tiene, no se incluye en el vídeo.
+- La alineación muestra una columna por equipo con alineación; si ninguno tiene, no se incluye en el vídeo.
 
 ### Eventos
 
@@ -155,6 +155,6 @@ Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web c
 | `match-v1.zip` | El anterior, exportado con el esquema 1, para probar la migración |
 | `incomplete.zip` | No apto: un tiempo pendiente, uno negativo y uno desordenado; sin escudos |
 | `last-set.zip` | Apto para vídeo: el último set, con tiempos muertos, sets anteriores, fin del partido y el marcador apilado y arrastrado |
-| `presentation.zip` | `match.zip` con todos los datos de la portada, 14 y 3 jugadoras con líberos, y portada y alineación de 3 y 4 s |
+| `presentation.zip` | `match.zip` con todos los datos de la portada, alineaciones de 14 y 3 deportistas con líberos, y portada y alineación de 3 y 4 s |
 | `match-web.zip` | Exportado por la web publicada, con el esquema 2; no se regenera |
 | `placement.json` | Casos de colocación del marcador |

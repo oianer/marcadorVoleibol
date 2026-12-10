@@ -146,7 +146,7 @@ export function formatDate(date: string): string {
 // --- Alineación ---
 
 const LINEUP = {
-  /** Arriba y abajo: con 14 jugadoras, cada fila aprovecha el alto. */
+  /** Arriba y abajo: con 14 personas, cada fila aprovecha el alto. */
   margin: 60,
   columnWidth: 800,
   columnGap: 120,
@@ -165,7 +165,7 @@ const LINEUP = {
   text: 0.62,
 } as const;
 
-/** Una columna por equipo con jugadoras, en el orden de su lista; si solo hay uno, centrada. */
+/** Una columna por equipo con alineación, en el orden de su lista; si solo hay uno, centrada. */
 export function drawLineup({ teams, design }: PresentationSource, measure: TextMeasurer): string {
   const shown = lineupTeams({ teams });
   if (shown.length === 0) return screen(design, '');
@@ -224,7 +224,7 @@ function drawHeader(
 }
 
 function drawPlayer(
-  { number, name, libero }: Player,
+  { number, name, libero, captain }: Player,
   team: Team,
   design: ScoreboardDesign,
   measure: TextMeasurer,
@@ -248,11 +248,15 @@ function drawPlayer(
   const numberRight = left + LINEUP.numberWidth;
   const numberText = label(String(number), numberRight, center, size, fontFamily, colors.text, 'end');
 
-  // La «L» va en un recuadro al final de la fila.
+  // La «L» de líbero y la «C» de capitanía van en recuadros al final de la fila.
   const badgeSide = barHeight * 0.76;
-  const badgeLeft = left + LINEUP.columnWidth - (barHeight - badgeSide) / 2 - badgeSide;
-  const badge = libero
-    ? tag('rect', {
+  const badgeGap = (barHeight - badgeSide) / 2;
+  let badgeLeft = left + LINEUP.columnWidth - badgeGap - badgeSide;
+  let nameRight = left + LINEUP.columnWidth - LINEUP.inner;
+  let badges = '';
+  for (const mark of [...(libero ? ['L'] : []), ...(captain ? ['C'] : [])]) {
+    badges +=
+      tag('rect', {
         x: badgeLeft,
         y: center - badgeSide / 2,
         width: badgeSide,
@@ -260,14 +264,15 @@ function drawPlayer(
         rx: Math.min(design.radius, badgeSide / 4),
         fill: design.colors.secondary,
       }) +
-      label('L', badgeLeft + badgeSide / 2, center, size, fontFamily, design.colors.background, 'middle')
-    : '';
+      label(mark, badgeLeft + badgeSide / 2, center, size, fontFamily, design.colors.background, 'middle');
+    nameRight = badgeLeft - LINEUP.inner;
+    badgeLeft -= badgeSide + badgeGap;
+  }
   const nameLeft = numberRight + LINEUP.inner;
-  const nameRight = libero ? badgeLeft - LINEUP.inner : left + LINEUP.columnWidth - LINEUP.inner;
   const clean = cleanText(name);
   const nameSize = fit(size, nameRight - nameLeft, measure(clean, fontFamily));
   const nameText = clean ? label(clean, nameLeft, center, nameSize, fontFamily, colors.text, 'start') : '';
-  return bar + numberText + nameText + badge;
+  return bar + numberText + nameText + badges;
 }
 
 // --- Común ---

@@ -6,58 +6,16 @@ Situar cada evento en el tiempo del vídeo y permitir revisar, corregir y valida
 
 ## Requirements
 
-### Requirement: Tiempo manual
-El sistema MUST obtener los tiempos solo de lo que escribe el usuario, del vídeo abierto en la aplicación, del cronómetro que maneja o de sincronizar la hora real de los eventos a partir de uno que el usuario sitúa, en ese orden de preferencia, y MUST NOT aparentar sincronización con un reproductor externo.
-
-#### Scenario: Registrar
-- **WHEN** el usuario va a registrar un punto sin vídeo abierto
-- **THEN** puede escribir el tiempo que ve en el reproductor o usar el cronómetro manual
+### Requirement: Tiempo de cada evento
+El sistema MUST tomar el tiempo de un evento nuevo del vídeo abierto en la aplicación y, sin vídeo, MUST dejarlo pendiente. Los tiempos MUST poder escribirse después en la cronología o sincronizarse a partir de la hora real de los eventos. MUST NOT ofrecer un cronómetro ni un campo de tiempo en el panel de control, ni aparentar sincronización con un reproductor externo.
 
 #### Scenario: Vídeo abierto
-- **WHEN** el vídeo está en 18:30.200, el campo de tiempo está vacío y se suma un punto
+- **WHEN** el vídeo está en 18:30.200 y se suma un punto
 - **THEN** el punto se registra en 18:30.200, esté reproduciéndose o en pausa
 
-#### Scenario: Tiempo escrito con vídeo abierto
-- **WHEN** hay un vídeo abierto y el usuario ha escrito un tiempo
-- **THEN** prevalece el escrito
-
-### Requirement: Cronómetro manual
-El sistema MUST ofrecer un cronómetro que el usuario inicia, pausa, pone a cero y ajusta a un tiempo concreto, también con atajo para iniciar y pausar, y MUST indicar que no está conectado al reproductor. Al ponerlo a cero con eventos anotados, MUST preguntar si se pone a cero solo el cronómetro o se empieza de nuevo la anotación.
-
-#### Scenario: Ajustar
-- **WHEN** el usuario ajusta el cronómetro a `12:30` y lo inicia
-- **THEN** avanza desde 12:30
-
-#### Scenario: Pausar
-- **WHEN** el usuario pausa el cronómetro y lo reanuda un minuto después
-- **THEN** continúa desde el tiempo en que se pausó
-
-#### Scenario: Pestaña en segundo plano
-- **WHEN** la pestaña pasa diez minutos en segundo plano con el cronómetro en marcha
-- **THEN** al volver ha avanzado diez minutos, sin retraso acumulado
-
-#### Scenario: Poner a cero con eventos
-- **WHEN** hay eventos anotados y el usuario pulsa «Poner a cero»
-- **THEN** elige entre «Solo el cronómetro», que conserva los eventos, y «Empezar de nuevo», que también los borra
-
-#### Scenario: Poner a cero sin eventos
-- **WHEN** la cronología está vacía y el usuario pulsa «Poner a cero»
-- **THEN** el cronómetro se pone a cero sin preguntar
-
-### Requirement: Registrar con el cronómetro
-Sin vídeo abierto y con el cronómetro iniciado o en pausa, el sistema MUST asignar su tiempo, con milisegundos, a todo evento que se registre desde el panel sin tiempo escrito.
-
-#### Scenario: Punto
-- **WHEN** el cronómetro marca 18:30.200, el campo de tiempo está vacío y se suma un punto
-- **THEN** el punto se registra en 18:30.200
-
-#### Scenario: Tiempo escrito
-- **WHEN** el cronómetro está en marcha y el usuario ha escrito un tiempo
-- **THEN** prevalece el escrito y el cronómetro no cambia
-
-#### Scenario: Con vídeo abierto
-- **WHEN** hay un vídeo abierto y el cronómetro está en marcha
-- **THEN** se usa el momento del vídeo
+#### Scenario: Sin vídeo
+- **WHEN** se suma un punto sin vídeo abierto
+- **THEN** el punto se registra sin tiempo y queda señalado como pendiente
 
 ### Requirement: Formatos de tiempo
 El sistema MUST aceptar horas, minutos, segundos y milisegundos, y una forma rápida solo con cifras en la que las dos últimas son segundos, las dos anteriores minutos y el resto horas.

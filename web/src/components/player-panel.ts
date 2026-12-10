@@ -11,6 +11,7 @@ import type { ProjectStore } from '../services/project-store';
 import type { PlayerStatus, VideoPlayer } from '../services/video-player';
 import { describeEvent } from './describe-event';
 import { element } from './element';
+import { filmIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 
@@ -18,12 +19,12 @@ const SKIP_MS = 5000;
 const SVG = 'http://www.w3.org/2000/svg';
 
 const MESSAGES: Record<PlayerStatus, string> = {
-  none: 'Elige el vídeo del partido para verlo aquí y tomar de él los tiempos. También puedes anotar sin él.',
+  none: 'Elige el vídeo del partido para verlo aquí y tomar de él los tiempos.',
   loading: 'Abriendo el vídeo…',
   ready: '',
   missing: 'El vídeo ya no está donde estaba. Si lo has movido o le has cambiado el nombre, elígelo de nuevo.',
   unplayable:
-    'Este vídeo no se puede ver aquí. Puedes anotar escribiendo los tiempos y generarlo igualmente en «Vídeo».',
+    'Este vídeo no se puede ver aquí. Puedes anotar, poner los tiempos en «Cronología» y generarlo igualmente en «Vídeo».',
 };
 
 /** Para todas las vistas, hasta cerrar la aplicación. */
@@ -190,7 +191,7 @@ export function createPlayerPanel(
     const { status } = player;
     const ready = status === 'ready';
     message.textContent = MESSAGES[status];
-    choose.textContent = status === 'none' ? 'Elegir vídeo…' : 'Elegir otro vídeo…';
+    choose.replaceChildren(filmIcon(), status === 'none' ? 'Elegir vídeo…' : 'Elegir otro vídeo…');
     screen.hidden = !ready;
     controls.hidden = !ready;
     if (ready) {

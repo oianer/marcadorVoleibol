@@ -55,7 +55,7 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     picture.style.background = design.colors.background;
     if (kind === 'lineup' && lineupTeams(current).length === 0) {
       picture.replaceChildren();
-      message.textContent = 'Ningún equipo tiene jugadoras. Añádelas en Equipos.';
+      message.textContent = 'Ningún equipo tiene alineación. Añádela en Equipos.';
       error.textContent = '';
       return;
     }

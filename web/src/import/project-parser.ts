@@ -36,7 +36,7 @@ export function parseProjectFile(value: unknown): ProjectFile {
   for (const team of ['A', 'B'] as const) {
     const { name, players } = project.teams[team];
     const [problem] = playerProblems(players);
-    if (problem) throw new PackageError(`Las jugadoras de ${name || `el equipo ${team}`} no son válidas. ${problem}`);
+    if (problem) throw new PackageError(`La alineación de ${name || `el equipo ${team}`} no es válida. ${problem}`);
   }
   return project;
 }
@@ -173,6 +173,7 @@ const player = object<Player>({
   number: integer(0, MAX_PLAYER_NUMBER),
   name: text,
   libero: flag,
+  captain: optional(flag, false),
 });
 
 const screen = object<PresentationScreen>({

@@ -73,7 +73,7 @@ El botón «Seguir un partido» MUST desplegar en la propia portada el campo par
 - **THEN** el campo se oculta
 
 ### Requirement: Pantalla de partidos disputados
-La pantalla de partidos disputados MUST ofrecer «Nuevo proyecto», «Importar proyecto» y «Abrir proyecto existente», sin título encima. «Importar proyecto» y «Abrir proyecto existente» MUST desplegar su contenido sin cambiar de pantalla, con uno abierto como máximo, y plegarlo al volver a pulsarlo.
+La pantalla de partidos disputados MUST ofrecer «Nuevo proyecto», «Importar proyecto» y «Abrir proyecto existente», sin título encima, centrados horizontal y verticalmente en el espacio que deja la cabecera. «Importar proyecto» y «Abrir proyecto existente» MUST desplegar su contenido sin cambiar de pantalla, con uno abierto como máximo, y plegarlo al volver a pulsarlo.
 
 #### Scenario: Al entrar
 - **WHEN** se entra en la pantalla

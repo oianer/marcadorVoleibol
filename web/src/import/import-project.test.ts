@@ -217,7 +217,7 @@ describe('readPackage', () => {
     const players = [7, 3, 7].map((number) => ({ number, name: '', libero: false }));
     const file = await packSetting('project.json', 'teams.B.players', players);
     expect(await errorOf(file)).toBe(
-      'Las jugadoras de Los <Tigres> no son válidas. El dorsal 7 está repetido: cada jugadora ' +
+      'La alineación de Los <Tigres> no es válida. El dorsal 7 está repetido: cada deportista ' +
         'necesita uno distinto.',
     );
   });
@@ -225,7 +225,7 @@ describe('readPackage', () => {
   it('más de 14 jugadoras', async () => {
     const players = Array.from({ length: 15 }, (_, number) => ({ number, name: '', libero: false }));
     const file = await packSetting('project.json', 'teams.A.players', players);
-    expect(await errorOf(file)).toContain('Como mucho, 14 jugadoras por equipo.');
+    expect(await errorOf(file)).toContain('Como mucho, 14 personas por equipo.');
   });
 
   it('estado inicial imposible', async () => {

@@ -1,11 +1,11 @@
 // Cuándo una tecla es de la aplicación y no de lo que tiene el foco.
 
 /**
- * Se está escribiendo o eligiendo algo, así que las teclas son del campo. El tiempo rápido y los
- * controles del reproductor no cuentan: allí actúan los atajos.
+ * Se está escribiendo o eligiendo algo, así que las teclas son del campo. Los controles del
+ * reproductor no cuentan: allí actúan los atajos.
  */
 export function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof Element) || target.closest('.quick-time, .player')) return false;
+  if (!(target instanceof Element) || target.closest('.player')) return false;
   return target.closest('input, select, textarea, [contenteditable], .shortcut-settings') !== null;
 }
 

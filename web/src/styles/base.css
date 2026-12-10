@@ -293,24 +293,30 @@ dialog p {
   margin: 0.75rem auto 0;
 }
 
-/* La portada de la web, con los botones en el centro de lo que deja la cabecera y la versión abajo. */
-#app:has(.home-view),
-#app:has(.home-view) > main,
-.home-view {
+/*
+ * Las dos portadas, la de la web y la del ejecutable, con los botones en el centro de lo que deja la
+ * cabecera y la versión abajo.
+ */
+#app:has(.home-view, .disputed-view),
+#app:has(.home-view, .disputed-view) > main,
+.home-view,
+.disputed-view {
   display: flex;
   flex-direction: column;
 }
 
-#app:has(.home-view) {
+#app:has(.home-view, .disputed-view) {
   min-height: 100dvh;
 }
 
-#app:has(.home-view) > main,
-.home-view {
+#app:has(.home-view, .disputed-view) > main,
+.home-view,
+.disputed-view {
   flex: 1;
 }
 
-.home-view > .menu {
+.home-view > .menu,
+.disputed-view > .menu {
   width: 100%;
   margin: auto;
 }
@@ -395,6 +401,14 @@ dialog p {
   position: absolute;
 }
 
+.sets-view summary {
+  cursor: pointer;
+}
+
+.sets-view details > fieldset {
+  margin-top: 0.75rem;
+}
+
 @media (min-width: 48rem) {
   .menu {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -442,17 +456,6 @@ dialog p {
 
   .panel .project-list {
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  }
-
-  /* Los formularios largos, en dos columnas. */
-  .form.sets-view {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    max-width: none;
-  }
-
-  .sets-view > :not(fieldset) {
-    grid-column: 1 / -1;
   }
 }
 

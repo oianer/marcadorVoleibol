@@ -8,7 +8,6 @@ export const SHORTCUT_ACTIONS = [
   { id: 'undo', label: 'Deshacer' },
   { id: 'redo', label: 'Rehacer' },
   { id: 'serve', label: 'Cambiar saque' },
-  { id: 'stopwatch', label: 'Iniciar o pausar el cronómetro' },
 ] as const;
 
 export type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number]['id'];
@@ -23,7 +22,6 @@ export const DEFAULT_SHORTCUTS: Shortcuts = {
   undo: 'z',
   redo: 'y',
   serve: 's',
-  stopwatch: 'c',
 };
 
 /**

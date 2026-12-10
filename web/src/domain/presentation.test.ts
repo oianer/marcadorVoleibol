@@ -10,7 +10,7 @@ import {
 } from './presentation';
 import type { Player, Presentation, Project } from './project';
 
-const player = (number: number): Player => ({ number, name: '', libero: false });
+const player = (number: number): Player => ({ number, name: '', libero: false, captain: false });
 
 function withScreens(presentation: Partial<Presentation>, project = presentationSample()): Project {
   return { ...project, presentation: { ...project.presentation, ...presentation } };
@@ -25,12 +25,12 @@ describe('jugadoras', () => {
   });
 
   it.each([
-    [[7, 3, 7], 'El dorsal 7 está repetido: cada jugadora necesita uno distinto.'],
-    [[7, 3, 7, 3, 3], 'Los dorsales 7, 3 están repetidos: cada jugadora necesita uno distinto.'],
+    [[7, 3, 7], 'El dorsal 7 está repetido: cada deportista necesita uno distinto.'],
+    [[7, 3, 7, 3, 3], 'Los dorsales 7, 3 están repetidos: cada deportista necesita uno distinto.'],
     [[100], 'Los dorsales van del 0 al 99.'],
     [[-1], 'Los dorsales van del 0 al 99.'],
     [[2.5], 'Los dorsales van del 0 al 99.'],
-    [Array.from({ length: 15 }, (_, index) => index), 'Como mucho, 14 jugadoras por equipo.'],
+    [Array.from({ length: 15 }, (_, index) => index), 'Como mucho, 14 personas por equipo.'],
   ])('rechaza %j', (numbers, problem) => {
     expect(playerProblems(numbers.map(player))).toEqual([problem]);
   });
@@ -80,7 +80,7 @@ describe('pantallas', () => {
     const project = { ...base, teams };
     expect(shownScreens(project)).toEqual([{ kind: 'cover', durationMs: 3000 }]);
     expect(presentationWarnings(project)).toEqual([
-      'La alineación está activada, pero ningún equipo tiene jugadoras: no se incluirá en el vídeo.',
+      'La alineación está activada, pero ningún equipo la ha rellenado: no se incluirá en el vídeo.',
     ]);
     const off = withScreens({ lineup: { enabled: false, durationMs: 4000 } }, project);
     expect(presentationWarnings(off)).toEqual([]);

@@ -141,7 +141,7 @@ export function createDisputedView(
 
   return element(
     'div',
-    {},
+    { className: 'disputed-view' },
     element('div', { className: 'menu' }, create, ...imports.nodes, ...existing.nodes),
     createVersionLine(desktop),
   );
