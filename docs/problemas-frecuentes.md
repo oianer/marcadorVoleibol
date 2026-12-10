@@ -107,7 +107,7 @@ Pulsa **Abrir registro** en la sección **Vídeo**. El archivo está en `%LOCALA
 
 ## El programa dice que falta WebView2
 
-Es un componente de Microsoft que Windows 11 y casi todos los Windows 10 ya incluyen. El aviso indica de dónde descargarlo; instálalo y vuelve a abrir VolleyScore.
+Es un componente de Microsoft que Windows 11 y casi todos los Windows 10 ya incluyen. El aviso indica de dónde descargarlo; instálalo y vuelve a abrir Marcador.
 
 ## Un proyecto está dañado
 

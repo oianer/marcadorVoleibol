@@ -68,18 +68,24 @@ function createOtherView(
 
 /** Cabecera, navegación y la vista que indique la dirección. */
 export function startApp(root: HTMLElement, store: ProjectStore, context: AppContext): void {
-  const home = element('a', { href: HOME_HASH }, 'Inicio');
+  // El nombre lleva a la portada.
+  const brand = element(
+    'a',
+    { className: 'brand', href: HOME_HASH },
+    element('img', { src: './apple-touch-icon.png', alt: '' }),
+    APP_NAME,
+  );
   const projectName = element('p', { className: 'project-name' });
   const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
-  const sections = element('div', { className: 'sections' }, ...links.map(({ link }) => link));
+  const sections = element('nav', { ariaLabel: 'Secciones' }, ...links.map(({ link }) => link));
   const main = element('main');
 
   const header = element(
     'header',
     { className: 'app-header' },
-    element('h1', {}, APP_NAME),
+    element('h1', {}, brand),
     projectName,
-    element('nav', { ariaLabel: 'Secciones' }, home, sections),
+    sections,
   );
   root.replaceChildren(header, main);
 
@@ -96,7 +102,6 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
 
   const showNavigation = (projectId: string | null) => {
     sections.hidden = !projectId;
-    home.ariaCurrent = current ? null : 'page';
     for (const { id, link } of links) {
       if (projectId) link.href = projectHash(projectId, id);
       link.ariaCurrent = id === current ? 'page' : null;

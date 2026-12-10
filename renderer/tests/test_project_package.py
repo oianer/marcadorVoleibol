@@ -29,7 +29,7 @@ def error_of(path, **options):
     return str(caught.value)
 
 
-# --- Contract with VolleyScore Studio ---
+# --- Contract with the interface ---
 
 
 def test_reads_the_package_exported_by_the_web():

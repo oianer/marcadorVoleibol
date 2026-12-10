@@ -1,4 +1,4 @@
-"""Accepts only the SVG that VolleyScore Studio draws (D2), so that resvg never loads anything else (D9)."""
+"""Accepts only the SVG that the interface draws (D2), so that resvg never loads anything else (D9)."""
 
 import base64
 import re

@@ -1,4 +1,4 @@
-# VolleyScore para Windows
+# Marcador para Windows
 
 Abre en una ventana la interfaz de `web/` y genera el vídeo con el marcador.
 

@@ -104,7 +104,7 @@ def _check_video(video: VideoInfo) -> list[str]:
 
 
 def format_time(ms: int) -> str:
-    """`18:30.000` or `1:18:30.250`, as in VolleyScore Studio."""
+    """`18:30.000` or `1:18:30.250`, as in the interface."""
     seconds, ms = divmod(ms, 1000)
     minutes, seconds = divmod(seconds, 60)
     hours, minutes = divmod(minutes, 60)

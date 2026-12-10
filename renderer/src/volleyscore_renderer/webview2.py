@@ -6,9 +6,9 @@ import winreg
 
 DOWNLOAD = "https://developer.microsoft.com/microsoft-edge/webview2/"
 MISSING = (
-    "Para abrir VolleyScore hace falta WebView2, un componente gratuito de Microsoft que no está en este "
+    "Para abrir Marcador hace falta WebView2, un componente gratuito de Microsoft que no está en este "
     f"equipo.\n\nDescárgalo de:\n{DOWNLOAD}\n(Evergreen Bootstrapper), instálalo y vuelve a abrir "
-    "VolleyScore.\n\n¿Quieres abrir esa página ahora?"
+    "Marcador.\n\n¿Quieres abrir esa página ahora?"
 )
 # https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution
 _CLIENT = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -33,5 +33,5 @@ def is_installed() -> bool:
 
 
 def explain_missing() -> None:
-    if ctypes.windll.user32.MessageBoxW(None, MISSING, "VolleyScore", _YES_NO_WARNING) == _YES:
+    if ctypes.windll.user32.MessageBoxW(None, MISSING, "Marcador", _YES_NO_WARNING) == _YES:
         webbrowser.open(DOWNLOAD)

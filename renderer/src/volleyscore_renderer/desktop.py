@@ -15,7 +15,7 @@ from .storage import Storage
 from .video_job import VideoJobs
 
 _log = logging.getLogger(__name__)
-TITLE = "VolleyScore"
+TITLE = "Marcador"
 _CLOSE_EVENT = "volleyscore-close"
 _ANSWER_SECONDS = 5
 _CLOSE_DELAY_SECONDS = 0.2
@@ -32,7 +32,7 @@ def interface_folder() -> Path:
     else:
         folder = Path(__file__).resolve().parents[3] / "web" / "dist"
     if not (folder / "index.html").is_file():
-        raise RendererError("Falta la interfaz del programa. Vuelve a descargar VolleyScore.")
+        raise RendererError("Falta la interfaz del programa. Vuelve a descargar Marcador.")
     return folder
 
 
@@ -76,7 +76,7 @@ class DesktopWindow:
 
     def ask_where_to_save(self, name: str) -> str | None:
         return self._ask(
-            webview.FileDialog.SAVE, save_filename=name, file_types=("Proyecto de VolleyScore (*.zip)",)
+            webview.FileDialog.SAVE, save_filename=name, file_types=("Proyecto de Marcador (*.zip)",)
         )
 
     def ask_video(self, folder: Path | None) -> str | None:

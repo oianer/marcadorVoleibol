@@ -3,7 +3,7 @@
 /** La de `__version__` en `renderer/src/volleyscore_renderer/__init__.py`, fijada al compilar (`vite.config.ts`). */
 declare const __APP_VERSION__: string;
 
-export const APP_NAME = 'VolleyScore';
+export const APP_NAME = 'Marcador';
 export const APP_VERSION = __APP_VERSION__;
 
 /** `fecha` es `AAAA-MM-DD`; `null` si no se ha empaquetado; `undefined` si no hay (un navegador). */
