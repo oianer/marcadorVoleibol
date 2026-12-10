@@ -65,4 +65,4 @@ jobs:
           prerelease=""
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease="--prerelease"; fi
           gh release create "$GITHUB_REF_NAME" ejecutable/* --verify-tag --draft $prerelease \
-            --title "VolleyScore ${GITHUB_REF_NAME#v}" --notes-file renderer/bundle/notas.md
+            --title "Marcador ${GITHUB_REF_NAME#v}" --notes-file renderer/bundle/notas.md

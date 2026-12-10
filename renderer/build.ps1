@@ -34,6 +34,7 @@ $python = Join-Path $venv "Scripts/python.exe"
 
 & $python -m PyInstaller --noconfirm --onedir --windowed --log-level WARN `
     --name "VolleyScore" `
+    --icon "$renderer/bundle/marcador.ico" `
     --paths "$renderer/src" `
     --exclude-module tkinter `
     --add-data "$repository/fonts;fonts" `

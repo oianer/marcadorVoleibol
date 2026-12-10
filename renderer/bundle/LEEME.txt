@@ -1,5 +1,5 @@
-VolleyScore
-===========
+Marcador
+========
 
 Para anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo.
 
@@ -27,7 +27,7 @@ Licencias
 Los textos completos están en la carpeta "licencias".
 
 - FFmpeg (ffmpeg.exe y ffprobe.exe) se distribuye sin modificar, bajo la GNU GPL versión 3.
-  Es un programa independiente que VolleyScore ejecuta. Compilación de
+  Es un programa independiente que Marcador ejecuta. Compilación de
   https://www.gyan.dev/ffmpeg/builds/ ; la versión y las bibliotecas incluidas figuran en
   "licencias/FFmpeg-compilacion.txt". Código fuente de FFmpeg:
   https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz

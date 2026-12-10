@@ -53,7 +53,7 @@ def test_the_log_records_version_and_date(tmp_path, monkeypatch, caplog):
     caplog.set_level("INFO")
     with pytest.raises(SystemExit):
         app.main()
-    assert f"VolleyScore {volleyscore_renderer.__version__} (2026-12-09)" in caplog.text
+    assert f"Marcador {volleyscore_renderer.__version__} (2026-12-09)" in caplog.text
 
 
 def test_the_interface_is_compiled_with_the_same_version():

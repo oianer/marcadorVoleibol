@@ -58,6 +58,23 @@ main {
   border-bottom: 1px solid var(--border);
 }
 
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* El círculo claro hace que la flecha azul marino se vea sobre el fondo oscuro. */
+.brand img {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+
 .project-name {
   margin: 0.25rem 0 0;
   color: var(--muted);
@@ -67,14 +84,10 @@ main {
   display: none;
 }
 
-nav,
-.sections {
+nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-}
-
-nav {
   margin-top: 0.5rem;
 }
 

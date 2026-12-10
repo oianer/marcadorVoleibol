@@ -65,7 +65,7 @@ function checkVersion(version: unknown): number {
   }
   if (version > SCHEMA_VERSION) {
     throw new PackageError(
-      'El paquete se creó con una versión posterior de VolleyScore y hace falta una ' +
+      'El paquete se creó con una versión posterior de Marcador y hace falta una ' +
         'aplicación más reciente.',
     );
   }
@@ -85,7 +85,7 @@ async function readRequired(zip: ZipReader, name: string): Promise<Uint8Array<Ar
   const bytes = await zip.read(name);
   if (!bytes) {
     throw new PackageError(
-      `No es un proyecto de VolleyScore o está incompleto: falta el archivo ${name}.`,
+      `No es un proyecto de Marcador o está incompleto: falta el archivo ${name}.`,
     );
   }
   return bytes;

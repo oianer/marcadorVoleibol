@@ -111,7 +111,7 @@ class _Entries:
         info = self._infos.get(name)
         if info is None:
             raise RendererError(
-                f"No es un proyecto de VolleyScore o está incompleto: falta el archivo {name}."
+                f"No es un proyecto de Marcador o está incompleto: falta el archivo {name}."
             )
         if info.flag_bits & 1:
             raise RendererError("El archivo del proyecto está protegido con contraseña.")
@@ -216,7 +216,7 @@ def _check_version(content: object) -> None:
         raise RendererError(f"El paquete no indica una versión válida. {_TRY_AGAIN}")
     if version > SCHEMA_VERSION:
         raise RendererError(
-            "El paquete se creó con una versión posterior de VolleyScore. "
+            "El paquete se creó con una versión posterior de Marcador. "
             "Actualiza el programa para poder usarlo."
         )
     if version < SCHEMA_VERSION:

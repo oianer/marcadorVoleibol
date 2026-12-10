@@ -1,4 +1,4 @@
-# VolleyScore
+# Marcador
 
 Añade un marcador gráfico a grabaciones de partidos de voleibol.
 

@@ -37,7 +37,7 @@ export function createVideoView(
   return element(
     'p',
     { className: 'card' },
-    'El vídeo se genera con la aplicación de Windows. Exporta el proyecto desde Inicio e impórtalo en ella.',
+    'El vídeo se genera con la aplicación de Windows. Exporta el proyecto desde la lista de proyectos e impórtalo en ella.',
   );
 }
 

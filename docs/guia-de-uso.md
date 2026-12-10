@@ -1,6 +1,6 @@
 # Guía de uso
 
-VolleyScore es un programa de Windows que pone el marcador en el vídeo de un partido: anotas lo que pasa, con el momento del vídeo en que pasa, diseñas el marcador y generas el vídeo.
+Marcador es un programa de Windows que pone el marcador en el vídeo de un partido: anotas lo que pasa, con el momento del vídeo en que pasa, diseñas el marcador y generas el vídeo.
 
 Todo se queda en tu ordenador y el vídeo original no se modifica.
 
@@ -14,7 +14,7 @@ Necesitas Windows 10 u 11 de 64 bits. No hay que instalar Python ni FFmpeg.
 2. Haz clic derecho sobre él y elige **Extraer todo**. No abras el programa desde dentro del ZIP.
 3. Abre `VolleyScore.exe`. La primera vez Windows puede [avisar de que no lo conoce](problemas-frecuentes.md#windows-protegió-su-pc).
 
-Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyectos se conservan. La versión que tienes y su fecha se ven al pie de la pantalla de inicio («VolleyScore 1.0.0 · 9 dic 2026»): compárala con la de la página de versiones.
+Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyectos se conservan. La versión que tienes y su fecha se ven al pie de la pantalla de inicio («Marcador 1.0.0 · 9 dic 2026»): compárala con la de la página de versiones.
 
 ## 2. Crear el proyecto
 

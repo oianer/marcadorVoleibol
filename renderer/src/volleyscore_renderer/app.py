@@ -66,7 +66,7 @@ def _desktop(log_file: Path | None) -> None:
 def main() -> None:
     option = sys.argv[1] if len(sys.argv) > 1 else None
     log_file = start_log(data_folder())
-    _log.info("VolleyScore %s (%s)", __version__, build_date() or "development")
+    _log.info("Marcador %s (%s)", __version__, build_date() or "development")
     unblock(program_folder())
     if option == OPTION:
         sys.exit(self_test(sys.argv[2:]))

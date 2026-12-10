@@ -70,5 +70,5 @@ def _font_files() -> list[str]:
     files = [str(path) for path in sorted((root / "fonts").rglob("*.ttf"))]
     if not files:
         # resvg would leave out the texts without saying so.
-        raise RendererError("Faltan las tipografías del marcador. Vuelve a descargar VolleyScore.")
+        raise RendererError("Faltan las tipografías del marcador. Vuelve a descargar Marcador.")
     return files
