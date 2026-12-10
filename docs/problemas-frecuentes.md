@@ -111,7 +111,7 @@ Es un componente de Microsoft que Windows 11 y casi todos los Windows 10 ya incl
 
 ## Un proyecto está dañado
 
-La pantalla de inicio indica qué archivo no se puede leer. No se borra y los demás proyectos funcionan. Si tienes una copia en ZIP, impórtala.
+Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. No se borra y los demás proyectos funcionan. Si tienes una copia en ZIP, impórtala.
 
 ## No se puede importar por código
 
