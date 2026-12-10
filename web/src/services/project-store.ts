@@ -31,6 +31,8 @@ export class ProjectStore {
   readonly #histories = new Map<string, EventHistory>();
   #saving: Promise<void> | null = null;
   #opening = 0;
+  /** Proyecto recién creado y sin ningún cambio: todavía no está guardado. */
+  #untouched: string | null = null;
   #state: ProjectStoreState = { project: null, unsaved: false, saveFailed: false };
 
   constructor(repository: ProjectRepository) {
@@ -73,6 +75,18 @@ export class ProjectStore {
     // Mientras se leía se ha podido abrir o cerrar otro.
     if (opening === this.#opening) this.#setState({ project });
     return true;
+  }
+
+  /** Si el proyecto abierto es uno nuevo que aún no se ha cambiado. */
+  get isNew(): boolean {
+    return this.#state.project !== null && this.#state.project.id === this.#untouched;
+  }
+
+  /** Abre un proyecto recién creado sin guardarlo: se guarda con su primer cambio. */
+  openNew(project: Project): void {
+    this.#opening++;
+    this.#untouched = project.id;
+    this.#setState({ project });
   }
 
   close(): void {
@@ -163,6 +177,7 @@ export class ProjectStore {
   }
 
   #change(project: Project): Promise<void> {
+    if (project.id === this.#untouched) this.#untouched = null;
     this.#pending.set(project.id, project);
     this.#setState({ project, unsaved: true });
     return this.flush();

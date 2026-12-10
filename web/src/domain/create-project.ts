@@ -13,6 +13,9 @@ import { DEFAULT_PRESENTATION } from './presentation';
 export type NewProject = Pick<MatchInfo, 'name'> &
   Partial<Pick<MatchInfo, 'date' | 'competition' | 'category' | 'time' | 'venue' | 'note'>>;
 
+/** Nombre provisional de un proyecto nuevo, que se cambia en la sección Partido. */
+export const UNTITLED_NAME = 'Partido sin nombre';
+
 /** Crea un proyecto con los valores por defecto. Lanza un error si falta el nombre. */
 export function createProject(input: NewProject, now = new Date()): Project {
   const name = input.name.trim();

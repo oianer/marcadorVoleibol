@@ -125,7 +125,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 
   const form = element(
     'form',
-    { className: 'card form', noValidate: true },
+    { className: 'card form sets-view', noValidate: true },
     ...(events.length > 0
       ? [
           element(

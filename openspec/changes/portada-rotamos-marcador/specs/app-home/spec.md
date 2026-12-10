@@ -40,7 +40,7 @@ El nombre «Marcador» de la cabecera, con su logotipo, MUST llevar a la portada
 - **THEN** la pantalla ofrece su propio enlace para volver a la portada
 
 ### Requirement: Portada de la web
-La portada de la web MUST ofrecer tres botones: «Anotar un partido en directo», «Seguir un partido» y «Crear un marcador de un partido ya disputado».
+La portada de la web MUST ofrecer tres botones: «Anotar un partido en directo», «Seguir un partido» y «Crear un marcador de un partido ya disputado». Cada uno MUST tener un color distinto, armónico con los demás, y el de anotar MUST ser el que más destaque.
 
 #### Scenario: Anotar
 - **WHEN** se pulsa «Anotar un partido en directo»
@@ -62,27 +62,52 @@ El botón «Seguir un partido» MUST desplegar en la propia portada el campo par
 - **THEN** el campo se oculta
 
 ### Requirement: Pantalla de partidos disputados
-La pantalla de partidos disputados MUST ofrecer «Nuevo proyecto», «Importar proyecto» y «Abrir proyecto existente». Cada botón MUST desplegar su contenido sin cambiar de pantalla, con uno abierto como máximo, y plegarlo al volver a pulsarlo.
+La pantalla de partidos disputados MUST ofrecer «Nuevo proyecto», «Importar proyecto» y «Abrir proyecto existente», sin título encima. «Importar proyecto» y «Abrir proyecto existente» MUST desplegar su contenido sin cambiar de pantalla, con uno abierto como máximo, y plegarlo al volver a pulsarlo.
 
 #### Scenario: Al entrar
 - **WHEN** se entra en la pantalla
-- **THEN** se ven los tres botones, sin ninguno desplegado
+- **THEN** se ven los tres botones, sin título y sin ninguno desplegado
 
 #### Scenario: Nuevo
 - **WHEN** se pulsa «Nuevo proyecto»
-- **THEN** se despliega el formulario con nombre del partido, fecha, competición y categoría
+- **THEN** se pasa directamente a gestionar un proyecto llamado «Partido sin nombre», con el nombre seleccionado para escribir encima
 
 #### Scenario: Importar
 - **WHEN** se pulsa «Importar proyecto»
 - **THEN** se despliegan la importación desde un ZIP y la importación por código
 
 #### Scenario: Cambiar de opción
-- **WHEN** con «Nuevo proyecto» desplegado se pulsa «Abrir proyecto existente»
-- **THEN** se pliega el formulario y se ven los proyectos guardados
+- **WHEN** con «Importar proyecto» desplegado se pulsa «Abrir proyecto existente»
+- **THEN** se pliega la importación y se ven los proyectos guardados
 
 #### Scenario: Importar varios sets
 - **WHEN** una importación por código crea varios proyectos
 - **THEN** se despliega «Abrir proyecto existente», con los nuevos en la lista y el aviso de cuántos se han creado
+
+### Requirement: Bloques desplegados
+Lo que despliega un botón MUST verse unido a él, como un solo bloque del mismo color.
+
+#### Scenario: Seguir o importar
+- **WHEN** se pulsa «Seguir un partido» o «Importar proyecto»
+- **THEN** su contenido aparece pegado al botón, sin separación y con su color
+
+### Requirement: Volver desde un proyecto
+Las pantallas de un proyecto MUST ofrecer un botón «Volver» que lleve a los partidos disputados.
+
+#### Scenario: Proyecto nuevo sin cambios
+- **WHEN** se pulsa «Nuevo proyecto» y después «Volver» sin cambiar nada
+- **THEN** se muestran los partidos disputados y no queda ningún proyecto en la lista
+
+### Requirement: Móvil y escritorio
+La web MUST verse correctamente en un móvil y en un navegador de escritorio, y en las pantallas que comparten, el navegador de escritorio y el `.exe` MUST verse igual.
+
+#### Scenario: Móvil
+- **WHEN** se abre a 375 px de ancho
+- **THEN** los botones van uno bajo otro y no hay desplazamiento horizontal
+
+#### Scenario: Escritorio
+- **WHEN** se abre a 1280 px de ancho
+- **THEN** los botones de la portada y de partidos disputados van en fila, el panel abierto ocupa todo el ancho y ninguna pantalla queda arrinconada en una columna a la izquierda
 
 ### Requirement: Portada del ejecutable
 La portada del `.exe` MUST ser la pantalla de partidos disputados y MUST NOT ofrecer anotar ni seguir partidos en directo.

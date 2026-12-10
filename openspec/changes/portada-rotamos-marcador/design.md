@@ -26,6 +26,10 @@ La interfaz de `web/` es la misma en el navegador y en el `.exe`; las distingue 
 
 7. **Enlaces «Inicio».** Se quita el de la cabecera y el de la pantalla de anotar un partido nuevo, que ya tiene cabecera. Se conservan los de anotar y seguir, que no la tienen.
 
+8. **Bloques y pantallas anchas.** Cada botón comparte un color con su panel, que va pegado a él. En el móvil forman un acordeón; a partir de 48 rem los botones van en fila y el panel abierto ocupa todo el ancho, como pestañas. Es solo CSS sobre el mismo documento, así que el `.exe` se ve como el navegador de escritorio.
+
+9. **Proyecto nuevo.** No hay formulario previo: se crea con «Partido sin nombre», porque el formato exige un nombre, y `ProjectStore` lo mantiene abierto sin guardarlo hasta el primer cambio. Así «Volver» no deja proyectos vacíos. Se descarta guardarlo al crear.
+
 ## Risks / Trade-offs
 
 - [Abrir un proyecto guardado en la web pide un clic más] → Es lo pedido; la dirección `#/disputado` se puede guardar en favoritos.

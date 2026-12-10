@@ -213,6 +213,12 @@ main.live-main {
   }
 }
 
+/* Anotar un partido nuevo, centrado en pantallas anchas. */
+.live-start {
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
 /* Partidos anotados en el dispositivo, antes del formulario de uno nuevo. */
 .live-matches > section > div {
   display: grid;

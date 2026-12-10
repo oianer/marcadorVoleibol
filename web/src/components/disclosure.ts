@@ -4,7 +4,8 @@ let panels = 0;
 
 /**
  * Botones que despliegan su contenido justo debajo, como mucho uno a la vez. El contenido se crea
- * una sola vez: al plegarlo no se pierde lo escrito ni lo que esté en curso.
+ * una sola vez: al plegarlo no se pierde lo escrito ni lo que esté en curso. `tone` es la clase con
+ * el color que comparten el botón y su panel.
  */
 export function disclosureGroup() {
   const items: { button: HTMLButtonElement; panel: HTMLElement }[] = [];
@@ -16,9 +17,9 @@ export function disclosureGroup() {
     }
   };
 
-  return (label: string, ...content: HTMLElement[]) => {
-    const panel = element('div', { id: `panel-${++panels}`, className: 'panel', hidden: true }, ...content);
-    const button = element('button', { type: 'button', ariaExpanded: 'false' }, label);
+  return (label: string, content: HTMLElement[], tone = '') => {
+    const panel = element('div', { id: `panel-${++panels}`, className: `panel ${tone}`.trim(), hidden: true }, ...content);
+    const button = element('button', { type: 'button', className: tone, ariaExpanded: 'false' }, label);
     button.setAttribute('aria-controls', panel.id);
     button.addEventListener('click', () => show(panel.hidden ? button : null));
     items.push({ button, panel });

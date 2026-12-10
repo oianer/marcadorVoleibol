@@ -2,6 +2,17 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Crear proyecto
+El sistema MUST permitir crear un proyecto sin rellenar nada antes, con el nombre provisional «Partido sin nombre», y MUST NOT guardarlo hasta que se cambie algo. El nombre del partido MUST seguir siendo obligatorio.
+
+#### Scenario: Solo con nombre
+- **WHEN** en un proyecto nuevo se escribe el nombre
+- **THEN** el proyecto se guarda y aparece en la lista
+
+#### Scenario: Sin nombre
+- **WHEN** se borra el nombre del partido
+- **THEN** se indica que es obligatorio y se conserva el anterior
+
 ### Requirement: Lista de proyectos
 Al pulsar «Abrir proyecto existente», el sistema MUST mostrar los proyectos guardados, del más reciente al más antiguo, y permitir abrirlos, duplicarlos, exportarlos y eliminarlos.
 

@@ -10,6 +10,7 @@ import { createLiveStartView } from './live-start-view';
 import { createLiveView } from './live-view';
 import { createMatchView } from './match-view';
 import {
+  DISPUTED_HASH,
   HOME_HASH,
   parseHash,
   projectHash,
@@ -80,6 +81,8 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     APP_NAME,
   );
   const projectName = element('p', { className: 'project-name' });
+  const back = element('a', { className: 'button', href: DISPUTED_HASH }, '‹ Volver');
+  const projectBar = element('div', { className: 'project-bar' }, back, projectName);
   const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
   const sections = element('nav', { ariaLabel: 'Secciones' }, ...links.map(({ link }) => link));
   const main = element('main');
@@ -88,7 +91,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     'header',
     { className: 'app-header' },
     element('h1', {}, brand),
-    projectName,
+    projectBar,
     sections,
   );
   root.replaceChildren(header, main);
@@ -106,6 +109,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
 
   const showNavigation = (projectId: string | null) => {
     sections.hidden = !projectId;
+    projectBar.hidden = !projectId;
     for (const { id, link } of links) {
       if (projectId) link.href = projectHash(projectId, id);
       link.ariaCurrent = id === current ? 'page' : null;

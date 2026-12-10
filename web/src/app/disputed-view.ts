@@ -1,12 +1,11 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
-import { field } from '../components/field';
 import { disclosureGroup } from '../components/disclosure';
 import { createImportForm } from '../components/import-form';
 import { createLiveImportForm } from '../components/live-import-form';
 import { createVersionLine } from '../components/version-line';
-import { createProject } from '../domain/create-project';
+import { createProject, UNTITLED_NAME } from '../domain/create-project';
 import { PUBLISHED_WEB_URL } from '../domain/app-info';
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
@@ -16,8 +15,6 @@ import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
 import { projectHash } from './routes';
-
-const NAME_REQUIRED = 'El nombre del partido es obligatorio.';
 
 /** Partidos ya disputados: crear un proyecto, importarlo o abrir uno guardado. Portada del ejecutable. */
 export function createDisputedView(
@@ -116,10 +113,16 @@ export function createDisputedView(
 
   void refresh();
 
+  // Sin formulario previo: se entra a gestionarlo, y no se guarda hasta que se cambie algo.
+  const create = element('button', { type: 'button' }, 'Nuevo proyecto');
+  create.addEventListener('click', () => {
+    const project = createProject({ name: UNTITLED_NAME });
+    store.openNew(project);
+    location.hash = projectHash(project.id);
+  });
+
   const disclosure = disclosureGroup();
-  const create = disclosure('Nuevo proyecto', createForm(store));
-  const imports = disclosure(
-    'Importar proyecto',
+  const imports = disclosure('Importar proyecto', [
     createImportForm(store, signal),
     // El ejecutable se sirve en local: lee de la web publicada.
     createLiveImportForm(
@@ -133,14 +136,13 @@ export function createDisputedView(
         existing.open();
       },
     ),
-  );
-  const existing = disclosure('Abrir proyecto existente', status, saved, list);
+  ]);
+  const existing = disclosure('Abrir proyecto existente', [status, saved, list]);
 
   return element(
     'div',
     {},
-    element('h2', {}, 'Partidos disputados'),
-    element('div', { className: 'menu' }, ...create.nodes, ...imports.nodes, ...existing.nodes),
+    element('div', { className: 'menu' }, create, ...imports.nodes, ...existing.nodes),
     createVersionLine(desktop),
   );
 }
@@ -154,51 +156,6 @@ async function confirmIncomplete(project: Project): Promise<boolean> {
     `seguridad.\n\n${problems.join('\n')}`;
   const options = [{ value: 'export', label: 'Exportar de todos modos', className: 'primary' }] as const;
   return (await choiceDialog(message, options)) === 'export';
-}
-
-function createForm(store: ProjectStore): HTMLFormElement {
-  const name = element('input', { name: 'name', autocomplete: 'off' });
-  name.setAttribute('aria-describedby', 'name-error');
-  const date = element('input', { name: 'date', type: 'date' });
-  const competition = element('input', { name: 'competition' });
-  const category = element('input', { name: 'category' });
-  const error = element('p', { id: 'name-error', className: 'error', role: 'alert' });
-
-  const form = element(
-    'form',
-    { className: 'card form', noValidate: true },
-    field('Nombre del partido (obligatorio)', name),
-    error,
-    field('Fecha', date),
-    field('Competición', competition),
-    field('Categoría', category),
-    element('button', { className: 'primary' }, 'Crear proyecto'),
-  );
-
-  const showNameError = (message: string) => {
-    error.textContent = message;
-    name.ariaInvalid = message ? 'true' : null;
-  };
-  name.addEventListener('input', () => showNameError(''));
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!name.value.trim()) {
-      showNameError(NAME_REQUIRED);
-      name.focus();
-      return;
-    }
-    const project = createProject({
-      name: name.value,
-      date: date.value,
-      competition: competition.value.trim(),
-      category: category.value.trim(),
-    });
-    void store.add(project);
-    location.hash = projectHash(project.id);
-  });
-
-  return form;
 }
 
 /** `AAAA-MM-DD` como `DD/MM/AAAA`, sin pasar por `Date` para no cambiar de día por la zona horaria. */

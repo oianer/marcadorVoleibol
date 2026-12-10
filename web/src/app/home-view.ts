@@ -28,8 +28,8 @@ export function createHomeView(): HTMLElement {
       'div',
       { className: 'menu' },
       element('a', { className: 'button primary', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
-      ...disclosure('Seguir un partido', follow).nodes,
-      element('a', { className: 'button', href: DISPUTED_HASH }, 'Crear un marcador de un partido ya disputado'),
+      ...disclosure('Seguir un partido', [follow], 'tone-follow').nodes,
+      element('a', { className: 'button tone-played', href: DISPUTED_HASH }, 'Crear un marcador de un partido ya disputado'),
     ),
     createVersionLine(null),
   );
