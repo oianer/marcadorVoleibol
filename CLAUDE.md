@@ -16,6 +16,13 @@ Ante "implementa la #N":
 
 No lanzar subagentes: consumen tokens y cada conversación ya usa el modelo adecuado.
 
+## Documentación
+
+Todo cambio que altere una pantalla, un diálogo, un aviso o un comportamiento visible actualiza **en el mismo PR**, aunque no venga de una incidencia:
+
+- `docs/documento-funcional.md` y las capturas afectadas de `docs/capturas/` (cómo repetirlas, en `docs/desarrollo.md`).
+- `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`, si les afecta.
+
 ## GitHub
 
 El repositorio es de la cuenta `oianer`, que no suele ser la activa en `gh`. No cambiar la cuenta global; en cada orden:

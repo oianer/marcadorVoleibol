@@ -133,7 +133,7 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 2. En **Vídeo con marcador**, la **Carpeta de destino** es la del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio o que la alineación está activada pero vacía, se pregunta si quieres continuar.
+5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
@@ -142,5 +142,3 @@ Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba vari
 ## Copias de seguridad
 
 Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en **Abrir proyecto existente**; se recupera con **Importar proyecto**. El ZIP no incluye el vídeo.
-
-También se pueden importar los ZIP exportados desde la [web](https://marcador.rotamos.es).

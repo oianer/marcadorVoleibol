@@ -14,6 +14,7 @@ Los requisitos están en `openspec/`; el estado del trabajo, en el tablero de Gi
 ## Documentación
 
 - [Guía de uso](docs/guia-de-uso.md) y [problemas frecuentes](docs/problemas-frecuentes.md).
+- [Documento funcional](docs/documento-funcional.md): cada pantalla de la web y del programa, con capturas.
 - [Desarrollo](docs/desarrollo.md): preparar el entorno, FFmpeg y el ejecutable.
 
 En <https://marcador.rotamos.es> se anota un partido en directo desde el móvil y se sigue desde otros; el programa lo importa por su código. Más información: [`docs/despliegue.md`](docs/despliegue.md).
