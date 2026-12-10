@@ -24,7 +24,7 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Alineación** se añaden hasta 14 por equipo, cada deportista con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y las marcas **Capitán/a** (una por equipo, se ve como «C») y **Líbero** («L»). Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
-- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, marca **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, despliega **El vídeo no empieza al principio del partido**.
+- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, marca **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, marca **El vídeo no empieza al principio del partido** e indica el set, el marcador, los tiempos muertos ya pedidos y quién saca.
 
 Todo se guarda solo, según lo escribes.
 
@@ -59,9 +59,9 @@ Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa
 - Encima del vídeo se ve el marcador como saldrá en ese instante. Desmarca **Marcador** si te tapa algo.
 - Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
 
-1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**. Si el set ya va empezado, pulsa **Empezar un set con puntos ya acumulados** e indica el marcador y los tiempos muertos ya pedidos.
+1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**, o pulsa directamente el punto de quien lo consiga: el set empieza en ese momento y el punto cuenta. Si el vídeo empieza con el set ya en marcha y lo has indicado en **Sets**, aparece además **Empezar el set 1 desde** ese marcador. También puedes indicarlo aquí con **Empezar un set con puntos ya acumulados**; queda anotado en **Sets**.
 2. Por cada punto, pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
-3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2 desde 0-0**. Si el último punto estaba mal, **Deshacer** reabre el set.
+3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2 desde 0-0**, o su primer punto. Si el último punto estaba mal, **Deshacer** reabre el set.
 
 Cuando un equipo pida un **tiempo muerto**, pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. El máximo de cada set se cambia en **Sets**.
 

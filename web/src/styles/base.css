@@ -401,12 +401,38 @@ dialog p {
   position: absolute;
 }
 
-.sets-view summary {
-  cursor: pointer;
+.form.sets-view {
+  max-width: none;
 }
 
-.sets-view details > fieldset {
-  margin-top: 0.75rem;
+.sets-intro {
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+.sets-intro p {
+  margin: 0.5rem 0;
+}
+
+/* Las dos opciones, una al lado de otra; en una ventana estrecha, una bajo otra. */
+.sets-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.sets-options > section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sets-options .form {
+  max-width: none;
+}
+
+.rule-fields .group {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 @media (min-width: 48rem) {
@@ -452,6 +478,10 @@ dialog p {
     padding: 0 0 0 1rem;
     border-top: 0;
     border-left: 1px solid var(--border);
+  }
+
+  .sets-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .panel .project-list {

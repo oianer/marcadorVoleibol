@@ -47,7 +47,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   });
   const ruleFields = element(
     'fieldset',
-    {},
+    { className: 'rule-fields' },
     element('legend', {}, 'Reglas de cada set'),
     ...ruleInputs.map((set) =>
       group(
@@ -93,11 +93,24 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     input: radio('serving', initialState.serving === team),
   }));
 
+  // Si no se marca, el vídeo empieza en el set 1 con 0-0; quién saca se elige también en «Marcador».
+  const midMatch = element('input', {
+    type: 'checkbox',
+    checked: !startsAtBeginning(initialState),
+  });
+  midMatch.addEventListener('input', () => {
+    if (midMatch.checked) return;
+    setNumber.value = '1';
+    score.clear();
+    timeouts.clear();
+  });
+
   const errors = element('div', { className: 'error', role: 'alert' });
   const summary = element('p', { className: 'muted', role: 'status' });
 
   const showVisibleFields = () => {
     ruleFields.hidden = !custom.checked;
+    stateBox.hidden = !midMatch.checked;
     const played = Number(setNumber.value) - 1;
     previous.hidden = played === 0;
     results.forEach((result, index) => (result.node.hidden = !asResults.checked || index >= played));
@@ -161,47 +174,65 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     store.update((project) => ({ ...project, ...setup }));
   };
 
+  const stateBox = element(
+    'div',
+    { className: 'form' },
+    element(
+      'fieldset',
+      {},
+      element('legend', {}, 'Estado inicial'),
+      field('Empieza en el set', setNumber),
+      score.node,
+      timeouts.node,
+      group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
+    ),
+    previous,
+    summary,
+  );
+
   const form = element(
     'form',
-    { className: 'card form sets-view', noValidate: true },
-    ...(events.length > 0
-      ? [
-          element(
-            'p',
-            { className: 'muted' },
-            'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
-              'inicial y su saque.',
-          ),
-        ]
-      : []),
+    { className: 'form sets-view', noValidate: true },
     element(
-      'p',
-      { className: 'muted' },
-      `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
-    ),
-    element(
-      'p',
-      {},
-      'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
-        'diferencia de 2. Dos tiempos muertos por set y equipo.',
-    ),
-    choice(custom, 'Este partido usa otras reglas'),
-    ruleFields,
-    element(
-      'details',
-      { open: !startsAtBeginning(initialState) },
-      element('summary', {}, 'El vídeo no empieza al principio del partido'),
+      'div',
+      { className: 'card sets-intro' },
+      ...(events.length > 0
+        ? [
+            element(
+              'p',
+              { className: 'muted' },
+              'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
+                'inicial y su saque.',
+            ),
+          ]
+        : []),
       element(
-        'fieldset',
+        'p',
         {},
-        element('legend', {}, 'Estado inicial'),
-        field('Empieza en el set', setNumber),
-        score.node,
-        timeouts.node,
-        group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
+        'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
+          'diferencia de 2. Dos tiempos muertos por set y equipo.',
       ),
-      previous,
-      summary,
+      element(
+        'p',
+        { className: 'muted' },
+        `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
+      ),
+    ),
+    element(
+      'div',
+      { className: 'sets-options' },
+      element(
+        'section',
+        { className: 'card' },
+        choice(custom, 'Este partido usa otras reglas'),
+        ruleFields,
+      ),
+      element(
+        'section',
+        { className: 'card' },
+        choice(midMatch, 'El vídeo no empieza al principio del partido'),
+        stateBox,
+      ),
     ),
     errors,
   );
@@ -220,14 +251,15 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     return {
       node: group(label, ...TEAMS.map((team) => field(teams[team].name, inputs[team]))),
       read: (): Score => ({ A: readNumber(inputs.A), B: readNumber(inputs.B) }),
+      clear: () => TEAMS.forEach((team) => (inputs[team].value = '0')),
     };
   }
 }
 
-/** Lo que se da por hecho si no se dice otra cosa: set 1, 0-0 y saque de A. */
-function startsAtBeginning({ setNumber, score, timeouts, serving }: InitialState): boolean {
+/** Lo que se da por hecho si no se dice otra cosa: set 1, 0-0 y sin tiempos muertos pedidos. */
+function startsAtBeginning({ setNumber, score, timeouts }: InitialState): boolean {
   const zero = ({ A, B }: Score) => A === 0 && B === 0;
-  return setNumber === 1 && zero(score) && zero(timeouts) && serving === 'A';
+  return setNumber === 1 && zero(score) && zero(timeouts);
 }
 
 function hasEmptyField({ rules, initialState }: { rules: MatchRules; initialState: InitialState }) {
