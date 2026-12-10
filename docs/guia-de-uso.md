@@ -18,9 +18,9 @@ Para pasar a una versión nueva, sustituye la carpeta del programa. Los proyecto
 
 ## 2. Crear el proyecto
 
-En **Nuevo proyecto**, escribe el **Nombre del partido** (da nombre al vídeo) y pulsa **Crear proyecto**.
+Pulsa **Nuevo proyecto** y escribe el **Nombre del partido** (da nombre al vídeo) sobre «Partido sin nombre». El proyecto se guarda en cuanto cambias algo; **‹ Volver** te devuelve al inicio.
 
-Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en la pantalla de inicio para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
+Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en **Abrir proyecto existente** para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** sirve para avisar de tiempos que se salen de él; se rellena sola al abrir el vídeo. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Jugadoras (alineación)** se añaden hasta 14 por equipo, cada una con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y la marca **Líbero**, que se ve como «L». Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
@@ -32,9 +32,9 @@ Todo se guarda solo, según lo escribes.
 
 Si el partido se anotó desde un móvil con **Anotar un partido en directo** en la [web](https://marcador.rotamos.es), no hace falta volver a anotarlo: el proyecto se crea con su código de 6 letras y números, el mismo con el que se sigue el partido. Hace falta conexión a internet.
 
-1. En la pantalla de inicio, escribe el código en **Importar por código** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
+1. En la pantalla de inicio, pulsa **Importar proyecto**, escribe el código en **Importar por código** y pulsa **Buscar**. Se ven los equipos, los sets ganados y el resultado de cada set.
 2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
-3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Proyectos** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
+3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Abrir proyecto existente** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
 
 - Los equipos llegan con su nombre y su color, sin escudos ni jugadoras, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
 - Los eventos llegan **sin tiempo** de vídeo, pero con la hora a la que se anotaron: ponlos todos de una vez (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
@@ -143,6 +143,6 @@ Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba vari
 
 ## Copias de seguridad
 
-Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en la pantalla de inicio; se recupera con **Importar un proyecto**. El ZIP no incluye el vídeo.
+Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en **Abrir proyecto existente**; se recupera con **Importar proyecto**. El ZIP no incluye el vídeo.
 
 También se pueden importar los ZIP exportados desde la [web](https://marcador.rotamos.es).

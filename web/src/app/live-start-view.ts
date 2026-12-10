@@ -7,12 +7,13 @@ import {
 } from '../domain/live-match';
 import type { BestOf, TeamId } from '../domain/project';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
-import { HOME_HASH, liveHash } from './routes';
+import { createLiveMatchList } from './live-match-list';
+import { liveHash } from './routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
 /** Datos mínimos para empezar a anotar: nombres, colores, 3 o 5 sets y quién saca (L1). */
-export function createLiveStartView(live: LiveMatchRepository): HTMLElement {
+export function createLiveStartView(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
   const teamControls = (team: TeamId, label: string) => {
     const name = element('input', { name: `name-${team}`, autocomplete: 'off' });
     const color = element('input', { name: `color-${team}`, type: 'color', value: DEFAULT_COLORS[team] });
@@ -92,8 +93,8 @@ export function createLiveStartView(live: LiveMatchRepository): HTMLElement {
   return element(
     'div',
     { className: 'live-start' },
-    element('p', {}, element('a', { href: HOME_HASH }, '‹ Inicio')),
     element('h2', {}, 'Anotar un partido en directo'),
+    createLiveMatchList(live, signal),
     form,
   );
 }

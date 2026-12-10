@@ -75,13 +75,17 @@ main {
   background: var(--text);
 }
 
-.project-name {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
+.project-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
-.project-name:empty {
-  display: none;
+.project-name {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
 }
 
 nav {
@@ -155,7 +159,8 @@ select {
   color: var(--text);
 }
 
-input[type='radio'] {
+input[type='radio'],
+input[type='checkbox'] {
   width: auto;
   min-height: 0;
   accent-color: var(--accent);
@@ -273,6 +278,158 @@ dialog::backdrop {
 
 dialog p {
   margin: 0;
+}
+
+/*
+ * Botones de la portada y de partidos disputados. En el móvil van uno bajo otro, cada panel pegado
+ * al suyo; en pantallas anchas van en fila y el panel abierto ocupa todo el ancho. El botón abierto
+ * y su panel comparten color para que se vean como un solo bloque.
+ */
+.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0.75rem;
+  max-width: 30rem;
+  margin: 0.75rem auto 0;
+}
+
+.tone-follow {
+  --tone: #38bdf8;
+}
+
+.tone-played {
+  --tone: #34d399;
+}
+
+.menu > button,
+.menu > .button {
+  min-height: 3.5rem;
+  margin-bottom: 0.75rem;
+  border: 2px solid var(--tone, var(--border));
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tone, var(--surface)) 25%, var(--surface));
+  font-weight: 700;
+  text-align: center;
+}
+
+.menu > .button.primary {
+  min-height: 4.5rem;
+  border-color: var(--accent);
+  background: var(--accent);
+  font-size: 1.15rem;
+}
+
+.menu > button[aria-expanded]::after {
+  content: '▾';
+  content: '▾' / '';
+  margin-left: 0.5rem;
+}
+
+.menu > button[aria-expanded='true'] {
+  margin-bottom: 0;
+  border-color: var(--tone, var(--accent));
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: var(--tone, var(--accent));
+  color: var(--background);
+}
+
+.menu > button[aria-expanded='true']::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--tone, var(--accent));
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: var(--surface);
+}
+
+.panel > .form {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.panel > .form + .form {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.panel > p:empty {
+  position: absolute;
+}
+
+.panel .primary {
+  border-color: var(--tone, var(--accent));
+  background: var(--tone, var(--accent));
+}
+
+.sets-view > p:empty,
+.sets-view > .error:empty {
+  position: absolute;
+}
+
+@media (min-width: 48rem) {
+  .menu {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+  }
+
+  .menu > button,
+  .menu > .button,
+  .menu > .button.primary {
+    grid-row: 1;
+    min-height: 7rem;
+    font-size: 1.15rem;
+  }
+
+  .menu > .button.primary {
+    font-size: 1.35rem;
+  }
+
+  .menu > .panel {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  }
+
+  .panel > :not(.form) {
+    grid-column: 1 / -1;
+  }
+
+  .panel > .form:only-child {
+    justify-self: center;
+    width: min(100%, 30rem);
+  }
+
+  .panel > .form + .form {
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .panel .project-list {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+
+  /* Los formularios largos, en dos columnas. */
+  .form.sets-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
+
+  .sets-view > :not(fieldset) {
+    grid-column: 1 / -1;
+  }
 }
 
 .version {

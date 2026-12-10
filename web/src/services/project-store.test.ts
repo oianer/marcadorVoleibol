@@ -335,3 +335,27 @@ describe('completar tiempos pendientes', () => {
     expect(times()).toEqual([0, null, null]);
   });
 });
+
+describe('proyecto nuevo', () => {
+  const untouched = () => createProject({ name: 'Partido sin nombre' });
+
+  it('no se guarda ni sale en la lista mientras no se cambie', async () => {
+    const project = untouched();
+    store.openNew(project);
+    expect(store.isNew).toBe(true);
+    expect(store.state).toMatchObject({ project, unsaved: false });
+    await store.flush();
+    store.close();
+    expect(await store.list()).toEqual([]);
+    expect(await store.open(project.id)).toBe(false);
+  });
+
+  it('se guarda con el primer cambio', async () => {
+    const project = untouched();
+    store.openNew(project);
+    store.update(rename('Final'));
+    expect(store.isNew).toBe(false);
+    await vi.waitFor(() => expect(store.state.unsaved).toBe(false));
+    expect(await storedName(project.id)).toBe('Final');
+  });
+});

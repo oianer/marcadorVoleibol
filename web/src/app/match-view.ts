@@ -30,6 +30,13 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     nameError(value ? '' : 'El nombre del partido es obligatorio; se conserva el anterior.');
     if (value) save({ name: value });
   });
+  // En uno nuevo, el nombre provisional queda seleccionado para escribir encima.
+  if (store.isNew) {
+    queueMicrotask(() => {
+      name.focus();
+      name.select();
+    });
+  }
 
   const text = (key: 'date' | 'time' | 'competition' | 'category' | 'venue' | 'note', type = 'text') => {
     const input = element('input', { type, value: match[key] });

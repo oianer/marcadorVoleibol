@@ -15,6 +15,8 @@ export type SectionId = (typeof SECTIONS)[number]['id'];
 
 export type Route =
   | { readonly kind: 'home' }
+  /** Partidos ya disputados: proyectos nuevos, importados o guardados. */
+  | { readonly kind: 'disputed' }
   /** Formulario para empezar a anotar un partido en directo (L1). */
   | { readonly kind: 'live-new' }
   /**
@@ -37,8 +39,10 @@ export type ProjectRoute = Extract<Route, { kind: 'project' }>;
 const TIME_PROBLEMS_QUERY = '?problemas';
 
 export const HOME_HASH = '#/';
+export const DISPUTED_HASH = '#/disputado';
 
 const PROJECT_HASH = /^#\/proyecto\/([^/?]+)(?:\/([^/?]*))?(\?.*)?$/;
+const DISPUTED_PATTERN = /^#\/disputado\/?(?:\?.*)?$/;
 const LIVE_NEW_PATTERN = /^#\/anotar\/?(?:\?.*)?$/;
 // Tras `?` puede ir el secreto de edición (`?k=…`).
 const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(\?.*)?$/;
@@ -46,6 +50,7 @@ const FOLLOW_PATTERN = /^#\/ver\/([^/?]+)\/?(?:\?.*)?$/;
 
 /** Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. */
 export function parseHash(hash: string): Route {
+  if (DISPUTED_PATTERN.test(hash)) return { kind: 'disputed' };
   if (LIVE_NEW_PATTERN.test(hash)) return { kind: 'live-new' };
   const [, liveId, liveQuery] = LIVE_PATTERN.exec(hash) ?? [];
   if (liveId) {

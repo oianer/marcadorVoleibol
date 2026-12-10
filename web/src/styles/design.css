@@ -110,6 +110,17 @@
   gap: 1rem;
 }
 
+@media (min-width: 48rem) {
+  .match-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .match-view > .form {
+    max-width: none;
+  }
+}
+
 .intro-preview-box {
   display: grid;
   gap: 0.5rem;
