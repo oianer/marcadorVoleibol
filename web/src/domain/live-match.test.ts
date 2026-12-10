@@ -4,12 +4,15 @@ import {
   closeSet,
   correctServe,
   createLiveMatch,
+  formatCountdown,
   fromCloudRecord,
   hasUnsentChanges,
   loseControl,
   markSent,
   scorePoint,
+  setBreakCountdown,
   startNextSet,
+  timeoutCountdown,
   timeoutNeedsConfirmation,
   undoLast,
   unsentChanges,
@@ -181,7 +184,6 @@ describe('final de set', () => {
     expect(closed.events.at(-1)?.type).toBe('set_end');
     expect(view(closed)).toMatchObject({ phase: 'between_sets', nextSet: 2 });
     expect(view(closed).results).toEqual([{ score: { A: 25, B: 23 }, winner: 'A' }]);
-    expect(scorePoint(closed, 'A')).toBe(closed);
 
     const second = startNextSet(closed, 'B');
     expect(second.events.at(-1)).toMatchObject({
@@ -304,5 +306,69 @@ describe('nube y relevo', () => {
     expect(hasUnsentChanges(match)).toBe(false);
     expect(score(scorePoint(match, 'B'))).toEqual({ A: 2, B: 2 });
     expect(hasUnsentChanges(scorePoint(match, 'B'))).toBe(true);
+  });
+});
+
+describe('primer punto del siguiente set', () => {
+  const closed = () => closeSet(winSet(start(), 'A'), at('18:20:00.000'));
+
+  it('lo empieza, sin elegir saque, con la misma hora', () => {
+    const match = scorePoint(closed(), 'A', at('18:23:00.000'));
+    expect(match.events.at(-2)).toMatchObject({
+      type: 'set_start',
+      recordedAt: '2026-12-09T18:23:00.000Z',
+      // Por turno, el contrario al que sacó primero en el set anterior.
+      payload: { setNumber: 2, serving: 'B' },
+    });
+    expect(score(match)).toEqual({ A: 1, B: 0 });
+    expect(serving(match)).toBe('A');
+  });
+
+  it('se deshace con un solo toque', () => {
+    const before = closed();
+    const undone = undoLast(scorePoint(before, 'B', at('18:23:00.000')));
+    expect(undone.events).toEqual(before.events);
+    expect(view(undone).phase).toBe('between_sets');
+  });
+
+  it('si se ha elegido el saque antes, deshacer solo quita el punto', () => {
+    const started = startNextSet(closed(), 'A', at('18:22:00.000'));
+    const undone = undoLast(scorePoint(started, 'B', at('18:23:00.000')));
+    expect(undone.events).toEqual(started.events);
+  });
+});
+
+describe('cuentas atrás', () => {
+  it('cuenta 30 segundos desde el tiempo muerto, hasta que se anota un punto', () => {
+    const match = addTimeout(start(), 'B', at('18:10:00.000'));
+    expect(timeoutCountdown(match)).toMatchObject({
+      team: 'B',
+      endsAt: at('18:10:30.000').getTime(),
+    });
+    expect(timeoutCountdown(scorePoint(match, 'A'))).toBeNull();
+    expect(timeoutCountdown(undoLast(match))).toBeNull();
+  });
+
+  it('cuenta 3 minutos al cerrar un set, hasta que empieza el siguiente', () => {
+    const closed = closeSet(winSet(start(), 'A'), at('18:20:00.000'));
+    expect(setBreakCountdown(closed)?.endsAt).toBe(at('18:23:00.000').getTime());
+    expect(setBreakCountdown(startNextSet(closed, 'B'))).toBeNull();
+    expect(setBreakCountdown(scorePoint(closed, 'A'))).toBeNull();
+    expect(setBreakCountdown(start())).toBeNull();
+  });
+
+  it('no hay descanso al terminar el partido', () => {
+    let match = start({ bestOf: 3 });
+    match = closeSet(winSet(match, 'A'));
+    match = closeSet(winSet(startNextSet(match, 'B'), 'A'));
+    expect(view(match).phase).toBe('finished');
+    expect(setBreakCountdown(match)).toBeNull();
+  });
+
+  it('se escribe como mm:ss', () => {
+    expect(formatCountdown(30_000)).toBe('00:30');
+    expect(formatCountdown(29_001)).toBe('00:30');
+    expect(formatCountdown(180_000)).toBe('03:00');
+    expect(formatCountdown(-5)).toBe('00:00');
   });
 });

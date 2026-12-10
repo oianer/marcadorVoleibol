@@ -28,6 +28,22 @@ El sistema MUST mostrar, en un móvil en horizontal, una zona grande por equipo 
 - **WHEN** el móvil está en vertical
 - **THEN** se sigue pudiendo anotar, con las zonas una encima de otra
 
+#### Scenario: Cabecera
+- **WHEN** se está anotando el set 2 con los sets 1-0
+- **THEN** arriba están «Volver», en el centro el resultado del partido en sets, destacado, y «Compartir» con su icono; debajo, centrado, «En curso: Set 2»
+
+#### Scenario: Marcas del equipo
+- **WHEN** un equipo tiene el saque y ha pedido un tiempo muerto de dos
+- **THEN** su zona muestra «Saque» con una pelota de voleibol y dos marcas, una de ellas rellena
+
+#### Scenario: Pantalla de ordenador
+- **WHEN** se anota en una ventana ancha y alta
+- **THEN** la pantalla queda centrada, con zonas de tamaño contenido en lugar de llenar la ventana
+
+#### Scenario: Botones de acción
+- **WHEN** se está anotando
+- **THEN** «Deshacer», en rojo y con su icono, y los botones del saque comparten fila y tamaño
+
 ### Requirement: Sumar un punto
 Tocar la zona de un equipo MUST sumarle un punto y registrar la hora real del toque.
 
@@ -36,7 +52,7 @@ Tocar la zona de un equipo MUST sumarle un punto y registrar la hora real del to
 - **THEN** el marcador pasa a 14-13 y el punto queda registrado a las 18:32:05,120
 
 ### Requirement: Saque
-El sistema MUST deducir el saque según las reglas, preguntar quién saca al empezar cada set y permitir corregirlo en cualquier momento.
+El sistema MUST deducir el saque según las reglas, permitir elegir quién saca al empezar cada set y permitir corregirlo en cualquier momento.
 
 #### Scenario: Gana el que recibe
 - **WHEN** saca el local y el punto es del visitante
@@ -53,6 +69,21 @@ El sistema MUST permitir registrar un tiempo muerto de un equipo y avisar si sup
 - **WHEN** un equipo con 2 tiempos muertos pedidos en el set pide otro
 - **THEN** se avisa y solo se registra si se confirma
 
+### Requirement: Cuentas atrás
+El sistema MUST mostrar una cuenta atrás de 30 segundos al registrar un tiempo muerto y otra de 3 minutos, delante de la pantalla, al cerrar un set que no decide el partido. Son informativas: MUST NOT guardarse ni pasar al proyecto de escritorio.
+
+#### Scenario: Tiempo muerto
+- **WHEN** un equipo pide un tiempo muerto
+- **THEN** su botón cuenta desde 00:30 hasta que llega a cero o se anota un punto
+
+#### Scenario: Descanso entre sets
+- **WHEN** se cierra el set 1
+- **THEN** aparece una cuenta atrás desde 03:00, que se puede cerrar
+
+#### Scenario: Recargar durante una cuenta atrás
+- **WHEN** se recarga la página 10 segundos después de pedir un tiempo muerto
+- **THEN** la cuenta sigue en 00:20
+
 ### Requirement: Deshacer
 El sistema MUST permitir deshacer el último evento registrado, repetidamente.
 
@@ -61,11 +92,15 @@ El sistema MUST permitir deshacer el último evento registrado, repetidamente.
 - **THEN** el marcador y el saque vuelven a como estaban
 
 ### Requirement: Final de set
-Cuando un equipo gana el set según las reglas, el sistema MUST ofrecer cerrarlo, MUST NOT cerrarlo sin confirmación y, al confirmarlo, MUST empezar el siguiente preguntando quién saca.
+Cuando un equipo gana el set según las reglas, el sistema MUST ofrecer cerrarlo, MUST NOT cerrarlo sin confirmación y, al confirmarlo, MUST mostrar el siguiente a 0-0, que empieza al elegir quién saca o al anotar su primer punto.
 
 #### Scenario: Set ganado
 - **WHEN** el local llega a 25-23
-- **THEN** se ofrece cerrar el set; si se confirma, se suma a sus sets y empieza el siguiente
+- **THEN** se ofrece cerrar el set; si se confirma, se suma a sus sets y se muestra el siguiente
+
+#### Scenario: Primer punto sin elegir saque
+- **WHEN** tras cerrar el set 1 se toca la zona de un equipo
+- **THEN** empieza el set 2 con ese punto, y deshacerlo una vez vuelve al descanso
 
 #### Scenario: No confirmar
 - **WHEN** se rechaza cerrar el set
@@ -80,14 +115,14 @@ El sistema MUST registrar cada evento al instante en el propio móvil, sin esper
 
 #### Scenario: Sin cobertura
 - **WHEN** no hay conexión y se suman tres puntos
-- **THEN** el marcador avanza al instante y se indica que hay 3 eventos sin enviar
+- **THEN** el marcador avanza al instante y se indica que hay 3 cambios guardados que se enviarán solos
 
 #### Scenario: Recargar
 - **WHEN** se recarga la página con eventos sin enviar
 - **THEN** el partido sigue igual y los eventos siguen pendientes de enviar
 
 ### Requirement: Envío automático
-El sistema MUST enviar a la nube los eventos pendientes cuando haya conexión, sin intervención, sin duplicarlos ni cambiar su hora real.
+El sistema MUST enviar a la nube los eventos pendientes cuando haya conexión, sin intervención, sin duplicarlos ni cambiar su hora real. Mientras el envío funcione, MUST NOT mostrar ningún aviso sobre él.
 
 #### Scenario: Vuelve la cobertura
 - **WHEN** vuelve la conexión con 3 eventos pendientes
