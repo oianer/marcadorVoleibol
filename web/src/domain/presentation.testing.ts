@@ -27,14 +27,15 @@ export function withPresentation(project: Project): Project {
           number: (index * 7) % 23,
           name,
           libero: index === 3 || index === 9,
+          captain: false,
         })),
       },
       B: {
         ...project.teams.B,
         players: [
-          { number: 1, name: 'Sara', libero: false },
-          { number: 12, name: 'Lucía <Pérez> & Co.', libero: true },
-          { number: 0, name: 'Elena', libero: false },
+          { number: 1, name: 'Sara', libero: false, captain: false },
+          { number: 12, name: 'Lucía <Pérez> & Co.', libero: true, captain: false },
+          { number: 0, name: 'Elena', libero: false, captain: false },
         ],
       },
     },

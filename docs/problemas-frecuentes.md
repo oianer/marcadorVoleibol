@@ -42,7 +42,7 @@ Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede s
 
 ## El vídeo no se ve en **Marcador**
 
-La aplicación muestra los vídeos que entiende el navegador de Windows: los MP4 con H.264 y audio AAC, los habituales en móviles y cámaras, funcionan. Otros (AVI, MTS o algunos HEVC) pueden no verse, o verse sin sonido. El vídeo se puede generar igualmente: anota escribiendo los tiempos o con el cronómetro.
+La aplicación muestra los vídeos que entiende el navegador de Windows: los MP4 con H.264 y audio AAC, los habituales en móviles y cámaras, funcionan. Otros (AVI, MTS o algunos HEVC) pueden no verse, o verse sin sonido. El vídeo se puede generar igualmente: anota igualmente y escribe después los tiempos en **Cronología**.
 
 Si dice que el vídeo ya no está donde estaba, se ha movido, borrado o cambiado de nombre, o está en un disco sin conectar. Elígelo de nuevo.
 
@@ -74,11 +74,11 @@ No tiene el nombre elegido en **Nombre que se muestra**, así que sale el comple
 
 ## La alineación no sale en el vídeo
 
-La alineación solo se incluye si algún equipo tiene jugadoras. Añádelas en **Equipos**, en **Jugadoras (alineación)**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está marcada.
+La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equipos**, en **Alineación**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está marcada.
 
-## No me deja guardar las jugadoras
+## No me deja guardar la alineación
 
-Mientras la lista no sea válida, el programa explica el motivo bajo ella y conserva la última lista válida, así que no sigas editando sin leerlo. Los motivos son un dorsal repetido en el mismo equipo, un dorsal fuera del 0 al 99 o vacío, o más de 14 jugadoras.
+Mientras la lista no sea válida, el programa explica el motivo bajo ella y conserva la última lista válida, así que no sigas editando sin leerlo. Los motivos son un dorsal repetido en el mismo equipo, un dorsal fuera del 0 al 99 o vacío, o más de 14 personas en un equipo.
 
 ## Las pantallas de la presentación no duran lo que he puesto
 

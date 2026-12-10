@@ -22,9 +22,9 @@ Pulsa **Nuevo proyecto** y escribe el **Nombre del partido** (da nombre al víde
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en **Abrir proyecto existente** para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
-- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. La **Duración del vídeo** sirve para avisar de tiempos que se salen de él; se rellena sola al abrir el vídeo. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
-- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Jugadoras (alineación)** se añaden hasta 14 por equipo, cada una con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y la marca **Líbero**, que se ve como «L». Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
-- **Sets**: normalmente no hay que tocar nada. Cambia el **Estado inicial** si el vídeo empieza con el partido ya en marcha, y las **Reglas de cada set** si tu competición usa otras. Cada equipo tiene por defecto 2 **Tiempos muertos** por set (de 0 a 5); si el vídeo empieza con alguno ya pedido, anótalo en **Tiempos muertos ya pedidos**.
+- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
+- **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Alineación** se añaden hasta 14 por equipo, cada deportista con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y las marcas **Capitán/a** (una por equipo, se ve como «C») y **Líbero** («L»). Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
+- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, marca **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, despliega **El vídeo no empieza al principio del partido**.
 
 Todo se guarda solo, según lo escribes.
 
@@ -36,7 +36,7 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
 3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Abrir proyecto existente** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
 
-- Los equipos llegan con su nombre y su color, sin escudos ni jugadoras, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
+- Los equipos llegan con su nombre y su color, sin escudos ni alineación, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
 - Los eventos llegan **sin tiempo** de vídeo, pero con la hora a la que se anotaron: ponlos todos de una vez (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
@@ -44,12 +44,12 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 
 ### Portada y alineación (opcionales)
 
-En **Partido**, la tarjeta **Presentación** permite poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con sus jugadoras). Están desactivadas de partida; marca **Portada en el vídeo** y **Alineación en el vídeo** para activarlas, cada una por separado.
+En **Partido**, la tarjeta **Portada (opcional)** permite poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). Están desactivadas de partida; marca **Portada en el vídeo** y **Alineación en el vídeo** para activarlas, cada una por separado.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
 - **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
-- El vídeo final dura lo mismo que la grabación más lo que duren las pantallas. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin presentación.
-- Si activas la alineación y ningún equipo tiene jugadoras, se avisa en **Partido** y en **Vídeo**, y esa pantalla no se incluye.
+- El vídeo final dura lo mismo que la grabación más lo que duren las pantallas. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin portada ni alineación.
+- Si activas la alineación y ningún equipo la ha rellenado, se avisa en **Partido** y en **Vídeo**, y esa pantalla no se incluye.
 
 ## 3. Anotar el partido en **Marcador**
 
@@ -59,13 +59,13 @@ Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa
 - Encima del vídeo se ve el marcador como saldrá en ese instante. Desmarca **Marcador** si te tapa algo.
 - Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
 
-1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1**.
+1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**. Si el set ya va empezado, pulsa **Empezar un set con puntos ya acumulados** e indica el marcador y los tiempos muertos ya pedidos.
 2. Por cada punto, pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.
-3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2**. Si el último punto estaba mal, **Deshacer** reabre el set.
+3. Cuando un equipo gana el set, se cierra solo y la pantalla lo avisa. Ve al comienzo del siguiente, elige quién saca y pulsa **Empezar el set 2 desde 0-0**. Si el último punto estaba mal, **Deshacer** reabre el set.
 
-Cuando un equipo pida un **tiempo muerto**, pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. Al empezar cada set puedes cambiar el máximo.
+Cuando un equipo pida un **tiempo muerto**, pulsa **Q** (equipo A) o **W** (equipo B), o su botón **Tiempo muerto**. Debajo de los sets se ve cuántos le quedan; sin ninguno disponible, el botón se desactiva. El máximo de cada set se cambia en **Sets**.
 
-Otras teclas: **Z** deshace, **Y** rehace, **S** cambia el saque y **C** inicia o pausa el cronómetro. Se pueden cambiar en **Atajos de teclado**. Si ya usabas **Q** o **W** para otra cosa, ese tiempo muerto aparece **Sin tecla** hasta que le asignes una.
+Otras teclas: **Z** deshace, **Y** rehace y **S** cambia el saque. Se pueden cambiar en **Atajos de teclado**. Si ya usabas **Q** o **W** para otra cosa, ese tiempo muerto aparece **Sin tecla** hasta que le asignes una.
 
 Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a partir de ese momento.
 
@@ -76,15 +76,11 @@ Un punto mal anotado no obliga a empezar de nuevo:
 - Si acabas de anotarlo, pulsa **Deshacer** (**Z**): se quita el último cambio, y puedes repetirlo para quitar más.
 - Si fue antes, ve a **Cronología** y pulsa **✕** (Eliminar) en la fila del evento, o marca varios y pulsa **Eliminar marcados**. El marcador se recalcula solo.
 
-**Empezar de nuevo** (en **Marcador**, junto a **Deshacer**) sirve cuando prefieres anotar todo otra vez: borra todos los eventos de la cronología y pone el cronómetro a cero. Antes te dice cuántos eventos se borrarán. Equipos, sets, diseños, presentación y vídeo se conservan, y vuelves a empezar desde el primer set. Si te arrepientes, **Deshacer** devuelve los eventos; el cronómetro no vuelve a como estaba, así que, si lo usabas, ajústalo con **Ajustar a**.
+**Empezar de nuevo** (en **Marcador**, junto a **Deshacer**) sirve cuando prefieres anotar todo otra vez: borra todos los eventos de la cronología. Antes te dice cuántos eventos se borrarán. Equipos, sets, diseños, portada y vídeo se conservan, y vuelves a empezar desde el primer set. Si te arrepientes, **Deshacer** devuelve los eventos.
 
-**Poner a cero** el cronómetro no borra nada: si ya hay eventos, te pregunta si quieres poner a cero **Solo el cronómetro** o **Empezar de nuevo**. Si solo pones a cero el cronómetro y vuelves a anotar, los eventos nuevos quedarán por detrás de los viejos y no se podrá generar el vídeo.
+### Anotar sin el vídeo
 
-### Escribir los tiempos o usar el cronómetro
-
-Si en **Tiempo del vídeo** escribes un tiempo, vale ese en lugar del momento del vídeo. Se puede escribir sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
-
-Se puede anotar sin abrir el vídeo aquí (o si [no se puede ver](problemas-frecuentes.md#el-vídeo-no-se-ve-en-marcador)): míralo en tu reproductor habitual y escribe el tiempo de cada cosa, o usa el **Cronómetro manual**: ajústalo al tiempo del vídeo, dale a la vez que al reproductor y anota con el campo de tiempo vacío. No está conectado al reproductor: si pausas uno, pausa el otro.
+Se puede anotar sin abrir el vídeo aquí (o si [no se puede ver](problemas-frecuentes.md#el-vídeo-no-se-ve-en-marcador)): los eventos quedan sin tiempo y se completan después, con el vídeo abierto o en **Cronología**. Allí se puede escribir cada tiempo sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.
 
 ### Poner los tiempos que faltan
 
@@ -95,7 +91,7 @@ Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo
 Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo que en **Marcador**. El botón **▶** de un evento lleva el vídeo a 5 segundos antes, para ver la jugada. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
 
 - Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
-- Si todo va adelantado o atrasado (por ejemplo, el cronómetro empezó tarde), usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
+- Si todo va adelantado o atrasado, usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
 
 ### Situar en el vídeo un partido importado
 
@@ -135,7 +131,7 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 2. El resultado se guarda en la carpeta del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio o que la alineación está activada sin jugadoras, se pregunta si quieres continuar.
+5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio o que la alineación está activada pero vacía, se pregunta si quieres continuar.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 

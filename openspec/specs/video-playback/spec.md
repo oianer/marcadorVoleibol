@@ -15,11 +15,11 @@ El sistema MUST reproducir el vídeo del proyecto desde el registro y desde la c
 
 #### Scenario: Sin vídeo
 - **WHEN** el proyecto no tiene vídeo
-- **THEN** se ofrece elegirlo y se puede seguir anotando sin él
+- **THEN** se ofrece elegirlo, con un botón con el icono de una película
 
 #### Scenario: Formato que no se puede reproducir
 - **WHEN** la aplicación no puede reproducir el archivo
-- **THEN** se explica, se puede anotar escribiendo los tiempos y generar el vídeo igualmente
+- **THEN** se explica, se puede anotar, poner los tiempos en la cronología y generar el vídeo igualmente
 
 #### Scenario: Duración
 - **WHEN** se abre un vídeo
@@ -33,7 +33,7 @@ El reproductor MUST permitir reproducir, pausar y moverse por el vídeo con sus 
 - **THEN** pasa a 12:25
 
 #### Scenario: Escribiendo
-- **WHEN** el usuario escribe en un campo distinto del tiempo rápido
+- **WHEN** el usuario escribe en un campo
 - **THEN** esas teclas no actúan sobre el vídeo
 
 ### Requirement: Marcador sobre el vídeo

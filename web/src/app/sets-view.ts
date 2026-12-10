@@ -1,5 +1,6 @@
 import { element } from '../components/element';
 import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
+import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
 import { MAX_TIMEOUTS, previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
@@ -21,6 +22,42 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     maxTimeouts: numberInput(set.maxTimeouts, 0, MAX_TIMEOUTS),
     number: index + 1,
   }));
+
+  // Las oficiales se dan por buenas; las casillas de cada set solo se ven si no valen.
+  const official = defaultSetRules(bestOf);
+  const custom = element('input', {
+    type: 'checkbox',
+    checked: rules.sets.some((set, index) => {
+      const { targetPoints, minLead, maxTimeouts } = official[index]!;
+      return (
+        set.targetPoints !== targetPoints ||
+        set.minLead !== minLead ||
+        set.maxTimeouts !== maxTimeouts
+      );
+    }),
+  });
+  custom.addEventListener('input', () => {
+    if (custom.checked) return;
+    official.forEach((set, index) => {
+      const inputs = ruleInputs[index]!;
+      inputs.targetPoints.value = String(set.targetPoints);
+      inputs.minLead.value = String(set.minLead);
+      inputs.maxTimeouts.value = String(set.maxTimeouts);
+    });
+  });
+  const ruleFields = element(
+    'fieldset',
+    {},
+    element('legend', {}, 'Reglas de cada set'),
+    ...ruleInputs.map((set) =>
+      group(
+        `Set ${set.number}`,
+        field('Puntos', set.targetPoints),
+        field('Diferencia', set.minLead),
+        field('Tiempos muertos', set.maxTimeouts),
+      ),
+    ),
+  );
 
   const setNumber = element(
     'select',
@@ -60,6 +97,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   const summary = element('p', { className: 'muted', role: 'status' });
 
   const showVisibleFields = () => {
+    ruleFields.hidden = !custom.checked;
     const played = Number(setNumber.value) - 1;
     previous.hidden = played === 0;
     results.forEach((result, index) => (result.node.hidden = !asResults.checked || index >= played));
@@ -142,30 +180,30 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
     ),
     element(
-      'fieldset',
+      'p',
       {},
-      element('legend', {}, 'Reglas de cada set'),
-      ...ruleInputs.map((set) =>
-        group(
-          `Set ${set.number}`,
-          field('Puntos', set.targetPoints),
-          field('Diferencia', set.minLead),
-          field('Tiempos muertos', set.maxTimeouts),
-        ),
-      ),
+      'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
+        'diferencia de 2. Dos tiempos muertos por set y equipo.',
     ),
+    choice(custom, 'Este partido usa otras reglas'),
+    ruleFields,
     element(
-      'fieldset',
-      {},
-      element('legend', {}, 'Estado inicial'),
-      field('Empieza en el set', setNumber),
-      score.node,
-      timeouts.node,
-      group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
+      'details',
+      { open: !startsAtBeginning(initialState) },
+      element('summary', {}, 'El vídeo no empieza al principio del partido'),
+      element(
+        'fieldset',
+        {},
+        element('legend', {}, 'Estado inicial'),
+        field('Empieza en el set', setNumber),
+        score.node,
+        timeouts.node,
+        group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
+      ),
+      previous,
+      summary,
     ),
-    previous,
     errors,
-    summary,
   );
 
   form.addEventListener('submit', (event) => event.preventDefault());
@@ -184,6 +222,12 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       read: (): Score => ({ A: readNumber(inputs.A), B: readNumber(inputs.B) }),
     };
   }
+}
+
+/** Lo que se da por hecho si no se dice otra cosa: set 1, 0-0 y saque de A. */
+function startsAtBeginning({ setNumber, score, timeouts, serving }: InitialState): boolean {
+  const zero = ({ A, B }: Score) => A === 0 && B === 0;
+  return setNumber === 1 && zero(score) && zero(timeouts) && serving === 'A';
 }
 
 function hasEmptyField({ rules, initialState }: { rules: MatchRules; initialState: InitialState }) {

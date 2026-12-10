@@ -74,6 +74,8 @@ export interface Player {
   readonly number: number;
   readonly name: string;
   readonly libero: boolean;
+  /** Capitán o capitana: como mucho, una persona por equipo. */
+  readonly captain: boolean;
 }
 
 /** Color `#rrggbb`. */

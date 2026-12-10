@@ -24,7 +24,7 @@ export interface ShownScreen {
 export function playerProblems(players: readonly Player[]): string[] {
   const problems: string[] = [];
   if (players.length > MAX_PLAYERS) {
-    problems.push(`Como mucho, ${MAX_PLAYERS} jugadoras por equipo.`);
+    problems.push(`Como mucho, ${MAX_PLAYERS} personas por equipo.`);
   }
   const wrong = players.filter(
     ({ number }) => !Number.isInteger(number) || number < 0 || number > MAX_PLAYER_NUMBER,
@@ -39,8 +39,8 @@ export function playerProblems(players: readonly Player[]): string[] {
     const list = [...repeated].join(', ');
     problems.push(
       repeated.size === 1
-        ? `El dorsal ${list} está repetido: cada jugadora necesita uno distinto.`
-        : `Los dorsales ${list} están repetidos: cada jugadora necesita uno distinto.`,
+        ? `El dorsal ${list} está repetido: cada deportista necesita uno distinto.`
+        : `Los dorsales ${list} están repetidos: cada deportista necesita uno distinto.`,
     );
   }
   return problems;
@@ -54,12 +54,12 @@ export function screenDurationProblem(durationMs: Milliseconds): string | null {
     : `Cada pantalla dura de ${MIN_SCREEN_MS / 1000} a ${MAX_SCREEN_MS / 1000} segundos.`;
 }
 
-/** Equipos con jugadoras, en orden. */
+/** Equipos con alineación, en orden. */
 export function lineupTeams({ teams }: Pick<Project, 'teams'>): TeamId[] {
   return (['A', 'B'] as const).filter((team) => teams[team].players.length > 0);
 }
 
-/** Las pantallas que van en el vídeo, en orden. La alineación sin jugadoras no se incluye. */
+/** Las pantallas que van en el vídeo, en orden. Una alineación vacía no se incluye. */
 export function shownScreens(project: Pick<Project, 'presentation' | 'teams'>): ShownScreen[] {
   const { cover, lineup } = project.presentation;
   const screens: ShownScreen[] = [];
@@ -73,6 +73,6 @@ export function shownScreens(project: Pick<Project, 'presentation' | 'teams'>): 
 /** De qué avisar antes de generar el vídeo; no impiden generarlo. */
 export function presentationWarnings(project: Pick<Project, 'presentation' | 'teams'>): string[] {
   return project.presentation.lineup.enabled && lineupTeams(project).length === 0
-    ? ['La alineación está activada, pero ningún equipo tiene jugadoras: no se incluirá en el vídeo.']
+    ? ['La alineación está activada, pero ningún equipo la ha rellenado: no se incluirá en el vídeo.']
     : [];
 }

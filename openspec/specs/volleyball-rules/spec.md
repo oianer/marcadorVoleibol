@@ -18,11 +18,15 @@ El sistema MUST admitir partidos al mejor de 3 y al mejor de 5 sets; gana quien 
 - **THEN** el partido continúa
 
 ### Requirement: Reglas de cada set
-El sistema MUST permitir configurar en cada set el objetivo de puntos y la diferencia mínima, con 25 y 2 por defecto, y objetivo 15 en el decisivo (tercero al mejor de 3, quinto al mejor de 5).
+El sistema MUST permitir configurar en cada set el objetivo de puntos y la diferencia mínima, con 25 y 2 por defecto, y objetivo 15 en el decisivo (tercero al mejor de 3, quinto al mejor de 5). MUST mostrar las reglas oficiales como texto y ofrecer las casillas de cada set solo si se indica que el partido usa otras; al desmarcarlo, MUST volver a las oficiales.
+
+#### Scenario: Reglas oficiales
+- **WHEN** se abren los sets de un proyecto nuevo
+- **THEN** se leen las reglas oficiales y no hay casillas de reglas a la vista
 
 #### Scenario: Set decisivo
 - **WHEN** se inicia el quinto set al mejor de 5
-- **THEN** se proponen objetivo 15 y diferencia 2, modificables
+- **THEN** se proponen objetivo 15 y diferencia 2, modificables en los sets del proyecto
 
 #### Scenario: Reglas personalizadas
 - **WHEN** un set tiene objetivo 21 y diferencia 1 y el marcador llega a 21-20
@@ -52,7 +56,7 @@ Al ganarse un set, el sistema MUST mostrar el resultado, actualizar los sets gan
 
 #### Scenario: Nuevo set
 - **WHEN** el usuario confirma un nuevo set
-- **THEN** puede indicar marcador inicial, saque, objetivo y diferencia antes de empezar
+- **THEN** puede indicar saque, marcador inicial y tiempos muertos ya pedidos antes de empezar
 
 ### Requirement: Estado inicial libre
 El sistema MUST permitir empezar en cualquier set y marcador, indicando formato, número de set, sets ganados, puntuación, saque, objetivo y diferencia.

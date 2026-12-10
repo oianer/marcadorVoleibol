@@ -33,10 +33,10 @@ La portada MUST mostrar los escudos y nombres de los dos equipos y, de los que e
 - **THEN** se reduce hasta caber, sin cortarse ni solaparse
 
 ### Requirement: Alineación
-El sistema MUST permitir indicar por equipo hasta 14 jugadoras con dorsal, nombre y marca de líbero, y mostrarlas en una columna por equipo, ordenadas como estén en la lista.
+El sistema MUST permitir indicar por equipo una alineación de hasta 14 deportistas con dorsal, nombre, marca de líbero y marca de capitanía, como mucho una de capitanía por equipo, y mostrarlos en una columna por equipo, ordenados como estén en la lista. Los textos de la aplicación sobre la alineación MUST ser inclusivos.
 
 #### Scenario: Un solo equipo
-- **WHEN** solo un equipo tiene jugadoras
+- **WHEN** solo un equipo tiene alineación
 - **THEN** se muestra solo su columna, centrada
 
 #### Scenario: Dorsal repetido
@@ -44,11 +44,15 @@ El sistema MUST permitir indicar por equipo hasta 14 jugadoras con dorsal, nombr
 - **THEN** se rechaza y se explica
 
 #### Scenario: Líbero
-- **WHEN** una jugadora está marcada como líbero
-- **THEN** aparece señalada con «L»
+- **WHEN** alguien está marcado como líbero
+- **THEN** aparece señalado con «L»
 
-#### Scenario: Sin jugadoras
-- **WHEN** la alineación está activada pero ningún equipo tiene jugadoras
+#### Scenario: Capitanía
+- **WHEN** se marca la capitanía de alguien en un equipo que ya la tenía
+- **THEN** la anterior se desmarca y la nueva aparece señalada con «C»
+
+#### Scenario: Alineación vacía
+- **WHEN** la alineación está activada pero ningún equipo la ha rellenado
 - **THEN** se avisa antes de generar el vídeo y no se incluye esa pantalla
 
 ### Requirement: Duración

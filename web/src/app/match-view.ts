@@ -10,11 +10,10 @@ import {
   type PresentationScreenKind,
 } from '../domain/presentation';
 import type { BestOf, MatchInfo } from '../domain/project';
-import { formatTime, parseTime } from '../domain/video-time';
 import { validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 
-/** Datos del partido, formato y duración del vídeo. Cada cambio válido se guarda al momento. */
+/** Datos del partido y formato. Cada cambio válido se guarda al momento. */
 export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLElement {
   const { match, rules } = store.state.project!;
   const preview = createPresentationPreview(() => store.state.project!, signal);
@@ -66,28 +65,6 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     store.update((current) => ({ ...current, rules: changed }));
   });
 
-  const duration = element('input', {
-    value: match.videoDurationMs === null ? '' : formatTime(match.videoDurationMs),
-    placeholder: '1:45:00',
-    autocomplete: 'off',
-  });
-  const durationError = errorMessage('match-duration-error', duration);
-  duration.addEventListener('change', () => {
-    if (!duration.value.trim()) {
-      durationError('');
-      save({ videoDurationMs: null });
-      return;
-    }
-    const parsed = parseTime(duration.value);
-    if (!parsed.ok || parsed.ms === 0) {
-      durationError(parsed.ok ? 'La duración debe ser mayor que cero.' : parsed.error);
-      return;
-    }
-    durationError('');
-    duration.value = formatTime(parsed.ms);
-    save({ videoDurationMs: parsed.ms });
-  });
-
   const form = element(
     'form',
     { className: 'card form', noValidate: true },
@@ -101,9 +78,6 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     field('Texto libre para la portada (una línea)', text('note')),
     field('Formato', format),
     formatError.node,
-    field('Duración del vídeo (opcional)', duration),
-    durationError.node,
-    element('p', { className: 'muted' }, 'La duración sirve para avisar de tiempos fuera del vídeo.'),
   );
   form.addEventListener('submit', (event) => event.preventDefault());
   return element(
@@ -182,12 +156,7 @@ function presentationCard(
   return element(
     'section',
     { className: 'card form' },
-    element('h3', {}, 'Presentación'),
-    element(
-      'p',
-      { className: 'muted' },
-      'Pantallas que se ven antes de la grabación, con la portada primero. Los tiempos de los eventos no cambian: se refieren al vídeo original.',
-    ),
+    element('h3', {}, 'Portada (opcional)'),
     ...rows,
     warnings,
     preview.node,

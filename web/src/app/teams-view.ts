@@ -80,10 +80,11 @@ interface PlayerRow {
   number: string;
   name: string;
   libero: boolean;
+  captain: boolean;
 }
 
 /**
- * Jugadoras de la alineación. Se edita una copia y solo se guarda cuando la lista es válida:
+ * La alineación. Se edita una copia y solo se guarda cuando la lista es válida:
  * mientras no lo sea se explica por qué y se conserva lo último guardado.
  */
 function playerControls(
@@ -91,21 +92,23 @@ function playerControls(
   saved: readonly Player[],
   save: (players: Player[]) => void,
 ): HTMLElement {
-  let rows: PlayerRow[] = saved.map(({ number, name, libero }) => ({
+  let rows: PlayerRow[] = saved.map(({ number, name, libero, captain }) => ({
     number: String(number),
     name,
     libero,
+    captain,
   }));
   const list = element('ul', { className: 'players' });
   const errors = element('ul', { className: 'error', role: 'alert' });
-  const add = element('button', { type: 'button' }, 'Añadir jugadora');
+  const add = element('button', { type: 'button' }, 'Añadir a la alineación');
   const count = element('p', { className: 'muted' });
 
   const parsed = (): Player[] =>
-    rows.map(({ number, name, libero }) => ({
+    rows.map(({ number, name, libero, captain }) => ({
       number: number.trim() === '' ? NaN : Number(number),
       name: name.trim(),
       libero,
+      captain,
     }));
 
   /** Dice si la lista vale y, si no, por qué. */
@@ -118,7 +121,7 @@ function playerControls(
       ),
     );
     add.disabled = rows.length >= MAX_PLAYERS;
-    count.textContent = `${rows.length} de ${MAX_PLAYERS} jugadoras.`;
+    count.textContent = `${rows.length} de ${MAX_PLAYERS} en la alineación.`;
     return problems.length === 0 ? players : null;
   };
 
@@ -133,7 +136,7 @@ function playerControls(
       ...rows.map((row, index) => {
         const number = numberInput(undefined, 0, MAX_PLAYER_NUMBER);
         number.value = row.number;
-        number.ariaLabel = `Dorsal de la jugadora ${index + 1}`;
+        number.ariaLabel = `Dorsal, fila ${index + 1}`;
         number.addEventListener('input', () => {
           row.number = number.value;
           commit();
@@ -141,7 +144,7 @@ function playerControls(
         const name = element('input', {
           value: row.name,
           autocomplete: 'off',
-          ariaLabel: `Nombre de la jugadora ${index + 1}`,
+          ariaLabel: `Nombre, fila ${index + 1}`,
           placeholder: 'Nombre',
         });
         name.addEventListener('input', () => {
@@ -153,11 +156,25 @@ function playerControls(
           row.libero = libero.checked;
           commit();
         });
+        const captain = element('input', {
+          type: 'checkbox',
+          className: 'captain',
+          checked: row.captain,
+        });
+        captain.addEventListener('change', () => {
+          // Solo hay una capitanía por equipo: marcar una quita la anterior, sin redibujar la lista.
+          for (const other of rows) other.captain = false;
+          row.captain = captain.checked;
+          for (const box of list.querySelectorAll<HTMLInputElement>('input.captain')) {
+            if (box !== captain) box.checked = false;
+          }
+          commit();
+        });
         const move = (label: string, offset: number) => {
           const target = index + offset;
           const button = element(
             'button',
-            { type: 'button', ariaLabel: `${label} a la jugadora ${index + 1}` },
+            { type: 'button', ariaLabel: `${label} la fila ${index + 1}` },
             offset < 0 ? '↑' : '↓',
           );
           button.disabled = target < 0 || target >= rows.length;
@@ -170,7 +187,7 @@ function playerControls(
         };
         const remove = element(
           'button',
-          { type: 'button', className: 'danger', ariaLabel: `Quitar a la jugadora ${index + 1}` },
+          { type: 'button', className: 'danger', ariaLabel: `Quitar la fila ${index + 1}` },
           'Quitar',
         );
         remove.addEventListener('click', () => {
@@ -186,6 +203,7 @@ function playerControls(
           element(
             'div',
             { className: 'player-actions' },
+            element('label', { className: 'choice' }, captain, element('span', {}, 'Capitán/a')),
             element('label', { className: 'choice' }, libero, element('span', {}, 'Líbero')),
             move('Subir', -1),
             move('Bajar', 1),
@@ -200,7 +218,7 @@ function playerControls(
     const used = new Set(rows.map(({ number }) => Number(number)));
     let next = 1;
     while (used.has(next) && next < MAX_PLAYER_NUMBER) next++;
-    rows.push({ number: String(next), name: '', libero: false });
+    rows.push({ number: String(next), name: '', libero: false, captain: false });
     render();
     commit();
     [...list.querySelectorAll<HTMLInputElement>('input[placeholder="Nombre"]')].at(-1)?.focus();
@@ -210,8 +228,8 @@ function playerControls(
   check();
   return element(
     'div',
-    { className: 'players-editor', role: 'group', ariaLabel: `Jugadoras del equipo ${id}` },
-    element('span', { className: 'group-title' }, 'Jugadoras (alineación)'),
+    { className: 'players-editor', role: 'group', ariaLabel: `Alineación del equipo ${id}` },
+    element('span', { className: 'group-title' }, 'Alineación'),
     list,
     count,
     errors,

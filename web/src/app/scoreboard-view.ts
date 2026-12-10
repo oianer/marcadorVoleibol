@@ -1,30 +1,18 @@
-import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
-import { describeEvent } from '../components/describe-event';
 import { element } from '../components/element';
-import { choice, errorMessage, field, group, numberInput, radio, readNumber } from '../components/field';
-import { isTyping } from '../components/keyboard';
+import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
+import { redoIcon, undoIcon } from '../components/icons';
+import { isTyping, keepFocusOnClick } from '../components/keyboard';
 import { createPlayerPanel } from '../components/player-panel';
 import { createShortcutSettings } from '../components/shortcut-settings';
-import { checkEvents } from '../domain/event-issues';
 import { appendEvent, clearEvents, createEvent, type NewEvent } from '../domain/event-list';
 import { currentState, type MatchState } from '../domain/match-state';
 import type { Project, Score, TeamId } from '../domain/project';
 import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import {
-  adjustStopwatch,
-  eventTime,
-  IDLE_STOPWATCH,
-  stopwatchTime,
-  toggleStopwatch,
-  type Stopwatch,
-} from '../domain/stopwatch';
-import { formatTime, parseTime } from '../domain/video-time';
-import {
   hasTimeoutsLeft,
   isValidScore,
-  MAX_TIMEOUTS,
   nextSetNumber,
   proposeSet,
   validateSetStart,
@@ -36,9 +24,6 @@ import type { AppContext } from './app-context';
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
 type WithoutTime<E> = E extends NewEvent ? Omit<E, 'videoTimeMs'> : never;
-
-/** Por proyecto y hasta recargar la página: siguen en marcha al cambiar de sección (D4). */
-const stopwatches = new Map<string, Stopwatch>();
 
 /** Panel de control: registra lo que ocurre en el partido, con ratón o con teclado. */
 export function createScoreboardView(
@@ -52,39 +37,21 @@ export function createScoreboardView(
   const playerPanel = player && createPlayerPanel(store, signal, player);
   let shortcuts = context.shortcuts.load();
 
-  // --- Tiempo y registro ---
+  // --- Registro ---
 
-  const timeInput = element('input', {
-    className: 'quick-time',
-    autocomplete: 'off',
-    spellcheck: false,
-    placeholder: '1830',
-  });
-  const timeError = errorMessage('quick-time-error', timeInput);
   const problem = element('p', { className: 'error', role: 'alert' });
-  const timeHint = element('p', { className: 'muted' });
 
-  const focusTime = () => {
-    // En pantallas táctiles abriría el teclado en pantalla con cada punto.
-    if (matchMedia('(pointer: coarse)').matches) return;
-    // Con el vídeo delante, anotar no debe desplazar la página.
-    timeInput.focus({ preventScroll: player?.status === 'ready' });
+  /** Un campo con el foco se quedaría las teclas de los atajos. */
+  const releaseFocus = () => {
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
   };
 
   const record = (event: WithoutTime<NewEvent>): void => {
     problem.textContent = '';
-    const videoMs = player?.timeMs ?? null;
-    const time = eventTime(timeInput.value, videoMs, stopwatch(), performance.now());
-    if (!time.ok) {
-      timeError(time.error);
-      timeInput.focus();
-      return;
-    }
-    const timed = { ...event, videoTimeMs: time.ms } as NewEvent;
+    // Sin vídeo abierto el tiempo queda pendiente y se completa después.
+    const timed = { ...event, videoTimeMs: player?.timeMs ?? null } as NewEvent;
     store.updateEvents((project) => appendEvent(project, createEvent(timed)));
-    timeError('');
-    timeInput.value = '';
-    focusTime();
+    releaseFocus();
   };
 
   const state = (): MatchState => currentState(store.state.project!);
@@ -111,85 +78,21 @@ export function createScoreboardView(
   const moveInHistory = (move: () => void) => () => {
     problem.textContent = '';
     move();
-    focusTime();
-  };
-
-  timeInput.addEventListener('input', () => {
-    timeError('');
-    problem.textContent = '';
-  });
-
-  // --- Cronómetro ---
-
-  const stopwatch = () => stopwatches.get(projectId) ?? IDLE_STOPWATCH;
-  const setStopwatch = (value: Stopwatch) => {
-    stopwatches.set(projectId, value);
-    showStopwatch();
-    focusTime();
-  };
-  const toggle = () => setStopwatch(toggleStopwatch(stopwatch(), performance.now()));
-
-  const clock = element('div', { className: 'clock' });
-  const toggleButton = button('', toggle);
-  const resetButton = button('Poner a cero', () => void resetStopwatch());
-  const adjustInput = element('input', { autocomplete: 'off', placeholder: '12:30' });
-  const adjustError = errorMessage('stopwatch-adjust-error', adjustInput);
-  const adjustForm = form(
-    'stopwatch-adjust',
-    () => {
-      const parsed = parseTime(adjustInput.value);
-      adjustError(parsed.ok ? '' : parsed.error);
-      if (!parsed.ok) return;
-      adjustInput.value = '';
-      setStopwatch(adjustStopwatch(stopwatch(), parsed.ms, performance.now()));
-    },
-    field('Ajustar a', adjustInput),
-    element('button', {}, 'Ajustar'),
-  );
-
-  const showStopwatch = () => {
-    const current = stopwatch();
-    const text = formatTime(stopwatchTime(current, performance.now()) ?? 0);
-    if (clock.textContent !== text) clock.textContent = text;
-    const label = { idle: 'Iniciar', paused: 'Reanudar', running: 'Pausar' }[current.status];
-    setShortcutLabel(toggleButton, label, shortcuts.stopwatch);
-    resetButton.disabled = current.status === 'idle';
+    releaseFocus();
   };
 
   // --- Empezar de nuevo ---
 
   const eventCount = () => store.state.project!.events.length;
 
-  /** Vacía la cronología (se puede deshacer) y pone el cronómetro a cero, que no vuelve al deshacer (E2). */
-  const startOver = () => {
-    problem.textContent = '';
-    store.updateEvents(clearEvents);
-    setStopwatch(IDLE_STOPWATCH);
-  };
-
+  /** Vacía la cronología; se puede deshacer. */
   const confirmStartOver = async () => {
     const message =
-      `Se borrarán ${countEvents(eventCount())} de la cronología y el cronómetro se pondrá a cero. ` +
-      'Equipos, sets, diseños, presentación y vídeo se conservan. «Deshacer» devuelve los eventos.';
-    if (await confirmDialog(message, 'Empezar de nuevo')) startOver();
-    else focusTime();
-  };
-
-  /** Sin eventos no pregunta, como siempre (E3). */
-  const resetStopwatch = async () => {
-    const count = eventCount();
-    if (count === 0) return setStopwatch(IDLE_STOPWATCH);
-    const answer = await choiceDialog(
-      `Hay ${countEvents(count)} en la cronología. ¿Pones a cero solo el cronómetro o empiezas de nuevo ` +
-        'la anotación, borrándolos? «Deshacer» los devolvería.',
-      [
-        { value: 'stopwatch', label: 'Solo el cronómetro' },
-        { value: 'startOver', label: 'Empezar de nuevo', className: 'danger' },
-      ],
-    );
-    if (answer === 'stopwatch') setStopwatch(IDLE_STOPWATCH);
-    else if (answer === 'startOver') startOver();
-    else focusTime();
+      `Se borrarán ${countEvents(eventCount())} de la cronología. ` +
+      'Equipos, sets, diseños, portada y vídeo se conservan. «Deshacer» devuelve los eventos.';
+    if (!(await confirmDialog(message, 'Empezar de nuevo'))) return;
+    problem.textContent = '';
+    store.updateEvents(clearEvents);
   };
 
   const startOverButton = button('Empezar de nuevo', () => void confirmStartOver());
@@ -200,10 +103,13 @@ export function createScoreboardView(
   const panels = { A: teamPanel('A'), B: teamPanel('B') };
   const heading = element('h3');
   const notice = element('p', { className: 'notice', role: 'status' });
-  const lastEvent = element('p', { className: 'muted', role: 'status' });
   const serveButton = button('', changeServe);
+  const undoLabel = element('span');
   const undoButton = button('', moveInHistory(() => store.undo()));
+  undoButton.append(undoIcon(), undoLabel);
+  const redoLabel = element('span');
   const redoButton = button('', moveInHistory(() => store.redo()));
+  redoButton.append(redoIcon(), redoLabel);
   const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }));
 
   function teamPanel(team: TeamId) {
@@ -262,66 +168,74 @@ export function createScoreboardView(
   // --- Inicio de set ---
 
   let proposal: SetStart | null = null;
-  const start = {
-    targetPoints: numberInput(undefined, 1),
-    minLead: numberInput(undefined, 1),
-    maxTimeouts: numberInput(undefined, 0, MAX_TIMEOUTS),
-    score: scoreInputs(),
-    timeouts: scoreInputs(),
-    serving: { A: radio('set-serving', false), B: radio('set-serving', false) },
-  };
+  const serving = { A: radio('set-serving', false), B: radio('set-serving', false) };
+  const accumulated = { score: scoreInputs(), timeouts: scoreInputs() };
   const startTitle = element('h3');
   const startError = element('p', { className: 'error', role: 'alert' });
-  const startButton = element('button', { className: 'primary' });
-  const startForm = form(
-    'card form',
-    () => {
-      if (!proposal) return;
-      const payload: SetStart = {
-        ...proposal,
-        targetPoints: readNumber(start.targetPoints),
-        minLead: readNumber(start.minLead),
-        maxTimeouts: readNumber(start.maxTimeouts),
-        score: start.score.read(),
-        timeouts: start.timeouts.read(),
-        serving: start.serving.A.checked ? 'A' : 'B',
-      };
-      const reasons = validateSetStart(payload);
-      startError.textContent = reasons.join(' ');
-      if (reasons.length === 0) record({ type: 'set_start', payload });
-    },
+
+  /** Empieza el set propuesto, con sus reglas, desde el marcador que se indique. */
+  const startSet = (from: Pick<SetStart, 'score' | 'timeouts'>) => {
+    if (!proposal) return;
+    const { score, timeouts } = from;
+    const payload: SetStart = {
+      ...proposal,
+      score,
+      timeouts,
+      serving: serving.A.checked ? 'A' : 'B',
+    };
+    const reasons = validateSetStart(payload);
+    startError.textContent = reasons.join(' ');
+    if (reasons.length === 0) record({ type: 'set_start', payload });
+  };
+
+  const startButton = button('', () => proposal && startSet(proposal));
+  startButton.className = 'primary';
+  const accumulatedButton = element('button', { className: 'primary' });
+  const accumulatedForm = form(
+    '',
+    () => startSet({ score: accumulated.score.read(), timeouts: accumulated.timeouts.read() }),
+    group('Marcador inicial', ...accumulated.score.nodes),
+    group('Tiempos muertos ya pedidos', ...accumulated.timeouts.nodes),
+    accumulatedButton,
+  );
+  accumulatedForm.id = 'set-accumulated';
+  const accumulatedToggle = button('Empezar un set con puntos ya acumulados', () =>
+    showAccumulated(accumulatedToggle.ariaExpanded !== 'true'),
+  );
+  accumulatedToggle.setAttribute('aria-controls', accumulatedForm.id);
+  const showAccumulated = (open: boolean) => {
+    accumulatedForm.hidden = !open;
+    accumulatedToggle.ariaExpanded = String(open);
+  };
+  const startCard = element(
+    'section',
+    { className: 'card set-start', ariaLabel: 'Inicio de set' },
     startTitle,
-    group('Saca', ...TEAMS.map((team) => choice(start.serving[team], teams[team].name))),
-    group('Marcador inicial', ...start.score.nodes),
-    group('Tiempos muertos ya pedidos', ...start.timeouts.nodes),
-    group(
-      'Reglas',
-      field('Puntos', start.targetPoints),
-      field('Diferencia', start.minLead),
-      field('Tiempos muertos', start.maxTimeouts),
-    ),
-    startError,
+    group('Saca', ...TEAMS.map((team) => choice(serving[team], teams[team].name))),
     startButton,
+    accumulatedToggle,
+    accumulatedForm,
+    startError,
   );
 
   /** Solo al cambiar la propuesta: si no, se perdería lo que se esté escribiendo. */
   const showProposal = (next: SetStart | null) => {
-    startForm.hidden = !next;
+    startCard.hidden = !next;
     if (JSON.stringify(next) === JSON.stringify(proposal)) return;
     proposal = next;
     startError.textContent = '';
     if (!next) return;
-    startTitle.textContent = `Set ${next.setNumber}`;
-    startButton.textContent = `Empezar el set ${next.setNumber}`;
-    start.targetPoints.value = String(next.targetPoints);
-    start.minLead.value = String(next.minLead);
-    start.maxTimeouts.value = String(next.maxTimeouts);
-    start.score.write(next.score);
-    start.timeouts.write(next.timeouts);
-    start.serving[next.serving].checked = true;
+    const { setNumber, score, timeouts } = next;
+    startTitle.textContent = `Set ${setNumber}`;
+    startButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
+    accumulatedButton.textContent = `Empezar el set ${setNumber} con este marcador`;
+    accumulated.score.write(score);
+    accumulated.timeouts.write(timeouts);
+    serving[next.serving].checked = true;
+    showAccumulated(false);
   };
 
-  // --- Presentación ---
+  // --- Estado del partido ---
 
   const howToContinue = ({ matchWinner, setWinner, closed }: MatchState): string => {
     if (matchWinner) return `El partido ha terminado: gana ${teams[matchWinner].name}.`;
@@ -337,7 +251,6 @@ export function createScoreboardView(
     if (!project || project.id !== projectId || project === shown) return;
     shown = project;
 
-    const steps = checkEvents(project);
     const current = state();
     const { set, inPlay, setWinner, setsWon, matchWinner, closed } = current;
     const { score, timeouts, maxTimeouts } = scoreboardState(project, current);
@@ -375,16 +288,6 @@ export function createScoreboardView(
     const setNumber = nextSetNumber(setsWon, project.rules.bestOf);
     showProposal(inPlay || matchWinner || !setNumber ? null : proposeSet(project, setNumber));
 
-    const last = steps.at(-1);
-    const pending = project.events.filter((event) => event.videoTimeMs === null).length;
-    lastEvent.textContent = [
-      last && `Último evento: ${describeEvent(last.event, project)}, ${describeTime(last.event)}.`,
-      // Que falte el tiempo ya lo dice la descripción.
-      ...(last?.issues ?? []).filter((i) => i.code !== 'time_missing').map((i) => `⚠ ${i.message}`),
-      pending > 0 && `⚠ Eventos con el tiempo pendiente: ${pending}.`,
-    ]
-      .filter(Boolean)
-      .join(' ');
   };
 
   const showShortcuts = () => {
@@ -395,23 +298,8 @@ export function createScoreboardView(
       setShortcutLabel(panels[team].timeout, `Tiempo muerto ${teams[team].name}`, timeoutKey);
     }
     setShortcutLabel(serveButton, 'Cambiar saque', shortcuts.serve);
-    setShortcutLabel(undoButton, 'Deshacer', shortcuts.undo);
-    setShortcutLabel(redoButton, 'Rehacer', shortcuts.redo);
-    showTimeSource();
-    showStopwatch();
-  };
-
-  const stopwatchHint = element('p', { className: 'muted' });
-  const showTimeSource = () => {
-    const keys = `${shortcuts.pointA.toUpperCase()} o ${shortcuts.pointB.toUpperCase()}`;
-    const watching = player?.status === 'ready';
-    timeHint.textContent = watching
-      ? `Pulsa ${keys}: se toma el momento del vídeo. Si escribes otro tiempo (1830 es 18:30), vale ese.`
-      : `Escribe el tiempo que ves en el reproductor (1830 es 18:30) y pulsa ${keys}. ` +
-        'Vacío, se usa el del cronómetro si lo has iniciado.';
-    stopwatchHint.textContent = watching
-      ? 'Con el vídeo abierto no se usa: los eventos toman el momento del vídeo.'
-      : 'No está conectado al reproductor: inícialo, páusalo y ajústalo a la vez que el vídeo.';
+    setShortcutLabel(undoLabel, 'Deshacer', shortcuts.undo);
+    setShortcutLabel(redoLabel, 'Rehacer', shortcuts.redo);
   };
 
   // --- Teclado ---
@@ -424,7 +312,6 @@ export function createScoreboardView(
     undo: moveInHistory(() => store.undo()),
     redo: moveInHistory(() => store.redo()),
     serve: changeServe,
-    stopwatch: toggle,
   };
 
   document.addEventListener(
@@ -449,55 +336,29 @@ export function createScoreboardView(
   });
 
   const unsubscribe = store.subscribe(showMatch);
-  const unsubscribePlayer = player?.subscribe(showTimeSource);
-  const timer = setInterval(showStopwatch, 50);
-  signal.addEventListener('abort', () => {
-    unsubscribe();
-    unsubscribePlayer?.();
-    clearInterval(timer);
-  });
+  signal.addEventListener('abort', unsubscribe);
 
   showMatch();
   showShortcuts();
-  // Cuando ya esté en la página.
-  queueMicrotask(focusTime);
+  const teamPanels = element('div', { className: 'teams' }, panels.A.node, panels.B.node);
+  const actionsCard = element(
+    'div',
+    { className: 'card' },
+    element('div', { className: 'actions' }, undoButton, redoButton, serveButton, endSetButton, startOverButton),
+    problem,
+  );
+  // Con el ratón, que `Espacio` siga siendo del vídeo.
+  for (const node of [teamPanels, actionsCard, startCard]) keepFocusOnClick(node);
 
   return element(
     'div',
     { className: 'control-panel' },
     ...(playerPanel ? [playerPanel] : []),
     heading,
-    element('div', { className: 'teams' }, panels.A.node, panels.B.node),
+    teamPanels,
     notice,
-    element(
-      'div',
-      { className: 'card' },
-      field('Tiempo del vídeo', timeInput),
-      timeError.node,
-      problem,
-      timeHint,
-      lastEvent,
-      element(
-        'div',
-        { className: 'actions' },
-        undoButton,
-        redoButton,
-        serveButton,
-        endSetButton,
-        startOverButton,
-      ),
-    ),
-    startForm,
-    element(
-      'section',
-      { className: 'card', ariaLabel: 'Cronómetro' },
-      element('h3', {}, 'Cronómetro manual'),
-      stopwatchHint,
-      clock,
-      element('div', { className: 'actions' }, toggleButton, resetButton),
-      adjustForm,
-      adjustError.node,
-    ),
+    actionsCard,
+    startCard,
     correctionDetails,
     settings,
   );
@@ -516,18 +377,14 @@ function countEvents(count: number): string {
   return count === 1 ? '1 evento' : `${count} eventos`;
 }
 
-function describeTime({ videoTimeMs }: { readonly videoTimeMs: number | null }): string {
-  return videoTimeMs === null ? 'con el tiempo pendiente' : `en ${formatTime(videoTimeMs)}`;
-}
-
 function button(label: string, onClick: () => void): HTMLButtonElement {
   const node = element('button', { type: 'button' }, label);
   node.addEventListener('click', onClick);
   return node;
 }
 
-/** Texto del botón con su tecla. No toca la página si no cambia. */
-function setShortcutLabel(node: HTMLButtonElement, label: string, key: string): void {
+/** Texto de un botón con su tecla. No toca la página si no cambia. */
+function setShortcutLabel(node: HTMLElement, label: string, key: string): void {
   const text = key ? `${label} (${key.toUpperCase()})` : label;
   if (node.textContent !== text) node.textContent = text;
 }

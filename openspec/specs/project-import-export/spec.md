@@ -76,7 +76,7 @@ El sistema MUST preguntar, si se importa un proyecto que ya existe, si se reempl
 La aplicación MUST importar los ZIP exportados por la web publicada y permitir ajustarlos a un vídeo.
 
 #### Scenario: Anotado durante el partido
-- **WHEN** se importa un partido anotado en la web con el cronómetro, se elige su vídeo y se desplazan los eventos hasta que coinciden
+- **WHEN** se importa un partido anotado en la web, se elige su vídeo y se desplazan los eventos hasta que coinciden
 - **THEN** se puede generar el vídeo sin volver a anotar
 
 ### Requirement: Importar por código
