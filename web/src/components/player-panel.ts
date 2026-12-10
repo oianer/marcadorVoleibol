@@ -1,8 +1,8 @@
 // El vídeo del proyecto con el marcador encima, sus controles y los tiempos que faltan (G7).
 import { activeDesign } from '../domain/designs';
 import { checkEvents } from '../domain/event-issues';
-import { replaceEvent } from '../domain/event-list';
-import type { Project } from '../domain/project';
+import { replaceEvent, syncEvents } from '../domain/event-list';
+import type { MatchEvent, Project } from '../domain/project';
 import { placeScoreboard } from '../domain/scoreboard-placement';
 import { drawScoreboard, scoreboardSlots, type ScoreboardState } from '../domain/scoreboard-svg';
 import { scoreboardPreview } from '../domain/timeline';
@@ -34,7 +34,7 @@ export function createPlayerPanel(
   signal: AbortSignal,
   player: VideoPlayer,
 ): HTMLElement {
-  const { id: projectId, teams } = store.state.project!;
+  const { id: projectId, teams, liveSource } = store.state.project!;
   const project = () => store.state.project!;
   const { media } = player;
 
@@ -134,11 +134,23 @@ export function createPlayerPanel(
 
   const provisional = element('p', { className: 'notice' });
   const pendingText = element('p', { role: 'status' });
-  const assign = button('Ponerle este momento', () => {
+  // Un partido anotado en directo trae la hora real de cada evento: con situar uno, se colocan los
+  // demás que no tienen tiempo (L8); los que ya lo tienen no cambian.
+  // Se sitúa el primer punto sin tiempo, que en el vídeo se reconoce mejor que un inicio de set.
+  const fromLive = liveSource !== undefined;
+  const nextPending = (events: readonly MatchEvent[]) => {
+    const missing = events.filter((event) => event.videoTimeMs === null);
+    return (fromLive && missing.find((event) => event.type === 'point')) || missing[0];
+  };
+  const assign = button(fromLive ? 'Situar todos desde aquí' : 'Ponerle este momento', () => {
     const timeMs = player.timeMs;
-    const next = project().events.find((event) => event.videoTimeMs === null);
+    const next = nextPending(project().events);
     if (timeMs === null || !next) return;
-    store.updateEvents((current) => replaceEvent(current, { ...next, videoTimeMs: timeMs }));
+    store.updateEvents((current) => {
+      if (!fromLive) return replaceEvent(current, { ...next, videoTimeMs: timeMs });
+      const synced = syncEvents(current.events, next.id, timeMs, 'all').events;
+      return current.events.map((event, index) => (event.videoTimeMs === null ? synced[index]! : event));
+    });
   });
   const pending = element('div', { className: 'player-pending' }, pendingText, assign);
 
@@ -159,13 +171,17 @@ export function createPlayerPanel(
       ? `⚠ El marcador mostrado puede no ser el definitivo: ${doubts.join(' y ')}.`
       : '';
 
-    const next = missing[0];
+    const pendingEvent = nextPending(missing.map(({ event }) => event));
+    const next = missing.find(({ event }) => event === pendingEvent);
     pending.hidden = !next || player.status !== 'ready';
     if (!next) return;
     const { set } = next.state;
     const after = set ? ` (set ${set.setNumber}, ${set.score.A}-${set.score.B})` : '';
-    pendingText.textContent =
-      `Sin tiempo: ${missing.length}. Toca el ${describeEvent(next.event, current)}${after}.`;
+    const event = `${describeEvent(next.event, current)}${after}`;
+    pendingText.textContent = fromLive
+      ? `Sin tiempo: ${missing.length}. Deja el vídeo en el ${event} y pulsa «Situar todos desde aquí»: ` +
+        'los demás se colocan según la hora a la que se anotaron.'
+      : `Sin tiempo: ${missing.length}. Toca el ${event}.`;
   };
 
   // --- Estado ---
