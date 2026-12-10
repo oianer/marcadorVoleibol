@@ -36,14 +36,15 @@ El sistema MUST permitir registrar un punto sin ratón, con una tecla por equipo
 - **WHEN** se suma un punto con el ratón y se pulsa `Espacio`
 - **THEN** el vídeo se reproduce o se pausa y no se suma otro punto
 
-### Requirement: Inicio de set
-Sin set en juego, sumar un punto, con su botón o su tecla, MUST empezar el set propuesto en el momento del vídeo y contar ese punto, en una sola acción que se deshace entera. El panel MUST ofrecer además empezar el set desde 0-0; si en «Sets» se ha indicado que el vídeo empieza con otro marcador, MUST ofrecer también, y destacado, empezarlo desde él. Debajo MUST ofrecer empezarlo con puntos ya acumulados, que despliega el marcador inicial y los tiempos muertos ya pedidos. En todos los casos se elige quién saca. MUST NOT pedir las reglas, que se definen en «Sets».
-
-El marcador, los tiempos muertos ya pedidos y el saque con los que empieza el primer set MUST quedar también en «Sets». Si el marcador difiere del indicado allí, MUST avisarlo y pedir confirmación antes de empezar.
+### Requirement: Inicio de set con un punto
+Sin set en juego, sumar un punto, con su botón o su tecla, MUST empezar el set propuesto en el momento del vídeo y contar ese punto, en una sola acción que se deshace entera.
 
 #### Scenario: Con un punto
 - **WHEN** no hay set en juego y se suma un punto de A
 - **THEN** empieza el set en el momento del vídeo y A tiene un punto más que al empezar
+
+### Requirement: Opciones de inicio de set
+El panel MUST ofrecer empezar el set desde 0-0 y, si en «Sets» se ha indicado otro marcador de partida, también y destacado desde él. Debajo MUST ofrecer empezarlo con puntos ya acumulados, que despliega el marcador inicial y los tiempos muertos ya pedidos. En todos los casos se elige quién saca. MUST NOT pedir las reglas, que se definen en «Sets».
 
 #### Scenario: Desde cero
 - **WHEN** no se ha indicado otro marcador y se pulsa «Empezar el set 1 desde 0-0»
@@ -53,13 +54,20 @@ El marcador, los tiempos muertos ya pedidos y el saque con los que empieza el pr
 - **WHEN** en «Sets» se ha indicado 13-10
 - **THEN** se ve 13-10 y se ofrecen «Empezar el set 1 desde 0-0» y, destacado, «Empezar el set 1 desde 13-10»
 
+#### Scenario: Con puntos acumulados
+- **WHEN** se despliega la otra opción, se indica 12-9 y un tiempo muerto de A y se confirma
+- **THEN** el set empieza 12-9 y a A le queda un tiempo muerto menos
+
+### Requirement: Coherencia con el estado inicial
+El marcador, los tiempos muertos ya pedidos y el saque con los que empieza el primer set MUST quedar también en «Sets». Si el marcador difiere del indicado allí, MUST avisarlo y pedir confirmación antes de empezar.
+
 #### Scenario: Distinto de lo indicado
 - **WHEN** en «Sets» se ha indicado 13-10 y se pulsa «Empezar el set 1 desde 0-0»
 - **THEN** se avisa de la diferencia y, al confirmar, el set empieza 0-0 y «Sets» indica 0-0
 
-#### Scenario: Con puntos acumulados
-- **WHEN** se despliega la otra opción, se indica 12-9 y un tiempo muerto de A y se confirma
-- **THEN** el set empieza 12-9, a A le queda un tiempo muerto menos y, si es el primero, «Sets» indica lo mismo
+#### Scenario: Acumulados sin indicar antes
+- **WHEN** el primer set se empieza 5-3 con puntos acumulados
+- **THEN** «Sets» indica 5-3
 
 ### Requirement: Atajos configurables
 El sistema MUST permitir cambiar los atajos de punto A, punto B, tiempo muerto A, tiempo muerto B, deshacer, rehacer y cambiar saque, y conservarlos en el equipo. Los de tiempo muerto son `Q` (A) y `W` (B) por defecto.
