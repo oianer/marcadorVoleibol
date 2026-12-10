@@ -18,11 +18,7 @@ El sistema MUST admitir partidos al mejor de 3 y al mejor de 5 sets; gana quien 
 - **THEN** el partido continúa
 
 ### Requirement: Reglas de cada set
-El sistema MUST permitir configurar en cada set el objetivo de puntos y la diferencia mínima, con 25 y 2 por defecto, y objetivo 15 en el decisivo (tercero al mejor de 3, quinto al mejor de 5). MUST mostrar las reglas oficiales como texto y ofrecer las casillas de cada set solo si se indica que el partido usa otras; al desmarcarlo, MUST volver a las oficiales.
-
-#### Scenario: Reglas oficiales
-- **WHEN** se abren los sets de un proyecto nuevo
-- **THEN** se leen las reglas oficiales y no hay casillas de reglas a la vista
+El sistema MUST permitir configurar en cada set el objetivo de puntos y la diferencia mínima, con 25 y 2 por defecto, y objetivo 15 en el decisivo (tercero al mejor de 3, quinto al mejor de 5).
 
 #### Scenario: Set decisivo
 - **WHEN** se inicia el quinto set al mejor de 5
@@ -36,6 +32,13 @@ El sistema MUST permitir configurar en cada set el objetivo de puntos y la difer
 - **WHEN** se indica un objetivo o una diferencia menor que 1
 - **THEN** se rechaza y se explica
 
+### Requirement: Opciones plegadas de los sets
+La pantalla de sets MUST mostrar las reglas oficiales como texto y, debajo, dos opciones: otras reglas, que despliega las de cada set, y un vídeo que no empieza al principio del partido, que despliega el estado inicial. Al desmarcarlas MUST volver, respectivamente, a las reglas oficiales y al set 1 con 0-0 y sin tiempos muertos pedidos. MUST verse una al lado de otra, y una bajo otra en una ventana estrecha.
+
+#### Scenario: Reglas oficiales
+- **WHEN** se abren los sets de un proyecto nuevo
+- **THEN** se leen las reglas oficiales y no hay casillas de reglas ni de estado inicial a la vista
+
 ### Requirement: Final de set
 Un set MUST considerarse ganado solo si un equipo alcanza el objetivo con la diferencia mínima.
 
@@ -48,7 +51,7 @@ Un set MUST considerarse ganado solo si un equipo alcanza el objetivo con la dif
 - **THEN** el set continúa
 
 ### Requirement: Comportamiento al terminar un set
-Al ganarse un set, el sistema MUST mostrar el resultado, actualizar los sets ganados, impedir más puntos en ese set y no iniciar otro sin confirmación.
+Al ganarse un set, el sistema MUST mostrar el resultado, actualizar los sets ganados y no sumar más puntos en ese set. El siguiente MUST empezar solo cuando el usuario sume su primer punto o lo confirme.
 
 #### Scenario: Set ganado
 - **WHEN** se registra el punto que cierra el set

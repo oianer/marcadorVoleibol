@@ -46,13 +46,22 @@ export function createScoreboardView(
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
   };
 
-  const record = (event: WithoutTime<NewEvent>): void => {
+  /** El momento del vídeo; sin vídeo abierto queda pendiente y se completa después. */
+  const videoTime = () => player?.timeMs ?? null;
+
+  /** Registra los eventos de una vez: «Deshacer» los quita juntos. */
+  const append = (videoTimeMs: number | null, ...events: WithoutTime<NewEvent>[]): void => {
     problem.textContent = '';
-    // Sin vídeo abierto el tiempo queda pendiente y se completa después.
-    const timed = { ...event, videoTimeMs: player?.timeMs ?? null } as NewEvent;
-    store.updateEvents((project) => appendEvent(project, createEvent(timed)));
+    store.updateEvents((project) =>
+      events.reduce((log, event) => {
+        const timed = { ...event, videoTimeMs } as NewEvent;
+        return { ...log, events: appendEvent(log, createEvent(timed)) };
+      }, project).events,
+    );
     releaseFocus();
   };
+
+  const record = (event: WithoutTime<NewEvent>) => append(videoTime(), event);
 
   const state = (): MatchState => currentState(store.state.project!);
 
@@ -62,8 +71,13 @@ export function createScoreboardView(
     else problem.textContent = `No hay ningún set en juego. ${howToContinue(current)}`;
   };
 
-  const addPoint = (team: TeamId) =>
-    needsSetInPlay(() => record({ type: 'point', team, payload: {} }));
+  /** Sin set en juego, el primer punto empieza el que toca y cuenta. */
+  const addPoint = (team: TeamId) => () => {
+    const current = state();
+    if (current.inPlay) record({ type: 'point', team, payload: {} });
+    else if (proposal) void startSet(proposal, team);
+    else problem.textContent = howToContinue(current);
+  };
 
   const askTimeout = (team: TeamId) =>
     needsSetInPlay(({ set }) => {
@@ -173,9 +187,20 @@ export function createScoreboardView(
   const startTitle = element('h3');
   const startError = element('p', { className: 'error', role: 'alert' });
 
-  /** Empieza el set propuesto, con sus reglas, desde el marcador que se indique. */
-  const startSet = (from: Pick<SetStart, 'score' | 'timeouts'>) => {
+  /** Lo indicado en «Sets» si el vídeo empieza con el set ya en marcha; si no, `null`. */
+  const headStart = (): Score | null => {
+    const score = proposal?.score;
+    return score && (score.A > 0 || score.B > 0) ? score : null;
+  };
+
+  /**
+   * Empieza el set propuesto, con sus reglas, desde el marcador que se indique; con `scorer`, además
+   * suma su primer punto. El primer set del proyecto deja en «Sets» el marcador con el que empieza.
+   */
+  const startSet = async (from: Pick<SetStart, 'score' | 'timeouts'>, scorer?: TeamId) => {
     if (!proposal) return;
+    // El momento en que se pulsa, aunque haya que preguntar algo antes.
+    const videoTimeMs = videoTime();
     const { score, timeouts } = from;
     const payload: SetStart = {
       ...proposal,
@@ -185,15 +210,38 @@ export function createScoreboardView(
     };
     const reasons = validateSetStart(payload);
     startError.textContent = reasons.join(' ');
-    if (reasons.length === 0) record({ type: 'set_start', payload });
+    if (reasons.length > 0) return;
+
+    const isFirst = !state().set;
+    const expected = headStart();
+    if (isFirst && expected && (score.A !== expected.A || score.B !== expected.B)) {
+      const chosen = `${score.A}-${score.B}`;
+      const message =
+        `Vas a empezar el set ${payload.setNumber} desde ${chosen}, pero en «Sets» está indicado ` +
+        `que el vídeo empieza con ${expected.A}-${expected.B}. «Sets» pasará a indicar ${chosen}.`;
+      if (!(await confirmDialog(message, `Empezar desde ${chosen}`))) return;
+    }
+    if (isFirst) {
+      store.update((project) => ({
+        ...project,
+        initialState: { ...project.initialState, score, timeouts, serving: payload.serving },
+      }));
+    }
+    const start = { type: 'set_start', payload } as const;
+    const point = scorer && ({ type: 'point', team: scorer, payload: {} } as const);
+    append(videoTimeMs, start, ...(point ? [point] : []));
   };
 
-  const startButton = button('', () => proposal && startSet(proposal));
-  startButton.className = 'primary';
+  const zeroButton = button('', () => {
+    const zero = { A: 0, B: 0 };
+    if (proposal) void startSet(headStart() ? { score: zero, timeouts: zero } : proposal);
+  });
+  const headStartButton = button('', () => proposal && void startSet(proposal));
+  headStartButton.className = 'primary';
   const accumulatedButton = element('button', { className: 'primary' });
   const accumulatedForm = form(
     '',
-    () => startSet({ score: accumulated.score.read(), timeouts: accumulated.timeouts.read() }),
+    () => void startSet({ score: accumulated.score.read(), timeouts: accumulated.timeouts.read() }),
     group('Marcador inicial', ...accumulated.score.nodes),
     group('Tiempos muertos ya pedidos', ...accumulated.timeouts.nodes),
     accumulatedButton,
@@ -212,7 +260,8 @@ export function createScoreboardView(
     { className: 'card set-start', ariaLabel: 'Inicio de set' },
     startTitle,
     group('Saca', ...TEAMS.map((team) => choice(serving[team], teams[team].name))),
-    startButton,
+    zeroButton,
+    headStartButton,
     accumulatedToggle,
     accumulatedForm,
     startError,
@@ -227,7 +276,12 @@ export function createScoreboardView(
     if (!next) return;
     const { setNumber, score, timeouts } = next;
     startTitle.textContent = `Set ${setNumber}`;
-    startButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
+    const expected = headStart();
+    zeroButton.textContent = `Empezar el set ${setNumber} desde 0-0`;
+    // Destaca el que corresponde a lo indicado.
+    zeroButton.className = expected ? '' : 'primary';
+    headStartButton.hidden = !expected;
+    headStartButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
     accumulatedButton.textContent = `Empezar el set ${setNumber} con este marcador`;
     accumulated.score.write(score);
     accumulated.timeouts.write(timeouts);
@@ -239,8 +293,10 @@ export function createScoreboardView(
 
   const howToContinue = ({ matchWinner, setWinner, closed }: MatchState): string => {
     if (matchWinner) return `El partido ha terminado: gana ${teams[matchWinner].name}.`;
-    if (setWinner && !closed) return 'El set está ganado: finalízalo o empieza el siguiente más abajo.';
-    return 'Empieza un set, más abajo, para sumar puntos.';
+    if (setWinner && !closed) {
+      return 'El set está ganado: finalízalo, o suma un punto para empezar el siguiente.';
+    }
+    return 'Suma un punto para empezar el set, o empiézalo más abajo.';
   };
 
   let shown: Project | null = null;
@@ -254,6 +310,8 @@ export function createScoreboardView(
     const current = state();
     const { set, inPlay, setWinner, setsWon, matchWinner, closed } = current;
     const { score, timeouts, maxTimeouts } = scoreboardState(project, current);
+    const setNumber = nextSetNumber(setsWon, project.rules.bestOf);
+    const next = inPlay || matchWinner || !setNumber ? null : proposeSet(project, setNumber);
 
     heading.textContent = set
       ? `Set ${set.setNumber} · a ${set.rules.targetPoints} puntos, diferencia de ${set.rules.minLead}`
@@ -263,7 +321,7 @@ export function createScoreboardView(
       panel.score.textContent = String(score[team]);
       panel.sets.textContent = `Sets: ${setsWon[team]}`;
       panel.serving.style.visibility = inPlay && set?.serving === team ? 'visible' : 'hidden';
-      panel.point.disabled = !inPlay;
+      panel.point.disabled = !inPlay && !next;
       const left = Math.max(0, maxTimeouts - timeouts[team]);
       panel.timeouts.textContent = `Tiempos muertos disponibles: ${left}`;
       panel.timeout.disabled = !inPlay || left === 0;
@@ -285,8 +343,7 @@ export function createScoreboardView(
     }
     correctionDetails.hidden = !set || closed;
 
-    const setNumber = nextSetNumber(setsWon, project.rules.bestOf);
-    showProposal(inPlay || matchWinner || !setNumber ? null : proposeSet(project, setNumber));
+    showProposal(next);
 
   };
 
