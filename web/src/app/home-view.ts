@@ -11,7 +11,7 @@ export function createHomeView(): HTMLElement {
     'form',
     { className: 'form' },
     field('Código del partido', code),
-    element('button', { className: 'primary' }, 'Seguir'),
+    element('button', { className: 'button button--filled' }, 'Seguir'),
   );
   follow.addEventListener('submit', (event) => {
     event.preventDefault();

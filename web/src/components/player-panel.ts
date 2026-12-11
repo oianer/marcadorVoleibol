@@ -52,10 +52,9 @@ export function createPlayerPanel(
     });
   });
 
-  choose.className = 'with-icon';
   const toDesign = element(
     'a',
-    { className: 'button with-icon', href: projectHash(projectId, 'design') },
+    { className: 'button', href: projectHash(projectId, 'design') },
     paletteIcon(),
     'Modificar diseño',
   );

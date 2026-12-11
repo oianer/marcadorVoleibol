@@ -24,7 +24,7 @@ Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en vari
 
 - **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto** es opcional; en **Diseño** eliges cuál de los tres se ve. En **Alineación** se añaden hasta 14 por equipo, cada deportista con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y las marcas **Capitán/a** (una por equipo, se ve como «C») y **Líbero** («L»). Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
-- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, marca **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, marca **El vídeo no empieza al principio del partido** e indica el set, el marcador, los tiempos muertos ya pedidos y quién saca.
+- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, activa **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, activa **El vídeo no empieza al principio del partido** e indica el set, el marcador, los tiempos muertos ya pedidos y quién saca.
 
 Todo se guarda solo, según lo escribes.
 
@@ -48,14 +48,14 @@ Si ya tienes el proyecto con sus equipos, alineaciones, diseño o vídeo, no cre
 
 1. En **Marcador** o en **Cronología**, pulsa **Importar marcador**, junto a **Modificar diseño**.
 2. Elige un **ZIP** de otro proyecto, o escribe el código o pega el enlace de un partido en directo, pulsa **Buscar**, elige el partido entero o un solo set y pulsa **Importar**.
-3. Comprueba qué equipo importado va a cada equipo del proyecto. Si están al revés, marca **Intercambiar los equipos**. Marca **Usar los nombres y colores del partido importado** si quieres los de la anotación.
+3. Comprueba qué equipo importado va a cada equipo del proyecto. Si están al revés, activa **Intercambiar los equipos**. Activa **Usar los nombres y colores del partido importado** si quieres los de la anotación.
 4. Pulsa **Importar**.
 
 Se sustituyen los eventos, el estado de partida y las reglas; los datos del partido, el diseño, los escudos, las alineaciones y el vídeo se quedan como estaban. **Esta importación no se puede deshacer**: si quieres conservar lo que había anotado, antes duplica el proyecto o expórtalo a ZIP. Después, sitúa en el vídeo los eventos que no tengan tiempo (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 
 ### Portada y alineación (opcionales)
 
-En **Partido**, la tarjeta **Portada (opcional)** permite poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). Están desactivadas de partida; marca **Portada en el vídeo** y **Alineación en el vídeo** para activarlas, cada una por separado.
+En **Partido**, junto a los datos, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). Están desactivadas de partida; activa **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
 - **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
@@ -67,7 +67,7 @@ En **Partido**, la tarjeta **Portada (opcional)** permite poner delante de la gr
 Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.
 
 - **Espacio** reproduce o pausa y las flechas **←** y **→** retroceden o avanzan 5 segundos. También están los botones y la barra para ir a cualquier momento.
-- Encima del vídeo se ve el marcador como saldrá en ese instante. Desmarca **Marcador** si te tapa algo.
+- Encima del vídeo se ve el marcador como saldrá en ese instante. Apaga **Marcador** si te tapa algo.
 - Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
 
 1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**, o pulsa directamente el punto de quien lo consiga: el set empieza en ese momento y el punto cuenta. Si el vídeo empieza con el set ya en marcha y lo has indicado en **Sets**, aparece además **Empezar el set 1 desde** ese marcador. Para indicar o corregir aquí el marcador y los tiempos muertos ya pedidos, pulsa **Modificar los puntos de partida**; lo del primer set queda anotado en **Sets**.
@@ -85,7 +85,7 @@ Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a
 Un punto mal anotado no obliga a empezar de nuevo:
 
 - Si acabas de anotarlo, pulsa **Deshacer** (**Z**): se quita el último cambio, y puedes repetirlo para quitar más.
-- Si fue antes, ve a **Cronología** y pulsa **✕** (Eliminar) en la fila del evento, o marca varios y pulsa **Eliminar marcados**. El marcador se recalcula solo.
+- Si fue antes, ve a **Cronología** y pulsa **✕** (Eliminar) en la fila del evento, o marca varios con su casilla y pulsa **Eliminar marcados**. El marcador se recalcula solo.
 
 **Empezar de nuevo** (en **Marcador**, junto a **Deshacer**) sirve cuando prefieres anotar todo otra vez: borra todos los eventos de la cronología. Antes te dice cuántos eventos se borrarán. Equipos, sets, diseños, portada y vídeo se conservan, y vuelves a empezar desde el primer set. Si te arrepientes, **Deshacer** devuelve los eventos.
 
@@ -101,7 +101,7 @@ Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo
 
 Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo que en **Marcador**. El botón **▶** de un evento lleva el vídeo a 5 segundos antes, para ver la jugada. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
 
-- Las filas con ⚠ explican qué les pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
+- Las etiquetas con ⚠ bajo un evento explican qué le pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado, usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
 
 ### Situar en el vídeo un partido importado
@@ -126,7 +126,7 @@ La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en q
 
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
 - **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
-- **Se muestra**: marca solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
+- **Se muestra**: activa solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
 - **Resultado de los sets anteriores**, también en **Se muestra**, está desactivado de partida. Añade los puntos de cada set ya terminado, con los del ganador en un recuadro: en columnas en el apilado y en una franja inferior en el horizontal. Un set se añade al empezar el siguiente y el último, al terminar el partido. Si el vídeo empieza en el 2.º set o más tarde, escribe en **Sets** cómo quedaron los anteriores, con **Con sus resultados**; si solo indicas cuántos ganó cada equipo, no pueden salir.
 - También puedes cambiar colores, tipografía, tamaños, acabado y **Escala**.
 

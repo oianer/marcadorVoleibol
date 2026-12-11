@@ -1,5 +1,5 @@
 import { element } from '../components/element';
-import { choice, errorMessage, field, group, radio } from '../components/field';
+import { errorMessage, listGroup, row, segmented, segmentedRow } from '../components/field';
 import {
   createLiveMatch,
   validateNewLiveMatch,
@@ -19,36 +19,40 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     const color = element('input', { name: `color-${team}`, type: 'color', value: DEFAULT_COLORS[team] });
     const error = errorMessage(`name-${team}-error`, name);
     name.addEventListener('input', () => error(''));
-    return { name, color, error, fields: [field(`Nombre del equipo ${label}`, name), error.node, field(`Color del ${label}`, color)] };
+    const fields = [row(`Nombre del equipo ${label}`, name), error.node, row(`Color del ${label}`, color)];
+    return { name, color, error, fields };
   };
 
   const local = teamControls('A', 'local');
   const visitor = teamControls('B', 'visitante');
 
-  const bestOfInputs = ([5, 3] as const).map((value) => ({
-    value,
-    input: radio('best-of', value === 5),
-  }));
-  const serveInputs = (['A', 'B'] as const).map((team) => ({ team, input: radio('serve', team === 'A') }));
+  const bestOf = segmented(
+    'Se juega',
+    'best-of',
+    [
+      ['5', 'Al mejor de 5 sets'],
+      ['3', 'Al mejor de 3 sets'],
+    ],
+    '5',
+  );
+  const firstServe = segmented<TeamId>(
+    'Saca primero',
+    'serve',
+    [
+      ['A', 'El local'],
+      ['B', 'El visitante'],
+    ],
+    'A',
+  );
 
-  const submit = element('button', { className: 'primary' }, 'Empezar a anotar');
+  const submit = element('button', { className: 'button button--filled' }, 'Empezar a anotar');
   const problem = element('p', { className: 'error', role: 'alert' });
 
   const form = element(
     'form',
-    { className: 'card form', noValidate: true },
-    ...local.fields,
-    ...visitor.fields,
-    group(
-      'Se juega',
-      ...bestOfInputs.map(({ value, input }) => choice(input, `Al mejor de ${value} sets`)),
-    ),
-    group(
-      'Saca primero',
-      ...serveInputs.map(({ team, input }) =>
-        choice(input, team === 'A' ? 'El local' : 'El visitante'),
-      ),
-    ),
+    { className: 'form', noValidate: true },
+    listGroup('Equipos', ...local.fields, ...visitor.fields),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), segmentedRow('Saca primero', firstServe)),
     problem,
     submit,
   );
@@ -58,8 +62,8 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
       A: { name: local.name.value, color: local.color.value },
       B: { name: visitor.name.value, color: visitor.color.value },
     },
-    bestOf: bestOfInputs.find(({ input }) => input.checked)!.value as BestOf,
-    firstServe: serveInputs.find(({ input }) => input.checked)!.team,
+    bestOf: Number(bestOf.value) as BestOf,
+    firstServe: firstServe.value,
   });
 
   form.addEventListener('submit', (event) => {
@@ -96,6 +100,6 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     element('h2', {}, 'Anotar un partido en directo'),
     form,
     createLiveMatchList(live, signal),
-    element('a', { className: 'button', href: HOME_HASH }, 'Volver'),
+    element('a', { className: 'button button--plain', href: HOME_HASH }, '‹ Volver'),
   );
 }

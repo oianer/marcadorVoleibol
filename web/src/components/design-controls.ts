@@ -10,15 +10,26 @@ import {
   type VerticalAnchor,
 } from '../domain/project';
 import { element } from './element';
-import { choice, errorMessage, field, group, numberInput, radio, readNumber } from './field';
+import {
+  choice,
+  errorMessage,
+  groupFooter,
+  listGroup,
+  numberInput,
+  radio,
+  readNumber,
+  row,
+  segmented,
+  segmentedRow,
+} from './field';
 
 type Change = (change: (design: ScoreboardDesign) => Partial<ScoreboardDesign>) => void;
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
 const LAYOUTS = [
-  { value: 'horizontal', label: 'Horizontal' },
-  { value: 'compact', label: 'Apilado' },
+  ['horizontal', 'Horizontal'],
+  ['compact', 'Apilado'],
 ] as const;
 
 const NAME_STYLES: Record<NameStyle, string> = {
@@ -55,7 +66,7 @@ export function createDesignControls(
   change: Change,
 ): { nodes: HTMLElement[]; showPosition: (position: ScoreboardDesign['position']) => void } {
   const check = (label: string, checked: boolean, apply: (checked: boolean) => void) => {
-    const input = element('input', { type: 'checkbox', role: 'switch', checked });
+    const input = element('input', { type: 'checkbox', checked });
     input.addEventListener('change', () => apply(input.checked));
     return choice(input, label);
   };
@@ -63,7 +74,7 @@ export function createDesignControls(
   const color = (label: string, value: string, apply: (value: string) => void) => {
     const input = element('input', { type: 'color', value });
     input.addEventListener('input', () => apply(input.value));
-    return field(label, input);
+    return row(label, input);
   };
 
   const number = (
@@ -89,14 +100,11 @@ export function createDesignControls(
       input.value = String(shown);
       error('');
     };
-    return Object.assign(element('div', {}, field(label, input), error.node), { set });
+    return Object.assign(element('div', {}, row(label, input), error.node), { set });
   };
 
-  const layouts = LAYOUTS.map(({ value, label }) => {
-    const input = radio('design-layout', design.layout === value);
-    input.addEventListener('change', () => change(() => ({ layout: value })));
-    return choice(input, label);
-  });
+  const layout = segmented('Formato', 'design-layout', LAYOUTS, design.layout);
+  layout.node.addEventListener('change', () => change(() => ({ layout: layout.value })));
 
   const perTeam = (key: 'name' | 'logo', label: string) =>
     TEAMS.map((id) =>
@@ -128,15 +136,13 @@ export function createDesignControls(
   };
   showMissingResults(design.visible.previousSets);
 
-  const nameStyle = element(
-    'select',
-    {},
-    ...Object.entries(NAME_STYLES).map(([value, label]) => element('option', { value }, label)),
+  const nameStyle = segmented(
+    'Nombre que se muestra',
+    'design-name-style',
+    Object.entries(NAME_STYLES) as [NameStyle, string][],
+    design.nameStyle,
   );
-  nameStyle.value = design.nameStyle;
-  nameStyle.addEventListener('change', () =>
-    change(() => ({ nameStyle: nameStyle.value as NameStyle })),
-  );
+  nameStyle.node.addEventListener('change', () => change(() => ({ nameStyle: nameStyle.value })));
 
   const font = element(
     'select',
@@ -176,20 +182,20 @@ export function createDesignControls(
   const offsetX = offset('offsetX', 'Horizontal');
   const offsetY = offset('offsetY', 'Vertical');
 
-  const section = (title: string, ...children: HTMLElement[]) =>
-    element(
-      'form',
-      { className: 'card form', noValidate: true, onsubmit: (event) => event.preventDefault() },
-      element('h3', {}, title),
-      ...children,
-    );
+  const footer = (text: string) => groupFooter(element('p', {}, text));
+  const section = (...children: HTMLElement[]) =>
+    element('form', { noValidate: true, onsubmit: (event) => event.preventDefault() }, ...children);
 
   const nodes = [
     section(
-      'Formato y elementos',
-      group('Formato', ...layouts),
-      field('Nombre que se muestra', nameStyle),
-      group(
+      listGroup(
+        'Formato',
+        segmentedRow('Formato', layout),
+        segmentedRow('Nombre que se muestra', nameStyle),
+      ),
+    ),
+    section(
+      listGroup(
         'Se muestra',
         ...perTeam('name', 'Nombre'),
         ...perTeam('logo', 'Escudo'),
@@ -200,28 +206,27 @@ export function createDesignControls(
         whole('timeoutNotice', 'Letrero de tiempo muerto'),
         whole('previousSets', 'Resultado de los sets anteriores', showMissingResults),
       ),
-      missingResults,
+      groupFooter(missingResults),
     ),
     section(
-      'Colores y letra',
-      check('Usar los colores de cada equipo', design.useTeamColors, (useTeamColors) =>
-        change(() => ({ useTeamColors })),
-      ),
-      element(
-        'p',
-        { className: 'muted' },
-        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto.',
-      ),
-      group(
-        'Colores generales',
+      listGroup(
+        'Apariencia',
+        check('Usar los colores de cada equipo', design.useTeamColors, (useTeamColors) =>
+          change(() => ({ useTeamColors })),
+        ),
         ...COLORS.map(({ key, label }) =>
           color(label, design.colors[key], (value) =>
             change(({ colors }) => ({ colors: { ...colors, [key]: value } })),
           ),
         ),
+        row('Tipografía', font),
       ),
-      field('Tipografía', font),
-      group(
+      footer(
+        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto.',
+      ),
+    ),
+    section(
+      listGroup(
         'Tamaños',
         size('score', 'Números', 12, 200),
         size('name', 'Nombres', 8, 150),
@@ -229,8 +234,7 @@ export function createDesignControls(
       ),
     ),
     section(
-      'Acabado',
-      group(
+      listGroup(
         'Caja',
         number('opacity', 'Opacidad (%)', Math.round(design.opacity * 100), [0, 100], (value) =>
           change(() => ({ opacity: value / 100 })),
@@ -248,17 +252,27 @@ export function createDesignControls(
       ),
     ),
     section(
-      'Posición y escala',
-      group('Posición', element('div', { className: 'anchor-grid' }, ...anchors)),
-      group('Distancia al borde (% del vídeo)', offsetX, offsetY),
-      element(
-        'p',
-        { className: 'muted' },
-        'También puedes arrastrar el marcador en la vista previa o moverlo con las flechas.',
+      listGroup(
+        'Posición y escala',
+        element(
+          'div',
+          { className: 'ios-row' },
+          element('span', { className: 'ios-row__label', ariaHidden: 'true' }, 'Posición'),
+          element(
+            'div',
+            { className: 'anchor-grid', role: 'group', ariaLabel: 'Posición' },
+            // La etiqueta agranda la zona de pulsación.
+            ...anchors.map((input) => element('label', {}, input)),
+          ),
+        ),
+        element('p', { className: 'ios-row anchor-note' }, 'Distancia al borde (% del vídeo)'),
+        offsetX,
+        offsetY,
+        number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
+          change(() => ({ scale: value / 100 })),
+        ),
       ),
-      number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
-        change(() => ({ scale: value / 100 })),
-      ),
+      footer('También puedes arrastrar el marcador en la vista previa o moverlo con las flechas.'),
     ),
   ];
 

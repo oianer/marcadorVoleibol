@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
-import { choice, radio } from '../components/field';
+import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { presentationWarnings } from '../domain/presentation';
@@ -22,10 +22,10 @@ import { timeProblemsHash } from './routes';
 
 const POLL_MS = 500;
 
-const QUALITY_LABELS: Record<Quality, string> = {
-  fast: 'Rápida: tarda menos, con algo menos de calidad.',
-  balanced: 'Equilibrada: buena calidad en un tiempo razonable. Recomendada.',
-  high: 'Alta: la mejor calidad. Tarda bastante más y ocupa más.',
+const QUALITY_LABELS: Record<Quality, readonly [label: string, description: string]> = {
+  fast: ['Rápida', 'Tarda menos, con algo menos de calidad.'],
+  balanced: ['Equilibrada', 'Buena calidad en un tiempo razonable. Recomendada.'],
+  high: ['Alta', 'La mejor calidad. Tarda bastante más y ocupa más.'],
 };
 
 /** Generar el vídeo del proyecto con el marcador (G6). */
@@ -61,24 +61,24 @@ function createGenerator(
   let preparing = false;
   let polling = false;
 
-  const button = (label: string, className = '') =>
-    element('button', { type: 'button', className }, label);
+  const button = (label: string, variant = 'button--tinted') =>
+    element('button', { type: 'button', className: `button ${variant}` }, label);
   const alert = () => element('p', { className: 'error', role: 'alert' });
 
   const videoPath = element('p', { className: 'path-field' });
-  const videoDetails = element('p', { className: 'muted' });
+  const videoDetails = element('p', { className: 'ios-row muted' });
   const videoError = alert();
   const videoWarnings = element('ul', { className: 'warnings' });
-  const chooseVideo = button('', 'with-icon');
+  const chooseVideo = button('');
 
   const folderPath = element('p', { className: 'path-field' });
-  const chooseFolder = button('', 'with-icon');
+  const chooseFolder = button('');
   chooseFolder.append(folderIcon(), 'Cambiar carpeta…');
   // Puede cambiar desde la cabecera sin salir de aquí.
   const matchName = () => store.state.project!.match.name;
   const shownName = () => videos.get(project.id).name ?? matchName();
   const fileName = element('input', {
-    id: 'video-name',
+    ariaLabel: 'Nombre del vídeo',
     value: shownName(),
     autocomplete: 'off',
     spellcheck: false,
@@ -94,17 +94,26 @@ function createGenerator(
     if (current?.id === project.id && document.activeElement !== fileName) fileName.value = shownName();
   });
   signal.addEventListener('abort', unsubscribe);
-  const qualities = QUALITIES.map((quality) => {
-    const input = radio('quality', videos.get(project.id).quality === quality);
-    input.value = quality;
-    input.addEventListener('change', () => remember({ quality }));
-    return choice(input, QUALITY_LABELS[quality]);
+  const quality = segmented(
+    'Calidad',
+    'quality',
+    QUALITIES.map((value) => [value, QUALITY_LABELS[value][0]] as const),
+    videos.get(project.id).quality,
+  );
+  const qualityNote = element('p', { className: 'ios-group__footer' });
+  const describeQuality = () => {
+    qualityNote.textContent = QUALITY_LABELS[quality.value][1];
+  };
+  describeQuality();
+  quality.node.addEventListener('change', () => {
+    describeQuality();
+    remember({ quality: quality.value });
   });
 
   const missing = element('ul', { className: 'warnings' });
   const showProblemEvents = element(
     'a',
-    { className: 'button', href: timeProblemsHash(project.id) },
+    { className: 'button button--tinted', href: timeProblemsHash(project.id) },
     'Ver esos eventos en la cronología',
   );
   showProblemEvents.hidden = !hasTimeProblems;
@@ -114,9 +123,12 @@ function createGenerator(
   const progressBar = element('progress', { max: 1, ariaLabel: 'Progreso del vídeo' });
   const outcome = element('p', { role: 'status' });
   const notices = element('ul', { className: 'warnings' });
-  const generate = button('Generar vídeo', 'primary');
-  const cancel = button('Cancelar');
+  /** El progreso mientras dura y, al acabar, cómo ha ido. */
+  const result = element('div', { className: 'card video-result' });
+  const generate = button('Generar vídeo', 'button--filled');
+  const cancel = button('Cancelar', 'button--destructive');
   const openFolder = button('Abrir carpeta');
+  result.append(progressText, progressBar, outcome, notices);
 
   const attempt = async (message: string, action: () => Promise<void>) => {
     try {
@@ -198,6 +210,7 @@ function createGenerator(
       status.state !== 'idle' && status.projectId === project.id && !preparing ? status : null;
     show(outcome, ended ? describeOutcome(ended) : '');
     outcome.className = ended?.state === 'failed' ? 'error' : '';
+    result.hidden = status.state !== 'running' && !preparing && !ended;
     showItems(notices, ended?.state === 'done' ? ended.notices : []);
     openFolder.hidden = ended?.state !== 'done';
   };
@@ -305,31 +318,23 @@ function createGenerator(
   return element(
     'div',
     { className: 'video-view' },
-    element(
-      'section',
-      { className: 'card' },
-      element('h3', {}, 'Vídeo del partido'),
-      element('div', { className: 'video-file' }, videoPath, chooseVideo),
+    listGroup(
+      'Vídeo del partido',
+      element('div', { className: 'ios-row video-file' }, videoPath, chooseVideo),
       videoDetails,
       videoError,
       videoWarnings,
     ),
     element(
-      'section',
-      { className: 'card' },
-      element('h3', {}, 'Vídeo con marcador'),
-      row(element('span', {}, 'Carpeta de destino'), folderPath, chooseFolder),
-      row(
-        element('label', { htmlFor: 'video-name' }, 'Nombre del vídeo'),
-        fileName,
-        element('span', {}, '.mp4'),
+      'div',
+      {},
+      listGroup(
+        'Vídeo con marcador',
+        element('div', { className: 'ios-row video-file' }, rowLabel('Carpeta de destino', folderPath), chooseFolder),
+        row('Nombre del vídeo', element('span', { className: 'video-name' }, fileName, element('span', {}, '.mp4'))),
+        segmentedRow('Calidad', quality),
       ),
-      element(
-        'fieldset',
-        { className: 'video-row qualities' },
-        element('legend', { className: 'row-label' }, 'Calidad'),
-        element('div', {}, ...qualities),
-      ),
+      qualityNote,
     ),
     element(
       'div',
@@ -337,20 +342,16 @@ function createGenerator(
       missing,
       showProblemEvents,
       presentationList,
-      progressText,
-      progressBar,
-      outcome,
-      notices,
+      result,
       error,
       element('div', { className: 'actions' }, generate, cancel, openFolder),
     ),
   );
 }
 
-/** Una línea con su nombre a la izquierda; en una ventana estrecha, encima. */
-function row(label: HTMLElement, ...controls: HTMLElement[]): HTMLElement {
-  label.className = 'row-label';
-  return element('div', { className: 'video-row' }, label, element('div', { className: 'row-value' }, ...controls));
+/** El nombre de lo que se muestra, encima de su valor. */
+function rowLabel(label: string, value: HTMLElement): HTMLElement {
+  return element('div', { className: 'video-folder' }, element('span', {}, label), value);
 }
 
 /** Sin repetir el mismo, que los lectores de pantalla volverían a anunciar. */

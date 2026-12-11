@@ -1,5 +1,14 @@
 import { element } from '../components/element';
-import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
+import {
+  choice,
+  groupFooter,
+  listGroup,
+  numberInput,
+  readNumber,
+  row,
+  segmented,
+  segmentedRow,
+} from '../components/field';
 import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
 import { MAX_TIMEOUTS, previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
@@ -46,28 +55,34 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     });
   });
   const ruleFields = element(
-    'fieldset',
+    'div',
     { className: 'rule-fields' },
-    element('legend', {}, 'Reglas de cada set'),
     ...ruleInputs.map((set) =>
-      group(
+      listGroup(
         `Set ${set.number}`,
-        field('Puntos', set.targetPoints),
-        field('Diferencia', set.minLead),
-        field('Tiempos muertos', set.maxTimeouts),
+        row('Puntos', set.targetPoints),
+        row('Diferencia', set.minLead),
+        row('Tiempos muertos', set.maxTimeouts),
       ),
     ),
   );
 
-  const setNumber = element(
-    'select',
-    {},
-    ...rules.sets.map((_, index) => element('option', { value: String(index + 1) }, `${index + 1}`)),
+  const setNumber = segmented(
+    'Empieza en el set',
+    'set-number',
+    rules.sets.map((_, index) => [String(index + 1), String(index + 1)] as const),
+    String(initialState.setNumber),
   );
-  setNumber.value = String(initialState.setNumber);
 
-  const asResults = radio('previous', previousSets.kind === 'results');
-  const asWon = radio('previous', previousSets.kind === 'won');
+  const previousKind = segmented(
+    'Sets anteriores',
+    'previous',
+    [
+      ['results', 'Con sus resultados'],
+      ['won', 'Solo cuántos ganó cada equipo'],
+    ],
+    previousSets.kind,
+  );
   const results = Array.from({ length: bestOf - 1 }, (_, index) => {
     const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
     return scoreInputs(`Resultado del set ${index + 1}`, score);
@@ -77,21 +92,21 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     previousSets.kind === 'won' ? previousSets.won : undefined,
   );
   const previous = element(
-    'fieldset',
+    'div',
     {},
-    element('legend', {}, 'Sets anteriores'),
-    choice(asResults, 'Con sus resultados'),
-    choice(asWon, 'Solo cuántos ganó cada equipo'),
+    listGroup('Sets anteriores', segmentedRow('Cómo se indican', previousKind)),
     ...results.map((result) => result.node),
     won.node,
   );
 
   const score = scoreInputs('Marcador inicial', initialState.score);
   const timeouts = scoreInputs('Tiempos muertos ya pedidos', initialState.timeouts);
-  const serving = TEAMS.map((team) => ({
-    team,
-    input: radio('serving', initialState.serving === team),
-  }));
+  const serving = segmented(
+    'Saca',
+    'serving',
+    TEAMS.map((team) => [team, teams[team].name] as const),
+    initialState.serving,
+  );
 
   // Si no se marca, el vídeo empieza en el set 1 con 0-0; quién saca se elige también en «Marcador».
   const midMatch = element('input', {
@@ -113,8 +128,9 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     stateBox.hidden = !midMatch.checked;
     const played = Number(setNumber.value) - 1;
     previous.hidden = played === 0;
-    results.forEach((result, index) => (result.node.hidden = !asResults.checked || index >= played));
-    won.node.hidden = !asWon.checked;
+    const asResults = previousKind.value === 'results';
+    results.forEach((result, index) => (result.node.hidden = !asResults || index >= played));
+    won.node.hidden = asResults;
   };
 
   /** Lo que hay escrito. Un campo vacío es `NaN`. */
@@ -132,12 +148,12 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       initialState: {
         setNumber: number,
         previousSets:
-          asWon.checked && number > 1
+          previousKind.value === 'won' && number > 1
             ? { kind: 'won', won: won.read() }
             : { kind: 'results', results: results.slice(0, number - 1).map((r) => r.read()) },
         score: score.read(),
         timeouts: timeouts.read(),
-        serving: serving.find(({ input }) => input.checked)!.team,
+        serving: serving.value,
       },
     };
   };
@@ -176,61 +192,47 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 
   const stateBox = element(
     'div',
-    { className: 'form' },
-    element(
-      'fieldset',
-      {},
-      element('legend', {}, 'Estado inicial'),
-      field('Empieza en el set', setNumber),
-      score.node,
-      timeouts.node,
-      group('Saca', ...serving.map(({ team, input }) => choice(input, teams[team].name))),
-    ),
+    {},
+    listGroup('Estado inicial', segmentedRow('Empieza en el set', setNumber), segmentedRow('Saca', serving)),
+    score.node,
+    timeouts.node,
     previous,
-    summary,
+    groupFooter(summary),
   );
+
+  const intro = [
+    ...(events.length > 0
+      ? [
+          'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
+            'inicial y su saque.',
+        ]
+      : []),
+    'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
+      'diferencia de 2. Dos tiempos muertos por set y equipo.',
+    `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
+  ];
 
   const form = element(
     'form',
-    { className: 'form sets-view', noValidate: true },
-    element(
-      'div',
-      { className: 'card sets-intro' },
-      ...(events.length > 0
-        ? [
-            element(
-              'p',
-              { className: 'muted' },
-              'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
-                'inicial y su saque.',
-            ),
-          ]
-        : []),
-      element(
-        'p',
-        {},
-        'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
-          'diferencia de 2. Dos tiempos muertos por set y equipo.',
-      ),
-      element(
-        'p',
-        { className: 'muted' },
-        `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
-      ),
-    ),
+    { className: 'sets-view', noValidate: true },
+    element('div', { className: 'sets-intro' }, ...intro.map((text) => element('p', {}, text))),
     element(
       'div',
       { className: 'sets-options' },
       element(
         'section',
-        { className: 'card' },
-        choice(custom, 'Este partido usa otras reglas'),
+        { ariaLabel: 'Reglas' },
+        element('div', { className: 'ios-list' }, choice(custom, 'Este partido usa otras reglas')),
         ruleFields,
       ),
       element(
         'section',
-        { className: 'card' },
-        choice(midMatch, 'El vídeo no empieza al principio del partido'),
+        { ariaLabel: 'Inicio del vídeo' },
+        element(
+          'div',
+          { className: 'ios-list' },
+          choice(midMatch, 'El vídeo no empieza al principio del partido'),
+        ),
         stateBox,
       ),
     ),
@@ -249,7 +251,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   function scoreInputs(label: string, value: Score | undefined) {
     const inputs = { A: numberInput(value?.A, 0), B: numberInput(value?.B, 0) };
     return {
-      node: group(label, ...TEAMS.map((team) => field(teams[team].name, inputs[team]))),
+      node: listGroup(label, ...TEAMS.map((team) => row(teams[team].name, inputs[team]))),
       read: (): Score => ({ A: readNumber(inputs.A), B: readNumber(inputs.B) }),
       clear: () => TEAMS.forEach((team) => (inputs[team].value = '0')),
     };

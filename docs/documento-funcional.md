@@ -97,8 +97,8 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 |---|---|---|
 | **Nombre del equipo local / visitante** | Texto, obligatorio | Vacío |
 | **Color del local / visitante** | Selector de color | Azul / rojo |
-| **Se juega** | Al mejor de 5 o de 3 sets | 5 |
-| **Saca primero** | El local o el visitante | El local |
+| **Se juega** | Control segmentado: al mejor de 5 o de 3 sets | 5 |
+| **Saca primero** | Control segmentado: el local o el visitante | El local |
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Si falta un nombre, se avisa junto al campo.
 - Si el navegador no permite guardar datos, se explica y no se empieza.
@@ -282,7 +282,7 @@ Mensajes posibles: texto que no es un código ni un enlace, enlace para anotar (
 |---|---|
 | ![Lista vacía](capturas/exe-02-inicio-sin-proyectos.png) | ![Lista de proyectos](capturas/exe-38-lista-proyectos.png) |
 
-Los proyectos se ordenan por la última modificación y muestran nombre, fecha, competición y categoría.
+Los proyectos son filas de una lista, ordenadas por la última modificación, con nombre, fecha, competición, categoría y sus botones.
 
 | Botón | Función |
 |---|---|
@@ -301,7 +301,7 @@ Un proyecto dañado, o de una versión posterior, se señala sin borrarlo; los d
 
 ### 4.3 Partido
 
-Datos del partido y pantallas previas al vídeo.
+Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila por dato, con la etiqueta a la izquierda y el campo a la derecha (debajo, si no caben).
 
 | Proyecto nuevo | Completo, con portada |
 |---|---|
@@ -312,16 +312,16 @@ Datos del partido y pantallas previas al vídeo.
 | **Nombre del partido** | Obligatorio. Da nombre al vídeo |
 | **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada |
 | **Texto libre para la portada** | Opcional, una línea |
-| **Formato** | Al mejor de 3 o de 5 sets (5 al crear). Si no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
+| **Formato** | Control segmentado, **Se juega al**: mejor de 3 o de 5 sets (5 al crear). Si no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
 
-**Tarjeta «Portada (opcional)»**
+**Portada y alineación (opcionales)**: un grupo para cada una, con su interruptor y su duración, y debajo la vista previa.
 
 | Elemento | Notas |
 |---|---|
 | **Portada en el vídeo** | Escudos, nombres y datos del partido. Desactivada al crear; 8 s |
 | **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
 | Duración | De 3 a 30 segundos cada pantalla |
-| **Vista previa** | La portada o la alineación tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
+| **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
 
 La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
 
@@ -329,7 +329,7 @@ La portada va siempre antes que la alineación. Si la alineación está activada
 
 ### 4.4 Equipos
 
-Un formulario por equipo.
+Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los grupos **Nombres**, **Colores**, **Escudo** y **Alineación**.
 
 | Sin rellenar | Completo |
 |---|---|
@@ -341,7 +341,7 @@ Un formulario por equipo.
 | **Nombre corto para el marcador** | Opcional |
 | **Colores** | Principal, secundario y texto |
 | **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa y **Quitar escudo** |
-| **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**. Se ordena con ↑ ↓ y se borra con **Quitar** |
+| **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
 
@@ -349,13 +349,13 @@ Mientras la alineación no sea válida se explica el motivo y se conserva la úl
 
 ![Sets con las reglas oficiales](capturas/exe-10-sets.png)
 
-Normalmente no hay que tocar nada. Dos casillas despliegan lo demás:
+Normalmente no hay que tocar nada. Dos interruptores despliegan lo demás:
 
 ![Sets con las dos opciones desplegadas](capturas/exe-11-sets-opciones.png)
 
 | Opción | Qué permite |
 |---|---|
-| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set. Al desmarcarla vuelven las oficiales |
+| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set. Al apagarlo vuelven las oficiales |
 | **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo** |
 
 - Los cambios no se guardan hasta que el conjunto es válido; los motivos se listan al pie.
@@ -363,7 +363,7 @@ Normalmente no hay que tocar nada. Dos casillas despliegan lo demás:
 
 ### 4.6 Marcador
 
-Panel para anotar el partido sobre el vídeo: arriba el vídeo sobre el [escenario](#escenario) y debajo la consola, con los dos equipos y los botones que corrigen. Ya tiene el aspecto nuevo de la aplicación: sigue el modo claro u oscuro de Windows, con tarjetas sin borde sobre el fondo y botones azules.
+Panel para anotar el partido sobre el vídeo: arriba el vídeo sobre el [escenario](#escenario) y debajo la consola, con los dos equipos y los botones que corrigen.
 
 #### Escenario
 
@@ -469,13 +469,13 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 ![Cronología filtrada por set](capturas/exe-20-cronologia-filtro-set.png)
 
-**Búsqueda:** por **Tipo**, **Equipo**, **Set**, **Tiempo o marcador** (`18:30` o `18-20`) y **Solo con problemas de tiempo**.
+**Buscar:** por **Tipo** (desplegable), **Equipo** y **Set** (controles segmentados), **Tiempo o marcador** (`18:30` o `18-20`) y el interruptor **Solo con problemas de tiempo**.
 
-**Desplazar (segundos):** adelanta (negativo) o retrasa los eventos **marcados**, **desde el primero marcado** o **todos**.
+**Desplazar (segundos):** adelanta (negativo) o retrasa los eventos **marcados**, **desde el primero marcado** o **todos**, a elegir en un control segmentado.
 
 **Acciones generales:** **Deshacer**, **Rehacer**, **Añadir al final**, **Eliminar marcados (N)**.
 
-**Tabla:** casilla, Tiempo, Tipo, Equipo, Set, Marcador, Saque y Acciones:
+**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca, y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
 
 | Botón | Acción |
 |---|---|
@@ -488,7 +488,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 #### Avisos
 
-Las filas con ⚠ explican el problema: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**.
+Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**.
 
 ![Filas con avisos](capturas/exe-24-cronologia-avisos.png)
 
@@ -519,6 +519,8 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 #### Diseños guardados
 
+Los ajustes están en listas agrupadas junto a la vista previa: en una ventana ancha, la vista previa queda fija a la izquierda; en una estrecha, encima, y se queda a la vista al desplazarse.
+
 **Diseño en uso**, **Nombre del diseño** y **Nuevo**, **Duplicar** y **Eliminar** (no se puede eliminar el único).
 
 ![Confirmación para eliminar un diseño](capturas/exe-28-dialogo-eliminar-diseno.png)
@@ -540,14 +542,14 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 | Grupo | Ajuste | Opciones o intervalo |
 |---|---|---|
-| Formato y elementos | **Formato** | Horizontal o Apilado |
-| | **Nombre que se muestra** | Completo, corto o abreviatura |
-| | **Se muestra** | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
-| Colores y letra | **Usar los colores de cada equipo** | Sí o no |
+| Formato | **Formato** | Control segmentado: Horizontal o Apilado |
+| | **Nombre que se muestra** | Control segmentado: completo, corto o abreviatura |
+| Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
+| Apariencia | **Usar los colores de cada equipo** | Interruptor |
 | | Colores generales | Principal, secundario, fondo y texto |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
-| | Tamaños | Números 12–200, nombres 8–150, escudos 8–250 |
-| Acabado | Opacidad, radio, separación, borde | 0–100 %, 0–100, 0–60, 0–20 y color |
+| Tamaños | Números, nombres y escudos | 12–200, 8–150 y 8–250 |
+| Caja | Opacidad, radio, separación, borde | 0–100 %, 0–100, 0–60, 0–20 y color |
 | Posición y escala | **Posición** | Nueve anclajes |
 | | **Distancia al borde** | 0–100 % del vídeo, horizontal y vertical |
 | | **Escala** | 10–400 % |
@@ -567,7 +569,7 @@ Genera el MP4 con el marcador.
 | **Vídeo del partido** | Ruta, resolución y duración; **Elegir otro vídeo…** |
 | **Carpeta de destino** | La del vídeo, salvo que se cambie |
 | **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
-| **Calidad** | Rápida, Equilibrada (recomendada) o Alta |
+| **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida |
 | **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué |
 
 #### Qué impide generar
@@ -653,7 +655,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
-| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. Las demás pantallas se ven de momento con el tema oscuro anterior |
+| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar, seguir y el escenario, que son siempre oscuros. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
 | Pulsar como en una aplicación | Los botones y las secciones no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
 | Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema. En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 

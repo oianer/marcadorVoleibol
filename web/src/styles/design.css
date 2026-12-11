@@ -1,48 +1,46 @@
+/*
+ * «Diseño»: las listas por bloque junto al escenario con la vista previa. En estrecho, todo en una
+ * columna y la vista previa fija arriba mientras se ajusta.
+ */
 .design-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
-.design-view .form {
-  max-width: none;
+.design-view .ios-group {
+  margin-bottom: 0;
+}
+
+.design-view__preview {
+  display: contents;
+}
+
+.design-view__controls,
+.design-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.design-view__scoreboard {
+  justify-self: center;
 }
 
 .design-view .actions {
-  margin-top: 0;
-}
-
-.design-view > .actions {
   justify-content: center;
-}
-
-.design-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  align-items: start;
-  gap: 1rem;
-}
-
-.design-view input[type='checkbox'] {
-  width: auto;
-  min-height: 0;
-  accent-color: var(--accent);
-}
-
-.design-view input[type='color'] {
-  padding: 0.2rem;
-  cursor: pointer;
 }
 
 /* Siempre a la vista mientras se ajusta el diseño. */
 .preview-screen {
   position: sticky;
-  top: 0;
+  top: var(--header-height, 0px);
   z-index: 1;
   display: grid;
   justify-items: center;
-  padding: 0.5rem 0;
-  background: var(--background);
+  padding: var(--space-2) 0;
+  background: var(--bg-canvas);
 }
 
 /*
@@ -84,10 +82,6 @@
   stroke-dasharray: 6 4;
 }
 
-.design-view > p {
-  margin: 0;
-}
-
 /* Con poca altura, fija taparía los controles. */
 @media (max-height: 32rem) {
   .preview-screen {
@@ -95,60 +89,65 @@
   }
 }
 
-.anchor-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 2.5rem);
-  justify-items: center;
-  align-items: center;
-  grid-column: 1 / -1;
-  justify-self: start;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-}
-
-.anchor-grid input {
-  width: 1.25rem;
-  height: 2.5rem;
-}
-
-/* La pantalla de la presentación, siempre 16:9 y sobre el color de fondo del diseño. */
-.match-view {
-  display: grid;
-  gap: 1rem;
-}
-
-@media (min-width: 48rem) {
-  .match-view {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Ancho para las dos columnas: la vista previa entera queda fija a la izquierda. */
+@media (min-width: 64rem) {
+  .design-view {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-5);
     align-items: start;
   }
 
-  .match-view > .form {
-    max-width: none;
+  .design-view__preview {
+    position: sticky;
+    top: calc(var(--header-height, 0px) + var(--space-2));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    gap: var(--space-2);
+  }
+
+  .preview-screen {
+    position: static;
+    padding: 0;
+  }
+
+  .design-view__saved,
+  .design-view__controls {
+    grid-column: 2;
   }
 }
 
-.intro-preview-box {
+.anchor-grid {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, var(--tap-min));
+  justify-items: center;
+  align-items: center;
+  grid-auto-rows: var(--tap-min);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
 }
 
-.intro-preview {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-}
-
-.intro-preview svg {
-  display: block;
-}
-
-.presentation-row {
+.anchor-grid label {
   display: grid;
-  gap: 0.5rem;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
 }
 
-.match-view input[type='checkbox'] {
-  width: auto;
-  min-height: 0;
-  accent-color: var(--accent);
+.design-view .anchor-grid input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.anchor-note {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+/* El aviso de un número va debajo de su fila. */
+.ios-list > div > .error:not(:empty) {
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--font-note);
 }

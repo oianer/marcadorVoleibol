@@ -45,9 +45,6 @@ const VIEWS: Record<SectionId, View> = {
   video: createVideoView,
 };
 
-/** Secciones ya rehechas con el aspecto nuevo; el resto conserva el tema anterior (`base.css`). */
-const REDESIGNED_SECTIONS: ReadonlySet<SectionId> = new Set(['scoreboard']);
-
 /** Lo que no es un proyecto: la portada, los partidos disputados y el directo (solo en el navegador). */
 function createOtherView(
   route: Exclude<Route, ProjectRoute>,
@@ -105,6 +102,10 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     sections,
   );
   root.replaceChildren(header, main, statusBar.element);
+  // Para que lo que queda fijo al desplazar se pare debajo de la cabecera, no tras ella.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+  }).observe(header);
 
   let renders = 0;
   let current: SectionId | null = null;
@@ -150,15 +151,11 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     main.classList.toggle('live-main', liveScreen);
     main.dataset.section = route.kind === 'project' ? route.section : route.kind;
 
-    main.classList.add('legacy-theme');
     if (route.kind !== 'project') {
       store.close();
       current = null;
       showNavigation(null);
-      const view = createOtherView(route, store, signal, context);
-      // Las pantallas que aún no se han rehecho conservan el tema oscuro anterior (`base.css`).
-      main.classList.toggle('legacy-theme', !view.matches('.home-view, .disputed-view, .live, .follow'));
-      main.replaceChildren(view);
+      main.replaceChildren(createOtherView(route, store, signal, context));
       return;
     }
 
@@ -183,7 +180,6 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       return;
     }
     current = route.section;
-    main.classList.toggle('legacy-theme', !REDESIGNED_SECTIONS.has(route.section));
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
     // La pestaña marcada ya dice dónde se está; el título queda para los lectores de pantalla.

@@ -2,10 +2,9 @@
  * Componentes reutilizables (D4 de `apple-ios-ui-redesign`). Cada uno se apoya en un elemento HTML
  * nativo con su rol: el aspecto nunca sustituye a la semántica. Solo usan variables de `tokens.css`.
  *
- * Se importa después de `base.css`, que aún da estilo a `button`, `input`, `fieldset` y `dialog` por
- * elemento en las pantallas sin rehacer y en los diálogos: por eso algunos selectores llevan también
- * el elemento, para ganarle sin `!important`. En las pantallas sin rehacer (`main.legacy-theme`), el
- * `--accent` ámbar de `base.css` manda sobre el azul de `tokens.css`.
+ * Los botones llevan su variante (`button--filled`, `button--tinted`…); los campos, las filas y los
+ * formularios de `main` y de los diálogos toman su aspecto sin clases, con `:where()` para que
+ * cualquier regla de una pantalla mande sobre ellos.
  */
 
 /* ── Botones ─────────────────────────────────────────────────────────────────────────────────── */
@@ -77,11 +76,8 @@
 /* ── Campos ──────────────────────────────────────────────────────────────────────────────────── */
 
 /* Sin borde: el fondo los distingue y el foco los rodea con un anillo de acento. */
-input.ios-field,
-select.ios-field,
-textarea.ios-field,
-dialog input:not([type='checkbox'], [type='radio']),
-dialog select {
+:where(main, dialog)
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select) {
   width: 100%;
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
@@ -93,26 +89,183 @@ dialog select {
   transition: box-shadow var(--ease-out);
 }
 
-textarea.ios-field {
-  padding: var(--space-3);
-}
-
-.ios-field::placeholder,
-dialog input::placeholder {
+:where(main, dialog) :where(input)::placeholder {
   color: var(--text-tertiary);
 }
 
-.ios-field:focus-visible,
-dialog input:focus-visible,
-dialog select:focus-visible {
+:where(main, dialog) :where(input:not([type='checkbox'], [type='radio'], [type='range']), select):focus-visible {
   outline: 0;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.ios-field[aria-invalid='true'],
-dialog input[aria-invalid='true'],
-dialog select[aria-invalid='true'] {
+:where(main, dialog) :where(input, select)[aria-invalid='true'] {
   box-shadow: 0 0 0 2px var(--status-live);
+}
+
+:where(main, dialog) :where(input[type='radio'], input[type='checkbox']:not(.ios-switch)) {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* Muestra del color: el botón nativo entero, sin su marco. */
+:where(main, dialog) input[type='color'] {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+:where(main, dialog) input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+:where(main, dialog) input[type='file']::file-selector-button {
+  min-height: var(--tap-min);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* ── Formularios ─────────────────────────────────────────────────────────────────────────────── */
+
+/* Anotar y seguir tienen su propia disposición. */
+:where(main:not(.live-main), dialog) :where(h3) {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+
+:where(main:not(.live-main), dialog) :where(p) {
+  margin: 0;
+}
+
+:where(main, dialog) :where(a:not(.button)) {
+  color: var(--accent);
+}
+
+:where(main, dialog) :where(.form) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* La etiqueta encima del control. */
+:where(main, dialog) :where(.form label:not(.choice, .ios-row, .ios-segmented > label)) {
+  display: grid;
+  /* Sin esto, el ancho propio del selector de archivo ensancha la columna. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+:where(main, dialog) :where(.form label:not(.choice, .ios-row, .ios-segmented > label)) > span:first-child {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+:where(main, dialog) :where(fieldset:not(.ios-segmented, .ios-group)) {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:where(main, dialog) :where(fieldset:not(.ios-segmented, .ios-group) > legend) {
+  /* Flotada, la leyenda ocupa su celda como cualquier otro hijo. */
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+/* Controles relacionados en fila. */
+:where(main, dialog) :where(.group) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+:where(main, dialog) :where(.group > legend) {
+  grid-column: 1 / -1;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+
+/* El interruptor va a la derecha, aunque en el marcado vaya delante de su texto. */
+.choice:has(> .ios-switch) > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.choice > .ios-switch {
+  order: 1;
+  margin-left: auto;
+}
+
+:where(main, dialog) :where(.actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+:where(main, dialog) :where(.card) {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+:where(main, dialog) :where(.muted) {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+:where(main, dialog) :where(.notice, .warnings) {
+  color: var(--status-warning);
+}
+
+:where(main, dialog) :where(.error) {
+  color: var(--status-live);
+}
+
+:where(main, dialog) :where(.warnings, .error ul, ul.error) {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+:where(main, dialog) :where(.warnings:empty) {
+  display: none;
+}
+
+/* Vacíos siguen en el árbol, para que los lectores de pantalla anuncien el texto al aparecer. */
+:where(main, dialog) :where(p:empty, ul:empty) {
+  position: absolute;
+  margin: 0;
+}
+
+:where(main, dialog) :where(.empty) {
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 /* ── Píldoras ────────────────────────────────────────────────────────────────────────────────── */
@@ -295,6 +448,75 @@ fieldset.ios-group {
   text-align: right;
 }
 
+/* En una lista, un interruptor o una opción es una fila más. */
+.ios-list > .choice {
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.ios-list > .choice > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Etiqueta y campo: si no caben en una línea, el campo pasa debajo. */
+.ios-row--field {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.ios-row--field > .ios-row__label {
+  flex: 0 1 auto;
+}
+
+.ios-row--field > :where(input:not([type='color']), select) {
+  flex: 1 1 8rem;
+  width: auto;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  background-color: transparent;
+  text-align: right;
+}
+
+.ios-row--field > select {
+  text-align-last: right;
+}
+
+/* El desplegable abierto no hereda el fondo transparente. */
+.ios-row--field > select > option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.ios-row--field > input[type='color'] {
+  margin-left: auto;
+}
+
+.ios-row--stacked {
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+/* Los avisos de un campo van en su propia fila; vacíos, no ocupan ni dibujan divisor. */
+.ios-list > .error,
+.ios-list > .notice {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-note);
+}
+
+.ios-list > p:empty,
+.ios-list > ul:empty {
+  position: absolute;
+  padding: 0;
+}
+
+.ios-list > p:empty::before,
+.ios-list > ul:empty::before {
+  content: none;
+}
+
 /* Filas pulsables (enlaces o botones que ocupan toda la fila). */
 a.ios-row,
 button.ios-row {
@@ -410,15 +632,17 @@ fieldset.ios-segmented:not(:has(:checked))::before {
   opacity: 0;
 }
 
-/* Hasta cinco opciones: mejor de 3 o 5, formato, calidad, filtros de la cronología. */
+/* Hasta seis opciones: mejor de 3 o 5, formato, calidad, filtros de la cronología. */
 .ios-segmented:has(> label:nth-of-type(2)) { --segments: 2; }
 .ios-segmented:has(> label:nth-of-type(3)) { --segments: 3; }
 .ios-segmented:has(> label:nth-of-type(4)) { --segments: 4; }
 .ios-segmented:has(> label:nth-of-type(5)) { --segments: 5; }
+.ios-segmented:has(> label:nth-of-type(6)) { --segments: 6; }
 .ios-segmented:has(> label:nth-of-type(2) :checked) { --index: 1; }
 .ios-segmented:has(> label:nth-of-type(3) :checked) { --index: 2; }
 .ios-segmented:has(> label:nth-of-type(4) :checked) { --index: 3; }
 .ios-segmented:has(> label:nth-of-type(5) :checked) { --index: 4; }
+.ios-segmented:has(> label:nth-of-type(6) :checked) { --index: 5; }
 
 .ios-segmented > label {
   position: relative;
@@ -545,6 +769,11 @@ dialog {
   color-scheme: light dark;
 }
 
+/* Los mensajes de las confirmaciones llevan saltos de línea. */
+dialog p {
+  white-space: pre-line;
+}
+
 dialog[open] {
   animation: sheet-in var(--spring-transition) both;
 }
@@ -575,27 +804,6 @@ dialog h3 {
   margin: 0 0 var(--space-3);
   font-size: 1.0625rem;
   font-weight: 600;
-}
-
-dialog p {
-  margin: 0;
-}
-
-/* Dentro de la hoja, los colores de la hoja (no los del tema antiguo de la página). */
-dialog .muted {
-  color: var(--text-secondary);
-}
-
-dialog .notice {
-  color: var(--status-warning);
-}
-
-dialog .error {
-  color: var(--status-live);
-}
-
-dialog .form {
-  max-width: none;
 }
 
 /* Botones abajo: confirmar a la derecha y cancelar, que va el primero, a la izquierda. */

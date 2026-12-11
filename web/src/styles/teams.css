@@ -1,63 +1,57 @@
+/* «Equipos»: dos columnas, una por equipo, con sus listas agrupadas. */
 .team-forms {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   align-items: start;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.team-forms .group {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.team-forms input[type='color'] {
-  padding: 0.2rem;
-  cursor: pointer;
-}
-
-.logo {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-}
-
-.logo label {
-  justify-self: stretch;
+.team-title {
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-4);
 }
 
 /* Cuadrícula de fondo para distinguir las partes transparentes. */
 .logo-preview {
-  width: 8rem;
-  height: 8rem;
+  width: 6rem;
+  height: 6rem;
   object-fit: contain;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: repeating-conic-gradient(#64748b 0 25%, #94a3b8 0 50%) 0 0 / 1rem 1rem;
+}
+
+.logo {
+  justify-content: space-between;
 }
 
 .players-editor {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
 }
 
-.players-editor .group-title {
-  font-weight: 700;
+.players-editor > .ios-list {
+  justify-self: stretch;
 }
 
-.players {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.players:empty {
+  display: none;
+}
+
+.players-editor > .ios-group__footer {
+  margin-bottom: var(--space-2);
+}
+
+.players-editor > .error:not(:empty) {
+  margin-bottom: var(--space-2);
 }
 
 .player-row {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.375rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .player-actions {
@@ -65,32 +59,75 @@
   flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2) var(--space-4);
 }
 
-.player-actions .choice {
+/* Los interruptores, junto a su texto: aquí no hay una fila para cada uno. */
+.player-actions .choice > .ios-switch {
+  order: 0;
+  margin-left: 0;
+}
+
+.player-actions .button {
+  padding: 0 var(--space-3);
+}
+
+.player-actions .choice:last-of-type {
   margin-right: auto;
 }
 
-.player-row .choice {
-  min-height: 0;
+/* «Partido»: los datos y, al lado, la portada con su vista previa. */
+.match-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.player-row input[type='checkbox'] {
-  width: auto;
-  min-height: 0;
-  accent-color: var(--accent);
+@media (min-width: 48rem) {
+  .match-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-4);
+  }
 }
 
-.players-editor .muted,
-.players-editor .error {
-  margin: 0;
+.intro-preview-box {
+  display: grid;
+  gap: var(--space-2);
 }
 
-.players-editor > button {
-  justify-self: start;
+.intro-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
 }
 
-.players-editor .error {
-  padding-left: 1.25rem;
+.intro-preview svg {
+  display: block;
+}
+
+/* «Sets»: las dos opciones, una al lado de otra; en una ventana estrecha, una bajo otra. */
+.sets-intro {
+  margin-bottom: var(--space-5);
+  padding: 0 var(--space-4);
+  text-align: center;
+}
+
+.sets-intro p {
+  margin: var(--space-2) 0;
+}
+
+.sets-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.sets-options > section > .ios-list:first-child {
+  margin-bottom: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .sets-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

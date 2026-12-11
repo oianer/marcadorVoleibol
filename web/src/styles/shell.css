@@ -315,201 +315,35 @@ main[data-section='design'] {
   background: var(--tint);
 }
 
-/*
- * Lo que hay dentro de los paneles (importar, seguir y la lista de proyectos), con lo justo para
- * verse con el nuevo aspecto; también el de «Importar marcador» de «Marcador». La lista de proyectos
- * y la importación se rehacen en el grupo 6.
- */
-:is(.menu .panel, .control-panel .player-import) h3 {
-  margin: 0;
-  font-size: var(--font-body);
-  font-weight: 600;
+/* Lo que hay dentro de los paneles: importar, seguir y la lista de proyectos. */
+.menu > .panel > .form:only-child {
+  justify-self: stretch;
 }
 
-:is(.menu .panel, .control-panel .player-import) p {
-  margin: 0;
-}
-
-:is(.menu .panel, .control-panel .player-import) .form {
+/* Dentro de una tarjeta, los campos toman el fondo secundario. */
+.project-list {
   display: grid;
-  gap: var(--space-3);
-}
-
-:is(.menu .panel, .control-panel .player-import) .form label {
-  display: grid;
-  gap: var(--space-1);
-}
-
-:is(.menu .panel, .control-panel .player-import) label > span:first-child {
-  color: var(--text-secondary);
-  font-size: var(--font-note);
-}
-
-:is(.menu .panel, .control-panel .player-import) input:not([type='checkbox'], [type='radio'], [type='file']) {
-  width: 100%;
-  min-height: var(--tap-min);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: inherit;
-  transition: box-shadow var(--ease-out);
-}
-
-:is(.menu .panel, .control-panel .player-import) .card input:not([type='checkbox'], [type='radio'], [type='file']) {
-  background: var(--bg-surface-secondary);
-}
-
-:is(.menu .panel, .control-panel .player-import) input::placeholder {
-  color: var(--text-tertiary);
-}
-
-:is(.menu .panel, .control-panel .player-import) input:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-:is(.menu .panel, .control-panel .player-import) input[aria-invalid='true'] {
-  box-shadow: 0 0 0 2px var(--status-live);
-}
-
-:is(.menu .panel, .control-panel .player-import) input[type='file'] {
-  max-width: 100%;
-  font: inherit;
-  font-size: 0.9375rem;
-}
-
-:is(.menu .panel, .control-panel .player-import) input[type='radio'],
-:is(.menu .panel, .control-panel .player-import) input[type='checkbox'] {
-  accent-color: var(--accent);
-}
-
-:is(.menu .panel, .control-panel .player-import) button,
-:is(.menu .panel, .control-panel .player-import) .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    transform var(--ease-out),
-    opacity var(--ease-out);
-}
-
-:is(.menu .panel, .control-panel .player-import) button:active:not(:disabled),
-:is(.menu .panel, .control-panel .player-import) .button:active {
-  transform: scale(var(--press-scale));
-}
-
-:is(.menu .panel, .control-panel .player-import) button:disabled {
-  opacity: 0.4;
-}
-
-:is(.menu .panel, .control-panel .player-import) .primary {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-:is(.menu .panel, .control-panel .player-import) .danger {
-  color: var(--status-live);
-}
-
-:is(.menu .panel, .control-panel .player-import) fieldset {
-  display: grid;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-:is(.menu .panel, .control-panel .player-import) legend {
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-note);
-}
-
-:is(.menu .panel, .control-panel .player-import) .choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-}
-
-:is(.menu .panel, .control-panel .player-import) .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-:is(.menu .panel, .control-panel .player-import) .actions.centered {
-  justify-content: center;
-}
-
-:is(.menu .panel, .control-panel .player-import) .project-list {
-  display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-:is(.menu .panel, .control-panel .player-import) .card {
+.project-item {
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
 }
 
-:is(.menu .panel, .control-panel .player-import) .card .actions button,
-:is(.menu .panel, .control-panel .player-import) .card .actions .button {
-  background: var(--bg-surface-secondary);
-}
-
-:is(.menu .panel, .control-panel .player-import) .card .actions .primary {
-  background: var(--accent);
-}
-
-:is(.menu .panel, .control-panel .player-import) .muted {
-  color: var(--text-secondary);
-}
-
-:is(.menu .panel, .control-panel .player-import) .card .muted {
-  margin-top: var(--space-1);
-  font-size: var(--font-note);
-}
-
-:is(.menu .panel, .control-panel .player-import) .notice {
-  color: var(--status-warning);
-}
-
-:is(.menu .panel, .control-panel .player-import) .error,
-:is(.menu .panel, .control-panel .player-import) .error p {
+.live-matches .project-list,
+.live-matches ul {
+  display: grid;
   margin: 0;
-  color: var(--status-live);
+  padding: 0;
+  list-style: none;
 }
 
-:is(.menu .panel, .control-panel .player-import) .empty {
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-/* Vacíos siguen en el árbol, para que los lectores de pantalla anuncien el texto al aparecer. */
-:is(.menu .panel, .control-panel .player-import) p:empty {
-  position: absolute;
-}
-
-:is(.menu .panel, .control-panel .player-import) > .form + .form {
-  padding-top: var(--space-4);
-  border-top: var(--hairline) solid var(--separator);
+.actions.centered {
+  justify-content: center;
 }
 
 .version {
@@ -557,22 +391,12 @@ main[data-section='design'] {
     border-top-right-radius: 0;
   }
 
-  :is(.menu .panel, .control-panel .player-import) > :not(.form) {
+  .menu > .panel > :not(.form) {
     grid-column: 1 / -1;
   }
 
-  :is(.menu .panel, .control-panel .player-import) > .form:only-child {
+  .menu > .panel > .form:only-child {
     justify-self: center;
     width: min(100%, 30rem);
-  }
-
-  :is(.menu .panel, .control-panel .player-import) > .form + .form {
-    padding: 0 0 0 var(--space-4);
-    border-top: 0;
-    border-left: var(--hairline) solid var(--separator);
-  }
-
-  :is(.menu .panel, .control-panel .player-import) .project-list {
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   }
 }

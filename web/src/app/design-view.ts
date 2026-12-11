@@ -2,7 +2,7 @@ import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { createDesignControls } from '../components/design-controls';
 import { createDesignPreview } from '../components/design-preview';
-import { errorMessage, field } from '../components/field';
+import { errorMessage, listGroup, row } from '../components/field';
 import { scoreboardIcon } from '../components/icons';
 import { createOverlayVisibility } from '../components/overlay-visibility';
 import {
@@ -38,9 +38,9 @@ export function createDesignView(
   const saved = element('select');
   const name = element('input', { autocomplete: 'off' });
   const nameError = errorMessage('design-name-error', name);
-  const add = element('button', { type: 'button' }, 'Nuevo');
-  const duplicate = element('button', { type: 'button' }, 'Duplicar');
-  const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
+  const add = element('button', { type: 'button', className: 'button button--tinted' }, 'Nuevo');
+  const duplicate = element('button', { type: 'button', className: 'button button--tinted' }, 'Duplicar');
+  const remove = element('button', { type: 'button', className: 'button button--destructive' }, 'Eliminar');
 
   const showNames = () => {
     const { designs, activeDesignId } = project();
@@ -95,24 +95,30 @@ export function createDesignView(
     { className: 'design-view' },
     element(
       'form',
-      { className: 'card form', onsubmit: (event) => event.preventDefault() },
-      field('Diseño en uso', saved),
-      field('Nombre del diseño', name),
-      nameError.node,
-      element('div', { className: 'actions' }, add, duplicate, remove),
+      { className: 'design-view__saved', onsubmit: (event) => event.preventDefault() },
+      listGroup(
+        'Diseño',
+        row('Diseño en uso', saved),
+        row('Nombre del diseño', name),
+        nameError.node,
+        element('div', { className: 'ios-row actions' }, add, duplicate, remove),
+      ),
     ),
-    ...preview.nodes,
+    // En estrecho no se ve la columna: así la vista previa queda fija mientras se baja.
     element(
       'div',
-      { className: 'actions' },
+      { className: 'design-view__preview' },
+      ...preview.nodes,
       element(
         'a',
-        { className: 'button with-icon', href: projectHash(project().id, 'scoreboard') },
+        {
+          className: 'button button--tinted design-view__scoreboard',
+          href: projectHash(project().id, 'scoreboard'),
+        },
         scoreboardIcon(),
         'Modificar valores marcador',
       ),
     ),
-    controls,
-    createOverlayVisibility(store),
+    element('div', { className: 'design-view__controls' }, controls, createOverlayVisibility(store)),
   );
 }

@@ -1,6 +1,13 @@
 import { element } from '../components/element';
 import { eventDialog } from '../components/event-dialog';
-import { choice, errorMessage, field } from '../components/field';
+import {
+  choice,
+  errorMessage,
+  listGroup,
+  row,
+  segmented,
+  segmentedRow,
+} from '../components/field';
 import { confirmDialog } from '../components/confirm-dialog';
 import { describeEvent } from '../components/describe-event';
 import { keepFocusOnClick } from '../components/keyboard';
@@ -34,7 +41,6 @@ import type { ProjectRoute } from './routes';
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 /** Antes del evento, para ver la jugada. */
 const LEAD_MS = 5000;
-const COLUMNS = ['Tiempo', 'Tipo', 'Equipo', 'Set', 'Marcador', 'Saque', 'Acciones'];
 
 /** Cronología: todos los eventos con su resultado, para revisarlos y corregirlos. */
 export function createTimelineView(
@@ -82,7 +88,7 @@ export function createTimelineView(
     });
   };
 
-  const remove = (ids: Iterable<string>) => change((current) => removeEvents(current, ids));
+  const removeEventsOf = (ids: Iterable<string>) => change((current) => removeEvents(current, ids));
 
   /** «Situar en el vídeo»: los demás eventos van detrás de este según la hora real (L8). */
   const sync = async (event: MatchEvent) => {
@@ -112,20 +118,34 @@ export function createTimelineView(
   // --- Búsqueda ---
 
   const typeFilter = select('Todos', Object.entries(EVENT_LABELS));
-  const teamFilter = select('Todos', TEAMS.map((team) => [team, teams[team].name]));
-  const setFilter = select('Todos', rules.sets.map((_, index) => [String(index + 1), `Set ${index + 1}`]));
+  const teamFilter = segmented(
+    'Equipo',
+    'timeline-team',
+    [['', 'Todos'], ...TEAMS.map((team) => [team, teams[team].name] as const)],
+    '',
+  );
+  const setFilter = segmented(
+    'Set',
+    'timeline-set',
+    [['', 'Todos'], ...rules.sets.map((_, index) => [String(index + 1), String(index + 1)] as const)],
+    '',
+  );
   const textFilter = element('input', { type: 'search', autocomplete: 'off', placeholder: '18:30 o 18-20' });
   const textError = errorMessage('timeline-search-error', textFilter);
   // Desde el aviso de «Generar vídeo» se llega con estos eventos solos.
   const problemsFilter = element('input', { type: 'checkbox', checked: timeProblems });
   const filters = element(
     'form',
-    { className: 'toolbar', role: 'search' },
-    field('Tipo', typeFilter),
-    field('Equipo', teamFilter),
-    field('Set', setFilter),
-    field('Tiempo o marcador', textFilter),
-    choice(problemsFilter, 'Solo con problemas de tiempo'),
+    { role: 'search' },
+    listGroup(
+      'Buscar',
+      row('Tipo', typeFilter),
+      segmentedRow('Equipo', teamFilter),
+      segmentedRow('Set', setFilter),
+      row('Tiempo o marcador', textFilter),
+      textError.node,
+      choice(problemsFilter, 'Solo con problemas de tiempo'),
+    ),
   );
   filters.addEventListener('submit', (event) => event.preventDefault());
   filters.addEventListener('input', () => showRows());
@@ -137,19 +157,30 @@ export function createTimelineView(
 
   const amount = element('input', { autocomplete: 'off', placeholder: '1,5 o -2' });
   const amountError = errorMessage('timeline-shift-error', amount);
-  const scope = element(
-    'select',
-    {},
-    element('option', { value: 'selected' }, 'Los marcados'),
-    element('option', { value: 'from' }, 'Desde el primero marcado'),
-    element('option', { value: 'all' }, 'Todos'),
+  const scope = segmented(
+    'Eventos',
+    'timeline-scope',
+    [
+      ['selected', 'Los marcados'],
+      ['from', 'Desde el primero marcado'],
+      ['all', 'Todos'],
+    ],
+    'selected',
   );
   const shiftForm = element(
     'form',
-    { className: 'toolbar', noValidate: true },
-    field('Desplazar (segundos)', amount),
-    field('Eventos', scope),
-    element('button', {}, 'Desplazar'),
+    { noValidate: true },
+    listGroup(
+      'Desplazar',
+      row('Desplazar (segundos)', amount),
+      amountError.node,
+      segmentedRow('Eventos', scope),
+      element(
+        'div',
+        { className: 'ios-row' },
+        element('button', { className: 'button button--tinted' }, 'Desplazar'),
+      ),
+    ),
   );
   shiftForm.addEventListener('submit', (submit) => {
     submit.preventDefault();
@@ -187,11 +218,11 @@ export function createTimelineView(
     message.textContent = '';
     store.redo();
   });
-  const removeButton = button('', () => remove(selected));
-  removeButton.className = 'danger';
+  const removeButton = button('', () => removeEventsOf(selected));
+  removeButton.className = 'button button--destructive';
   const addButton = button('Añadir al final', () => void insert(project().events.length));
 
-  const outOfOrder = element('p');
+  const outOfOrder = element('p', { className: 'notice' });
   const sortWarning = element(
     'div',
     { className: 'card sort-warning' },
@@ -200,9 +231,9 @@ export function createTimelineView(
   );
   const summary = element('p', { className: 'muted', role: 'status' });
 
-  // --- Tabla ---
+  // --- Lista ---
 
-  const selectAll = element('input', { type: 'checkbox', ariaLabel: 'Marcar todos los que se muestran' });
+  const selectAll = element('input', { type: 'checkbox' });
   selectAll.addEventListener('change', () => {
     for (const { event } of visible) {
       if (selectAll.checked) selected.add(event.id);
@@ -210,23 +241,15 @@ export function createTimelineView(
     }
     showRows();
   });
-  const body = element('tbody');
-  const table = element(
-    'table',
-    { className: 'timeline' },
-    element(
-      'thead',
-      {},
-      element(
-        'tr',
-        {},
-        element('th', {}, selectAll),
-        ...COLUMNS.map((column) => element('th', { scope: 'col' }, column)),
-      ),
-    ),
-    body,
+  const selectAllRow = element(
+    'label',
+    { className: 'ios-row timeline__all' },
+    selectAll,
+    element('span', {}, 'Marcar todos los que se muestran'),
   );
-  const empty = element('p', { className: 'muted' });
+  const body = element('ol', { className: 'timeline__events', ariaLabel: 'Eventos' });
+  const table = element('div', { className: 'timeline ios-list' }, selectAllRow, body);
+  const empty = element('p', { className: 'empty' });
 
   const showSelection = () => {
     removeButton.textContent = `Eliminar marcados (${selected.size})`;
@@ -248,9 +271,9 @@ export function createTimelineView(
       (step) => search.matches(step) && (!problemsFilter.checked || hasTimeProblem(step)),
     );
 
-    // La tabla se rehace entera: hay que devolver el foco al control que lo tenía.
+    // La lista se rehace entera: hay que devolver el foco al control que lo tenía.
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
-    body.replaceChildren(...visible.flatMap(rowsFor));
+    body.replaceChildren(...visible.map(rowFor));
     if (focused) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 
     table.hidden = visible.length === 0;
@@ -265,7 +288,7 @@ export function createTimelineView(
     showSelection();
   };
 
-  function rowsFor(step: CheckedStep): HTMLTableRowElement[] {
+  function rowFor(step: CheckedStep): HTMLLIElement {
     const { event, state, issues } = step;
     const { set } = state;
     const index = steps.indexOf(step);
@@ -295,36 +318,49 @@ export function createTimelineView(
     // Con una búsqueda, el vecino puede estar oculto y parecería que no pasa nada.
     up.disabled = filtering() || index === 0;
     down.disabled = filtering() || index === steps.length - 1;
+    const remove = action('remove', '✕', 'Eliminar', () => removeEventsOf([event.id]));
+    remove.className = 'button button--destructive';
 
-    const row = element(
-      'tr',
-      { className: issues.length ? 'has-issues' : '' },
-      element('td', {}, check),
-      element('td', {}, event.videoTimeMs === null ? '—' : formatTime(event.videoTimeMs)),
-      element('td', {}, describeType(event)),
-      element('td', {}, 'team' in event ? teams[event.team].name : '—'),
-      element('td', {}, set ? String(set.setNumber) : '—'),
-      element('td', {}, set ? `${set.score.A}-${set.score.B}` : '—'),
-      element('td', {}, set ? teams[set.serving].name : '—'),
+    const team = 'team' in event ? ` · ${teams[event.team].name}` : '';
+    const detail = set
+      ? `Set ${set.setNumber} · ${set.score.A}-${set.score.B} · Saca ${teams[set.serving].name}`
+      : '';
+    return element(
+      'li',
+      { className: 'timeline__event' },
+      element('label', { className: 'timeline__check' }, check),
       element(
-        'td',
-        { className: 'row-actions' },
+        'span',
+        { className: 'timeline__time numeric' },
+        event.videoTimeMs === null ? '—' : formatTime(event.videoTimeMs),
+      ),
+      element(
+        'div',
+        { className: 'timeline__info' },
+        element('span', { className: 'timeline__type' }, `${describeType(event)}${team}`),
+        element('span', { className: 'timeline__detail numeric' }, detail),
+      ),
+      element(
+        'div',
+        { className: 'timeline__actions' },
         ...watchButton(event, action),
         action('sync', '◎', 'Situar en el vídeo', () => void sync(event)),
         action('edit', '✎', 'Editar', () => void edit(event)),
         action('insert', '＋', 'Insertar antes de', () => void insert(index)),
         up,
         down,
-        action('remove', '✕', 'Eliminar', () => remove([event.id])),
+        remove,
       ),
+      ...(issues.length > 0
+        ? [
+            element(
+              'div',
+              { className: 'timeline__issues' },
+              ...issues.map((issue) => element('span', { className: 'pill pill--warning' }, `⚠ ${issue.message}`)),
+            ),
+          ]
+        : []),
     );
-    if (issues.length === 0) return [row];
-    const cell = element(
-      'td',
-      { colSpan: COLUMNS.length },
-      ...issues.map((issue) => element('div', {}, `⚠ ${issue.message}`)),
-    );
-    return [row, element('tr', { className: 'issues' }, element('td'), cell)];
   }
 
   /** Con un vídeo abierto, para ir al momento del evento. */
@@ -370,13 +406,13 @@ export function createTimelineView(
     'div',
     { className: 'timeline-view' },
     ...(playerPanel ?? []),
-    element('div', { className: 'card' }, filters, textError.node),
-    element('div', { className: 'card' }, shiftForm, amountError.node),
+    filters,
+    shiftForm,
     sortWarning,
     element('div', { className: 'actions' }, undoButton, redoButton, addButton, removeButton),
     summary,
     message,
-    element('div', { className: 'table-scroll' }, table),
+    table,
     empty,
   );
   if (player) keepFocusOnClick(node);
@@ -420,7 +456,7 @@ function select(all: string, options: readonly (readonly [string, string])[]): H
 }
 
 function button(label: string, onClick: () => void): HTMLButtonElement {
-  const node = element('button', { type: 'button' }, label);
+  const node = element('button', { type: 'button', className: 'button button--tinted' }, label);
   node.addEventListener('click', onClick);
   return node;
 }
