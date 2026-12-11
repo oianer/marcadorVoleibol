@@ -1,33 +1,15 @@
+/*
+ * «Cronología»: el vídeo, los filtros y el desplazamiento como listas agrupadas, y los eventos como
+ * filas, con los avisos en píldoras. Las cifras, tabulares.
+ */
 .timeline-view {
   display: grid;
-  /* Que una tabla ancha se desplace en su caja y no ensanche la página. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
-.timeline-view > p {
-  margin: 0;
-}
-
-.timeline-view > p:empty {
-  position: absolute;
-}
-
-.timeline-view > .actions {
-  margin-top: 0;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem;
-}
-
-.toolbar label {
-  display: grid;
-  flex: 1 1 10rem;
-  gap: 0.25rem;
+.timeline-view .ios-group {
+  margin-bottom: 0;
 }
 
 .sort-warning {
@@ -35,54 +17,112 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
-.sort-warning p {
+.timeline__events {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.table-scroll {
-  overflow-x: auto;
+.timeline__all {
+  gap: var(--space-3);
+  font-size: var(--font-note);
 }
 
-.timeline {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+/* Marcar | tiempo | qué pasó | acciones; los avisos, debajo, a todo el ancho. */
+.timeline__event {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check time info actions'
+    '. issues issues issues';
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
 }
 
-.timeline th,
-.timeline td {
-  padding: 0.35rem 0.4rem;
-  text-align: left;
-  white-space: nowrap;
+.timeline__event + .timeline__event::before,
+.timeline__events::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--space-4);
+  border-top: var(--hairline) solid var(--separator);
 }
 
-.timeline tbody tr:not(.issues),
-.timeline thead tr {
-  border-top: 1px solid var(--border);
+.timeline__events {
+  position: relative;
 }
 
-.timeline input[type='checkbox'] {
-  width: 1.1rem;
-  min-height: 1.1rem;
-  accent-color: var(--accent);
+.timeline__events:empty::before {
+  content: none;
 }
 
-.timeline .row-actions {
+.timeline__check {
+  grid-area: check;
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: var(--tap-min);
+}
+
+.timeline__time {
+  grid-area: time;
+  min-width: 4.5rem;
+  font-weight: 600;
+}
+
+.timeline__info {
+  grid-area: info;
+  display: grid;
+  min-width: 0;
+}
+
+.timeline__detail {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.timeline__actions {
+  grid-area: actions;
   display: flex;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
-.timeline .row-actions button {
-  min-width: 2.5rem;
-  padding: 0.25rem;
+.timeline__actions .button {
+  padding: 0;
 }
 
-.timeline .issues td {
-  padding-top: 0;
-  color: var(--accent);
+.timeline__issues {
+  grid-area: issues;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.timeline__issues .pill {
   white-space: normal;
 }
 
+/* En estrecho, las acciones bajan a su propia línea. */
+@media (max-width: 47.99rem) {
+  .timeline__event {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'check time info'
+      'issues issues issues'
+      'actions actions actions';
+  }
+
+  .timeline__actions {
+    justify-content: flex-start;
+    padding-top: var(--space-2);
+  }
+}

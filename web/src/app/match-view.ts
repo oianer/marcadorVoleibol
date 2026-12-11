@@ -1,5 +1,13 @@
 import { element } from '../components/element';
-import { errorMessage, field } from '../components/field';
+import {
+  choice,
+  errorMessage,
+  groupFooter,
+  listGroup,
+  row,
+  segmented,
+  segmentedRow,
+} from '../components/field';
 import { createPresentationPreview } from '../components/presentation-preview';
 import { withBestOf } from '../domain/create-project';
 import {
@@ -57,15 +65,17 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     return input;
   };
 
-  const format = element(
-    'select',
-    {},
-    element('option', { value: '3' }, 'Al mejor de 3 sets'),
-    element('option', { value: '5' }, 'Al mejor de 5 sets'),
+  const format = segmented(
+    'Formato',
+    'match-format',
+    [
+      ['3', 'Mejor de 3 sets'],
+      ['5', 'Mejor de 5 sets'],
+    ],
+    String(rules.bestOf),
   );
-  format.value = String(rules.bestOf);
-  const formatError = errorMessage('match-format-error', format);
-  format.addEventListener('change', () => {
+  const formatError = errorMessage('match-format-error', format.node);
+  format.node.addEventListener('change', () => {
     const project = store.state.project!;
     const bestOf = Number(format.value) as BestOf;
     const changed = withBestOf(project.rules, bestOf);
@@ -81,17 +91,19 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
 
   const form = element(
     'form',
-    { className: 'card form', noValidate: true },
-    field('Nombre del partido (obligatorio)', name),
-    nameError.node,
-    field('Fecha', text('date', 'date')),
-    field('Hora', text('time', 'time')),
-    field('Lugar', text('venue')),
-    field('Competición', text('competition')),
-    field('Categoría', text('category')),
-    field('Texto libre para la portada (una línea)', text('note')),
-    field('Formato', format),
-    formatError.node,
+    { noValidate: true },
+    listGroup(
+      'Partido',
+      row('Nombre del partido (obligatorio)', name),
+      nameError.node,
+      row('Fecha', text('date', 'date')),
+      row('Hora', text('time', 'time')),
+      row('Lugar', text('venue')),
+      row('Competición', text('competition')),
+      row('Categoría', text('category')),
+      row('Texto libre para la portada (una línea)', text('note')),
+    ),
+    listGroup('Formato', segmentedRow('Se juega al', format), formatError.node),
   );
   form.addEventListener('submit', (event) => event.preventDefault());
   return element(
@@ -133,7 +145,7 @@ function presentationCard(
 
   const rows = SCREENS.map(({ kind, label }) => {
     const { enabled, durationMs } = project().presentation[kind];
-    const toggle = element('input', { type: 'checkbox', role: 'switch', checked: enabled });
+    const toggle = element('input', { type: 'checkbox', checked: enabled });
     toggle.addEventListener('change', () => change(kind, { enabled: toggle.checked }));
 
     const seconds = element('input', {
@@ -157,11 +169,10 @@ function presentationCard(
       error('');
     });
 
-    return element(
-      'div',
-      { className: 'presentation-row' },
-      element('label', { className: 'choice' }, toggle, element('span', {}, `${label} en el vídeo`)),
-      field(`Duración de la ${label.toLowerCase()} (segundos)`, seconds),
+    return listGroup(
+      label,
+      choice(toggle, `${label} en el vídeo`),
+      row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds),
       error.node,
     );
   });
@@ -169,10 +180,10 @@ function presentationCard(
   showWarnings();
   return element(
     'section',
-    { className: 'card form' },
-    element('h3', {}, 'Portada (opcional)'),
+    { ariaLabel: 'Portada y alineación' },
+    element('h3', { className: 'visually-hidden' }, 'Portada (opcional)'),
     ...rows,
-    warnings,
+    groupFooter(warnings),
     preview.node,
   );
 }

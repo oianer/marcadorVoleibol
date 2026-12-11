@@ -60,11 +60,11 @@ Comprueba también que el vídeo es el mismo sobre el que anotaste: si se ha rec
 
 ## Salen cuadraditos bajo los equipos
 
-Son las marcas de tiempos muertos. Para quitarlas, desmarca **Marcas de tiempos muertos** en **Diseño**. Los proyectos creados antes de que existieran las muestran apagadas aunque no se anotara ninguno.
+Son las marcas de tiempos muertos. Para quitarlas, apaga **Marcas de tiempos muertos** en **Diseño**. Los proyectos creados antes de que existieran las muestran apagadas aunque no se anotara ninguno.
 
 ## No sale el letrero de tiempo muerto
 
-- En **Diseño**, comprueba que **Letrero de tiempo muerto** está marcado.
+- En **Diseño**, comprueba que **Letrero de tiempo muerto** está activado.
 - En **Cronología**, un tiempo muerto con ⚠ no cuenta: suele ser que supera el máximo del set.
 - El letrero desaparece con el siguiente punto o con el inicio o el final de un set: si están muy seguidos, apenas se ve.
 
@@ -74,7 +74,7 @@ No tiene el nombre elegido en **Nombre que se muestra**, así que sale el comple
 
 ## La alineación no sale en el vídeo
 
-La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equipos**, en **Alineación**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está marcada.
+La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equipos**, en **Alineación**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está activada.
 
 ## No me deja guardar la alineación
 

@@ -6,7 +6,7 @@ import type { PerTeam, Project, Team } from '../domain/project';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { element } from './element';
-import { field } from './field';
+import { segmented, segmentedRow } from './field';
 import { createStage } from './stage';
 
 const KINDS: readonly { kind: PresentationScreenKind; label: string }[] = [
@@ -33,10 +33,11 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     return logos.reduced;
   };
 
-  const select = element(
-    'select',
-    {},
-    ...KINDS.map(({ kind, label }) => element('option', { value: kind }, label)),
+  const screen = segmented(
+    'Vista previa',
+    'presentation-preview',
+    KINDS.map(({ kind, label }) => [kind, label] as const),
+    'cover',
   );
   const picture = element('div', {
     className: 'intro-preview',
@@ -52,7 +53,7 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
   const refresh = async () => {
     const request = ++requests;
     const current = project();
-    const kind = select.value as PresentationScreenKind;
+    const kind = screen.value;
     const design = activeDesign(current);
     stage.showSource(current);
     picture.style.background = design.colors.background;
@@ -80,12 +81,12 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
       error.textContent = 'No se ha podido dibujar la vista previa.';
     }
   };
-  select.addEventListener('change', () => void refresh());
+  screen.node.addEventListener('change', () => void refresh());
 
   const node = element(
     'div',
     { className: 'intro-preview-box' },
-    field('Vista previa', select),
+    element('div', { className: 'ios-list' }, segmentedRow('Vista previa', screen)),
     stage.node,
     message,
     error,

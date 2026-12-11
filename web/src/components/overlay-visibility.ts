@@ -4,7 +4,14 @@ import type { OverlayVisibility } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import type { ProjectStore } from '../services/project-store';
 import { element } from './element';
-import { choice, errorMessage, field, group, radio } from './field';
+import {
+  errorMessage,
+  groupFooter,
+  listGroup,
+  row,
+  segmented,
+  segmentedRow,
+} from './field';
 
 export function createOverlayVisibility(store: ProjectStore): HTMLElement {
   const { overlay } = store.state.project!;
@@ -30,14 +37,26 @@ export function createOverlayVisibility(store: ProjectStore): HTMLElement {
     showSummary();
   };
 
-  const startOption = (value: OverlayVisibility['start'], label: string) => {
-    const input = radio('overlay-start', overlay.start === value);
-    input.addEventListener('change', () => save({ start: value }));
-    return choice(input, label);
-  };
+  const start = segmented<OverlayVisibility['start']>(
+    'Aparece',
+    'overlay-start',
+    [
+      ['first_set_start', 'Con el primer inicio de set'],
+      ['video_start', 'Al comenzar el vídeo'],
+    ],
+    overlay.start,
+  );
+  start.node.addEventListener('change', () => save({ start: start.value }));
 
-  const atEnd = radio('overlay-end', overlay.endMs === null);
-  const atTime = radio('overlay-end', overlay.endMs !== null);
+  const end = segmented(
+    'Desaparece',
+    'overlay-end',
+    [
+      ['video', 'Al acabar el vídeo'],
+      ['time', 'En un tiempo dado'],
+    ],
+    overlay.endMs === null ? 'video' : 'time',
+  );
   const time = element('input', {
     autocomplete: 'off',
     placeholder: '1:30:00',
@@ -52,7 +71,7 @@ export function createOverlayVisibility(store: ProjectStore): HTMLElement {
     return parsed;
   };
   time.addEventListener('input', () => {
-    atTime.checked = true;
+    end.value = 'time';
     timeError('');
     saveTime();
   });
@@ -60,11 +79,12 @@ export function createOverlayVisibility(store: ProjectStore): HTMLElement {
     const parsed = saveTime();
     timeError(parsed.ok ? '' : parsed.error);
   });
-  atTime.addEventListener('change', () => {
-    saveTime();
-    time.focus();
-  });
-  atEnd.addEventListener('change', () => {
+  end.node.addEventListener('change', () => {
+    if (end.value === 'time') {
+      saveTime();
+      time.focus();
+      return;
+    }
     timeError('');
     save({ endMs: null });
   });
@@ -72,20 +92,14 @@ export function createOverlayVisibility(store: ProjectStore): HTMLElement {
   showSummary();
   return element(
     'form',
-    { className: 'card form', noValidate: true, onsubmit: (event) => event.preventDefault() },
-    element('h3', {}, 'Cuándo se ve'),
-    group(
-      'Aparece',
-      startOption('first_set_start', 'Con el primer inicio de set'),
-      startOption('video_start', 'Al comenzar el vídeo'),
+    { noValidate: true, onsubmit: (event) => event.preventDefault() },
+    listGroup(
+      'Cuándo se ve',
+      segmentedRow('Aparece', start),
+      segmentedRow('Desaparece', end),
+      row('Tiempo en que desaparece', time),
+      timeError.node,
     ),
-    group(
-      'Desaparece',
-      choice(atEnd, 'Al acabar el vídeo'),
-      choice(atTime, 'En un tiempo dado'),
-    ),
-    field('Tiempo en que desaparece', time),
-    timeError.node,
-    summary,
+    groupFooter(summary),
   );
 }

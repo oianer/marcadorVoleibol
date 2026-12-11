@@ -1,5 +1,11 @@
 import { element } from '../components/element';
-import { errorMessage, field, group, numberInput } from '../components/field';
+import {
+  choice,
+  errorMessage,
+  listGroup,
+  numberInput,
+  row,
+} from '../components/field';
 import { MAX_PLAYER_NUMBER, MAX_PLAYERS, playerProblems } from '../domain/presentation';
 import type { Player, Team, TeamColors, TeamId } from '../domain/project';
 import { loadLogo } from '../services/logo-loader';
@@ -57,19 +63,22 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): HTMLEle
     input.addEventListener('input', () =>
       save(({ colors }) => ({ colors: { ...colors, [key]: input.value } })),
     );
-    return field(label, input);
+    return row(label, input);
   };
 
   return element(
     'form',
-    { className: 'card form', noValidate: true, onsubmit: (event) => event.preventDefault() },
-    element('h3', {}, `Equipo ${id}`),
-    field('Nombre', name.input),
-    name.message.node,
-    field('Abreviatura', abbreviation.input),
-    abbreviation.message.node,
-    field('Nombre corto para el marcador (opcional)', shortName),
-    group('Colores', ...COLORS.map(color)),
+    { noValidate: true, onsubmit: (event) => event.preventDefault() },
+    element('h3', { className: 'team-title' }, `Equipo ${id}`),
+    listGroup(
+      'Nombres',
+      row('Nombre', name.input),
+      name.message.node,
+      row('Abreviatura', abbreviation.input),
+      abbreviation.message.node,
+      row('Nombre corto para el marcador (opcional)', shortName),
+    ),
+    listGroup('Colores', ...COLORS.map(color)),
     logoControls(store, id, signal, (logo) => save(() => ({ logo }))),
     playerControls(id, team.players, (players) => save(() => ({ players }))),
   );
@@ -98,10 +107,14 @@ function playerControls(
     libero,
     captain,
   }));
-  const list = element('ul', { className: 'players' });
+  const list = element('ul', { className: 'players ios-list' });
   const errors = element('ul', { className: 'error', role: 'alert' });
-  const add = element('button', { type: 'button' }, 'Añadir a la alineación');
-  const count = element('p', { className: 'muted' });
+  const add = element(
+    'button',
+    { type: 'button', className: 'button button--tinted' },
+    'Añadir a la alineación',
+  );
+  const count = element('p', { className: 'ios-group__footer' });
 
   const parsed = (): Player[] =>
     rows.map(({ number, name, libero, captain }) => ({
@@ -174,7 +187,11 @@ function playerControls(
           const target = index + offset;
           const button = element(
             'button',
-            { type: 'button', ariaLabel: `${label} la fila ${index + 1}` },
+            {
+              type: 'button',
+              className: 'button button--tinted',
+              ariaLabel: `${label} la fila ${index + 1}`,
+            },
             offset < 0 ? '↑' : '↓',
           );
           button.disabled = target < 0 || target >= rows.length;
@@ -187,7 +204,11 @@ function playerControls(
         };
         const remove = element(
           'button',
-          { type: 'button', className: 'danger', ariaLabel: `Quitar la fila ${index + 1}` },
+          {
+            type: 'button',
+            className: 'button button--destructive',
+            ariaLabel: `Quitar la fila ${index + 1}`,
+          },
           'Quitar',
         );
         remove.addEventListener('click', () => {
@@ -203,8 +224,8 @@ function playerControls(
           element(
             'div',
             { className: 'player-actions' },
-            element('label', { className: 'choice' }, captain, element('span', {}, 'Capitán/a')),
-            element('label', { className: 'choice' }, libero, element('span', {}, 'Líbero')),
+            choice(captain, 'Capitán/a'),
+            choice(libero, 'Líbero'),
             move('Subir', -1),
             move('Bajar', 1),
             remove,
@@ -228,8 +249,8 @@ function playerControls(
   check();
   return element(
     'div',
-    { className: 'players-editor', role: 'group', ariaLabel: `Alineación del equipo ${id}` },
-    element('span', { className: 'group-title' }, 'Alineación'),
+    { className: 'players-editor ios-group', role: 'group', ariaLabel: `Alineación del equipo ${id}` },
+    element('span', { className: 'ios-group__title' }, 'Alineación'),
     list,
     count,
     errors,
@@ -244,14 +265,20 @@ function logoControls(
   save: (logo: Team['logo']) => void,
 ): HTMLElement {
   const preview = element('img', { className: 'logo-preview', alt: `Escudo del equipo ${id}` });
-  const none = element('p', { className: 'muted' }, 'Sin escudo.');
+  const none = element('p', { className: 'ios-row muted' }, 'Sin escudo.');
   const input = element('input', {
     type: 'file',
     accept: '.png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml',
   });
   const error = errorMessage(`team-${id}-logo-error`, input);
-  const remove = element('button', { type: 'button', className: 'danger' }, 'Quitar escudo');
+  const remove = element(
+    'button',
+    { type: 'button', className: 'button button--destructive' },
+    'Quitar escudo',
+  );
 
+  // La fila entera, para que sin escudo no quede vacía.
+  const box = element('div', { className: 'logo ios-row' }, preview, remove);
   let url = '';
   const release = () => {
     if (url) URL.revokeObjectURL(url);
@@ -267,6 +294,7 @@ function logoControls(
     preview.hidden = !logo;
     remove.hidden = !logo;
     none.hidden = !!logo;
+    box.hidden = !logo;
   };
   signal.addEventListener('abort', release);
 
@@ -300,13 +328,16 @@ function logoControls(
   });
 
   show();
-  return element(
-    'div',
-    { className: 'logo' },
-    field('Escudo (PNG, JPEG, WebP o SVG, hasta 10 MB)', input),
+  return listGroup(
+    'Escudo',
+    element(
+      'label',
+      { className: 'ios-row ios-row--stacked' },
+      element('span', {}, 'Escudo (PNG, JPEG, WebP o SVG, hasta 10 MB)'),
+      input,
+    ),
     error.node,
-    preview,
+    box,
     none,
-    remove,
   );
 }

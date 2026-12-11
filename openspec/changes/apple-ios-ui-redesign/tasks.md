@@ -34,11 +34,11 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 6. Configuración, gestión y vídeo
 
-- [ ] 6.1 «Partido», «Equipos» y «Sets» como listas agrupadas con interruptores y segmentados; verificar crear, editar y eliminar equipos, escudos y alineación
-- [ ] 6.2 «Cronología» con filas de lista, píldoras para avisos, cifras tabulares en tiempos y filtros segmentados; verificar buscar, filtrar, editar, insertar, desplazar y sincronizar eventos
-- [ ] 6.3 «Diseño» con listas agrupadas por bloque (formato, elementos visibles, apariencia, posición, inicio y fin) junto al escenario; verificar que cada control actualiza la vista previa al instante
-- [ ] 6.4 «Vídeo» del `.exe`: ajustes en lista agrupada, progreso y resultado; verificar generar, cancelar y abrir la carpeta con `build.ps1` y `smoke-test.ps1`
-- [ ] 6.5 Lista de proyectos, importación por ZIP y por código y exportación; verificar los escenarios de `project-management` y `project-import-export`; borrar `base.css` y las hojas antiguas ya vacías
+- [x] 6.1 «Partido», «Equipos» y «Sets» como listas agrupadas con interruptores y segmentados; verificar crear, editar y eliminar equipos, escudos y alineación
+- [x] 6.2 «Cronología» con filas de lista, píldoras para avisos, cifras tabulares en tiempos y filtros segmentados; verificar buscar, filtrar, editar, insertar, desplazar y sincronizar eventos
+- [x] 6.3 «Diseño» con listas agrupadas por bloque (formato, elementos visibles, apariencia, posición, inicio y fin) junto al escenario; verificar que cada control actualiza la vista previa al instante
+- [x] 6.4 «Vídeo» del `.exe`: ajustes en lista agrupada, progreso y resultado; verificar generar, cancelar y abrir la carpeta con `build.ps1` y `smoke-test.ps1`
+- [x] 6.5 Lista de proyectos, importación por ZIP y por código y exportación; verificar los escenarios de `project-management` y `project-import-export`; borrar `base.css` y las hojas antiguas ya vacías
 
 ## 7. Acabado televisivo del marcador
 

@@ -3,7 +3,7 @@ import type { SyncScope } from '../domain/event-list';
 import type { Milliseconds } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import { element } from './element';
-import { choice, errorMessage, field, group, radio } from './field';
+import { errorMessage, field, segmented } from './field';
 
 export interface SyncDialogOptions {
   /** Como «punto de Leonas». */
@@ -31,8 +31,15 @@ export function syncDialog({
     value: videoTimeMs === null ? '' : formatTime(videoTimeMs),
   });
   const timeError = errorMessage('sync-time-error', time);
-  const all = radio('sync-scope', true);
-  const from = radio('sync-scope', false);
+  const scope = segmented<SyncScope>(
+    'Eventos que se sitúan',
+    'sync-scope',
+    [
+      ['all', 'Todos'],
+      ['from', 'Este y los siguientes'],
+    ],
+    'all',
+  );
   const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
   const form = element(
     'form',
@@ -45,7 +52,8 @@ export function syncDialog({
     ),
     field('Momento del vídeo', time),
     timeError.node,
-    group('Eventos que se sitúan', choice(all, 'Todos'), choice(from, 'Este y los siguientes')),
+    element('span', { ariaHidden: 'true' }, 'Eventos que se sitúan'),
+    scope.node,
     element(
       'div',
       { className: 'actions' },
@@ -68,7 +76,7 @@ export function syncDialog({
         time.focus();
         return;
       }
-      result = { videoTimeMs: parsed.ms, scope: from.checked ? 'from' : 'all' };
+      result = { videoTimeMs: parsed.ms, scope: scope.value };
       close();
     });
     time.addEventListener('input', () => timeError(''));

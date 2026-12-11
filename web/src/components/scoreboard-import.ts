@@ -46,7 +46,6 @@ export function createScoreboardImport(store: ProjectStore, signal: AbortSignal)
 
   const { nodes } = disclosureGroup()([importIcon(), 'Importar marcador'], [zip, live]);
   const [button, panel] = nodes as [HTMLButtonElement, HTMLElement];
-  button.classList.add('with-icon');
   panel.classList.add('player-import');
   return { button, panel };
 }

@@ -48,19 +48,19 @@ export function createDisputedView(
   const projectList = (projects: Project[]): HTMLElement =>
     projects.length === 0
       ? element('p', { className: 'empty' }, 'Todavía no hay proyectos. Crea el primero.')
-      : element('ul', { className: 'project-list' }, ...projects.map(projectItem));
+      : element('ul', { className: 'project-list ios-list' }, ...projects.map(projectItem));
 
   const projectItem = (project: Project): HTMLElement => {
     const { name, date, competition, category } = project.match;
 
-    const duplicate = element('button', { type: 'button' }, 'Duplicar');
+    const duplicate = element('button', { type: 'button', className: 'button button--tinted' }, 'Duplicar');
     duplicate.addEventListener('click', () => {
       duplicate.disabled = true;
       // Si el guardado falla, la copia sigue en la lista y lo avisa el aviso de guardado.
       void store.add(duplicateProject(project)).then(refresh);
     });
 
-    const copy = element('button', { type: 'button' }, 'Exportar ZIP');
+    const copy = element('button', { type: 'button', className: 'button button--tinted' }, 'Exportar ZIP');
     copy.addEventListener('click', async () => {
       copy.disabled = true;
       status.textContent = '';
@@ -75,7 +75,7 @@ export function createDisputedView(
       copy.disabled = false;
     });
 
-    const remove = element('button', { type: 'button', className: 'danger' }, 'Eliminar');
+    const remove = element('button', { type: 'button', className: 'button button--destructive' }, 'Eliminar');
     remove.addEventListener('click', async () => {
       const confirmed = await confirmDialog(
         `¿Eliminar el proyecto «${name}»? No se puede deshacer.`,
@@ -97,13 +97,13 @@ export function createDisputedView(
     const details = [formatDate(date), competition, category].filter(Boolean).join(' · ');
     return element(
       'li',
-      { className: 'card' },
+      { className: 'project-item' },
       element('h3', {}, name),
       ...(details ? [element('p', { className: 'muted' }, details)] : []),
       element(
         'div',
         { className: 'actions' },
-        element('a', { className: 'button primary', href: projectHash(project.id) }, 'Abrir'),
+        element('a', { className: 'button button--filled', href: projectHash(project.id) }, 'Abrir'),
         duplicate,
         copy,
         remove,

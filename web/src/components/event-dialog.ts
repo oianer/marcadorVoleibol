@@ -5,7 +5,7 @@ import type { PerTeam, Score, Team, TeamId } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import { isValidScore, MAX_TIMEOUTS, validateSetStart } from '../domain/volleyball-rules';
 import { element } from './element';
-import { choice, field, group, numberInput, radio, readNumber } from './field';
+import { field, group, numberInput, readNumber, segmented } from './field';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -159,10 +159,15 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
   });
 
   function teamChoice(label: string, selected: TeamId) {
-    const inputs = { A: radio('event-team', selected === 'A'), B: radio('event-team', selected === 'B') };
+    const control = segmented(
+      label,
+      'event-team',
+      TEAMS.map((team) => [team, teams[team].name] as const),
+      selected,
+    );
     return {
-      node: group(label, ...TEAMS.map((team) => choice(inputs[team], teams[team].name))),
-      read: (): TeamId => (inputs.A.checked ? 'A' : 'B'),
+      node: element('div', { className: 'form' }, element('span', { ariaHidden: 'true' }, label), control.node),
+      read: (): TeamId => control.value,
     };
   }
 

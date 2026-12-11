@@ -19,7 +19,7 @@ import {
 import { formatTime } from '../domain/video-time';
 import type { VideoPlayer } from '../services/video-player';
 import { element } from './element';
-import { field } from './field';
+import { row } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 import { createStage } from './stage';
 
@@ -91,7 +91,7 @@ export function createDesignPreview(
     'Mover el marcador: arrástralo o usa las flechas; con Mayús, a saltos mayores',
   );
   frame.append(picture, handle);
-  const caption = element('p', { className: 'muted', role: 'status' });
+  const caption = element('p', { className: 'ios-group__footer', role: 'status' });
 
   const stack = element('div', { className: 'preview-stack' });
   stack.append(frame);
@@ -263,7 +263,7 @@ export function createDesignPreview(
   return {
     /** Sueltos, para que el fotograma pueda quedarse fijo al desplazar la página. */
     nodes: [
-      element('div', { className: 'card toolbar' }, field('Resolución', resolution), field('Momento', moment)),
+      element('div', { className: 'ios-list' }, row('Resolución', resolution), row('Momento', moment)),
       screen,
       caption,
     ],

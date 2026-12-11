@@ -50,7 +50,7 @@ export function createLiveImportForm(
     spellcheck: false,
     placeholder: 'K7M3QX o el enlace para seguirlo',
   });
-  const search = element('button', { className: 'primary' }, 'Buscar');
+  const search = element('button', { className: 'button button--tinted' }, 'Buscar');
   const error = errorMessage('live-import-error', input);
   const progress = element('p', { className: 'muted', role: 'status' });
   const found = element('div', { className: 'live-import' });
@@ -99,7 +99,7 @@ export function createLiveImportForm(
 
     const options = target.singleSet ? oneOfMatchOrSet(sets) : matchOrSets(sets);
     const choiceError = element('p', { className: 'error', role: 'alert' });
-    const confirm = element('button', { type: 'button', className: 'primary' }, 'Importar');
+    const confirm = element('button', { type: 'button', className: 'button button--filled' }, 'Importar');
 
     confirm.addEventListener('click', async () => {
       const chosen = options.read();
