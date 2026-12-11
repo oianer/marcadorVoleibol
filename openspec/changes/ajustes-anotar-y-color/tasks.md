@@ -5,7 +5,7 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 ## 1. Cabecera y contraste al anotar
 
 - [ ] 1.1 Botones de la cabecera con fondo, estado al pasar por encima y al pulsar (D1)
-- [ ] 1.2 Sol/luna junto a «Volver» (D2)
+- [ ] 1.2 Sol/luna y ajustes centrados en vertical entre el botón de arriba y el recuadro de puntos (D2); medir las dos distancias en el navegador
 - [ ] 1.3 Deshacer y Rehacer en oscuro (D3)
 - [ ] 1.4 Verificar «Botones de la cabecera» y «Deshacer y Rehacer en los dos temas» a 640 × 360 y 360 × 640, en claro y oscuro, también con el partido terminado
 - [ ] 1.5 Documentación; `npm test`, `npm run lint` y `npm run build` en `web/`

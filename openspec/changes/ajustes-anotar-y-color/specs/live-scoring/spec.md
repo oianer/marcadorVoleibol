@@ -3,11 +3,15 @@
 ## ADDED Requirements
 
 ### Requirement: Botones de la cabecera
-En la cabecera de anotar, «Volver», el cambio de tema, los ajustes y «Compartir» MUST verse como botones en todo momento, distinguibles del texto y del resultado, y MUST cambiar de aspecto al pasar por encima y al pulsarlos. El cambio de tema MUST estar junto a «Volver».
+En la cabecera de anotar, «Volver», el cambio de tema, los ajustes y «Compartir» MUST verse como botones en todo momento, distinguibles del texto y del resultado, y MUST cambiar de aspecto al pasar por encima y al pulsarlos. Cuando el cambio de tema y los ajustes van debajo de «Volver» y de «Compartir», cada uno MUST quedar centrado en vertical entre ese botón y el recuadro de puntos.
 
 #### Scenario: Móvil
 - **WHEN** se abre la pantalla de anotar en un móvil, en horizontal o en vertical
-- **THEN** los cuatro tienen un fondo de botón, y el sol o la luna está pegado a «Volver»
+- **THEN** los cuatro tienen un fondo de botón
+
+#### Scenario: Sol/luna y ajustes centrados
+- **WHEN** la cabecera ocupa dos filas
+- **THEN** el sol o la luna está a la misma distancia de «Volver» que del recuadro de puntos, y los ajustes a la misma distancia de «Compartir» que del recuadro
 
 #### Scenario: Pulsar
 - **WHEN** se mantiene pulsado «Compartir»

@@ -6,7 +6,7 @@ Con el uso en móvil han salido detalles que rompen la coherencia con el estilo 
 
 ## What Changes
 
-- **Cabecera de anotar**: «Volver», «Compartir», el sol/luna y los ajustes con forma de botón visible (fondo suave siempre, más marcado al pasar por encima y al pulsar); el sol/luna, pegado a «Volver».
+- **Cabecera de anotar**: «Volver», «Compartir», el sol/luna y los ajustes con forma de botón visible (fondo suave siempre, más marcado al pasar por encima y al pulsar); el sol/luna y los ajustes, centrados en vertical entre «Volver» o «Compartir» y el recuadro de puntos.
 - **Deshacer y Rehacer** legibles en oscuro, con el mismo rojo y verde que en claro.
 - **Compartir el partido**: «Cerrar» centrado; el mensaje al compartir el enlace para seguir dice «Sigue el partido <Local> – <Visitante>: <enlace>».
 - **Portada**: lo que despliega «Seguir un partido» usa la misma tipografía que el resto.

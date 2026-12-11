@@ -22,9 +22,9 @@ Clase `live-top-button` para los cuatro: fondo `--bg-surface-secondary` en círc
 
 Alternativa descartada: fondo solo al pulsar, que en móvil no se ve hasta tocar.
 
-### D2. Sol/luna junto a «Volver»
+### D2. Sol/luna y ajustes centrados en su hueco
 
-En `.live-top`, `back` y `themeToggle` van en un mismo grupo a la izquierda con `gap: var(--space-1)`, igual que `settings` y `share` a la derecha. El resultado queda centrado en el espacio restante. Vale para horizontal y vertical.
+Cuando la cabecera ocupa dos filas, el sol/luna está debajo de «Volver» y los ajustes debajo de «Compartir», más cerca del recuadro de puntos que del botón de arriba. Cada uno MUST quedar centrado en vertical entre el botón de encima y el borde superior del recuadro de puntos: misma distancia arriba y abajo, medida en el navegador, no a ojo. Se consigue con la rejilla de `.live-top` (fila propia con márgenes iguales o `align-self: center` en el hueco), sin mover «Volver», «Compartir», el resultado ni el recuadro. En la franja de una sola línea (horizontal bajo) no hay hueco vertical y no cambia.
 
 ### D3. Deshacer y Rehacer en oscuro
 
