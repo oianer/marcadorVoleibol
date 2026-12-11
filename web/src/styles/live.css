@@ -141,6 +141,16 @@ main.live-main {
   visibility: hidden;
 }
 
+/* El título del fin de partido solo se ve en horizontal (ver más abajo). */
+.live-result-final {
+  display: none;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
 .live-result-label {
   color: var(--text-secondary);
   font-size: 0.6875rem;
@@ -455,6 +465,11 @@ main.live-main {
   gap: var(--space-2);
 }
 
+/* Pantalla completa: solo en horizontal, abajo en el centro de la columna central. */
+.live-fullscreen {
+  display: none;
+}
+
 /* Fin del partido: la ventana va donde estaban las dos zonas y el intercambiar. */
 .live-summary {
   grid-column: first-start / second-end;
@@ -602,18 +617,22 @@ main.live-main {
 
 /*
  * Horizontal (D7): una franja de iconos arriba y, debajo, los equipos a toda la altura a izquierda y
- * derecha, con el set, el intercambiar, «Deshacer» y «Rehacer» y los avisos en una columna central.
+ * derecha, con el set, el intercambiar, «Deshacer» y «Rehacer» en una columna central, centrados en
+ * vertical entre la franja y el borde inferior: dos huecos elásticos iguales. Los avisos van en el de
+ * arriba, pegados al grupo, y «Maximizar» en el de abajo, centrado, para que, con ellos o sin
+ * ellos, el grupo no se mueva.
  */
 @media (orientation: landscape) and (max-height: 30rem) {
   .live {
     grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 10rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
     grid-template-areas:
       'top top top'
+      'first msg second'
       'first set second'
       'first swap second'
       'first bar second'
-      'first msg second';
+      'first full second';
   }
 
   .live-top {
@@ -668,14 +687,56 @@ main.live-main {
     transform: rotate(90deg);
   }
 
-  /* Terminado: el resultado a la izquierda y los botones en la columna de la derecha. */
+  /*
+   * Terminado: el resultado ocupa todo el ancho y los botones van en una fila debajo. El título pasa a
+   * la franja, en el sitio del resultado en sets; el de la ventana se oculta.
+   */
   .live:has(.live-summary:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 10rem);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'top top'
-      'summary bar'
-      'summary msg';
+      'top'
+      'summary'
+      'msg'
+      'bar';
+  }
+
+  /* Sin avisos, la fila de los avisos no deja un hueco más entre el resultado y los botones. */
+  .live:has(.live-summary:not([hidden])):has(.live-status:empty):has(.live-warning:empty):has(.live-notice:empty)
+    .live-messages {
+    margin-top: calc(-1 * var(--space-2));
+  }
+
+  .live-result--gone {
+    visibility: visible;
+    background: transparent;
+  }
+
+  .live-result--gone > :not(.live-result-final) {
+    display: none;
+  }
+
+  .live-result--gone > .live-result-final {
+    display: block;
+  }
+
+  .live .match-end__title {
+    display: none;
+  }
+
+  /* Terminado, «Maximizar» comparte fila con los botones: a su derecha, en el hueco que se le reserva. */
+  .live:has(.live-summary:not([hidden])) .live-fullscreen {
+    grid-area: bar;
+    justify-self: end;
+  }
+
+  .live:has(.live-summary:not([hidden])) .live-bar {
+    justify-self: center;
+    width: min(24rem, 100% - 17rem);
+  }
+
+  .live:has(.live-summary:not([hidden])) .live-actions {
+    grid-auto-flow: column;
   }
 
   .live-summary {
@@ -700,9 +761,19 @@ main.live-main {
   }
 
   .live-messages {
-    align-content: start;
+    align-content: end;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .live-fullscreen {
+    grid-area: full;
+    display: flex;
+    justify-self: center;
+    align-self: end;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    white-space: nowrap;
   }
 
   /* En marcha, en dos líneas si hace falta: «Tiempo muerto» y «· <nombre> · 00:25». */
