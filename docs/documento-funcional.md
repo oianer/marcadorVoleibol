@@ -129,7 +129,7 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | Ruedecita | Bajo **Compartir**. Abre los [ajustes del partido](#ajustes-y-nombres) |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
 | Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, rellena en el equipo que saca (esa zona lleva además un borde, que en claro se rodea de una línea negra). La pastilla y el borde son blancos sobre un color oscuro y negros sobre uno claro (blanco, amarillo…), como el nombre y los puntos. Los puntos quedan en el centro de la zona, a lo ancho y a lo alto, y debajo las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
-| Nombre del equipo | Al tocarlo se puede [cambiar](#ajustes-y-nombres) |
+| Nombre del equipo | Al tocar el nombre escrito se puede [cambiar](#ajustes-y-nombres); el hueco que queda a su derecha no hace nada |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |

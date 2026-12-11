@@ -234,10 +234,10 @@ main.live-main {
   padding: var(--space-1) var(--space-1) 0 var(--space-3);
 }
 
-/* El nombre es un botón: tocarlo lo cambia. */
+/* El nombre es un botón: tocarlo lo cambia. Ocupa solo lo que la palabra, no la fila entera. */
 .live-name {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0;
   border: 0;
@@ -258,6 +258,7 @@ main.live-main {
  */
 .live-serve {
   flex: none;
+  margin-left: auto;
   display: grid;
   place-items: center;
   min-height: var(--tap-min);
