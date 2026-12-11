@@ -104,7 +104,7 @@ En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
-- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**. Los que la nube ya no tiene (caducados a los 30 días sin cambios) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
 - **Volver** regresa a la portada.
 
 Eliminar un partido pide confirmación y lo borra del dispositivo:
