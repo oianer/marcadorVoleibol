@@ -1,6 +1,7 @@
 // Los ajustes de un diseño. Cada cambio válido se aplica al momento.
 import {
   FONT_FAMILIES,
+  type Finish,
   type FontFamily,
   type HorizontalAnchor,
   type NameStyle,
@@ -31,6 +32,11 @@ const LAYOUTS = [
   ['horizontal', 'Horizontal'],
   ['compact', 'Apilado'],
 ] as const;
+
+const FINISHES = [
+  ['broadcast', 'Televisivo'],
+  ['flat', 'Plano'],
+] as const satisfies readonly (readonly [Finish, string])[];
 
 const NAME_STYLES: Record<NameStyle, string> = {
   full: 'Nombre completo',
@@ -144,6 +150,9 @@ export function createDesignControls(
   );
   nameStyle.node.addEventListener('change', () => change(() => ({ nameStyle: nameStyle.value })));
 
+  const finish = segmented('Acabado', 'design-finish', FINISHES, design.finish ?? 'flat');
+  finish.node.addEventListener('change', () => change(() => ({ finish: finish.value })));
+
   const font = element(
     'select',
     {},
@@ -220,9 +229,10 @@ export function createDesignControls(
           ),
         ),
         row('Tipografía', font),
+        segmentedRow('Acabado', finish),
       ),
       footer(
-        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto.',
+        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto. El acabado televisivo añade brillo y un filete a las placas y pone los nombres en mayúsculas.',
       ),
     ),
     section(

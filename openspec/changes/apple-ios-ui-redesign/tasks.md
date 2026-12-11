@@ -42,10 +42,10 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 7. Acabado televisivo del marcador
 
-- [ ] 7.1 Campo opcional `finish` en `ScoreboardDesign`, `optional(…, 'flat')` en `project-parser.ts`, `'broadcast'` en el diseño por defecto de `designs.ts` y control segmentado en «Apariencia»; verificar con pruebas de importación que un diseño sin `finish` se lee como `'flat'` y que se exporta e importa sin pérdida
-- [ ] 7.2 Dibujar en `scoreboard-svg.ts` el brillo, el filete y los nombres en mayúsculas de D8 en los dos formatos; verificar con pruebas que con `'flat'` el SVG es idéntico al actual (`npm run fixtures` sin cambios) y que los nombres largos siguen ajustándose
-- [ ] 7.3 Prueba de Vitest que dibuja marcador, portada y alineación en todas las combinaciones de formato, acabado y elementos visibles y comprueba que solo usan los elementos y atributos de `safe_svg.py`; verificar que falla si se añade un `<linearGradient>`
-- [ ] 7.4 Generar con el `.exe` un vídeo con acabado televisivo y comparar con la vista previa en `svg-comparison`; abrir su ZIP en la v1.2.1 y comprobar que se ve plano; verificar con `pytest` y `smoke-test.ps1`
+- [x] 7.1 Campo opcional `finish` en `ScoreboardDesign`, `optional(…, 'flat')` en `project-parser.ts`, `'broadcast'` en el diseño por defecto de `designs.ts` y control segmentado en «Apariencia»; verificar con pruebas de importación que un diseño sin `finish` se lee como `'flat'` y que se exporta e importa sin pérdida
+- [x] 7.2 Dibujar en `scoreboard-svg.ts` el brillo, el filete y los nombres en mayúsculas de D8 en los dos formatos; verificar con pruebas que con `'flat'` el SVG es idéntico al actual (`npm run fixtures` sin cambios) y que los nombres largos siguen ajustándose
+- [x] 7.3 Prueba de Vitest que dibuja marcador, portada y alineación en todas las combinaciones de formato, acabado y elementos visibles y comprueba que solo usan los elementos y atributos de `safe_svg.py`; verificar que falla si se añade un `<linearGradient>`
+- [x] 7.4 Generar con el `.exe` un vídeo con acabado televisivo y comparar con la vista previa en `svg-comparison`; abrir su ZIP en la v1.2.1 y comprobar que se ve plano; verificar con `pytest` y `smoke-test.ps1`
 
 ## 8. Validación completa
 

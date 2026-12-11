@@ -7,7 +7,6 @@ import type {
   Color,
   FontFamily,
   HorizontalAnchor,
-  NameStyle,
   PerTeam,
   Score,
   ScoreboardDesign,
@@ -101,6 +100,12 @@ const DASH_WIDTH = 0.7;
 const PAIR_GAP = 1.4;
 const STRIP_PADDING = 4;
 const LOSER_OPACITY = 0.55;
+/** Acabado televisivo (D8): brillo arriba, sombra abajo y filete interior de cada placa. */
+const GLOSS_OPACITY = 0.08;
+const SHADE_OPACITY = 0.1;
+const EDGE_INSET = 0.5;
+const EDGE_WIDTH = 0.5;
+const EDGE_OPACITY = 0.18;
 /** Lo que se desvían los cálculos con decimales. */
 const ROUNDING = 1e-6;
 
@@ -299,8 +304,10 @@ function buildBoard(
   }
 
   const draw = (left: number, top: number) => {
+    const background = { x: left, y: top, width, height, rx: radius };
     const parts = [
-      tag('rect', { x: left, y: top, width, height, rx: radius, fill: design.colors.background }),
+      tag('rect', { ...background, fill: design.colors.background }),
+      finishOf(design, background),
     ];
     // Esquinas concéntricas con las del fondo.
     const cellRadius = Math.max(0, radius - inset);
@@ -317,7 +324,7 @@ function buildBoard(
         }
         if (cell.fill !== null) {
           const box = { x, y, width: cell.width, height: rowHeight, rx: cellRadius };
-          parts.push(tag('rect', { ...box, fill: cell.fill }));
+          parts.push(tag('rect', { ...box, fill: cell.fill }), finishOf(design, box));
         }
         parts.push(cell.draw(x, center, lift));
         if (cell.marks) {
@@ -348,6 +355,62 @@ function buildBoard(
     return parts.join('');
   };
   return { width, height, rowHeight, resultSize, draw };
+}
+
+// --- Acabado televisivo (D8) ---
+
+interface Plate {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rx: number;
+}
+
+/**
+ * Lo que se dibuja sobre una placa con el acabado televisivo; nada con el plano. Sin degradados ni
+ * recortes, que `safe_svg.py` no admite: cada mitad es la unión de un rectángulo con las esquinas de
+ * la placa y una franja recta, en un grupo para que la opacidad no se sume donde se solapan.
+ */
+function finishOf(design: ScoreboardDesign, plate: Plate): string {
+  if (design.finish !== 'broadcast' || plate.width <= 0 || plate.height <= 0) return '';
+  const { x, y, width, height } = plate;
+  // Como en SVG, cada radio se limita por su cuenta.
+  const rx = Math.min(plate.rx, width / 2);
+  const ry = Math.min(plate.rx, height / 2);
+  const half = height / 2;
+  // Si el radio pasa de un cuarto del alto, las dos mitades se solapan en el centro: queda un tono
+  // intermedio, como en un degradado.
+  const halfOf = (top: boolean, fill: Color, opacity: number) => {
+    const corners =
+      ry > 0
+        ? tag('rect', { x, y: top ? y : y + height - ry * 2, width, height: ry * 2, rx, ry, fill })
+        : '';
+    const band = half - ry;
+    const straight =
+      band > 0
+        ? tag('rect', { x, y: top ? y + ry : y + half, width, height: band, fill })
+        : '';
+    return tag('g', { opacity }, corners + straight);
+  };
+  const edge =
+    width > EDGE_INSET * 2 && height > EDGE_INSET * 2
+      ? tag('rect', {
+          x: x + EDGE_INSET,
+          y: y + EDGE_INSET,
+          width: width - EDGE_INSET * 2,
+          height: height - EDGE_INSET * 2,
+          rx: Math.max(0, rx - EDGE_INSET),
+          ry: Math.max(0, ry - EDGE_INSET),
+          fill: 'none',
+          stroke: '#ffffff',
+          'stroke-width': EDGE_WIDTH,
+          opacity: EDGE_OPACITY,
+        })
+      : '';
+  return (
+    halfOf(true, '#ffffff', GLOSS_OPACITY) + halfOf(false, '#000000', SHADE_OPACITY) + edge
+  );
 }
 
 // --- Sets anteriores (S3) ---
@@ -472,14 +535,14 @@ function noticeHeight({ sizes }: ScoreboardDesign): number {
 
 /** El del final del partido se ve aunque el diseño oculte el de tiempo muerto (F4). */
 function noticeOf(
-  { visible, nameStyle }: ScoreboardDesign,
+  design: ScoreboardDesign,
   teams: PerTeam<Team>,
   { matchEnd, timeoutNotice }: ScoreboardState,
 ): { readonly text: string; readonly team: Team } | null {
   if (matchEnd) return { text: 'FIN DEL PARTIDO', team: teams[matchEnd] };
-  if (!visible.timeoutNotice || !timeoutNotice) return null;
+  if (!design.visible.timeoutNotice || !timeoutNotice) return null;
   const team = teams[timeoutNotice];
-  return { text: `TIEMPO MUERTO · ${scoreboardName(team, nameStyle)}`, team };
+  return { text: `TIEMPO MUERTO · ${scoreboardName(team, design)}`, team };
 }
 
 /** Del ancho del marcador; si el texto no cabe, se reduce. */
@@ -563,8 +626,8 @@ function layOut(
   const teamColors = (id: TeamId) => colorsOf(design, teams[id]);
 
   const names = {
-    A: scoreboardName(teams.A, design.nameStyle),
-    B: scoreboardName(teams.B, design.nameStyle),
+    A: scoreboardName(teams.A, design),
+    B: scoreboardName(teams.B, design),
   };
   const nameSlot = Math.min(
     sizes.name * NAME_MAX_WIDTH,
@@ -759,10 +822,14 @@ function digitWidth(fontFamily: FontFamily, measure: TextMeasurer): number {
   return Math.max(...[...'0123456789'].map((digit) => measure(digit, fontFamily)));
 }
 
-/** El elegido en el diseño o, si el equipo no lo tiene, el completo. */
-function scoreboardName(team: Team, style: NameStyle): string {
+/**
+ * El elegido en el diseño o, si el equipo no lo tiene, el completo. Con el acabado televisivo, en
+ * mayúsculas: antes de medirlo, para que se ajuste igual que cualquier otro texto.
+ */
+function scoreboardName(team: Team, { nameStyle, finish }: ScoreboardDesign): string {
   const options = { full: team.name, short: team.shortName, abbreviation: team.abbreviation };
-  return cleanText(options[style]) || cleanText(team.name);
+  const name = cleanText(options[nameStyle]) || cleanText(team.name);
+  return finish === 'broadcast' ? name.toLocaleUpperCase('es') : name;
 }
 
 /** Sin los caracteres que XML no admite ni espacios repetidos, que el SVG no muestra. */

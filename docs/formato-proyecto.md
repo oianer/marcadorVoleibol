@@ -79,6 +79,7 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 
 - `nameStyle`: qué se muestra de cada equipo, `full` (nombre), `short` (nombre corto) o `abbreviation` (abreviatura). Si está vacío, el nombre.
 - `visible`: qué elementos se ven. `timeouts` son las marcas de tiempos muertos y `timeoutNotice`, su letrero. `previousSets` es el resultado de los sets anteriores; es opcional y, si falta, no se ven.
+- `finish`: acabado del marcador, `flat` (plano) o `broadcast` (televisivo: brillo, filete y nombres en mayúsculas). Es opcional y, si falta, es `flat`, así que el marcador de un proyecto anterior se dibuja igual que antes. Una versión que no lo conozca lo ignora y dibuja el marcador plano.
 - `position`: junto a qué bordes se coloca (`anchor`) y a qué distancia de ellos, de 0 a 100, en porcentaje del ancho (`offsetX`) y del alto (`offsetY`) del vídeo. Centrado, la distancia no cuenta. El marcador nunca se sale: si hace falta, se queda pegado al borde contrario.
 - `scale`: 1 es el tamaño normal. Si el marcador no cabe en el vídeo, se reduce.
 

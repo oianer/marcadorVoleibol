@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDesign, createProject } from './create-project';
 import { correction, logOf, points, s, setEnd, setStart, timeout } from './match-log.testing';
 import { currentState } from './match-state';
-import type { Anchor, InitialState, MatchEvent, ScoreboardDesign, Team, TeamLogo } from './project';
+import type { Anchor, Finish, InitialState, MatchEvent, ScoreboardDesign, Team, TeamLogo } from './project';
 import {
   drawScoreboard,
   mostTimeouts,
@@ -43,8 +43,9 @@ interface Options {
   ends?: boolean;
 }
 
+/** Plano salvo que se pida otro: es el dibujo de antes de existir el acabado. */
 function draw(options: Options = {}) {
-  const design = { ...createDesign('x'), ...options.design };
+  const design = { ...createDesign('x'), finish: 'flat' as const, ...options.design };
   return drawScoreboard(
     { ...design, visible: { ...design.visible, ...options.visible } },
     { A: { ...teams.A, ...options.A }, B: { ...teams.B, ...options.B } },
@@ -244,6 +245,102 @@ describe.each(['horizontal', 'compact'] as const)('marcador %s', (layout) => {
     const b = serveOf('B')!;
     if (layout === 'horizontal') expect(a.left).toBeLessThan(b.left);
     else expect(a.top).toBeLessThan(b.top);
+  });
+});
+
+describe.each(['horizontal', 'compact'] as const)('acabado en el %s', (layout) => {
+  const inFinish = (finish: Finish, options: Options = {}) =>
+    draw({ ...options, design: { layout, finish, ...options.design } });
+  const plates = (svg: string) =>
+    [...svg.matchAll(/<rect ([^>]*)\/>/g)]
+      .map(([, attributes = '']) => attributes)
+      .filter((attributes) => /fill="#(?!ffffff"|000000")/.test(attributes))
+      .filter((attributes) => !attributes.includes('opacity='));
+
+  it('sin acabado, el dibujo es el plano', () => {
+    // Como los diseños guardados antes de existir.
+    const saved: Omit<ScoreboardDesign, 'finish'> & { finish?: Finish } = createDesign('x');
+    delete saved.finish;
+    const design = { ...saved, layout, visible: { ...saved.visible, previousSets: true } };
+    const shown = { ...state, resultsBefore: [{ score: s(25, 20), winner: 'A' as const }], timeoutNotice: 'B' as const };
+    const slots = { marks: 2, results: 2, matchEnd: true };
+    expect(drawScoreboard(design, teams, shown, measure, slots)).toEqual(
+      drawScoreboard({ ...design, finish: 'flat' }, teams, shown, measure, slots),
+    );
+  });
+
+  it('el plano no lleva brillo, filete ni grupos', () => {
+    const { svg } = inFinish('flat');
+    expect(svg).not.toContain('<g opacity="0.08"');
+    expect(svg).not.toContain('stroke="#ffffff"');
+    expect(texts(svg)).toContain('Alfa');
+  });
+
+  it('el televisivo pone brillo arriba, sombra abajo y filete en cada placa', () => {
+    const { svg } = inFinish('broadcast', { design: { radius: 8, border: { width: 0, color: '#ffffff' } } });
+    const lit = svg.match(/<g opacity="0.08">/g) ?? [];
+    const shaded = svg.match(/<g opacity="0.1">/g) ?? [];
+    const edges = svg.match(/<rect [^>]*fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.18"\/>/g) ?? [];
+    // Fondo, celdas de los equipos y de los sets ganados.
+    const count = plates(inFinish('flat').svg).length;
+    expect(count).toBeGreaterThanOrEqual(5);
+    expect([lit.length, shaded.length, edges.length]).toEqual([count, count, count]);
+  });
+
+  it('cada mitad cubre exactamente su mitad de la placa', () => {
+    const { svg } = inFinish('broadcast');
+    const [background = ''] = plates(svg);
+    const get = (attributes: string, key: string) =>
+      Number(new RegExp(`(?:^| )${key}="([^"]*)"`).exec(attributes)?.[1]);
+    const [y, height] = [get(background, 'y'), get(background, 'height')];
+    const halves = [...svg.matchAll(/<g opacity="(0\.08|0\.1)">(.*?)<\/g>/g)].slice(0, 2);
+    for (const [, opacity, content = ''] of halves) {
+      const parts = [...content.matchAll(/<rect ([^>]*)\/>/g)].map(([, attributes = '']) => ({
+        top: get(attributes, 'y'),
+        bottom: get(attributes, 'y') + get(attributes, 'height'),
+      }));
+      const top = Math.min(...parts.map((part) => part.top));
+      const bottom = Math.max(...parts.map((part) => part.bottom));
+      expect([top, bottom]).toEqual(
+        opacity === '0.08' ? [y, y + height / 2] : [y + height / 2, y + height],
+      );
+    }
+  });
+
+  it('el televisivo pone los nombres en mayúsculas, con la misma tipografía', () => {
+    const flat = inFinish('flat', { A: { shortName: 'Ñandúes' } });
+    const broadcast = inFinish('broadcast', { A: { shortName: 'Ñandúes' } });
+    expect(texts(broadcast.svg)).toEqual(expect.arrayContaining(['ÑANDÚES', 'BETA']));
+    const fonts = (svg: string) => new Set(svg.match(/font-family="[^"]*"/g));
+    expect(fonts(broadcast.svg)).toEqual(fonts(flat.svg));
+  });
+
+  it('y en el letrero de tiempo muerto', () => {
+    const { svg } = inFinish('broadcast', { state: { timeoutNotice: 'B' } });
+    expect(texts(svg)).toContain('TIEMPO MUERTO · BETA');
+  });
+
+  it('con un nombre largo en mayúsculas, se reduce hasta caber sin solaparse', () => {
+    const shortName = 'Nombre larguísimo '.repeat(5).trim();
+    const { svg, width, height } = inFinish('broadcast', { A: { shortName } });
+    expect(texts(svg)).toContain(shortName.toLocaleUpperCase('es'));
+    const boxes = contentBoxes(svg);
+    for (const [index, a] of boxes.entries()) {
+      expect(a.left).toBeGreaterThanOrEqual(0);
+      expect(a.right).toBeLessThanOrEqual(width);
+      expect(a.top).toBeGreaterThanOrEqual(0);
+      expect(a.bottom).toBeLessThanOrEqual(height);
+      for (const b of boxes.slice(index + 1)) {
+        expect(
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('mide lo mismo que el plano', () => {
+    const { width, height } = inFinish('flat');
+    expect(inFinish('broadcast')).toMatchObject({ width, height });
   });
 });
 

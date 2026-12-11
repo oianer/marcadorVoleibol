@@ -106,6 +106,7 @@ export function createDesign(name: string): ScoreboardDesign {
     border: { width: 0, color: '#ffffff' },
     radius: 8,
     gap: 8,
+    finish: 'broadcast',
     position: { anchor: 'top-left', offsetX: 2, offsetY: 4 },
     scale: 1,
   };

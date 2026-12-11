@@ -548,6 +548,7 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 | Apariencia | **Usar los colores de cada equipo** | Interruptor |
 | | Colores generales | Principal, secundario, fondo y texto |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
+| | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
 | Tamaños | Números, nombres y escudos | 12–200, 8–150 y 8–250 |
 | Caja | Opacidad, radio, separación, borde | 0–100 %, 0–100, 0–60, 0–20 y color |
 | Posición y escala | **Posición** | Nueve anclajes |
