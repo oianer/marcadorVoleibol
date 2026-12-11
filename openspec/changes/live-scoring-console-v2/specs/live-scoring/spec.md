@@ -156,8 +156,16 @@ Un icono de ruedecita MUST abrir los ajustes del partido: nombre y color de cada
 - **THEN** el set sigue en 20-18 con la nueva meta, y al llegar a 21-18 se ofrece cerrarlo
 
 #### Scenario: Meta ya superada
-- **WHEN** el set va 22-18 y se pone a 21 puntos
-- **THEN** se ofrece cerrar el set, como si se acabara de ganar
+- **WHEN** el set va 22-18, con 21-17 antes del último punto, y se pone a 21 puntos
+- **THEN** se pregunta si se mantiene el 22-18 anotado o se corrige a 21-17, el marcador en que se habría ganado con la meta nueva, y después se ofrece cerrar el set, como si se acabara de ganar
+
+#### Scenario: Mantener lo anotado
+- **WHEN** en esa pregunta se elige mantener el 22-18
+- **THEN** el set queda en 22-18 con una corrección de marcador, que «Deshacer» puede quitar
+
+#### Scenario: Corregir a la meta nueva
+- **WHEN** en esa pregunta se elige corregir
+- **THEN** el set queda en 21-17 y se quita lo anotado después de ese punto
 
 #### Scenario: Sets cerrados
 - **WHEN** el set 1 está cerrado y se abren los ajustes

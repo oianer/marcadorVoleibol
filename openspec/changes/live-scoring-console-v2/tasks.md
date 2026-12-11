@@ -4,13 +4,13 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 1. Dominio y nube: reglas, rehacer, equipos e intercambio
 
-- [ ] 1.1 Añadir a `LiveMatch` `rules: MatchRules`, `redo` y `swapped` (D1, D3, D4), con sus valores por defecto al crear y al leer de IndexedDB; `liveLog` usa `rules`; verificar con Vitest que un partido guardado sin esos campos se abre igual que antes
-- [ ] 1.2 `redoLast` y `canRedo`: `undoLast` apila lo que quita, `redoLast` lo devuelve con su `id` y su hora, y un evento nuevo vacía la pila; pruebas de los escenarios de «Rehacer» (incluido deshacer el primer punto de un set, que se lleva su `set_start`)
-- [ ] 1.3 `renameTeam`, `recolorTeam` y `toggleSwap`; nombre vacío → `DEFAULT_TEAM_NAMES`; `toggleSwap` no sube la revisión; pruebas
-- [ ] 1.4 `changeRules` (D1): reescribe el `set_start` en curso, no toca los cerrados, vacía la pila de rehacer y rechaza formatos ya decididos; pruebas de los escenarios de «Ajustes del partido» (meta 21 con 20-18 y con 22-18, 2-0 al mejor de 5, set 3 en juego al pasar al mejor de 3)
-- [ ] 1.5 Nube (D2): `toCloudMatch` con `rules`, sin `redo` ni `swapped`; `parseCloudMatch` acepta `rules` opcional y lo valida; `fromCloudRecord` aplica el valor por defecto; actualizar `live-api.test.ts` y regenerar `api/_lib/server.mjs`; verificar con pruebas que un documento sin `rules` sigue aceptándose
-- [ ] 1.6 `live-import.ts` pasa `match.rules` al proyecto; prueba del escenario «Reglas cambiadas al anotar»
-- [ ] 1.7 Pasar `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 Añadir a `LiveMatch` `rules: MatchRules`, `redo` y `swapped` (D1, D3, D4), con sus valores por defecto al crear y al leer de IndexedDB; `liveLog` usa `rules`; verificar con Vitest que un partido guardado sin esos campos se abre igual que antes
+- [x] 1.2 `redoLast` y `canRedo`: `undoLast` apila lo que quita, `redoLast` lo devuelve con su `id` y su hora, y un evento nuevo vacía la pila; pruebas de los escenarios de «Rehacer» (incluido deshacer el primer punto de un set, que se lleva su `set_start`)
+- [x] 1.3 `renameTeam`, `recolorTeam` y `toggleSwap`; nombre vacío → `DEFAULT_TEAM_NAMES`; `toggleSwap` no sube la revisión; pruebas
+- [x] 1.4 `changeRules` (D1): reescribe el `set_start` en curso, no toca los cerrados, vacía la pila de rehacer y rechaza formatos ya decididos; pruebas de los escenarios de «Ajustes del partido» (meta 21 con 20-18 y con 22-18, mantener o corregir, 2-0 al mejor de 5, set 3 en juego al pasar al mejor de 3)
+- [x] 1.5 Nube (D2): `toCloudMatch` con `rules`, sin `redo` ni `swapped`; `parseCloudMatch` acepta `rules` opcional y lo valida; `fromCloudRecord` aplica el valor por defecto; actualizar `live-api.test.ts` y regenerar `api/_lib/server.mjs`; verificar con pruebas que un documento sin `rules` sigue aceptándose
+- [x] 1.6 `live-import.ts` pasa `match.rules` al proyecto; prueba del escenario «Reglas cambiadas al anotar»
+- [x] 1.7 Pasar `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. Disposición de la pantalla de anotar
 
@@ -31,7 +31,7 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 ## 4. Renombrar y ajustes del partido
 
 - [ ] 4.1 Diálogo de renombrar al tocar el nombre (D8); verificar los escenarios de «Editar equipos»
-- [ ] 4.2 Hoja de ajustes desde la ruedecita: equipos (nombre y color), formato y reglas por set con los límites de «Sets»; sets cerrados deshabilitados; formatos decididos sin ofrecer; verificar los escenarios de «Ajustes del partido» en el navegador
+- [ ] 4.2 Hoja de ajustes desde la ruedecita: equipos (nombre y color), formato y reglas por set con los límites de «Sets»; sets cerrados deshabilitados; formatos decididos sin ofrecer; si la meta ya está superada (`rulesOvershoot`), preguntar si mantener lo anotado o corregirlo; verificar los escenarios de «Ajustes del partido» en el navegador
 - [ ] 4.3 Comprobar con dos pestañas (anotar y seguir) que los cambios de nombre, color y tiempos muertos llegan a seguir en menos de 10 segundos
 - [ ] 4.4 Exportar un partido con reglas cambiadas, importarlo en el `.exe` y comprobar «Sets» y el marcador de cada set; documentación; `npm test`, `npm run lint` y `npm run build`
 

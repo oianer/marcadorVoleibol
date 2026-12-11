@@ -1,4 +1,4 @@
-import { newCloudLink, type LiveMatch } from '../domain/live-match';
+import { defaultLiveRules, newCloudLink, type LiveMatch } from '../domain/live-match';
 
 /** Partidos en directo guardados en el móvil (L2), aparte de los proyectos. */
 export interface LiveMatchRepository {
@@ -11,11 +11,21 @@ export interface LiveMatchRepository {
 
 const DATABASE_VERSION = 1;
 
-/** Los partidos guardados antes del envío a la nube no tienen credenciales. */
-type StoredMatch = Omit<LiveMatch, 'cloud'> & Partial<Pick<LiveMatch, 'cloud'>>;
+/**
+ * Los partidos guardados antes del envío a la nube no tienen credenciales, y los anteriores a los
+ * ajustes del partido no tienen reglas, ni lo que se puede rehacer, ni el intercambio.
+ */
+type StoredMatch = Omit<LiveMatch, 'cloud' | 'rules' | 'redo' | 'swapped'> &
+  Partial<Pick<LiveMatch, 'cloud' | 'rules' | 'redo' | 'swapped'>>;
 
-function upgrade({ cloud, ...match }: StoredMatch): LiveMatch {
-  return { ...match, cloud: cloud ?? newCloudLink() };
+export function upgradeStoredMatch({ cloud, rules, redo, swapped, ...match }: StoredMatch): LiveMatch {
+  return {
+    ...match,
+    cloud: cloud ?? newCloudLink(),
+    rules: rules ?? defaultLiveRules(match.bestOf),
+    redo: redo ?? [],
+    swapped: swapped ?? false,
+  };
 }
 const MATCHES = 'matches';
 
@@ -30,12 +40,12 @@ export class IndexedDbLiveMatchRepository implements LiveMatchRepository {
 
   async list(): Promise<LiveMatch[]> {
     const matches = await this.#run<StoredMatch[]>('readonly', (store) => store.getAll());
-    return matches.map(upgrade).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return matches.map(upgradeStoredMatch).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   async get(id: string): Promise<LiveMatch | undefined> {
     const match = await this.#run<StoredMatch | undefined>('readonly', (store) => store.get(id));
-    return match && upgrade(match);
+    return match && upgradeStoredMatch(match);
   }
 
   async save(match: LiveMatch): Promise<void> {

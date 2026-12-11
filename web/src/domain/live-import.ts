@@ -1,6 +1,6 @@
 // Proyectos a partir de un partido anotado en directo (L7): el partido entero o un proyecto por set.
 // Los eventos llegan sin tiempo de vídeo; se sitúan después en la cronología (L8). Funciones puras.
-import { createProject, defaultSetRules } from './create-project';
+import { createProject } from './create-project';
 import type { CloudMatch, CloudMatchRecord } from './live-cloud';
 import { liveLog, viewLiveMatch, type LiveTeam } from './live-match';
 import { currentState, replay, type MatchStep } from './match-state';
@@ -122,7 +122,7 @@ function baseProject({ match }: CloudMatchRecord, now: Date): Project {
   return {
     ...project,
     teams: { A: team(match.teams.A), B: team(match.teams.B) },
-    rules: { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
+    rules: match.rules,
   };
 }
 

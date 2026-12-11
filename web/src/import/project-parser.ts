@@ -1,6 +1,7 @@
 // Validación de los archivos de origen del paquete y de los partidos en directo que llegan a la nube.
 // Solo pasa lo que el modelo conoce: lo demás se descarta. Se admite todo lo que la aplicación permite
 // guardar, también eventos por completar.
+import { defaultSetRules } from '../domain/create-project';
 import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
 import type { LiveTeam } from '../domain/live-match';
 import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from '../domain/package-format';
@@ -54,10 +55,14 @@ export function parseScoreboardFile(value: unknown, activeDesignId: string): Sco
  * con nombre y color, reglas y cronología con la hora real, sin tiempos de vídeo.
  */
 export function parseCloudMatch(value: unknown): CloudMatch {
-  const match = cloudMatch(value, 'partido');
+  const { rules, ...match } = cloudMatch(value, 'partido');
   if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
   if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
-  return match;
+  // Los partidos guardados antes de poder cambiar las reglas no las traen: las de su formato (D2).
+  if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== match.bestOf)) {
+    throw invalid('partido → rules');
+  }
+  return { ...match, rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) } };
 }
 
 // --- Piezas ---
@@ -203,6 +208,8 @@ const setRules = {
   maxTimeouts: integer(0, MAX_TIMEOUTS),
 };
 
+const matchRules = object<MatchRules>({ bestOf: oneOf(3, 5), sets: list(object<SetRules>(setRules)) });
+
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 
 const eventBase = {
@@ -266,7 +273,7 @@ const projectFile = object<ProjectFile>({
     videoDurationMs: nullable(integer(1)),
   }),
   teams: object<ProjectFile['teams']>({ A: teamFile('A'), B: teamFile('B') }),
-  rules: object<MatchRules>({ bestOf: oneOf(3, 5), sets: list(object<SetRules>(setRules)) }),
+  rules: matchRules,
   initialState: object<InitialState>({
     setNumber: integer(1),
     previousSets: variant<PreviousSets>('kind', {
@@ -298,7 +305,7 @@ const projectFile = object<ProjectFile>({
 /** Más de lo que cabe en un marcador; evita guardar textos enormes en la nube. */
 const MAX_LIVE_NAME_LENGTH = 100;
 
-const cloudMatch = object<CloudMatch>({
+const cloudMatch = object<Omit<CloudMatch, 'rules'> & { readonly rules: MatchRules | undefined }>({
   createdAt: timestamp,
   updatedAt: timestamp,
   teams: perTeam(
@@ -308,6 +315,7 @@ const cloudMatch = object<CloudMatch>({
     }),
   ),
   bestOf: oneOf(3, 5),
+  rules: optional<MatchRules | undefined>(matchRules, undefined),
   firstServe: teamId,
   events: listById(event),
   revision: integer(0),

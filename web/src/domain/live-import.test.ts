@@ -8,6 +8,7 @@ import {
   sameLiveSource,
 } from './live-import';
 import {
+  changeRules,
   closeSet,
   createLiveMatch,
   scorePoint,
@@ -206,5 +207,33 @@ describe('sigue en directo', () => {
     const local = { ...project! };
     delete (local as { liveSource?: unknown }).liveSource;
     expect(isStillLive(local)).toBe(false);
+  });
+});
+
+describe('reglas cambiadas al anotar', () => {
+  it('al mejor de 3, a 21 y con 3 tiempos muertos: el proyecto las tiene y el marcador coincide', () => {
+    const rules = {
+      bestOf: 3 as const,
+      sets: [
+        { targetPoints: 21, minLead: 2, maxTimeouts: 3 },
+        { targetPoints: 21, minLead: 2, maxTimeouts: 3 },
+        { targetPoints: 15, minLead: 2, maxTimeouts: 3 },
+      ],
+    };
+    let match = changeRules(start(), rules);
+    match = winSet(match, 'A', 21, 15);
+    match = winSet(startNextSet(match, 'A'), 'A', 21, 19);
+    const [project] = projectsFromLiveMatch(record(match), { kind: 'match' });
+    expect(project!.rules).toEqual(rules);
+    expect(validateInitialState(project!.rules, project!.initialState)).toEqual([]);
+    expect(replay(project!).flatMap((step) => step.issues)).toEqual([]);
+    const state = currentState(project!);
+    expect(state.resultsBefore).toEqual([{ score: { A: 21, B: 15 }, winner: 'A' }]);
+    expect(state.set!.score).toEqual({ A: 21, B: 19 });
+    expect(state.matchWinner).toBe('A');
+
+    const [set2] = projectsFromLiveMatch(record(match), { kind: 'sets', setNumbers: [2] });
+    expect(set2!.rules).toEqual(rules);
+    expect(currentState(set2!).set!.score).toEqual({ A: 21, B: 19 });
   });
 });
