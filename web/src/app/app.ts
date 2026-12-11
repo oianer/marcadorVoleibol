@@ -23,6 +23,7 @@ import {
 } from './routes';
 import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
+import { createFollowStatsView, createLiveStatsView } from './stats-view';
 import { createTeamsView } from './teams-view';
 import { createTimelineView } from './timeline-view';
 import { createVideoView } from './video-view';
@@ -62,6 +63,12 @@ function createOtherView(
       break;
     case 'follow':
       if (live) return createFollowView(route.code, signal);
+      break;
+    case 'live-stats':
+      if (live) return createLiveStatsView(live, route.matchId, signal);
+      break;
+    case 'follow-stats':
+      if (live) return createFollowStatsView(route.code, signal);
       break;
     case 'home':
       if (live) return createHomeView();
@@ -146,7 +153,9 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     }
 
     // Anotar y seguir ocupan todo el móvil: sin cabecera ni márgenes.
-    const liveScreen = (route.kind === 'live' || route.kind === 'follow') && context.live !== null;
+    const liveScreen =
+      (route.kind === 'live' || route.kind === 'follow' || route.kind === 'live-stats' || route.kind === 'follow-stats') &&
+      context.live !== null;
     header.hidden = liveScreen;
     main.classList.toggle('live-main', liveScreen);
     main.dataset.section = route.kind === 'project' ? route.section : route.kind;

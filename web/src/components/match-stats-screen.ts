@@ -1,0 +1,176 @@
+import type { LiveTeam } from '../domain/live-match';
+import {
+  formatDuration,
+  formatStartDate,
+  formatStartTime,
+  type MatchStats,
+  type SetStats,
+  type StatsColumn,
+} from '../domain/match-stats';
+import type { PerTeam, TeamId } from '../domain/project';
+import { readableTextColor } from '../domain/readable-color';
+import { element } from './element';
+import { backIcon, clockIcon, shareUpIcon, stopwatchIcon } from './icons';
+
+const TEAMS = ['A', 'B'] as const;
+
+/**
+ * Pantalla «Estadísticas» (D2): barra con «Volver» y compartir, cabecera con fecha, hora, duración y
+ * resultado, y una tarjeta con todos los sets. La cronología de cada set se desliza en horizontal
+ * mientras su tanteo final queda fijo.
+ */
+export function matchStatsScreen(
+  stats: MatchStats,
+  teams: PerTeam<LiveTeam>,
+  setsWon: PerTeam<number>,
+  backHref: string,
+): HTMLElement {
+  return element(
+    'section',
+    { className: 'stats', ariaLabel: 'Estadísticas del partido' },
+    bar(backHref),
+    head(stats, teams, setsWon),
+    element('div', { className: 'stats-card' }, ...stats.sets.map((set) => setBlock(set, teams))),
+  );
+}
+
+function bar(backHref: string): HTMLElement {
+  // «Compartir» se conecta con el menú en el grupo 4; hasta entonces, apagado como en la ventana de fin.
+  const share = element(
+    'button',
+    { type: 'button', className: 'button button--plain stats-share', disabled: true },
+    shareUpIcon(),
+    element('span', { className: 'visually-hidden' }, 'Compartir'),
+  );
+  return element(
+    'div',
+    { className: 'stats-bar' },
+    element('a', { className: 'button button--plain stats-back', href: backHref }, backIcon(), 'Volver'),
+    element('h1', { className: 'stats-title' }, 'Estadísticas'),
+    share,
+  );
+}
+
+function head(stats: MatchStats, teams: PerTeam<LiveTeam>, setsWon: PerTeam<number>): HTMLElement {
+  const { startedAt, durationMs } = stats;
+  const meta = element('div', { className: 'stats-meta numeric' });
+  if (startedAt) {
+    meta.append(
+      element('span', {}, formatStartDate(startedAt)),
+      iconText(clockIcon(), formatStartTime(startedAt), 'Hora de inicio'),
+    );
+  }
+  if (durationMs !== null) meta.append(iconText(stopwatchIcon(), formatDuration(durationMs), 'Duración'));
+
+  const side = (team: TeamId) => {
+    const { name, color } = teams[team];
+    const label = element('span', { className: 'stats-team' }, name);
+    label.style.color = color;
+    return [label, scoreBox(String(setsWon[team]), color)];
+  };
+  const [nameA, boxA] = side('A');
+  const [nameB, boxB] = side('B');
+  const result = element(
+    'p',
+    { className: 'stats-result numeric', ariaLabel: `Resultado: ${teams.A.name} ${setsWon.A}, ${teams.B.name} ${setsWon.B}` },
+    nameA!,
+    boxA!,
+    element('span', { ariaHidden: 'true' }, '-'),
+    boxB!,
+    nameB!,
+  );
+  return element('div', { className: 'stats-head' }, meta, result);
+}
+
+/** Icono y texto; los lectores de pantalla oyen qué dato es. */
+function iconText(icon: SVGSVGElement, text: string, label: string): HTMLElement {
+  return element(
+    'span',
+    { className: 'stats-icon-text' },
+    icon,
+    element('span', { className: 'visually-hidden' }, `${label}: `),
+    text,
+  );
+}
+
+function scoreBox(text: string, color: string, className = ''): HTMLElement {
+  const box = element('span', { className: `stats-box numeric ${className}`.trim() }, text);
+  box.style.background = color;
+  box.style.color = readableTextColor(color);
+  return box;
+}
+
+function setBlock(set: SetStats, teams: PerTeam<LiveTeam>): HTMLElement {
+  const title = element(
+    'h2',
+    { className: 'stats-set-title' },
+    `Set ${set.number}`,
+    ...(set.durationMs !== null ? [iconText(stopwatchIcon(), formatDuration(set.durationMs), 'Duración')] : []),
+  );
+  // Los tanteos finales, uno encima de otro, quedan fuera de la franja que se desliza.
+  const final = element(
+    'div',
+    {
+      className: 'stats-final',
+      role: 'img',
+      ariaLabel: `Tanteo final: ${teams.A.name} ${set.score.A}, ${teams.B.name} ${set.score.B}`,
+    },
+    ...TEAMS.map((team) => scoreBox(String(set.score[team]), teams[team].color, 'stats-box--final')),
+  );
+  const strip = element(
+    'div',
+    {
+      className: 'stats-strip',
+      role: 'region',
+      tabIndex: 0,
+      ariaLabel: `Cronología del set ${set.number}`,
+    },
+    timeline(set, teams),
+  );
+  return element('section', { className: 'stats-set' }, title, element('div', { className: 'stats-set-body' }, final, strip));
+}
+
+/** Una tabla de dos filas, una por equipo: cada columna es un punto, un tiempo muerto o una corrección. */
+function timeline(set: SetStats, teams: PerTeam<LiveTeam>): HTMLTableElement {
+  const rows = TEAMS.map((team) =>
+    element(
+      'tr',
+      {},
+      element('th', { scope: 'row', className: 'visually-hidden' }, teams[team].name),
+      ...set.columns.map((column) => cell(column, team, teams)),
+    ),
+  );
+  return element('table', { className: 'stats-table' }, element('tbody', {}, ...rows));
+}
+
+function cell(column: StatsColumn, team: TeamId, teams: PerTeam<LiveTeam>): HTMLTableCellElement {
+  const td = element('td', {});
+  switch (column.kind) {
+    case 'point':
+      if (column.team === team) td.append(scoreBox(String(column.score), teams[team].color));
+      break;
+    case 'timeout':
+      if (column.team === team) {
+        td.classList.add('stats-cell--timeout');
+        td.append(
+          element(
+            'span',
+            { className: 'stats-clock', role: 'img', ariaLabel: `Tiempo muerto de ${teams[team].name}` },
+            clockIcon(),
+          ),
+        );
+      }
+      break;
+    case 'correction':
+      // Corregir el marcador no es de nadie: el tanteo nuevo, en gris, en las dos filas.
+      td.append(
+        element(
+          'span',
+          { className: 'stats-correction numeric', ariaLabel: `Marcador corregido a ${column.score[team]}` },
+          String(column.score[team]),
+        ),
+      );
+      break;
+  }
+  return td;
+}

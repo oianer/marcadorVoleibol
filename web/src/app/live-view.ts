@@ -45,7 +45,7 @@ import { deviceId } from '../storage/device-id';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { createShareDialog, syncLabel } from './live-share';
 import { createTakeControl } from './live-take-control';
-import { followHash, HOME_HASH, liveHash } from './routes';
+import { followHash, HOME_HASH, liveHash, liveStatsHash } from './routes';
 
 const TEAMS = ['A', 'B'] as const;
 const other = (team: TeamId): TeamId => (team === 'A' ? 'B' : 'A');
@@ -235,7 +235,7 @@ function mount(
     // conserva su hueco para que los botones de alrededor no se muevan.
     setLabel.hidden = finished;
     result.classList.toggle('live-result--gone', finished);
-    if (finished) summary.replaceChildren(matchEnd(teams(), results, state.setsWon));
+    if (finished) summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id)));
   };
 
   const bar = element('div', { className: 'live-bar' });

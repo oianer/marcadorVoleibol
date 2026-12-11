@@ -12,7 +12,7 @@ import {
   type LiveMatch,
 } from './live-match';
 import { withBestOf } from './create-project';
-import { formatDuration, matchStats, type StatsColumn } from './match-stats';
+import { formatDuration, formatStartDate, formatStartTime, matchStats, type StatsColumn } from './match-stats';
 import type { TeamId } from './project';
 
 /** Hora a tantos segundos de las 11:00:00. */
@@ -179,5 +179,18 @@ describe('formatDuration', () => {
     expect(formatDuration(3_599_999)).toBe('59:59');
     expect(formatDuration(3_600_000)).toBe('1:00:00');
     expect(formatDuration(7_384_000)).toBe('2:03:04');
+  });
+});
+
+describe('fecha y hora de inicio', () => {
+  // Se construye con la hora local para que la prueba no dependa de la zona horaria.
+  const local = new Date(2026, 11, 1, 9, 5, 40).toISOString();
+
+  it('la fecha lleva día y mes con dos cifras', () => {
+    expect(formatStartDate(local)).toBe('01/12/2026');
+  });
+
+  it('la hora no lleva segundos', () => {
+    expect(formatStartTime(local)).toBe('09:05');
   });
 });

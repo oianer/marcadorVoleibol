@@ -72,6 +72,20 @@ export function formatDuration(ms: Milliseconds): string {
   return hours > 0 ? `${hours}:${rest}` : rest;
 }
 
+/** `11/12/2026`, en la hora local de quien mira. */
+export function formatStartDate(at: Timestamp): string {
+  const date = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+/** `11:01`, en la hora local de quien mira. */
+export function formatStartTime(at: Timestamp): string {
+  const date = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function collect(drafts: SetDraft[], { event, state, issues }: MatchStep): void {
   if (event.type === 'set_start') {
     if (issues.some(({ code }) => code === 'match_finished')) return;

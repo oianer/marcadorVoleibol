@@ -11,7 +11,7 @@ import type { LiveSummary } from '../domain/live-summary';
 import type { TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveFollower, type FollowState } from '../services/live-follower';
-import { HOME_HASH } from './routes';
+import { followStatsHash, HOME_HASH } from './routes';
 
 /** Cada cuánto se actualiza «actualizado hace…» entre consulta y consulta. */
 const AGE_REFRESH_MS = 1_000;
@@ -95,7 +95,7 @@ export function createFollowView(
       element('p', { className: 'follow-connection', role: 'alert' }),
       // Terminado, el enlace sirve de historial: la ventana de fin de partido, no el marcador.
       ...(finished
-        ? [matchEnd(summary.teams, summary.sets, summary.setsWon)]
+        ? [matchEnd(summary.teams, summary.sets, summary.setsWon, followStatsHash(code))]
         : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
     ];
   };

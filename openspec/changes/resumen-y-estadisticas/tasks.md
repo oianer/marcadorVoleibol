@@ -18,11 +18,11 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 3. Pantalla «Estadísticas»
 
-- [ ] 3.1 Rutas `#/anotar/<id>/estadisticas` y `#/ver/<código>/estadisticas` en `routes.ts`, con pruebas; al seguir, leer `/api/log/<código>` una vez
-- [ ] 3.2 Barra con «Volver» y compartir, cabecera con fecha, hora, duración y resultado (D2)
-- [ ] 3.3 Tarjeta de sets con tanteos finales fijos y franja deslizante de dos filas; reloj de tiempo muerto; tabla accesible
-- [ ] 3.4 Verificar en el navegador los escenarios de «Estadísticas del partido» y «Set deslizante» a 640 × 360 y 360 × 640, en claro y oscuro, con un set de 26-24 y tiempos muertos de los dos equipos
-- [ ] 3.5 Documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 3.1 Rutas `#/anotar/<id>/estadisticas` y `#/ver/<código>/estadisticas` en `routes.ts`, con pruebas; al seguir, leer `/api/log/<código>` una vez
+- [x] 3.2 Barra con «Volver» y compartir, cabecera con fecha, hora, duración y resultado (D2)
+- [x] 3.3 Tarjeta de sets con tanteos finales fijos y franja deslizante de dos filas; reloj de tiempo muerto; tabla accesible
+- [x] 3.4 Verificar en el navegador los escenarios de «Estadísticas del partido» y «Set deslizante» a 640 × 360 y 360 × 640, en claro y oscuro, con un set de 26-24 y tiempos muertos de los dos equipos
+- [x] 3.5 Documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 4. Compartir imagen, PDF e historial
 

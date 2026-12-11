@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DISPUTED_HASH,
   followHash,
+  followStatsHash,
   liveHash,
+  liveStatsHash,
   LIVE_NEW_HASH,
   parseHash,
   projectHash,
@@ -81,5 +83,20 @@ describe('rutas del marcador en directo', () => {
   it('seguir: lleva el código', () => {
     expect(parseHash(followHash('K7M2QX'))).toEqual({ kind: 'follow', code: 'K7M2QX' });
     expect(parseHash('#/ver/')).toEqual({ kind: 'home' });
+  });
+
+  it('estadísticas: una ruta al anotar y otra al seguir', () => {
+    expect(liveStatsHash('abc-123')).toBe('#/anotar/abc-123/estadisticas');
+    expect(parseHash(liveStatsHash('abc-123'))).toEqual({ kind: 'live-stats', matchId: 'abc-123' });
+    expect(followStatsHash('K7M2QX')).toBe('#/ver/K7M2QX/estadisticas');
+    expect(parseHash(followStatsHash('K7M2QX'))).toEqual({ kind: 'follow-stats', code: 'K7M2QX' });
+  });
+
+  it('estadísticas: admite barra final y no se confunde con anotar ni seguir', () => {
+    expect(parseHash('#/anotar/abc/estadisticas/')).toEqual({ kind: 'live-stats', matchId: 'abc' });
+    expect(parseHash('#/ver/K7M2QX/estadisticas/')).toEqual({ kind: 'follow-stats', code: 'K7M2QX' });
+    expect(parseHash('#/anotar/abc')).toMatchObject({ kind: 'live' });
+    expect(parseHash('#/ver/K7M2QX')).toMatchObject({ kind: 'follow' });
+    expect(parseHash('#/ver/K7M2QX/otra')).toEqual({ kind: 'home' });
   });
 });

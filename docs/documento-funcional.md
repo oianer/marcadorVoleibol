@@ -42,6 +42,7 @@ flowchart LR
 | Web | Portada | `#/` | [3.1](#31-portada) |
 | Web | Anotar un partido (formulario) | `#/anotar` | [3.2](#32-anotar-un-partido-en-directo-formulario) |
 | Web | Pantalla de anotar | `#/anotar/<id>` | [3.3](#33-pantalla-de-anotar) |
+| Web | Estadísticas del partido | `#/anotar/<id>/estadisticas` o `#/ver/<código>/estadisticas` | [3.3](#estadísticas-del-partido) |
 | Web | Tomar el control | `#/anotar/<id>?k=<clave>` | [3.5](#35-relevo-tomar-el-control) |
 | Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
@@ -170,7 +171,20 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»). **Sí** lo cierra. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
 3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
-4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: el título **Partido terminado** y, debajo, dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas** y **Compartir**, todavía apagados. En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. De la cabecera desaparece el recuadro **Resultado partido**, que ya está en la ventana; el resto se mantiene, con su **Compartir**. En horizontal, la ventana queda a la izquierda y **Deshacer** y **Volver** a la derecha.
+4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: el título **Partido terminado** y, debajo, dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas**, que abre la [pantalla de estadísticas](#estadísticas-del-partido), y **Compartir**, todavía apagado. En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. De la cabecera desaparece el recuadro **Resultado partido**, que ya está en la ventana; el resto se mantiene, con su **Compartir**. En horizontal, la ventana queda a la izquierda y **Deshacer** y **Volver** a la derecha.
+
+#### Estadísticas del partido
+
+**Estadísticas**, en la ventana de fin de partido, abre una pantalla a la que se llega también desde el enlace para seguir el partido, ya terminado. Con el partido anotado en este dispositivo funciona sin conexión; al seguirlo, lee una vez el registro del partido en la nube, y si ya no está dice «Este partido ya no está disponible». Si no hay conexión, ofrece **Reintentar**.
+
+| Elemento | Contenido |
+|---|---|
+| Barra | **Volver** (a la ventana de fin de partido), el título **Estadísticas** y, a la derecha, el icono de compartir, todavía apagado |
+| Cabecera | A la izquierda, la fecha, la hora de inicio y la duración total del partido, en la hora de quien mira; en el centro, *Local* 0 - 3 *Visitante*, cada nombre en el color de su equipo y cada cifra en un recuadro de ese color. En pantallas estrechas, los datos van encima del resultado |
+| Sets | Una tarjeta con todos los sets, uno debajo de otro. Cada uno lleva su número, su duración (del primer punto al cierre del set, sin contar el calentamiento ni el descanso) y, a la izquierda y fijo, su tanteo final en un recuadro de cada equipo |
+| Cronología | A la derecha del tanteo final, dos filas, una por equipo. Cada punto es el tanteo de quien lo gana, en un recuadro de su color y en su fila, en el orden en que se jugaron; las rachas de un equipo muestran quién sacaba. Un tiempo muerto es un reloj en la fila del equipo que lo pidió, entre los dos puntos en que se pidió. Una corrección del marcador pone el tanteo corregido, en gris, en las dos filas |
+
+Cuando la cronología de un set no cabe, se desliza en horizontal con el dedo mientras el tanteo final sigue a la vista; con el ratón, con la barra de desplazamiento. Los sets se recorren con el desplazamiento vertical de la página. Con el móvil en vertical caben menos puntos y se desliza igual. Los lectores de pantalla leen cada set como una tabla de dos filas, y cada reloj como «Tiempo muerto de» y el equipo.
 
 #### Sin conexión
 
@@ -223,7 +237,7 @@ Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo
 | Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque**. Sobre un color claro, todo va en negro, también el borde y la pastilla de quien saca |
 | Pie | **Sets terminados**, mientras se juega |
 
-Con el partido terminado, en lugar de las zonas y del pie se ve la misma **ventana de fin de partido** que al anotar, y la cabecera ya no lleva el set ni los sets ganados. El enlace que se pasó durante el partido sirve así para ver después el resultado, mientras el partido siga en la nube.
+Con el partido terminado, en lugar de las zonas y del pie se ve la misma **ventana de fin de partido** que al anotar, y la cabecera ya no lleva el set ni los sets ganados. **Estadísticas** abre la [pantalla de estadísticas](#estadísticas-del-partido) y su **Volver** regresa a esta ventana. El enlace que se pasó durante el partido sirve así para ver después el resultado, mientras el partido siga en la nube.
 
 Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla la conexión, lo avisa y reintenta.
 
