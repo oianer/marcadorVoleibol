@@ -37,9 +37,9 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 5. Resumen del partido
 
-- [ ] 5.1 Extraer los resultados por set de `follow-view.ts` a un componente común y usarlo en seguir sin cambios visibles
-- [ ] 5.2 Con el partido terminado, mostrar en anotar el ganador, el resultado en sets y una fila por set, con «Deshacer» y «Volver»; verificar «Reabrir» y que en horizontal cabe sin desplazarse
-- [ ] 5.3 Documentación; `npm test`, `npm run lint` y `npm run build`; regenerar el `.exe` con `build.ps1` y `smoke-test.ps1`
+- [x] 5.1 Extraer los resultados por set de `follow-view.ts` a un componente común y usarlo en seguir sin cambios visibles
+- [x] 5.2 Con el partido terminado, mostrar en anotar el ganador, el resultado en sets y una fila por set, con «Deshacer» y «Volver»; verificar «Reabrir» y que en horizontal cabe sin desplazarse
+- [x] 5.3 Documentación; `npm test`, `npm run lint` y `npm run build`; regenerar el `.exe` con `build.ps1` y `smoke-test.ps1`
 
 ## Workflow follow-up
 

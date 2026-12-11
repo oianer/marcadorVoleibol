@@ -179,30 +179,6 @@
   font-weight: 700;
 }
 
-.follow-results ul {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  list-style: none;
-}
-
-.follow-results li {
-  position: relative;
-  padding: var(--space-3) var(--space-4);
-}
-
-/* Divisor sangrado entre filas. */
-.follow-results li + li::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: var(--space-4);
-  border-top: var(--hairline) solid var(--separator);
-}
-
 .follow-results .muted {
   color: var(--text-secondary);
 }
