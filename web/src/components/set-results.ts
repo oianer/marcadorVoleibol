@@ -3,8 +3,8 @@ import type { SetResult } from '../domain/volleyball-rules';
 import { element } from './element';
 
 /**
- * Una fila por set terminado, con sus puntos y quién lo ganó. La usan seguir y el resumen de anotar;
- * las clases `set-winner` y `set-loser` solo se destacan donde su hoja de estilos lo pida.
+ * Una fila por set terminado, con sus puntos y quién lo ganó. La usan seguir, mientras se juega,
+ * e importar por código.
  */
 export function setResults(
   sets: readonly Pick<SetResult, 'score' | 'winner'>[],

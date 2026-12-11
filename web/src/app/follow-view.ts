@@ -1,5 +1,6 @@
 import { element } from '../components/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { matchEnd } from '../components/match-end';
 import { setBoxes } from '../components/set-boxes';
 import { setResults } from '../components/set-results';
 import { paintTeam } from '../components/team-paint';
@@ -74,20 +75,28 @@ export function createFollowView(
 
   const board = (state: Extract<FollowState, { kind: 'live' }>): HTMLElement[] => {
     const { summary } = state;
+    // Terminado, el título y el resultado los lleva la ventana de fin de partido.
+    const finished = summary.phase === 'finished';
     document.title = `${summary.teams.A.name} – ${summary.teams.B.name}`;
     return [
       element(
         'div',
         { className: 'follow-top' },
         element('a', { className: 'button button--plain', href: HOME_HASH }, '‹ Inicio'),
-        element('span', { className: 'follow-set' }, headline(summary)),
-        element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
+        ...(finished
+          ? []
+          : [
+              element('span', { className: 'follow-set' }, headline(summary)),
+              element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
+            ]),
         themeToggle,
         element('span', { className: 'follow-status', role: 'status' }),
       ),
       element('p', { className: 'follow-connection', role: 'alert' }),
-      element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')),
-      ...bottom(summary),
+      // Terminado, el enlace sirve de historial: la ventana de fin de partido, no el marcador.
+      ...(finished
+        ? [matchEnd(summary.teams, summary.sets, summary.setsWon)]
+        : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
     ];
   };
 
@@ -114,14 +123,13 @@ function connectionNotice(state: Extract<FollowState, { kind: 'live' }>): string
   return '';
 }
 
-function headline({ phase, setNumber, winner, teams }: LiveSummary): string {
-  if (phase === 'finished') return winner ? `Partido terminado · gana ${teams[winner].name}` : 'Partido terminado';
+function headline({ phase, setNumber }: LiveSummary): string {
   return phase === 'between_sets' ? `Set ${setNumber} terminado` : `Set ${setNumber}`;
 }
 
 function zone(summary: LiveSummary, team: TeamId): HTMLElement {
   const { name, color } = summary.teams[team];
-  const serving = summary.serving === team && summary.phase !== 'finished';
+  const serving = summary.serving === team;
   const taken = summary.timeouts[team];
   const max = summary.maxTimeouts ?? 2;
   const box = element(
@@ -141,27 +149,17 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
   return box;
 }
 
-/** Con el partido terminado, el resultado de cada set; mientras se juega, los sets ya cerrados. */
-function bottom(summary: LiveSummary): HTMLElement[] {
-  const finished = summary.phase === 'finished';
+/** Los sets ya cerrados, mientras se juega. */
+function closedSets(summary: LiveSummary): HTMLElement[] {
   if (summary.sets.length === 0) return [];
   return [
     element(
       'section',
-      { className: 'follow-results', ariaLabel: finished ? 'Resultados por set' : 'Sets terminados' },
-      element('h3', {}, finished ? 'Resultado final' : 'Sets terminados'),
-      ...(finished ? [finalScore(summary)] : []),
+      { className: 'follow-results', ariaLabel: 'Sets terminados' },
+      element('h3', {}, 'Sets terminados'),
       setResults(summary.sets, summary.teams),
     ),
   ];
-}
-
-function finalScore({ teams, setsWon }: LiveSummary): HTMLElement {
-  return element(
-    'p',
-    { className: 'follow-final' },
-    `${teams.A.name} ${setsWon.A} – ${setsWon.B} ${teams.B.name}`,
-  );
 }
 
 function message(text: string): HTMLElement {

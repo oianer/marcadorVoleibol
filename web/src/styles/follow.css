@@ -158,6 +158,11 @@
   font-weight: 600;
 }
 
+/* Terminado, la ventana de fin de partido ocupa el sitio del marcador. */
+.follow .match-end {
+  grid-row: 3;
+}
+
 /* Resultados por set: una tarjeta sin borde con una fila por set. */
 .follow-results {
   grid-row: 4;
@@ -173,13 +178,6 @@
   font-weight: 400;
   font-variant-caps: all-small-caps;
   letter-spacing: 0.02em;
-}
-
-.follow-final {
-  margin: 0;
-  padding: 0 var(--space-4);
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 
 .follow-results .muted {

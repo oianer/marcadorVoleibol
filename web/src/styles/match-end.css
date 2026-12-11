@@ -1,0 +1,109 @@
+/* Ventana de fin de partido, al anotar y al seguir. */
+
+.match-end {
+  display: grid;
+  grid-template-columns: minmax(0, 32rem);
+  justify-content: center;
+  align-content: safe center;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: auto;
+}
+
+.match-end p {
+  margin: 0;
+}
+
+.match-end__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.match-end__card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.match-end__teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* El contorno separa el blanco del fondo claro y un color oscuro del negro, como los sets. */
+.match-end__team {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 1px var(--text-tertiary);
+  text-align: center;
+}
+
+.match-end__name {
+  max-width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.match-end__won {
+  font-size: clamp(3.5rem, 22vmin, 6rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.match-end__partials {
+  font-weight: 600;
+  text-align: center;
+}
+
+.match-end__partials span {
+  white-space: nowrap;
+}
+
+.match-end__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.match-end__actions .button--tinted {
+  min-height: 3rem;
+  padding: 0 var(--space-2);
+}
+
+/* Apagados mientras no estén conectados, pero legibles también en oscuro. */
+.match-end__actions .button--tinted:disabled {
+  opacity: 0.6;
+}
+
+/* En horizontal, más apretado: la ventana y los botones caben sin desplazarse. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .match-end,
+  .match-end__card {
+    gap: var(--space-2);
+  }
+
+  .match-end__card {
+    padding: var(--space-2);
+  }
+
+  .match-end__won {
+    font-size: 3.5rem;
+  }
+
+  .match-end__actions .button--tinted {
+    min-height: var(--tap-min);
+  }
+}

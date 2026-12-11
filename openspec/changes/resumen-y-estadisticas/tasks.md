@@ -10,11 +10,11 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 2. Ventana de fin de partido
 
-- [ ] 2.1 Componente de la ventana (D3) con recuadros de color, sets y parciales; iconos de estadísticas y compartir en `icons.ts`
-- [ ] 2.2 Usarlo al anotar en lugar de `.live-summary`; verificar los escenarios de «Ventana de fin de partido», en horizontal y vertical, claro y oscuro
-- [ ] 2.3 Usarlo al seguir con el partido terminado (D4); verificar «Enlace pasado durante el partido», «Partido en juego» y «Partido eliminado o caducado»
-- [ ] 2.4 Los botones quedan visibles; «Estadísticas» y «Compartir» se conectan en los grupos 3 y 4
-- [ ] 2.5 Documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 2.1 Componente de la ventana (D3) con recuadros de color, sets y parciales; iconos de estadísticas y compartir en `icons.ts`
+- [x] 2.2 Usarlo al anotar en lugar de `.live-summary`; verificar los escenarios de «Ventana de fin de partido», en horizontal y vertical, claro y oscuro
+- [x] 2.3 Usarlo al seguir con el partido terminado (D4); verificar «Enlace pasado durante el partido», «Partido en juego» y «Partido eliminado o caducado»
+- [x] 2.4 Los botones quedan visibles; «Estadísticas» y «Compartir» se conectan en los grupos 3 y 4
+- [x] 2.5 Documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 3. Pantalla «Estadísticas»
 

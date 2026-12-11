@@ -17,6 +17,17 @@ Cuando el partido termina, la pantalla de anotar MUST mostrar en lugar de las zo
 - **WHEN** con la ventana a la vista se pulsa «Deshacer»
 - **THEN** la ventana desaparece y vuelven las zonas de los equipos
 
+### Requirement: Título y cabecera al terminar
+Con el partido terminado, la ventana de fin de partido MUST llevar encima el título «Partido terminado» y la cabecera MUST NOT mostrar el recuadro con el resultado en sets. Mientras se juega, el recuadro MUST verse.
+
+#### Scenario: Cabecera al terminar
+- **WHEN** se cierra el último set del partido
+- **THEN** «Partido terminado» aparece sobre la ventana y el recuadro de la cabecera desaparece
+
+#### Scenario: Cabecera al deshacer
+- **WHEN** con la ventana a la vista se pulsa «Deshacer»
+- **THEN** el recuadro de la cabecera vuelve a verse
+
 ### Requirement: Estadísticas del partido
 «Estadísticas» MUST abrir una pantalla con «Volver» arriba a la izquierda y compartir arriba a la derecha; la fecha, la hora de inicio y la duración total del partido; el resultado en los colores de cada equipo; y, por cada set, su duración, el tanteo final de cada equipo y su cronología. MUST NOT mostrar más datos.
 
