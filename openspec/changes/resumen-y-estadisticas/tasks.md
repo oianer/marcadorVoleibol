@@ -26,12 +26,12 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 4. Compartir imagen, PDF e historial
 
-- [ ] 4.1 Menú «Compartir» (D6) con iconos de cámara, documento y enlace, en la ventana de fin y en «Estadísticas»
-- [ ] 4.2 Imagen PNG en `<canvas>` (D5) con logotipo y «Marcador · Rotamos»; prueba de que se genera sin conexión
-- [ ] 4.3 `export/pdf-writer.ts` mínimo y el PDF del partido (D5); prueba con Vitest de que el archivo empieza por `%PDF-`, tiene tabla `xref` válida y una página por cada bloque que no cabe
-- [ ] 4.4 «Compartir historial» con el enlace `/v/<código>` (D4), deshabilitado sin código
-- [ ] 4.5 Verificar en Android y en iPhone que se abre el menú del sistema con la imagen y el PDF, y que el PDF se ve bien en el visor del móvil; en el ordenador, que se descargan
-- [ ] 4.6 Documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 4.1 Menú «Compartir» (D6) con iconos de cámara, documento y enlace, en la ventana de fin y en «Estadísticas»
+- [x] 4.2 Imagen PNG en `<canvas>` (D5) con logotipo y «Marcador · Rotamos»; prueba de que se genera sin conexión
+- [x] 4.3 `export/pdf-writer.ts` mínimo y el PDF del partido (D5); prueba con Vitest de que el archivo empieza por `%PDF-`, tiene tabla `xref` válida y una página por cada bloque que no cabe
+- [x] 4.4 «Compartir historial» con el enlace `/v/<código>` (D4), deshabilitado sin código
+- [x] 4.5 Verificar en Android y en iPhone que se abre el menú del sistema con la imagen y el PDF, y que el PDF se ve bien en el visor del móvil; en el ordenador, que se descargan
+- [x] 4.6 Documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 5. Partidos terminados y borrar de la nube
 

@@ -2,12 +2,14 @@ import { element } from '../components/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { matchStatsScreen } from '../components/match-stats-screen';
 import { normalizeReadCode } from '../domain/live-cloud';
-import { viewLiveMatch, type LiveTeam, type ScoredMatch } from '../domain/live-match';
-import { matchStats } from '../domain/match-stats';
+import type { LiveTeam, ScoredMatch } from '../domain/live-match';
+import { matchShare, matchTitle } from '../domain/match-share';
 import type { PerTeam } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
+import { preloadShareAssets } from '../services/share-files';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { followHash, HOME_HASH, liveHash } from './routes';
+import { openShareMenu } from './share-menu';
 
 interface StatsSource extends ScoredMatch {
   readonly teams: PerTeam<LiveTeam>;
@@ -22,7 +24,7 @@ export function createLiveStatsView(live: LiveMatchRepository, matchId: string, 
     (match) => {
       if (signal.aborted) return;
       root.replaceChildren(
-        match ? screen(match, liveHash(matchId)) : message('Este partido no está guardado en este dispositivo.'),
+        match ? screen(match, match.cloud.code, liveHash(matchId), signal) : message('Este partido no está guardado en este dispositivo.'),
       );
     },
     (error) => {
@@ -54,7 +56,7 @@ export function createFollowStatsView(
     if (signal.aborted) return;
     switch (result.kind) {
       case 'record':
-        root.replaceChildren(screen(result.record.match, followHash(code)));
+        root.replaceChildren(screen(result.record.match, code, followHash(code), signal));
         return;
       case 'missing':
         root.replaceChildren(message('Este partido ya no está disponible.'));
@@ -79,10 +81,12 @@ export function createFollowStatsView(
   return root;
 }
 
-function screen(match: StatsSource, backHref: string): HTMLElement {
-  const { state } = viewLiveMatch(match);
-  document.title = `${match.teams.A.name} – ${match.teams.B.name}`;
-  return matchStatsScreen(matchStats(match), match.teams, state.setsWon, backHref);
+function screen(match: StatsSource, code: string | null, backHref: string, signal: AbortSignal): HTMLElement {
+  const share = matchShare(match);
+  document.title = matchTitle(match.teams);
+  void preloadShareAssets();
+  const onShare = () => openShareMenu({ teams: match.teams, source: async () => share, code, signal });
+  return matchStatsScreen(share.stats, match.teams, share.setsWon, backHref, onShare);
 }
 
 function loading(): HTMLElement {

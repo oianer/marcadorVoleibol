@@ -14,6 +14,7 @@ export function matchEnd(
   sets: readonly { readonly score: Score }[],
   setsWon: PerTeam<number>,
   statsHref: string,
+  onShare: () => void,
 ): HTMLElement {
   const { order, partials } = matchEndResult(setsWon, sets);
   const boxes = order.map((team) => {
@@ -41,8 +42,8 @@ export function matchEnd(
     line,
   );
   const stats = element('a', { className: 'button button--tinted', href: statsHref }, barChartIcon(), 'Estadísticas');
-  // «Compartir» se conecta con su menú en el grupo 4; hasta entonces, apagado.
-  const share = element('button', { type: 'button', className: 'button button--tinted', disabled: true }, shareUpIcon(), 'Compartir');
+  const share = element('button', { type: 'button', className: 'button button--tinted' }, shareUpIcon(), 'Compartir');
+  share.addEventListener('click', onShare);
   return element(
     'section',
     { className: 'match-end', ariaLabel: 'Resultado final' },

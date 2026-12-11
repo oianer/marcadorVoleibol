@@ -24,24 +24,25 @@ export function matchStatsScreen(
   teams: PerTeam<LiveTeam>,
   setsWon: PerTeam<number>,
   backHref: string,
+  onShare: () => void,
 ): HTMLElement {
   return element(
     'section',
     { className: 'stats', ariaLabel: 'Estadísticas del partido' },
-    bar(backHref),
+    bar(backHref, onShare),
     head(stats, teams, setsWon),
     element('div', { className: 'stats-card' }, ...stats.sets.map((set) => setBlock(set, teams))),
   );
 }
 
-function bar(backHref: string): HTMLElement {
-  // «Compartir» se conecta con el menú en el grupo 4; hasta entonces, apagado como en la ventana de fin.
+function bar(backHref: string, onShare: () => void): HTMLElement {
   const share = element(
     'button',
-    { type: 'button', className: 'button button--plain stats-share', disabled: true },
+    { type: 'button', className: 'button button--plain stats-share' },
     shareUpIcon(),
     element('span', { className: 'visually-hidden' }, 'Compartir'),
   );
+  share.addEventListener('click', onShare);
   return element(
     'div',
     { className: 'stats-bar' },

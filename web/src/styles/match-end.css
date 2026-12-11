@@ -83,11 +83,6 @@
   padding: 0 var(--space-2);
 }
 
-/* Apagados mientras no estén conectados, pero legibles también en oscuro. */
-.match-end__actions .button--tinted:disabled {
-  opacity: 0.6;
-}
-
 /* En horizontal, más apretado: la ventana y los botones caben sin desplazarse. */
 @media (orientation: landscape) and (max-height: 30rem) {
   .match-end,

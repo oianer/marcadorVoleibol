@@ -1,0 +1,119 @@
+import { element } from '../components/element';
+import { cameraIcon, documentIcon, linkIcon } from '../components/icons';
+import type { LiveTeam } from '../domain/live-match';
+import { historyLink, historyText, matchTitle, type MatchShare } from '../domain/match-share';
+import type { PerTeam } from '../domain/project';
+import { shareImageFile, shareOrDownload, sharePdfFile } from '../services/share-files';
+
+export interface ShareMenuOptions {
+  readonly teams: PerTeam<LiveTeam>;
+  /** Los datos de la imagen y del PDF; al seguir, el registro llega de la nube. */
+  readonly source: () => Promise<MatchShare>;
+  /** El código para seguir el partido; sin él, «Compartir historial» queda apagado. */
+  readonly code: string | null;
+  /** Cierra el menú al salir de la pantalla. */
+  readonly signal?: AbortSignal;
+}
+
+/**
+ * Menú «Compartir» (D6), en la ventana de fin de partido y en «Estadísticas»: imagen, PDF y el
+ * enlace del historial. La imagen y el PDF se preparan al abrirlo, no al elegir: iOS solo deja
+ * compartir justo después del toque.
+ */
+export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions): void {
+  const data = source();
+  const files = {
+    image: data.then(shareImageFile),
+    pdf: data.then(sharePdfFile),
+  };
+
+  const image = action(cameraIcon(), 'Compartir imagen');
+  const pdf = action(documentIcon(), 'Compartir PDF');
+  const history = action(linkIcon(), 'Compartir historial');
+  const cancel = element('button', { type: 'button', className: 'share-sheet__cancel', autofocus: true }, 'Cancelar');
+  const dialog = element(
+    'dialog',
+    { className: 'share-sheet', ariaLabel: 'Compartir' },
+    element('div', { className: 'share-sheet__group', role: 'group' }, image.button, pdf.button, history.button),
+    cancel,
+  );
+  const close = () => dialog.close();
+  cancel.addEventListener('click', close);
+  signal?.addEventListener('abort', close);
+  dialog.addEventListener('close', () => {
+    signal?.removeEventListener('abort', close);
+    dialog.remove();
+  });
+  // Un toque fuera de la hoja, en el fondo, la cierra como en iOS.
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) close();
+  });
+
+  const prepare = ({ button, note }: Action, file: Promise<File>, failure: string) => {
+    button.disabled = true;
+    note.textContent = 'Preparando…';
+    file.then(
+      (ready) => {
+        button.disabled = false;
+        note.textContent = '';
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          await shareOrDownload(ready);
+          close();
+        });
+      },
+      (error) => {
+        console.error(failure, error);
+        note.textContent = navigator.onLine ? 'No se ha podido crear' : 'Sin conexión';
+      },
+    );
+  };
+  prepare(image, files.image, 'No se ha podido crear la imagen');
+  prepare(pdf, files.pdf, 'No se ha podido crear el PDF');
+
+  if (code) {
+    const link = historyLink(location.origin, code);
+    history.button.addEventListener('click', async () => {
+      if (matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: matchTitle(teams), text: historyText(teams, link) });
+        } catch {
+          // Cancelar el menú del sistema no es un fallo.
+        }
+        close();
+        return;
+      }
+      // En el ordenador, el enlace se copia.
+      try {
+        await navigator.clipboard.writeText(link);
+        history.note.textContent = 'Enlace copiado';
+      } catch {
+        history.note.textContent = link;
+      }
+    });
+  } else {
+    // Aún no ha llegado a la nube: no hay enlace que pasar.
+    history.button.disabled = true;
+    history.note.textContent = 'Sin conexión';
+  }
+
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+interface Action {
+  readonly button: HTMLButtonElement;
+  readonly note: HTMLElement;
+}
+
+function action(icon: SVGSVGElement, label: string): Action {
+  const note = element('span', { className: 'share-sheet__note' });
+  const button = element(
+    'button',
+    { type: 'button', className: 'share-sheet__action' },
+    icon,
+    element('span', { className: 'share-sheet__label' }, label),
+    note,
+  );
+  return { button, note };
+}
