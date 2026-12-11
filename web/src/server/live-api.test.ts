@@ -66,6 +66,11 @@ const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id) =
   api.sendMatch(request('PUT', `/api/matches/${id}`, { key, body: { deviceId, match } }), id);
 const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE) =>
   api.takeControl(request('POST', `/api/matches/${id}/control`, { key, body: { deviceId } }), id);
+const remove = (id: string, key: string, deviceId = DEVICE, ip?: string) =>
+  api.deleteMatch(
+    request('DELETE', `/api/matches/${id}`, { key, body: { deviceId }, ...(ip === undefined ? {} : { ip }) }),
+    id,
+  );
 const summary = (code: string, ip?: string) =>
   api.readSummary(request('GET', `/api/live/${code}`, ip === undefined ? {} : { ip }), code);
 const log = (code: string) => api.readLog(request('GET', `/api/log/${code}`), code);
@@ -371,6 +376,80 @@ describe('tomar el control', () => {
   });
 });
 
+describe('eliminar', () => {
+  it('borra el partido, su resumen y su registro: el código deja de servir', async () => {
+    const key = newEditKey();
+    const match = scorePoint(newMatch(), 'A');
+    const code = await created(match, key);
+    const response = await remove(match.id, key);
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(store.entries.size).toBe(0);
+    expect((await summary(code)).status).toBe(404);
+    expect((await log(code)).status).toBe(404);
+    // Ni se puede seguir enviando ni recuperar con un relevo.
+    expect((await send(scorePoint(match, 'A'), key)).status).toBe(403);
+    expect((await takeControl(match.id, key)).status).toBe(403);
+  });
+
+  it('un secreto falso o un dispositivo sin el control reciben lo mismo que un partido inexistente', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    const code = await created(match, key);
+    const wrongKey = await remove(match.id, newEditKey());
+    const otherDevice = await remove(match.id, key, OTHER_DEVICE);
+    const absent = await remove(newMatch().id, newEditKey());
+    expect([wrongKey.status, otherDevice.status, absent.status]).toEqual([403, 403, 403]);
+    const bodies = await Promise.all([wrongKey, otherDevice, absent].map((response) => response.text()));
+    expect(new Set(bodies).size).toBe(1);
+    expect([...wrongKey.headers]).toEqual([...absent.headers]);
+    expect([...otherDevice.headers]).toEqual([...absent.headers]);
+    expect((await summary(code)).status).toBe(200);
+  });
+
+  it('tras un relevo, solo puede borrarlo el dispositivo nuevo', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    const code = await created(match, key);
+    expect((await takeControl(match.id, key, OTHER_DEVICE)).status).toBe(200);
+    expect((await remove(match.id, key, DEVICE)).status).toBe(403);
+    expect((await summary(code)).status).toBe(200);
+    expect((await remove(match.id, key, OTHER_DEVICE)).status).toBe(204);
+    expect((await summary(code)).status).toBe(404);
+  });
+
+  it('rechaza peticiones sin secreto o sin dispositivo', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    const path = `/api/matches/${match.id}`;
+    const noKey = await api.deleteMatch(request('DELETE', path, { body: { deviceId: DEVICE } }), match.id);
+    expect(noKey.status).toBe(403);
+    const noDevice = await api.deleteMatch(request('DELETE', path, { key, body: {} }), match.id);
+    expect(noDevice.status).toBe(400);
+    expect(store.entries.size).toBeGreaterThan(0);
+  });
+
+  it('un envío que se cruza con el borrado no lo deshace', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    const code = await created(match, key);
+    // El borrado se guarda entre la lectura y la escritura del envío.
+    const get = store.get.bind(store);
+    let interleaved = false;
+    store.get = async (storeKey) => {
+      const value = await get(storeKey);
+      if (!interleaved && storeKey.startsWith('live:edit:')) {
+        interleaved = true;
+        expect((await remove(match.id, key)).status).toBe(204);
+      }
+      return value;
+    };
+    expect((await send(scorePoint(match, 'A'), key)).status).toBe(403);
+    expect((await summary(code)).status).toBe(404);
+  });
+});
+
 describe('leer por código', () => {
   it('el resumen se guarda unos segundos en la CDN y lo pueden leer otros orígenes', async () => {
     const code = await created(newMatch(), newEditKey());
@@ -417,6 +496,20 @@ describe('límites', () => {
     expect((await create(newMatch(), newEditKey())).status).toBe(429);
     clock.advance(60 * MINUTE);
     expect((await create(newMatch(), newEditKey())).status).toBe(201);
+  });
+
+  it('limita los borrados por hora, existan o no los partidos', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 30; i++) statuses.push((await remove(newMatch().id, newEditKey(), DEVICE, '6.6.6.6')).status);
+    expect(statuses.every((status) => status === 403)).toBe(true);
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    expect((await remove(match.id, key, DEVICE, '6.6.6.6')).status).toBe(429);
+    // Los demás no se ven afectados.
+    expect((await remove(match.id, key)).status).toBe(204);
+    clock.advance(60 * MINUTE);
+    expect((await remove(newMatch().id, newEditKey(), DEVICE, '6.6.6.6')).status).toBe(403);
   });
 
   /** CDN mínima: guarda las respuestas el tiempo de `s-maxage`, como la de Vercel. */

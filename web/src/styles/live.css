@@ -821,6 +821,11 @@ main.live-main {
   white-space: nowrap;
 }
 
+/* Terminado, el resultado en sets ocupa el sitio de «Continuar» y abre el historial. */
+.live-matches__result .set-boxes {
+  font-weight: 700;
+}
+
 /* Descargar y compartir: solo el icono, en un botón cuadrado. */
 .live-matches__icon {
   padding: 0;

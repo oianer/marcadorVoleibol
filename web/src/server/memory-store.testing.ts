@@ -21,7 +21,7 @@ export class MemoryStore implements LiveStore {
     return this.read(key);
   }
 
-  async commit({ conditions, writes, renew = [], ttlSeconds }: Parameters<LiveStore['commit']>[0]) {
+  async commit({ conditions, writes, renew = [], deletes = [], ttlSeconds }: Parameters<LiveStore['commit']>[0]) {
     this.commands++;
     if (conditions.some(({ key, expected }) => this.read(key) !== expected)) return false;
     const expiresAt = this.clock.ms + ttlSeconds * 1000;
@@ -30,6 +30,7 @@ export class MemoryStore implements LiveStore {
       const entry = this.entries.get(key);
       if (entry) entry.expiresAt = expiresAt;
     }
+    for (const key of deletes) this.entries.delete(key);
     return true;
   }
 

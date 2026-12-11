@@ -35,7 +35,7 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 5. Partidos terminados y borrar de la nube
 
-- [ ] 5.1 `DELETE /api/matches/<id>` (D7) en `live-api.ts`, `live-router.ts` y `api/`; pruebas: borra las tres claves, rechaza secreto falso y dispositivo sin control con la misma respuesta, respeta el límite de peticiones
-- [ ] 5.2 Cliente en `live-cloud-client.ts` y «Eliminar» con confirmación, sin conexión y sin control (D7); verificar los escenarios de «Eliminar de la nube» y de «Partidos terminados en "Partidos anteriores"»
-- [ ] 5.3 Fila de partido terminado (D8): resultado con recuadros como enlace al historial y compartir el enlace
-- [ ] 5.4 Documentación, también `docs/problemas-frecuentes.md` (un enlace que deja de funcionar al eliminar); `npm test`, `npm run lint` y `npm run build`
+- [x] 5.1 `DELETE /api/matches/<id>` (D7) en `live-api.ts`, `live-router.ts` y `api/`; pruebas: borra las tres claves, rechaza secreto falso y dispositivo sin control con la misma respuesta, respeta el límite de peticiones
+- [x] 5.2 Cliente en `live-cloud-client.ts` y «Eliminar» con confirmación, sin conexión y sin control (D7); verificar los escenarios de «Eliminar de la nube» y de «Partidos terminados en "Partidos anteriores"»
+- [x] 5.3 Fila de partido terminado (D8): resultado con recuadros como enlace al historial y compartir el enlace
+- [x] 5.4 Documentación, también `docs/problemas-frecuentes.md` (un enlace que deja de funcionar al eliminar); `npm test`, `npm run lint` y `npm run build`

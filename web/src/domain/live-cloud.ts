@@ -104,6 +104,11 @@ export interface TakeControlRequest {
   readonly deviceId: string;
 }
 
+/** `DELETE /api/matches/<id>` (D7): solo lo puede borrar el dispositivo que tiene el control. */
+export interface DeleteMatchRequest {
+  readonly deviceId: string;
+}
+
 /** Respuesta de crear (201, o 200 si ya existía) y de enviar (200). */
 export interface MatchSaved {
   readonly code: string;

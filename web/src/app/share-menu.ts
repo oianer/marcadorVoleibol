@@ -72,24 +72,10 @@ export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions)
   prepare(pdf, files.pdf, 'No se ha podido crear el PDF');
 
   if (code) {
-    const link = historyLink(location.origin, code);
     history.button.addEventListener('click', async () => {
-      if (matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function') {
-        try {
-          await navigator.share({ title: matchTitle(teams), text: historyText(teams, link) });
-        } catch {
-          // Cancelar el menú del sistema no es un fallo.
-        }
-        close();
-        return;
-      }
-      // En el ordenador, el enlace se copia.
-      try {
-        await navigator.clipboard.writeText(link);
-        history.note.textContent = 'Enlace copiado';
-      } catch {
-        history.note.textContent = link;
-      }
+      const result = await shareHistoryLink(teams, code);
+      if (result === 'shared') close();
+      else history.note.textContent = result === 'copied' ? 'Enlace copiado' : historyLink(location.origin, code);
     });
   } else {
     // Aún no ha llegado a la nube: no hay enlace que pasar.
@@ -99,6 +85,31 @@ export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions)
 
   document.body.append(dialog);
   dialog.showModal();
+}
+
+/**
+ * Comparte el enlace del historial: en el móvil, con el menú del sistema; en el ordenador, lo copia.
+ * `failed` si no se ha podido copiar.
+ */
+export async function shareHistoryLink(
+  teams: PerTeam<LiveTeam>,
+  code: string,
+): Promise<'shared' | 'copied' | 'failed'> {
+  const link = historyLink(location.origin, code);
+  if (matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: matchTitle(teams), text: historyText(teams, link) });
+    } catch {
+      // Cancelar el menú del sistema no es un fallo.
+    }
+    return 'shared';
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
 }
 
 interface Action {

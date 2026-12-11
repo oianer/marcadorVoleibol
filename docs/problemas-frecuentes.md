@@ -122,6 +122,15 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
 - **«El servidor no responde ahora»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
 
+## Un enlace para seguir un partido ha dejado de funcionar
+
+Sale «Este partido ya no está disponible»: el partido ya no está en la nube. Pasa 30 días después de su último cambio, o en cuanto quien lo anotó lo elimina de **Partidos anteriores**. Si lo necesitas, pide a quien lo anotó el archivo (**Descargar** o la imagen y el PDF, si aún lo tiene en su dispositivo).
+
+## No me deja eliminar un partido anterior
+
+- **«Hace falta conexión para eliminar…»**: eliminar borra también de la nube, y sin conexión no se borra nada. Vuelve a intentarlo con conexión.
+- **«Lo anota otro dispositivo…»**: otro móvil tomó el control. Desde este solo se puede borrar de aquí; seguirá en la nube y su enlace funcionará. Para borrarlo de la nube, elimínalo desde el dispositivo que lo anota.
+
 ## Un nombre sale con «?» en el PDF del partido
 
 El PDF usa la fuente Helvetica, que no tiene algunas letras de otros alfabetos (por ejemplo, *Ł* o *ś*): salen como «?». La imagen del partido sí las muestra; compártela en su lugar.

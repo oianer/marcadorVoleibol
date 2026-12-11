@@ -1,23 +1,29 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { downloadIcon, playIcon, shareIcon, trashIcon } from '../components/icons';
+import { setBoxes } from '../components/set-boxes';
 import { projectFromSavedMatch } from '../domain/live-import';
 import { viewLiveMatch, type LiveMatch } from '../domain/live-match';
+import { matchTitle } from '../domain/match-share';
 import { exportFileName } from '../export/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { availableMatches } from '../services/live-match-pruner';
+import { removeLiveMatch } from '../services/live-match-remover';
 import { createPackage, saveCopy } from '../services/save-copy';
 import { canShareFile } from '../services/share-files';
 import { loadTextMeasurer } from '../services/text-measurer';
+import { deviceId } from '../storage/device-id';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
-import { liveHash } from './routes';
+import { followHash, liveHash } from './routes';
+import { shareHistoryLink } from './share-menu';
 
 const ZIP_TYPE = 'application/zip';
 
 /**
  * Los partidos que se anotan en este dispositivo, plegados, para continuarlos, guardarlos o
  * eliminarlos (L1). Sin ninguno no ocupa nada. Solo existe en el navegador. Los que ya no están en la nube no se
- * muestran: no se podrían seguir ni anotar.
+ * muestran: no se podrían seguir ni anotar. Los terminados muestran su resultado, que abre el
+ * historial, y comparten su enlace (D8).
  */
 export function createLiveMatchList(
   live: LiveMatchRepository,
@@ -33,6 +39,7 @@ export function createLiveMatchList(
     items,
   );
   const status = element('p', { className: 'error', role: 'alert' });
+  const note = element('p', { className: 'muted', role: 'status' });
 
   const shares = canShareFiles();
 
@@ -52,6 +59,7 @@ export function createLiveMatchList(
 
   const download = async (match: LiveMatch, title: string) => {
     status.textContent = '';
+    note.textContent = '';
     try {
       await saveCopy(projectFromSavedMatch(match), null);
     } catch (error) {
@@ -88,33 +96,55 @@ export function createLiveMatchList(
     return button;
   };
 
+  /** Terminado, compartir pasa el enlace del historial, no el archivo (D8). */
+  const shareLinkButton = (match: LiveMatch, code: string | null): HTMLElement => {
+    const button = iconButton('Compartir', shareIcon());
+    // Sin código no hay enlace que pasar.
+    button.disabled = code === null;
+    button.addEventListener('click', async () => {
+      if (code === null) return;
+      status.textContent = '';
+      const result = await shareHistoryLink(match.teams, code);
+      if (result === 'copied') note.textContent = `Enlace de «${matchTitle(match.teams)}» copiado.`;
+      if (result === 'failed') status.textContent = `No se ha podido copiar el enlace de «${matchTitle(match.teams)}».`;
+    });
+    return button;
+  };
+
+  const removeButton = (match: LiveMatch): HTMLElement => {
+    const button = element('button', { type: 'button', className: 'button button--destructive' }, trashIcon(), 'Eliminar');
+    button.addEventListener('click', async () => {
+      status.textContent = '';
+      note.textContent = '';
+      button.disabled = true;
+      const outcome = await removeLiveMatch(match, {
+        live,
+        cloud,
+        deviceId: deviceId(),
+        confirm: (message) => confirmDialog(message, 'Eliminar'),
+      });
+      button.disabled = false;
+      if (outcome.kind === 'failed') status.textContent = outcome.message;
+      if (outcome.kind === 'removed') await refresh();
+    });
+    return button;
+  };
+
   const matchItem = (match: LiveMatch): HTMLElement => {
     const { phase, state } = viewLiveMatch(match);
-    const result = phase === 'finished' ? 'terminado' : `set ${state.set?.setNumber ?? 1}`;
+    const finished = phase === 'finished';
     const { code, lost } = match.cloud;
-    const cloud = [code ? `código ${code}` : 'sin código todavía', ...(lost ? ['ya no lo anotas aquí'] : [])];
-    const remove = element(
-      'button',
-      { type: 'button', className: 'button button--destructive' },
-      trashIcon(),
-      'Eliminar',
-    );
-    const title = `${match.teams.A.name} – ${match.teams.B.name}`;
-    remove.addEventListener('click', async () => {
-      const confirmed = await confirmDialog(
-        `¿Eliminar el partido «${title}» de este dispositivo? No se puede deshacer.`,
-        'Eliminar',
-      );
-      if (!confirmed) return;
-      status.textContent = '';
-      try {
-        await live.delete(match.id);
-      } catch (error) {
-        console.error('No se ha podido eliminar el partido', error);
-        status.textContent = `No se ha podido eliminar «${title}».`;
-      }
-      await refresh();
-    });
+    const cloudNotes = [code ? `código ${code}` : 'sin código todavía', ...(lost ? ['ya no lo anotas aquí'] : [])];
+    const progress = finished ? ['terminado'] : [`Sets ${state.setsWon.A}–${state.setsWon.B}`, `set ${state.set?.setNumber ?? 1}`];
+    const title = matchTitle(match.teams);
+    const open = finished
+      ? // El resultado abre el historial: al seguirlo por su código o, sin él, al anotar, que también muestra el final.
+        element(
+          'a',
+          { className: 'button button--tinted live-matches__result', href: code ? followHash(code) : liveHash(match.id) },
+          setBoxes(match.teams, state.setsWon),
+        )
+      : element('a', { className: 'button button--filled', href: liveHash(match.id) }, playIcon(), lost ? 'Abrir' : 'Continuar');
     return element(
       'li',
       { className: 'project-item' },
@@ -122,27 +152,17 @@ export function createLiveMatchList(
         'div',
         { className: 'live-matches__header' },
         element('h3', {}, title),
-        ...(shares ? [shareButton(match, title)] : []),
+        ...(finished ? [shareLinkButton(match, code)] : shares ? [shareButton(match, title)] : []),
         downloadButton(match, title),
       ),
-      element('p', { className: 'muted' }, [`Sets ${state.setsWon.A}–${state.setsWon.B}`, result, ...cloud].join(' · ')),
-      element(
-        'div',
-        { className: 'actions live-matches__actions' },
-        element(
-          'a',
-          { className: 'button button--filled', href: liveHash(match.id) },
-          playIcon(),
-          lost ? 'Abrir' : 'Continuar',
-        ),
-        remove,
-      ),
+      element('p', { className: 'muted' }, [...progress, ...cloudNotes].join(' · ')),
+      element('div', { className: 'actions live-matches__actions' }, open, removeButton(match)),
     );
   };
 
   void refresh(true);
 
-  return element('div', { className: 'live-matches' }, status, previous);
+  return element('div', { className: 'live-matches' }, status, note, previous);
 }
 
 /** Botón solo con icono; su nombre lo anuncia el lector de pantalla. */
