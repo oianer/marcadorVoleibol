@@ -18,8 +18,12 @@ Cada partido de «Partidos anteriores» MUST tener un botón con el icono habitu
 - **THEN** se abre el menú de compartir del sistema con el ZIP del partido
 
 #### Scenario: Navegador que no comparte archivos
-- **WHEN** el navegador no permite compartir archivos
+- **WHEN** el navegador no permite compartir archivos, o se usa un ordenador
 - **THEN** solo aparece el icono de descargar
+
+#### Scenario: El navegador rechaza el archivo
+- **WHEN** se toca el icono de compartir y el navegador no admite compartir el ZIP
+- **THEN** el archivo se descarga
 
 #### Scenario: Importar en la aplicación de Windows
 - **WHEN** se importa en la aplicación de Windows el ZIP descargado de un partido terminado

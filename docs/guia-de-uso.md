@@ -41,7 +41,16 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 - Los eventos llegan **sin tiempo** de vídeo, pero con la hora a la que se anotaron: ponlos todos de una vez (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
-- Los partidos se borran de la nube 30 días después de su último cambio.
+- Los partidos se borran de la nube 30 días después de su último cambio. Para conservar uno, [guárdalo en un archivo](#guardar-un-partido-anotado-en-un-archivo).
+
+### Guardar un partido anotado en un archivo
+
+En el móvil o navegador donde se anotó, en **Anotar un partido en directo** despliega **Partidos anteriores**. Cada partido tiene dos iconos:
+
+- **Descargar** (flecha hacia abajo) guarda un ZIP con la fecha y los equipos en el dispositivo.
+- **Compartir** (tres puntos unidos) lo manda por la aplicación que elijas. Solo aparece en móviles y tabletas que permiten compartir archivos; si el navegador no admite el ZIP, se descarga.
+
+Para hacer el vídeo, pasa el archivo al ordenador y, en el programa, pulsa **Importar proyecto** y elígelo. Llega como un partido importado por código: **sin tiempos** de vídeo, que se ponen de una vez ([Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)). También sirve en **Importar marcador** de un proyecto ya empezado. No se puede volver a la web para seguir anotándolo.
 
 ### Importar el marcador en un proyecto ya empezado
 

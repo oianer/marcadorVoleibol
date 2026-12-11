@@ -104,7 +104,10 @@ En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
-- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**. Los que la nube ya no tiene (caducados a los 30 días sin cambios) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
+  - **Descargar** y **Compartir** son solo un icono (el nombre lo anuncia el lector de pantalla). El archivo es un ZIP de proyecto, «AAAA-MM-DD Local - Visitante.zip», con lo anotado hasta ese momento: equipos, colores, reglas y eventos, sin tiempos de vídeo. El programa de Windows lo importa como cualquier otro ZIP ([4](#4-programa-de-windows)). Funciona sin conexión.
+  - **Descargar** lo guarda en el dispositivo, sin más avisos.
+  - **Compartir** abre el menú de compartir del sistema con el archivo. Solo aparece en móviles y tabletas cuyo navegador permite compartir archivos. Si el navegador rechaza el ZIP, el archivo se descarga.
 - **Volver** regresa a la portada.
 
 Eliminar un partido pide confirmación y lo borra del dispositivo:
