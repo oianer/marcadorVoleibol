@@ -35,7 +35,7 @@ export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void
     const follow = cloud.code
       ? [
           element('p', { className: 'live-code' }, cloud.code),
-          linkRow(pageLink(followHash(cloud.code)), 'Seguir el partido'),
+          linkRow(pageLink(followHash(cloud.code)), 'Seguir el partido', () => followMessage(keeper)),
         ]
       : [element('p', { className: 'muted' }, 'El código aparecerá en cuanto haya conexión.')];
     content.replaceChildren(
@@ -58,8 +58,17 @@ export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void
   dialog.showModal();
 }
 
+/**
+ * Texto con el que se comparte el enlace para seguir: dice de qué partido es y lleva el enlace una
+ * sola vez, dentro del texto (con `url` aparte, WhatsApp lo repite).
+ */
+export function followMessage(keeper: LiveMatchKeeper): string {
+  const { teams, cloud } = keeper.match;
+  return `Sigue el partido ${teams.A.name} – ${teams.B.name}: ${pageLink(followHash(cloud.code ?? ''))}`;
+}
+
 /** El enlace, para copiarlo o compartirlo con las aplicaciones del móvil. */
-function linkRow(url: string, title: string): HTMLElement {
+function linkRow(url: string, title: string, message?: () => string): HTMLElement {
   const input = element('input', { readOnly: true, value: url, ariaLabel: title });
   input.addEventListener('focus', () => input.select());
   const copy = element('button', { type: 'button', className: 'button button--tinted' }, 'Copiar');
@@ -77,7 +86,7 @@ function linkRow(url: string, title: string): HTMLElement {
   if (typeof navigator.share === 'function') {
     const share = element('button', { type: 'button', className: 'button button--tinted' }, 'Compartir');
     share.addEventListener('click', () => {
-      navigator.share({ title, url }).catch(() => undefined);
+      navigator.share(message ? { text: message() } : { title, url }).catch(() => undefined);
     });
     buttons.push(share);
   }

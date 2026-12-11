@@ -20,6 +20,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Los controles no heredan la tipografía por sí solos, y en el móvil cada sistema pone la suya. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 body {
   margin: 0;
   /* En el `body` y no en la raíz: así `rem` sigue valiendo 16 px. */

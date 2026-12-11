@@ -82,7 +82,7 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 | **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
 | Pie | Versión de la aplicación |
 
-La portada sigue el tema claro u oscuro del sistema. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
+La portada sigue el tema claro u oscuro del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
 
 En una pantalla ancha los dos botones se colocan en paralelo:
 
@@ -226,6 +226,8 @@ Otros avisos de esta pantalla:
 | **Para tomar el relevo** | Enlace de edición | Solo para quien vaya a seguir anotando. Sin él no se puede relevar |
 
 Cada enlace tiene **Copiar** y, si el navegador lo admite, **Compartir** (con las aplicaciones del móvil). Sin conexión todavía no hay código: aparece en cuanto la hay.
+
+El **Compartir** del enlace para seguir manda el mensaje «Sigue el partido *Local* – *Visitante*: *enlace*», con los nombres que tenga el partido en ese momento y el enlace una sola vez (así WhatsApp no lo repite); el del enlace de relevo manda solo el enlace. **Cerrar** va centrado al pie del diálogo.
 
 ### 3.5 Relevo: tomar el control
 

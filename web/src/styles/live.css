@@ -909,6 +909,10 @@ main.live-main {
   -webkit-user-select: text;
 }
 
+.live-share-dialog .actions {
+  justify-content: center;
+}
+
 .live-share-content {
   display: grid;
   gap: 0.5rem;
