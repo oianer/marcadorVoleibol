@@ -1,4 +1,8 @@
-/* Pantalla de anotar: ocupa todo el móvil y no se desplaza, en horizontal y en vertical. */
+/*
+ * Pantalla de anotar (D6): ocupa todo el móvil y no se desplaza, en horizontal y en vertical. Siempre
+ * en oscuro (`.theme-dark`). Cada zona de equipo es el botón de sumar punto; debajo, los botones de
+ * al menos 44 px separados 8 px entre sí, para no pulsar el de al lado.
+ */
 
 main.live-main {
   width: 100%;
@@ -6,15 +10,23 @@ main.live-main {
   padding: 0;
 }
 
+/* Anotar y seguir: también el fondo de la ventana, para que no asome el tema claro alrededor. */
+:root:has(main.live-main) {
+  color-scheme: dark;
+  background: #000000;
+}
+
 .live {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: 100vh;
   height: 100dvh;
-  padding: 0.375rem;
+  padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
   overflow: hidden;
+  background: var(--bg-canvas);
   /* Toques seguidos no deben ampliar la página ni seleccionar texto. */
   touch-action: manipulation;
   user-select: none;
@@ -27,14 +39,11 @@ main.live-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.375rem;
-  font-weight: 700;
+  gap: var(--space-2);
 }
 
-.live-top .button,
-.live-top button {
-  min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
+.live-top .button--plain {
+  padding: 0 var(--space-2);
   white-space: nowrap;
 }
 
@@ -42,51 +51,48 @@ main.live-main {
   justify-self: start;
 }
 
+.live-share {
+  justify-self: end;
+}
+
 /* Móviles estrechos: que los botones no pisen el resultado. */
 @media (max-width: 24rem) {
-  .live-top .button,
-  .live-top button {
-    padding: 0.25rem 0.375rem;
+  .live-top .button--plain {
+    padding: 0 var(--space-1);
     font-size: 0.85rem;
   }
 
   .live-top .live-result {
-    padding-inline: 0.25rem;
+    padding-inline: var(--space-2);
   }
 }
 
-.live-share {
-  justify-self: end;
-  gap: 0.375rem;
-}
-
-/* Destacado como un dato, no como un título. */
+/* Un dato, no un botón: cápsula gris sin acento. */
 .live-result {
   display: grid;
   justify-items: center;
-  padding: 0.125rem 0.75rem;
-  border: 2px solid var(--accent);
-  border-radius: 0.5rem;
-  background: var(--surface);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
   line-height: 1.15;
 }
 
 .live-result-label {
-  color: var(--muted);
-  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
   font-weight: 400;
 }
 
 .live-result-score {
-  color: var(--accent);
   font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .live-set {
   grid-row: 2;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -99,27 +105,25 @@ main.live-main {
 .live-messages {
   grid-row: 3;
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .live-status,
 .live-warning,
 .live-notice {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-note);
 }
 
-.live-status {
-  color: var(--accent);
+.live-status,
+.live-notice {
+  color: var(--text-secondary);
   text-align: center;
 }
 
-.live-warning {
-  color: var(--danger);
-}
-
-.live-notice {
-  color: var(--accent);
+.live-warning,
+.live-lost {
+  color: var(--status-warning);
 }
 
 .live-status:empty,
@@ -129,15 +133,11 @@ main.live-main {
   position: absolute;
 }
 
-.live-lost {
-  color: var(--accent);
-}
-
 .live-zones {
   grid-row: 4;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 0;
 }
 
@@ -151,21 +151,30 @@ main.live-main {
 .live-team {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 0;
 }
 
+/* La zona entera es el botón de sumar punto, con el color del equipo. */
 .live-score {
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   place-items: center;
   min-height: 0;
-  padding: 0.25rem;
-  border: 3px solid transparent;
-  border-radius: 0.75rem;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-card);
+  font: inherit;
   font-weight: 700;
   overflow: hidden;
+  transition:
+    transform var(--ease-out),
+    box-shadow var(--ease-out);
+}
+
+.live-score:active:not(:disabled) {
+  transform: scale(var(--press-scale));
 }
 
 .live-score:disabled {
@@ -173,8 +182,9 @@ main.live-main {
   opacity: 0.85;
 }
 
+/* Quien saca, con un anillo blanco por dentro. */
 .live-score.serving {
-  border-color: var(--text);
+  box-shadow: inset 0 0 0 3px #ffffff;
 }
 
 .live-name {
@@ -192,33 +202,34 @@ main.live-main {
 .live-points {
   align-self: center;
   font-size: clamp(3rem, 30vmin, 14rem);
+  letter-spacing: -0.02em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
 .live-serve {
   position: absolute;
-  right: 0.5rem;
-  bottom: 0.375rem;
+  right: var(--space-2);
+  bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--background);
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: #000000;
+  font-size: var(--font-note);
+  font-weight: 600;
 }
 
 /* Tiempos muertos pedidos en el set: un punto relleno por cada uno. */
 .live-marks {
   position: absolute;
-  left: 0.5rem;
-  bottom: 0.375rem;
+  left: var(--space-2);
+  bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-note);
 }
 
 .live-mark {
@@ -233,24 +244,23 @@ main.live-main {
 }
 
 .live-timeout {
-  min-height: 2.75rem;
+  width: 100%;
 }
 
+/* La cuenta atrás del tiempo muerto, grande y en naranja, en su propio botón. */
 .live-timeout.running,
 .live-timeout.running:disabled {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--status-warning);
+  color: #000000;
   font-size: 1.35rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   opacity: 1;
 }
 
 .live-bar {
   grid-row: 5;
   display: grid;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 /* Todos los botones de la fila, del mismo tamaño. */
@@ -258,22 +268,12 @@ main.live-main {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
-.live-actions button,
 .live-actions .button {
-  gap: 0.375rem;
   min-height: 3rem;
-  padding: 0.25rem 0.5rem;
-  text-align: center;
-}
-
-.live-actions .live-undo {
-  border-color: #ef4444;
-  background: #b91c1c;
-  color: #fff;
-  font-weight: 700;
+  padding: 0 var(--space-2);
 }
 
 /* Quién saca: en el móvil la pregunta va encima de los tres botones. */
@@ -287,14 +287,14 @@ main.live-main {
   order: -1;
   align-self: center;
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 
 @media (max-width: 39.99rem) {
   /* Para que los nombres largos no se partan. */
-  .live-choose .primary {
-    padding-inline: 0.125rem;
+  .live-choose .button--filled {
+    padding-inline: var(--space-1);
     font-size: 0.9rem;
   }
 }
@@ -308,13 +308,13 @@ main.live-main {
   .live-question {
     grid-column: auto;
     order: 0;
-    padding: 0 0.5rem 0 1rem;
+    padding: 0 var(--space-2) 0 var(--space-4);
   }
 }
 
 .live-offer {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -333,18 +333,57 @@ main.live-main {
   margin: 0;
 }
 
-.live-countdown {
-  font-size: clamp(4rem, 25vmin, 7rem);
-  font-weight: 700;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
+.live-break .button--tinted {
+  width: 100%;
 }
 
+.live-countdown {
+  margin: var(--space-3) 0 var(--space-5);
+  font-size: clamp(4rem, 25vmin, 7rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Avisos a pantalla completa (partido no encontrado, cargando) y tomar el control (L4). */
 .live-message {
   display: grid;
   justify-items: start;
-  gap: 0.75rem;
-  padding: 1rem;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.live-message p,
+.live-message h2 {
+  margin: 0;
+}
+
+.live-take {
+  max-width: 36rem;
+}
+
+.live-take h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.live-take p {
+  color: var(--text-secondary);
+}
+
+.live-take .error {
+  color: var(--status-live);
+}
+
+.live-take .error:empty {
+  position: absolute;
+}
+
+.live-take__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 @media (orientation: landscape) and (max-height: 30rem) {
@@ -362,7 +401,7 @@ main.live-main {
   .live-result {
     grid-auto-flow: column;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 }
 
@@ -375,8 +414,8 @@ main.live-main {
     height: auto;
     min-height: 100dvh;
     margin: 0 auto;
-    padding: 1.5rem 0.75rem;
-    gap: 0.75rem;
+    padding: var(--space-5) var(--space-3);
+    gap: var(--space-3);
     overflow: visible;
   }
 
@@ -422,16 +461,6 @@ main.live-main {
 
 .live-matches ul {
   margin-top: 0.75rem;
-}
-
-/* Tomar el control (L4). */
-.live-take {
-  max-width: 36rem;
-}
-
-.live-take h2,
-.live-take p {
-  margin: 0;
 }
 
 /* Compartir: código grande para dictarlo y enlaces para copiar. */

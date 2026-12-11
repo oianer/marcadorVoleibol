@@ -21,6 +21,7 @@ import type { VideoPlayer } from '../services/video-player';
 import { element } from './element';
 import { field } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
+import { createStage } from './stage';
 
 const RESOLUTIONS = [
   { width: 1280, height: 720 },
@@ -94,7 +95,9 @@ export function createDesignPreview(
 
   const stack = element('div', { className: 'preview-stack' });
   stack.append(frame);
-  const screen = element('div', { className: 'preview-screen' }, stack);
+  const stage = createStage(stack);
+  stage.showSource(project);
+  const screen = element('div', { className: 'preview-screen' }, stage.node);
 
   const assetsFor = scoreboardAssets(teams);
   let design: ScoreboardDesign;

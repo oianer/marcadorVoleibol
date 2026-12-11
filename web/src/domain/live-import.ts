@@ -3,7 +3,7 @@
 import { createProject, defaultSetRules } from './create-project';
 import type { CloudMatch, CloudMatchRecord } from './live-cloud';
 import { liveLog, viewLiveMatch, type LiveTeam } from './live-match';
-import { replay, type MatchStep } from './match-state';
+import { currentState, replay, type MatchStep } from './match-state';
 import type { Project, Score, SetStartEvent, Team, TeamId } from './project';
 import { readableTextColor } from './readable-color';
 import type { SetResult } from './volleyball-rules';
@@ -93,6 +93,18 @@ export function sameLiveSource(a: Project, b: Project): boolean {
     a.liveSource.code === b.liveSource.code &&
     a.liveSource.setNumber === b.liveSource.setNumber
   );
+}
+
+/**
+ * El proyecto procede de un partido en directo que aún no ha terminado: el partido entero sin
+ * ganador, o el set importado sin cerrar. Es lo que dice la píldora «EN DIRECTO» del escenario; no
+ * consulta la nube, así que no sabe si se ha seguido anotando después de importarlo.
+ */
+export function isStillLive(project: Project): boolean {
+  const { liveSource } = project;
+  if (!liveSource) return false;
+  const state = currentState(project);
+  return liveSource.setNumber === null ? state.matchWinner === null : !state.closed;
 }
 
 /** Nombre del partido: no lo tiene, así que se forma con los equipos. */

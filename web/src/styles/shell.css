@@ -317,34 +317,35 @@ main[data-section='design'] {
 
 /*
  * Lo que hay dentro de los paneles (importar, seguir y la lista de proyectos), con lo justo para
- * verse con el nuevo aspecto. La lista de proyectos y la importación se rehacen en el grupo 6.
+ * verse con el nuevo aspecto; también el de «Importar marcador» de «Marcador». La lista de proyectos
+ * y la importación se rehacen en el grupo 6.
  */
-.menu .panel h3 {
+:is(.menu .panel, .control-panel .player-import) h3 {
   margin: 0;
   font-size: var(--font-body);
   font-weight: 600;
 }
 
-.menu .panel p {
+:is(.menu .panel, .control-panel .player-import) p {
   margin: 0;
 }
 
-.menu .panel .form {
+:is(.menu .panel, .control-panel .player-import) .form {
   display: grid;
   gap: var(--space-3);
 }
 
-.menu .panel .form label {
+:is(.menu .panel, .control-panel .player-import) .form label {
   display: grid;
   gap: var(--space-1);
 }
 
-.menu .panel label > span:first-child {
+:is(.menu .panel, .control-panel .player-import) label > span:first-child {
   color: var(--text-secondary);
   font-size: var(--font-note);
 }
 
-.menu .panel input:not([type='checkbox'], [type='radio'], [type='file']) {
+:is(.menu .panel, .control-panel .player-import) input:not([type='checkbox'], [type='radio'], [type='file']) {
   width: 100%;
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
@@ -356,36 +357,36 @@ main[data-section='design'] {
   transition: box-shadow var(--ease-out);
 }
 
-.menu .panel .card input:not([type='checkbox'], [type='radio'], [type='file']) {
+:is(.menu .panel, .control-panel .player-import) .card input:not([type='checkbox'], [type='radio'], [type='file']) {
   background: var(--bg-surface-secondary);
 }
 
-.menu .panel input::placeholder {
+:is(.menu .panel, .control-panel .player-import) input::placeholder {
   color: var(--text-tertiary);
 }
 
-.menu .panel input:focus-visible {
+:is(.menu .panel, .control-panel .player-import) input:focus-visible {
   outline: 0;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.menu .panel input[aria-invalid='true'] {
+:is(.menu .panel, .control-panel .player-import) input[aria-invalid='true'] {
   box-shadow: 0 0 0 2px var(--status-live);
 }
 
-.menu .panel input[type='file'] {
+:is(.menu .panel, .control-panel .player-import) input[type='file'] {
   max-width: 100%;
   font: inherit;
   font-size: 0.9375rem;
 }
 
-.menu .panel input[type='radio'],
-.menu .panel input[type='checkbox'] {
+:is(.menu .panel, .control-panel .player-import) input[type='radio'],
+:is(.menu .panel, .control-panel .player-import) input[type='checkbox'] {
   accent-color: var(--accent);
 }
 
-.menu .panel button,
-.menu .panel .button {
+:is(.menu .panel, .control-panel .player-import) button,
+:is(.menu .panel, .control-panel .player-import) .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -404,25 +405,25 @@ main[data-section='design'] {
     opacity var(--ease-out);
 }
 
-.menu .panel button:active:not(:disabled),
-.menu .panel .button:active {
+:is(.menu .panel, .control-panel .player-import) button:active:not(:disabled),
+:is(.menu .panel, .control-panel .player-import) .button:active {
   transform: scale(var(--press-scale));
 }
 
-.menu .panel button:disabled {
+:is(.menu .panel, .control-panel .player-import) button:disabled {
   opacity: 0.4;
 }
 
-.menu .panel .primary {
+:is(.menu .panel, .control-panel .player-import) .primary {
   background: var(--accent);
   color: var(--accent-contrast);
 }
 
-.menu .panel .danger {
+:is(.menu .panel, .control-panel .player-import) .danger {
   color: var(--status-live);
 }
 
-.menu .panel fieldset {
+:is(.menu .panel, .control-panel .player-import) fieldset {
   display: grid;
   min-width: 0;
   margin: 0;
@@ -430,31 +431,31 @@ main[data-section='design'] {
   border: 0;
 }
 
-.menu .panel legend {
+:is(.menu .panel, .control-panel .player-import) legend {
   padding: 0;
   color: var(--text-secondary);
   font-size: var(--font-note);
 }
 
-.menu .panel .choice {
+:is(.menu .panel, .control-panel .player-import) .choice {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-min);
 }
 
-.menu .panel .actions {
+:is(.menu .panel, .control-panel .player-import) .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
-.menu .panel .actions.centered {
+:is(.menu .panel, .control-panel .player-import) .actions.centered {
   justify-content: center;
 }
 
-.menu .panel .project-list {
+:is(.menu .panel, .control-panel .player-import) .project-list {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -462,51 +463,51 @@ main[data-section='design'] {
   list-style: none;
 }
 
-.menu .panel .card {
+:is(.menu .panel, .control-panel .player-import) .card {
   padding: var(--space-4);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
 }
 
-.menu .panel .card .actions button,
-.menu .panel .card .actions .button {
+:is(.menu .panel, .control-panel .player-import) .card .actions button,
+:is(.menu .panel, .control-panel .player-import) .card .actions .button {
   background: var(--bg-surface-secondary);
 }
 
-.menu .panel .card .actions .primary {
+:is(.menu .panel, .control-panel .player-import) .card .actions .primary {
   background: var(--accent);
 }
 
-.menu .panel .muted {
+:is(.menu .panel, .control-panel .player-import) .muted {
   color: var(--text-secondary);
 }
 
-.menu .panel .card .muted {
+:is(.menu .panel, .control-panel .player-import) .card .muted {
   margin-top: var(--space-1);
   font-size: var(--font-note);
 }
 
-.menu .panel .notice {
+:is(.menu .panel, .control-panel .player-import) .notice {
   color: var(--status-warning);
 }
 
-.menu .panel .error,
-.menu .panel .error p {
+:is(.menu .panel, .control-panel .player-import) .error,
+:is(.menu .panel, .control-panel .player-import) .error p {
   margin: 0;
   color: var(--status-live);
 }
 
-.menu .panel .empty {
+:is(.menu .panel, .control-panel .player-import) .empty {
   color: var(--text-secondary);
   text-align: center;
 }
 
 /* Vacíos siguen en el árbol, para que los lectores de pantalla anuncien el texto al aparecer. */
-.menu .panel p:empty {
+:is(.menu .panel, .control-panel .player-import) p:empty {
   position: absolute;
 }
 
-.menu .panel > .form + .form {
+:is(.menu .panel, .control-panel .player-import) > .form + .form {
   padding-top: var(--space-4);
   border-top: var(--hairline) solid var(--separator);
 }
@@ -556,22 +557,22 @@ main[data-section='design'] {
     border-top-right-radius: 0;
   }
 
-  .menu .panel > :not(.form) {
+  :is(.menu .panel, .control-panel .player-import) > :not(.form) {
     grid-column: 1 / -1;
   }
 
-  .menu .panel > .form:only-child {
+  :is(.menu .panel, .control-panel .player-import) > .form:only-child {
     justify-self: center;
     width: min(100%, 30rem);
   }
 
-  .menu .panel > .form + .form {
+  :is(.menu .panel, .control-panel .player-import) > .form + .form {
     padding: 0 0 0 var(--space-4);
     border-top: 0;
     border-left: var(--hairline) solid var(--separator);
   }
 
-  .menu .panel .project-list {
+  :is(.menu .panel, .control-panel .player-import) .project-list {
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCloudMatch, type CloudMatchRecord } from './live-cloud';
 import {
+  isStillLive,
   liveMatchName,
   overviewLiveMatch,
   projectsFromLiveMatch,
@@ -183,4 +184,27 @@ it('reconoce lo ya importado del mismo partido y set', () => {
   expect(sameLiveSource(whole!, one!)).toBe(false);
   const other = { ...again!, liveSource: { code: 'XYZ789', setNumber: 1 } };
   expect(sameLiveSource(one!, other)).toBe(false);
+});
+
+describe('sigue en directo', () => {
+  it('el partido entero, mientras no tenga ganador', () => {
+    const [playing] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'match' });
+    const [over] = projectsFromLiveMatch(record(finished()), { kind: 'match' });
+    expect(isStillLive(playing!)).toBe(true);
+    expect(isStillLive(over!)).toBe(false);
+  });
+
+  it('un set, mientras no se cierre', () => {
+    const [playing] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'sets', setNumbers: [2] });
+    const [closed] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'sets', setNumbers: [1] });
+    expect(isStillLive(playing!)).toBe(true);
+    expect(isStillLive(closed!)).toBe(false);
+  });
+
+  it('un proyecto que no viene del directo, nunca', () => {
+    const [project] = projectsFromLiveMatch(record(inSecondSet()), { kind: 'match' });
+    const local = { ...project! };
+    delete (local as { liveSource?: unknown }).liveSource;
+    expect(isStillLive(local)).toBe(false);
+  });
 });

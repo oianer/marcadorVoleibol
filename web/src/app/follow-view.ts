@@ -21,11 +21,13 @@ export function createFollowView(
   cloud: LiveCloudClient = new LiveCloudClient(),
 ): HTMLElement {
   const code = normalizeReadCode(rawCode);
+  // Siempre en oscuro, con cualquier tema del sistema (D2).
+  const root = element('div', { className: 'follow theme-dark' });
   if (!code) {
-    return message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.');
+    root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
+    return root;
   }
 
-  const root = element('div', { className: 'follow' });
   const follower = new LiveFollower(cloud, code);
 
   const render = () => {
@@ -72,9 +74,13 @@ export function createFollowView(
       element(
         'div',
         { className: 'follow-top' },
-        element('a', { className: 'button', href: HOME_HASH }, '‹ Inicio'),
+        element('a', { className: 'button button--plain', href: HOME_HASH }, '‹ Inicio'),
         element('span', { className: 'follow-set' }, headline(summary)),
-        element('span', { className: 'follow-sets' }, `Sets ${summary.setsWon.A} – ${summary.setsWon.B}`),
+        element(
+          'span',
+          { className: 'follow-sets numeric' },
+          `Sets ${summary.setsWon.A} – ${summary.setsWon.B}`,
+        ),
         element('span', { className: 'follow-status', role: 'status' }),
       ),
       element('p', { className: 'follow-connection', role: 'alert' }),
@@ -118,7 +124,7 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
     'section',
     { className: 'follow-team', ariaLabel: `${name}: ${summary.score[team]} puntos` },
     element('span', { className: 'follow-name' }, name),
-    element('span', { className: 'follow-points' }, String(summary.score[team])),
+    element('span', { className: 'follow-points numeric' }, String(summary.score[team])),
     element('span', { className: 'follow-timeouts' }, timeouts(summary.timeouts[team])),
   );
   if (serving) box.append(element('span', { className: 'follow-serve' }, 'Saque'));
@@ -149,7 +155,7 @@ function bottom(summary: LiveSummary): HTMLElement[] {
       { className: 'follow-results', ariaLabel: finished ? 'Resultados por set' : 'Sets terminados' },
       element('h3', {}, finished ? 'Resultado final' : 'Sets terminados'),
       ...(finished ? [finalScore(summary)] : []),
-      element('ul', {}, ...results),
+      element('ul', { className: 'numeric' }, ...results),
     ),
   ];
 }
@@ -167,6 +173,6 @@ function message(text: string): HTMLElement {
     'div',
     { className: 'live-message' },
     element('p', { role: 'alert' }, text),
-    element('a', { className: 'button', href: HOME_HASH }, 'Volver al inicio'),
+    element('a', { className: 'button button--filled', href: HOME_HASH }, 'Volver al inicio'),
   );
 }

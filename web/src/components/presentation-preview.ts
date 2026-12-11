@@ -7,6 +7,7 @@ import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { element } from './element';
 import { field } from './field';
+import { createStage } from './stage';
 
 const KINDS: readonly { kind: PresentationScreenKind; label: string }[] = [
   { kind: 'cover', label: 'Portada' },
@@ -42,6 +43,7 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     role: 'img',
     ariaLabel: 'Vista previa de la pantalla',
   });
+  const stage = createStage(picture);
   const message = element('p', { className: 'muted', role: 'status' });
   const error = element('p', { className: 'error', role: 'alert' });
 
@@ -52,6 +54,7 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     const current = project();
     const kind = select.value as PresentationScreenKind;
     const design = activeDesign(current);
+    stage.showSource(current);
     picture.style.background = design.colors.background;
     if (kind === 'lineup' && lineupTeams(current).length === 0) {
       picture.replaceChildren();
@@ -83,7 +86,7 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     'div',
     { className: 'intro-preview-box' },
     field('Vista previa', select),
-    picture,
+    stage.node,
     message,
     error,
   );
