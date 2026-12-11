@@ -27,7 +27,7 @@ function sheet<T>(
   content: HTMLElement[],
   save: () => Promise<T | null>,
 ): Promise<T | null> {
-  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
+  const cancel = element('button', { type: 'button', className: 'button button--tinted' }, 'Cancelar');
   // El único botón de envío: Intro en un campo guarda, no cancela.
   const submit = element('button', { type: 'submit', className: 'button button--filled' }, 'Guardar');
   const form = element(

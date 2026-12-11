@@ -21,7 +21,7 @@ export function choiceDialog<T extends string>(
   options: readonly DialogOption<T>[],
   { title, cancelLabel = 'Cancelar', signal }: DialogExtras = {},
 ): Promise<T | 'cancel'> {
-  const cancel = element('button', { value: 'cancel', autofocus: true, className: 'button button--plain' }, cancelLabel);
+  const cancel = element('button', { value: 'cancel', autofocus: true, className: 'button button--tinted' }, cancelLabel);
   const buttons = options.map(({ value, label, className = 'button--tinted' }) =>
     element('button', { value, className: `button ${className}` }, label),
   );

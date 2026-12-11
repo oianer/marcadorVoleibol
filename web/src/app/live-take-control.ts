@@ -89,7 +89,7 @@ export function createTakeControl({
       'div',
       { className: 'live-take__actions' },
       take,
-      element('a', { className: 'button button--plain', href: HOME_HASH }, 'Cancelar'),
+      element('a', { className: 'button button--tinted', href: HOME_HASH }, 'Cancelar'),
     ),
     problem,
   );
