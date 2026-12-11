@@ -115,8 +115,25 @@ main.live-main {
 }
 
 .live-result-score {
-  font-size: 1.5rem;
+  display: flex;
+  font-size: 1.25rem;
   font-weight: 700;
+}
+
+/* Resultado en sets, al anotar y al seguir: un recuadro con el color de cada equipo. */
+.set-boxes {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* El contorno separa el blanco del fondo claro y un color oscuro del negro. */
+.set-box {
+  min-width: 1.75rem;
+  padding: 0 var(--space-1);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--text-tertiary);
+  line-height: 1.4;
+  text-align: center;
 }
 
 .live-set {
@@ -175,9 +192,11 @@ main.live-main {
 }
 
 .live-card {
+  /* La fila del nombre y el saque. */
+  --head-height: calc(var(--tap-min) + var(--space-1));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: var(--head-height) minmax(0, 1fr);
   min-height: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -187,15 +206,15 @@ main.live-main {
     box-shadow var(--ease-out);
 }
 
-/* Quien saca, con un anillo blanco por dentro. */
+/* Quien saca, con un anillo por dentro: blanco, o negro sobre un equipo claro (`--on-team`). */
 .live-card:has(.live-serve[aria-pressed='true']) {
-  box-shadow: inset 0 0 0 3px #ffffff;
+  box-shadow: inset 0 0 0 3px var(--on-team);
 }
 
 /* Sobre claro, el anillo blanco necesita un borde oscuro para no fundirse con el fondo. */
 .theme-light .live-card:has(.live-serve[aria-pressed='true']) {
   box-shadow:
-    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 3px var(--on-team),
     0 0 0 2px var(--text-primary);
 }
 
@@ -205,6 +224,9 @@ main.live-main {
 
 /* Nombre e indicador de saque, fuera del área de punto. */
 .live-team-head {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -231,7 +253,7 @@ main.live-main {
 }
 
 /*
- * El indicador de saque: una pastilla con el balón y «Saque»; encendida, en blanco. El botón ocupa
+ * El indicador de saque: una pastilla con el balón y «Saque»; encendida, rellena. El botón ocupa
  * 44 px de alto aunque la pastilla sea más baja.
  */
 .live-serve {
@@ -265,9 +287,9 @@ main.live-main {
 }
 
 .live-serve[aria-pressed='true'] .live-serve-pill {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #000000;
+  border-color: var(--on-team);
+  background: var(--on-team);
+  color: var(--on-team-inverse);
   opacity: 1;
 }
 
@@ -275,9 +297,13 @@ main.live-main {
   opacity: 0.3;
 }
 
-/* El área de punto: lo que queda de la tarjeta. Los puntos crecen con ella. */
+/*
+ * El área de punto: toda la tarjeta, con la fila del nombre y el saque por encima, para que los
+ * puntos queden en su centro (D4). Los puntos crecen con ella.
+ */
 .live-score {
   position: relative;
+  grid-area: 1 / 1 / -1 / -1;
   display: grid;
   place-items: center;
   min-height: 0;
@@ -289,13 +315,25 @@ main.live-main {
   container-type: size;
 }
 
+/* La tarjeta recorta lo que sobresale: el foco, por dentro del anillo de quien saca. */
+.live-score:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -8px;
+  border-radius: var(--radius-card);
+}
+
 .live-score:disabled {
   /* Sin sumar, pero el resultado debe seguir leyéndose bien. */
   opacity: 0.85;
 }
 
 .live-points {
-  font-size: clamp(2.5rem, min(72cqh, 55cqw), 14rem);
+  /* En tarjetas bajas, lo justo para que la cifra centrada no llegue a la fila del nombre. */
+  font-size: clamp(
+    2.5rem,
+    min((100cqh - var(--head-height)) * 0.72, (100cqh - 2 * var(--head-height)) * 1.35, 55cqw),
+    14rem
+  );
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -550,7 +588,7 @@ main.live-main {
   }
 
   .live-result-score {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
   }
 
   /* Solo iconos: el texto sigue ahí para los lectores de pantalla. */

@@ -32,6 +32,10 @@ Se usa `choiceDialog`, ampliado con el texto del botón de cancelar («No») y u
 
 No se guarda la respuesta: al recargar se vuelve a preguntar, que es lo útil si el set sigue pendiente.
 
+### D4. Puntos en el centro de la tarjeta
+
+El área de punto ocupa la tarjeta entera y la fila del nombre y el saque va por encima, así que el centro del área es el de la tarjeta. En tarjetas muy bajas la cifra se reduce lo justo para no llegar a la fila de arriba. Alternativa descartada: un relleno inferior igual a esa fila, que encoge mucho la cifra en móviles pequeños.
+
 ## Risks / Trade-offs
 
 - [En el móvil la hoja sube desde abajo, justo donde se estaba tocando] → un «Sí» por error se arregla con «Deshacer», que reabre el set; el foco empieza en «No».
