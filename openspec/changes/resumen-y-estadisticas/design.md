@@ -47,7 +47,7 @@ Con el estilo de la web (tarjetas, tipografía y colores de anotar y seguir, en 
 
 ### D3. Una sola ventana de fin de partido
 
-Componente `matchEnd(teams, results, setsWon)`, común a anotar y seguir: dos recuadros, cada uno con el color del equipo, su nombre y sus sets ganados en grande (letra con `readableTextColor`), el ganador primero; debajo, los parciales en una línea en el mismo orden de equipos, separados por « / ». Bajo la tarjeta, «Estadísticas» (icono de gráfico de barras) y «Compartir» (icono de compartir de iOS), botones `button--tinted` del mismo ancho.
+Componente `matchEnd(teams, results, setsWon)`, común a anotar y seguir: el título «Partido terminado», que deja de salir en la cabecera junto con el recuadro del resultado en sets (queda solo mientras se juega); dos recuadros, cada uno con el color del equipo, su nombre y sus sets ganados en grande (letra con `readableTextColor`), el ganador primero; debajo, los parciales en una línea en el mismo orden de equipos, separados por « / ». Bajo la tarjeta, «Estadísticas» (icono de gráfico de barras) y «Compartir» (icono de compartir de iOS), botones `button--tinted` del mismo ancho.
 
 Al anotar sustituye a `.live-summary`; «Deshacer» sigue en la barra como hoy. Al seguir, ocupa el lugar del marcador cuando `phase === 'finished'`.
 

@@ -75,20 +75,26 @@ export function createFollowView(
 
   const board = (state: Extract<FollowState, { kind: 'live' }>): HTMLElement[] => {
     const { summary } = state;
+    // Terminado, el título y el resultado los lleva la ventana de fin de partido.
+    const finished = summary.phase === 'finished';
     document.title = `${summary.teams.A.name} – ${summary.teams.B.name}`;
     return [
       element(
         'div',
         { className: 'follow-top' },
         element('a', { className: 'button button--plain', href: HOME_HASH }, '‹ Inicio'),
-        element('span', { className: 'follow-set' }, headline(summary)),
-        element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
+        ...(finished
+          ? []
+          : [
+              element('span', { className: 'follow-set' }, headline(summary)),
+              element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
+            ]),
         themeToggle,
         element('span', { className: 'follow-status', role: 'status' }),
       ),
       element('p', { className: 'follow-connection', role: 'alert' }),
       // Terminado, el enlace sirve de historial: la ventana de fin de partido, no el marcador.
-      ...(summary.phase === 'finished'
+      ...(finished
         ? [matchEnd(summary.teams, summary.sets, summary.setsWon)]
         : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
     ];
@@ -117,8 +123,7 @@ function connectionNotice(state: Extract<FollowState, { kind: 'live' }>): string
   return '';
 }
 
-function headline({ phase, setNumber, winner, teams }: LiveSummary): string {
-  if (phase === 'finished') return winner ? `Partido terminado · gana ${teams[winner].name}` : 'Partido terminado';
+function headline({ phase, setNumber }: LiveSummary): string {
   return phase === 'between_sets' ? `Set ${setNumber} terminado` : `Set ${setNumber}`;
 }
 

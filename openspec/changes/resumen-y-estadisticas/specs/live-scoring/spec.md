@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Ventana de fin de partido
-Cuando el partido termina, la pantalla de anotar MUST mostrar en lugar de las zonas de los equipos una ventana con el nombre de cada equipo en un recuadro de su color y sus sets ganados en grande, el ganador primero, y en la línea siguiente los parciales de cada set en ese mismo orden, separados por « / ». Debajo de la ventana MUST haber un botón «Estadísticas» y otro «Compartir», cada uno con su icono.
+Cuando el partido termina, la pantalla de anotar MUST mostrar en lugar de las zonas de los equipos una ventana con el nombre de cada equipo en un recuadro de su color y sus sets ganados en grande, el ganador primero, y en la línea siguiente los parciales de cada set en ese mismo orden, separados por « / ». Encima MUST ir el título «Partido terminado», y MUST NOT verse a la vez el recuadro de la cabecera con el resultado en sets. Debajo de la ventana MUST haber un botón «Estadísticas» y otro «Compartir», cada uno con su icono.
 
 #### Scenario: Partido terminado
 - **WHEN** el local gana 3-1 con sets 25-20, 23-25, 25-18 y 25-21

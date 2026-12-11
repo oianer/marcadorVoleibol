@@ -6,8 +6,8 @@ import { element } from './element';
 import { barChartIcon, shareUpIcon } from './icons';
 
 /**
- * Ventana de fin de partido, al anotar y al seguir: el resultado en grande, los parciales y, debajo,
- * «Estadísticas» y «Compartir».
+ * Ventana de fin de partido, al anotar y al seguir: el título, el resultado en grande, los parciales
+ * y, debajo, «Estadísticas» y «Compartir».
  */
 export function matchEnd(
   teams: PerTeam<LiveTeam>,
@@ -45,6 +45,7 @@ export function matchEnd(
   return element(
     'section',
     { className: 'match-end', ariaLabel: 'Resultado final' },
+    element('h1', { className: 'match-end__title' }, 'Partido terminado'),
     card,
     element(
       'div',

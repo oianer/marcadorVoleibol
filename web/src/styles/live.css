@@ -108,6 +108,10 @@ main.live-main {
   line-height: 1.15;
 }
 
+.live-result--gone {
+  visibility: hidden;
+}
+
 .live-result-label {
   color: var(--text-secondary);
   font-size: 0.6875rem;
@@ -417,10 +421,6 @@ main.live-main {
   min-height: 0;
 }
 
-.live-summary[hidden] {
-  display: none;
-}
-
 /* Todos los botones de la fila, del mismo tamaño. */
 .live-actions {
   display: grid;
@@ -606,10 +606,9 @@ main.live-main {
   /* Terminado: el resultado a la izquierda y los botones en la columna de la derecha. */
   .live:has(.live-summary:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 10rem);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       'top top'
-      'summary set'
       'summary bar'
       'summary msg';
   }

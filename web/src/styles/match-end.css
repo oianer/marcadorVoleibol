@@ -14,6 +14,14 @@
   margin: 0;
 }
 
+.match-end__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
 .match-end__card {
   display: grid;
   gap: var(--space-3);

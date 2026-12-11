@@ -231,6 +231,10 @@ function mount(
     const finished = phase === 'finished';
     for (const part of [zones.A.section, zones.B.section, swap]) part.hidden = finished;
     summary.hidden = !finished;
+    // La ventana lleva el título y el resultado: sobran los de la cabecera. El recuadro del resultado
+    // conserva su hueco para que los botones de alrededor no se muevan.
+    setLabel.hidden = finished;
+    result.classList.toggle('live-result--gone', finished);
     if (finished) summary.replaceChildren(matchEnd(teams(), results, state.setsWon));
   };
 
@@ -432,9 +436,9 @@ function mount(
 
   const actions = (...buttons: HTMLElement[]) => element('div', { className: 'live-actions' }, ...buttons);
 
+  /** El set en curso; terminado el partido no se ve. */
   const headline = ({ phase, state }: LiveView): string => {
     const number = state.set?.setNumber ?? 1;
-    if (phase === 'finished') return 'Partido terminado';
     if (phase === 'set_won') return `Set ${number} terminado`;
     return `En curso: Set ${phase === 'between_sets' ? number + 1 : number}`;
   };
