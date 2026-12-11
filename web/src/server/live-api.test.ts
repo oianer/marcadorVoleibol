@@ -6,7 +6,15 @@ import {
   READ_CODE_ALPHABET,
   type CloudMatchRecord,
 } from '../domain/live-cloud';
-import { createLiveMatch, markSent, scorePoint, undoLast, type LiveMatch } from '../domain/live-match';
+import {
+  changeRules,
+  createLiveMatch,
+  markSent,
+  scorePoint,
+  toggleSwap,
+  undoLast,
+  type LiveMatch,
+} from '../domain/live-match';
 import type { LiveSummary } from '../domain/live-summary';
 import { liveApi, MATCH_TTL_SECONDS, SUMMARY_CACHE, type LiveApi } from './live-api';
 import { Clock, MemoryLimits, MemoryStore } from './memory-store.testing';
@@ -170,7 +178,7 @@ describe('datos publicados', () => {
     const { code } = (await response.json()) as { code: string };
     const record = (await (await log(code)).json()) as CloudMatchRecord;
     expect(Object.keys(record.match).sort()).toEqual(
-      ['bestOf', 'createdAt', 'events', 'firstServe', 'revision', 'teams', 'updatedAt'].sort(),
+      ['bestOf', 'createdAt', 'events', 'firstServe', 'revision', 'rules', 'teams', 'updatedAt'].sort(),
     );
     expect(record.match.teams.A).toEqual({ name: 'Peñón', color: '#1d4ed8' });
     expect(record.match.events).toEqual(match.events);
@@ -178,6 +186,54 @@ describe('datos publicados', () => {
     expect(saved).not.toContain('Ane');
     expect(saved).not.toContain('data:image');
     expect(saved).not.toContain(match.id);
+  });
+});
+
+describe('reglas', () => {
+  const withRules = () => {
+    const match = newMatch();
+    const sets = match.rules.sets.map(() => ({ targetPoints: 21, minLead: 2, maxTimeouts: 3 }));
+    return changeRules(match, { bestOf: 3, sets });
+  };
+
+  it('guarda las reglas cambiadas, sin lo que se puede rehacer ni el intercambio', async () => {
+    const match = toggleSwap(undoLast(scorePoint(withRules(), 'A')));
+    const code = await created(match, newEditKey());
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.rules).toEqual(match.rules);
+    expect(record.match).not.toHaveProperty('redo');
+    expect(record.match).not.toHaveProperty('swapped');
+  });
+
+  it('acepta un partido guardado antes de poder cambiarlas, con las de su formato', async () => {
+    const older: Record<string, unknown> = { ...newMatch() };
+    delete older.rules;
+    const key = newEditKey();
+    const response = await api.createMatch(
+      request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: older } }),
+    );
+    expect(response.status).toBe(201);
+    const { code } = (await response.json()) as { code: string };
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.rules).toEqual(newMatch().rules);
+  });
+
+  it('rechaza reglas que no encajan con el formato o no son válidas', async () => {
+    const match = withRules();
+    const key = newEditKey();
+    const invalid = async (rules: unknown) =>
+      (
+        await api.createMatch(
+          request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: { ...match, rules } } }),
+        )
+      ).status;
+    const set = match.rules.sets[0]!;
+    expect(await invalid({ bestOf: 5, sets: match.rules.sets })).toBe(400);
+    expect(await invalid({ bestOf: 3, sets: [set, set] })).toBe(400);
+    expect(await invalid({ bestOf: 3, sets: [set, set, { ...set, minLead: 0 }] })).toBe(400);
+    expect(await invalid({ bestOf: 3, sets: [set, set, { ...set, targetPoints: 1.5 }] })).toBe(400);
+    expect(await invalid('21')).toBe(400);
+    expect(store.entries.size).toBe(0);
   });
 });
 

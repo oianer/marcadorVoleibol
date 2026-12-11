@@ -30,6 +30,7 @@ Cambiar las reglas desde los ajustes:
 - Reescribe el `payload` del `set_start` del set en curso con las reglas de su posición (`targetPoints`, `minLead`, `maxTimeouts`), sin tocar su hora, su marcador ni su saque. Si hay un set cerrado y el siguiente no ha empezado, no hay nada que reescribir: lo usará `proposeSet` al empezar.
 - No toca los `set_start` de los sets cerrados.
 - No se ofrece un formato en el que algún equipo ya tenga los sets para ganar (`setsToWin`).
+- **Meta ya superada.** El marcador se recalcula desde los eventos, así que con la meta nueva el set en curso puede quedar ganado antes de su último punto (22-18 a 21 puntos: ganado en 21-17, y lo siguiente no cuenta). `rulesOvershoot` lo detecta y la vista pregunta qué hacer (decisión de la persona usuaria): `keep` mantiene el marcador anotado añadiendo una `score_correction` con la hora del cambio, que se deshace como cualquier evento (en la cronología del `.exe`, los puntos posteriores al 21-17 aparecen sin efecto); `correct` quita los eventos del set posteriores al punto que lo gana con la meta nueva.
 
 Alternativa descartada: un evento nuevo `rules_change`. Obligaría a tocar el analizador del proyecto, la cronología, la descripción de eventos y el cálculo del estado en web y `.exe` para algo que en la práctica es una corrección.
 
@@ -88,7 +89,7 @@ Con la fase `finished`, el área de las zonas se sustituye por una tarjeta: «<g
 
 - [Un `seguir` antiguo en caché no conoce `rules`] → lo ignora y sigue leyendo `bestOf` y los `set_start`, que ya llevan las reglas del set en curso.
 - [Reescribir el `set_start` en curso cambia un evento ya enviado] → la nube guarda el documento entero por revisión; quien sigue recibe el set con la meta nueva.
-- [Bajar la meta por debajo del marcador] → el estado pasa a `set_won` y se ofrece cerrar; no se cierra solo.
+- [Bajar la meta por debajo del marcador] → se pregunta si mantener lo anotado o corregirlo (D1); después el estado pasa a `set_won` y se ofrece cerrar; no se cierra solo.
 - [Horizontal en móviles muy bajos (≤ 360 px de alto)] → los puntos y la columna central reducen tipografía con `clamp()`; se verifica a 640 × 360.
 - [Cuatro botones nuevos en la cabecera] → iconos de 44 px con `aria-label`; en horizontal, sin texto.
 

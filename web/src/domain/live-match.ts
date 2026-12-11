@@ -4,16 +4,24 @@
 import { defaultSetRules } from './create-project';
 import { createEvent, type NewEvent } from './event-list';
 import { newEditKey, type CloudMatchRecord } from './live-cloud';
-import { currentState, type MatchLog, type MatchState } from './match-state';
+import { currentState, replay, type MatchLog, type MatchState } from './match-state';
 import type {
   BestOf,
   Color,
   MatchEvent,
+  MatchRules,
   PerTeam,
+  Score,
   TeamId,
   Timestamp,
 } from './project';
-import { hasTimeoutsLeft, proposeSet, type SetResult } from './volleyball-rules';
+import {
+  hasTimeoutsLeft,
+  proposeSet,
+  setsToWin,
+  validateSetRules,
+  type SetResult,
+} from './volleyball-rules';
 
 export interface LiveTeam {
   readonly name: string;
@@ -26,7 +34,10 @@ export interface LiveMatch {
   /** Hora del último cambio. */
   readonly updatedAt: Timestamp;
   readonly teams: PerTeam<LiveTeam>;
+  /** Igual que `rules.bestOf`; se mantiene para quien aún lea el partido sin `rules` (D1). */
   readonly bestOf: BestOf;
+  /** Reglas de cada set; al empezar un set prevalece su `set_start`. */
+  readonly rules: MatchRules;
   /** Quién saca en el set 1. */
   readonly firstServe: TeamId;
   /** Con `videoTimeMs: null` y la hora real del toque en `recordedAt`. */
@@ -37,6 +48,13 @@ export interface LiveMatch {
   readonly sent: SentState | null;
   /** Credenciales y control en la nube; solo le importan a este dispositivo. */
   readonly cloud: CloudLink;
+  /**
+   * Lo deshecho que se puede rehacer, del más antiguo al último deshecho; cada elemento, lo que
+   * quitó un «Deshacer» (uno o dos eventos). Solo en este dispositivo (D3).
+   */
+  readonly redo: readonly (readonly MatchEvent[])[];
+  /** Zonas de los equipos intercambiadas en la pantalla de este dispositivo (D4). */
+  readonly swapped: boolean;
 }
 
 export interface CloudLink {
@@ -82,6 +100,7 @@ export interface LiveView {
   /** Número del siguiente set, si se puede empezar. */
   readonly nextSet: number | null;
   readonly canUndo: boolean;
+  readonly canRedo: boolean;
 }
 
 /** Nombres que se usan si se empieza sin escribirlos. */
@@ -100,22 +119,31 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
     updatedAt: timestamp,
     teams: { A: named('A'), B: named('B') },
     bestOf: input.bestOf,
+    rules: defaultLiveRules(input.bestOf),
     firstServe: input.firstServe,
     events: [],
     revision: 0,
     sent: null,
     cloud: newCloudLink(),
+    redo: [],
+    swapped: false,
   };
   return addEvent(match, setStartEvent(match, 1, input.firstServe), now);
 }
 
-/** Lo que hace falta para calcular el marcador. */
-export type ScoredMatch = Pick<LiveMatch, 'bestOf' | 'firstServe' | 'events'>;
+/** Reglas por defecto de un formato: las de los partidos guardados antes de poder cambiarlas. */
+export function defaultLiveRules(bestOf: BestOf): MatchRules {
+  return { bestOf, sets: defaultSetRules(bestOf) };
+}
+
+/** Lo que hace falta para calcular el marcador; `redo`, solo en el dispositivo que anota. */
+export type ScoredMatch = Pick<LiveMatch, 'rules' | 'firstServe' | 'events'> &
+  Partial<Pick<LiveMatch, 'redo'>>;
 
 /** Reglas, estado inicial y eventos, para calcular el marcador con el dominio. */
 export function liveLog(match: ScoredMatch): MatchLog {
   return {
-    rules: { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
+    rules: match.rules,
     initialState: {
       setNumber: 1,
       previousSets: { kind: 'results', results: [] },
@@ -144,6 +172,7 @@ export function viewLiveMatch(match: ScoredMatch): LiveView {
     results: [...state.resultsBefore, ...current],
     nextSet: phase === 'between_sets' ? state.setsWon.A + state.setsWon.B + 1 : null,
     canUndo: match.events.length > 1,
+    canRedo: (match.redo?.length ?? 0) > 0,
   };
 }
 
@@ -195,8 +224,9 @@ export function startNextSet(match: LiveMatch, serving: TeamId, now = new Date()
 }
 
 /**
- * Quita el último evento. El inicio del set 1 no se deshace. El primer punto de un set que empezó
- * él mismo (misma hora que su inicio) se lleva también ese inicio: fue un solo toque.
+ * Quita el último evento y lo guarda para rehacerlo. El inicio del set 1 no se deshace. El primer
+ * punto de un set que empezó él mismo (misma hora que su inicio) se lleva también ese inicio: fue
+ * un solo toque.
  */
 export function undoLast(match: LiveMatch, now = new Date()): LiveMatch {
   if (!viewLiveMatch(match).canUndo) return match;
@@ -208,7 +238,101 @@ export function undoLast(match: LiveMatch, now = new Date()): LiveMatch {
     last.type === 'point' &&
     previous.type === 'set_start' &&
     previous.recordedAt === last.recordedAt;
-  return changed(match, events.slice(0, startedSet ? -2 : -1), now);
+  const cut = startedSet ? -2 : -1;
+  return {
+    ...changed(match, events.slice(0, cut), now),
+    redo: [...match.redo, events.slice(cut)],
+  };
+}
+
+/** Devuelve lo último deshecho, con su `id` y su hora originales. */
+export function redoLast(match: LiveMatch, now = new Date()): LiveMatch {
+  const undone = match.redo.at(-1);
+  if (!undone) return match;
+  return { ...changed(match, [...match.events, ...undone], now), redo: match.redo.slice(0, -1) };
+}
+
+export function canRedo(match: LiveMatch): boolean {
+  return match.redo.length > 0;
+}
+
+/** Cambia el nombre de un equipo; vacío, vuelve a «Local» o «Visitante». No toca lo deshecho. */
+export function renameTeam(match: LiveMatch, team: TeamId, name: string, now = new Date()): LiveMatch {
+  const named = name.trim() || DEFAULT_TEAM_NAMES[team];
+  if (named === match.teams[team].name) return match;
+  return withTeam(match, team, { ...match.teams[team], name: named }, now);
+}
+
+export function recolorTeam(match: LiveMatch, team: TeamId, color: Color, now = new Date()): LiveMatch {
+  if (color === match.teams[team].color) return match;
+  return withTeam(match, team, { ...match.teams[team], color }, now);
+}
+
+/** Intercambia las zonas en este dispositivo: no sube la revisión ni se envía. */
+export function toggleSwap(match: LiveMatch): LiveMatch {
+  return { ...match, swapped: !match.swapped };
+}
+
+/**
+ * Se puede jugar al mejor de `bestOf` sin que el partido esté ya decidido: ningún equipo tiene aún
+ * los sets que harían falta para ganarlo.
+ */
+export function canChangeBestOf(match: LiveMatch, bestOf: BestOf): boolean {
+  const { setsWon } = viewLiveMatch(match).state;
+  return Math.max(setsWon.A, setsWon.B) < setsToWin(bestOf);
+}
+
+/**
+ * Con las reglas nuevas, el set en curso ya estaría ganado antes de su último punto: los que siguen
+ * dejarían de contar (D1). Hay que preguntar si se mantiene lo anotado o se corrige.
+ */
+export interface RulesOvershoot {
+  /** Marcador anotado. */
+  readonly played: Score;
+  /** Marcador en que se habría ganado el set con las reglas nuevas. */
+  readonly atRules: Score;
+}
+
+/** Qué hacer si las reglas nuevas ya están superadas: mantener lo anotado o corregirlo. */
+export type OvershootChoice = 'keep' | 'correct';
+
+/** `null` si las reglas nuevas no dejan sin efecto ningún punto del set en curso. */
+export function rulesOvershoot(match: LiveMatch, rules: MatchRules): RulesOvershoot | null {
+  if (!validRules(match, rules)) return null;
+  const { set } = viewLiveMatch(match).state;
+  const after = viewLiveMatch({ ...match, rules, events: withCurrentSetRules(match, rules) }).state.set;
+  if (!set || !after || sameScore(set.score, after.score)) return null;
+  return { played: set.score, atRules: after.score };
+}
+
+/**
+ * Cambia las reglas (D1): valen para el set en curso, cuyo `set_start` se reescribe sin tocar su
+ * hora, su marcador ni su saque, y para los siguientes. Los sets cerrados no cambian. Vacía lo que
+ * quedaba por rehacer. Si el formato ya estaría decidido o las reglas no son válidas, no cambia nada.
+ *
+ * Si las reglas nuevas ya están superadas (`rulesOvershoot`), `keep` mantiene el marcador anotado
+ * con una corrección de marcador, y `correct` quita lo anotado después de ganarse el set con ellas.
+ */
+export function changeRules(
+  match: LiveMatch,
+  rules: MatchRules,
+  overshoot: OvershootChoice = 'correct',
+  now = new Date(),
+): LiveMatch {
+  if (!validRules(match, rules)) return match;
+  const exceeded = rulesOvershoot(match, rules);
+  let events = withCurrentSetRules(match, rules);
+  if (exceeded && overshoot === 'keep') {
+    const score = exceeded.played;
+    events = [...events, createEvent({ type: 'score_correction', videoTimeMs: null, payload: { score } }, now)];
+  } else if (exceeded) {
+    // El set en curso es el último: se corta en el punto con que lo gana con las reglas nuevas.
+    const steps = replay(liveLog({ ...match, rules, events }));
+    const from = events.length - 1 - [...events].reverse().findIndex(({ type }) => type === 'set_start');
+    const won = steps.findIndex(({ state }, index) => index >= from && !state.inPlay && !state.closed);
+    events = events.slice(0, won + 1);
+  }
+  return { ...changed(match, events, now), bestOf: rules.bestOf, rules, redo: [] };
 }
 
 /** Cuenta atrás informativa: no se guarda, sale de la hora del evento que la arranca. */
@@ -285,6 +409,7 @@ export function loseControl(match: LiveMatch): LiveMatch {
     ...match,
     events: match.events.filter((event, index) => index === 0 || sentIds.has(event.id)),
     cloud: { ...match.cloud, lost: { discarded: unsentChanges(match) } },
+    redo: [],
   };
 }
 
@@ -295,10 +420,38 @@ export function loseControl(match: LiveMatch): LiveMatch {
 export function fromCloudRecord(id: string, editKey: string, { code, match }: CloudMatchRecord): LiveMatch {
   return {
     ...match,
+    // Un registro anterior a las reglas en la nube no las trae (D2).
+    rules: (match.rules as MatchRules | undefined) ?? defaultLiveRules(match.bestOf),
     id,
     sent: { revision: match.revision, eventIds: match.events.map((event) => event.id) },
     cloud: { editKey, code, lost: null },
+    redo: [],
+    swapped: false,
   };
+}
+
+function validRules(match: LiveMatch, rules: MatchRules): boolean {
+  return (
+    rules.sets.length === rules.bestOf &&
+    rules.sets.every((set) => validateSetRules(set).length === 0) &&
+    canChangeBestOf(match, rules.bestOf)
+  );
+}
+
+/** Los eventos con el `set_start` del set en curso, si lo hay, con las reglas de su posición. */
+function withCurrentSetRules(match: LiveMatch, rules: MatchRules): readonly MatchEvent[] {
+  const { phase } = viewLiveMatch(match);
+  if (phase !== 'playing' && phase !== 'set_won') return match.events;
+  const current = [...match.events].reverse().find((event) => event.type === 'set_start');
+  return match.events.map((event) => {
+    if (event !== current || event.type !== 'set_start') return event;
+    const { targetPoints, minLead, maxTimeouts } = rules.sets[event.payload.setNumber - 1]!;
+    return { ...event, payload: { ...event.payload, targetPoints, minLead, maxTimeouts } };
+  });
+}
+
+function sameScore(a: Score, b: Score): boolean {
+  return a.A === b.A && a.B === b.B;
 }
 
 function setStartEvent(match: LiveMatch, setNumber: number, serving: TeamId): NewEvent {
@@ -317,8 +470,18 @@ function alternateServe({ events, firstServe }: LiveMatch): TeamId {
   return previous === 'A' ? 'B' : 'A';
 }
 
+/** Un evento nuevo descarta lo que quedaba por rehacer. */
 function addEvent(match: LiveMatch, event: NewEvent, now: Date): LiveMatch {
-  return changed(match, [...match.events, createEvent(event, now)], now);
+  return { ...changed(match, [...match.events, createEvent(event, now)], now), redo: [] };
+}
+
+function withTeam(match: LiveMatch, team: TeamId, value: LiveTeam, now: Date): LiveMatch {
+  return {
+    ...match,
+    teams: { ...match.teams, [team]: value },
+    revision: match.revision + 1,
+    updatedAt: now.toISOString(),
+  };
 }
 
 function changed(match: LiveMatch, events: readonly MatchEvent[], now: Date): LiveMatch {

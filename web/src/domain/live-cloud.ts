@@ -5,13 +5,14 @@ import type { LiveSummary } from './live-summary';
 
 /**
  * Lo que guarda la nube de un partido: sin el id, que forma parte del enlace de edición, ni el
- * estado de envío y las credenciales, que solo le importan al móvil.
+ * estado de envío, las credenciales, lo que se puede rehacer y el intercambio de posiciones, que
+ * solo le importan al móvil.
  */
-export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud'>;
+export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud' | 'redo' | 'swapped'>;
 
 export function toCloudMatch(match: LiveMatch): CloudMatch {
-  const { createdAt, updatedAt, teams, bestOf, firstServe, events, revision } = match;
-  return { createdAt, updatedAt, teams, bestOf, firstServe, events, revision };
+  const { createdAt, updatedAt, teams, bestOf, rules, firstServe, events, revision } = match;
+  return { createdAt, updatedAt, teams, bestOf, rules, firstServe, events, revision };
 }
 
 // --- Credenciales ---

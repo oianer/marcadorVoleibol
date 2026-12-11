@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addTimeout,
+  canChangeBestOf,
+  canRedo,
+  changeRules,
   closeSet,
   correctServe,
   createLiveMatch,
@@ -9,11 +12,16 @@ import {
   hasUnsentChanges,
   loseControl,
   markSent,
+  recolorTeam,
+  redoLast,
+  renameTeam,
+  rulesOvershoot,
   scorePoint,
   setBreakCountdown,
   startNextSet,
   timeoutCountdown,
   timeoutNeedsConfirmation,
+  toggleSwap,
   undoLast,
   unsentChanges,
   viewLiveMatch,
@@ -22,7 +30,8 @@ import {
   type NewLiveMatch,
 } from './live-match';
 import { isEditKey, toCloudMatch } from './live-cloud';
-import type { TeamId } from './project';
+import { withBestOf } from './create-project';
+import type { MatchRules, SetRules, TeamId } from './project';
 
 const input = (over: Partial<NewLiveMatch> = {}): NewLiveMatch => ({
   teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
@@ -370,5 +379,256 @@ describe('cuentas atrás', () => {
     expect(formatCountdown(29_001)).toBe('00:30');
     expect(formatCountdown(180_000)).toBe('03:00');
     expect(formatCountdown(-5)).toBe('00:00');
+  });
+});
+
+describe('rehacer', () => {
+  it('recién anotado se puede deshacer y no rehacer', () => {
+    const match = play(start(), 'A');
+    expect(view(match).canUndo).toBe(true);
+    expect(view(match).canRedo).toBe(false);
+    expect(canRedo(match)).toBe(false);
+  });
+
+  it('devuelve el punto deshecho con su hora original', () => {
+    const scored = scorePoint(start(), 'A', at('18:32:05.000'));
+    const undone = undoLast(scored, at('18:32:10.000'));
+    expect(view(undone).canRedo).toBe(true);
+    const redone = redoLast(undone, at('18:32:20.000'));
+    expect(score(redone)).toEqual({ A: 1, B: 0 });
+    expect(redone.events).toEqual(scored.events);
+    expect(redone.events.at(-1)!.recordedAt).toBe('2026-12-09T18:32:05.000Z');
+    expect(view(redone).canRedo).toBe(false);
+    expect(redone.revision).toBe(undone.revision + 1);
+  });
+
+  it('rehace uno a uno y en orden', () => {
+    const played = play(start(), 'ABA');
+    const undone = undoLast(undoLast(undoLast(played)));
+    const twice = redoLast(redoLast(undone));
+    expect(twice.events).toEqual(played.events.slice(0, -1));
+    expect(view(twice).canUndo).toBe(true);
+    expect(view(twice).canRedo).toBe(true);
+    expect(redoLast(twice).events).toEqual(played.events);
+  });
+
+  it('un evento nuevo descarta lo que quedaba por rehacer', () => {
+    const match = scorePoint(undoLast(play(start(), 'A')), 'B');
+    expect(view(match).canRedo).toBe(false);
+    expect(redoLast(match)).toBe(match);
+    expect(score(match)).toEqual({ A: 0, B: 1 });
+  });
+
+  it('el primer punto de un set se rehace con el inicio que se llevó', () => {
+    const closed = closeSet(winSet(start(), 'A'));
+    const scored = scorePoint(closed, 'B', at('18:40:00.000'));
+    const undone = undoLast(scored);
+    expect(view(undone).phase).toBe('between_sets');
+    const redone = redoLast(undone);
+    expect(redone.events).toEqual(scored.events);
+    expect(view(redone).state.set!.setNumber).toBe(2);
+    expect(score(redone)).toEqual({ A: 0, B: 1 });
+  });
+
+  it('se rehace un tiempo muerto y un cambio de saque', () => {
+    const match = correctServe(addTimeout(play(start(), 'A'), 'B'), 'B');
+    const redone = redoLast(redoLast(undoLast(undoLast(match))));
+    expect(redone.events).toEqual(match.events);
+  });
+
+  it('perder el control descarta lo que se podía rehacer', () => {
+    const sent = play(start(), 'AB');
+    const undone = undoLast(markSent(sent, sent));
+    expect(view(loseControl(undone)).canRedo).toBe(false);
+  });
+
+  it('no se envía a la nube', () => {
+    const undone = undoLast(play(start(), 'A'));
+    expect(toCloudMatch(undone)).not.toHaveProperty('redo');
+  });
+});
+
+describe('editar equipos', () => {
+  it('cambia el nombre sin tocar el marcador y sube la revisión', () => {
+    const match = play(start(), 'AB');
+    const renamed = renameTeam(match, 'A', '  Ibaiondo ', at('18:10:00.000'));
+    expect(renamed.teams.A).toEqual({ name: 'Ibaiondo', color: '#1d4ed8' });
+    expect(renamed.events).toBe(match.events);
+    expect(renamed.revision).toBe(match.revision + 1);
+    expect(renamed.updatedAt).toBe('2026-12-09T18:10:00.000Z');
+    expect(toCloudMatch(renamed).teams.A.name).toBe('Ibaiondo');
+  });
+
+  it('un nombre vacío vuelve a «Local» o «Visitante»', () => {
+    expect(renameTeam(start(), 'B', '   ').teams.B.name).toBe('Visitante');
+    expect(renameTeam(start(), 'A', '').teams.A.name).toBe('Local');
+  });
+
+  it('el mismo nombre o el mismo color no cambian nada', () => {
+    const match = start();
+    expect(renameTeam(match, 'A', 'Peñón')).toBe(match);
+    expect(recolorTeam(match, 'B', '#b91c1c')).toBe(match);
+  });
+
+  it('cambia el color', () => {
+    const match = recolorTeam(start(), 'B', '#16a34a');
+    expect(match.teams.B).toEqual({ name: 'Ugao', color: '#16a34a' });
+    expect(match.revision).toBe(start().revision + 1);
+  });
+
+  it('no descarta lo que se puede rehacer', () => {
+    const undone = undoLast(play(start(), 'A'));
+    expect(view(renameTeam(recolorTeam(undone, 'A', '#000000'), 'A', 'X')).canRedo).toBe(true);
+  });
+});
+
+describe('intercambiar posiciones', () => {
+  it('se recuerda sin subir la revisión ni enviarse, y los puntos van al mismo equipo', () => {
+    const match = start();
+    const swapped = toggleSwap(match);
+    expect(swapped.swapped).toBe(true);
+    expect(swapped.revision).toBe(match.revision);
+    expect(swapped.updatedAt).toBe(match.updatedAt);
+    expect(hasUnsentChanges(markSent(swapped, match))).toBe(false);
+    expect(toCloudMatch(swapped)).not.toHaveProperty('swapped');
+    expect(score(scorePoint(swapped, 'A'))).toEqual({ A: 1, B: 0 });
+    expect(toggleSwap(swapped).swapped).toBe(false);
+  });
+});
+
+describe('ajustes del partido', () => {
+  const setRules = (match: LiveMatch, setNumber: number, over: Partial<SetRules>): MatchRules => ({
+    ...match.rules,
+    sets: match.rules.sets.map((rules, index) => (index === setNumber - 1 ? { ...rules, ...over } : rules)),
+  });
+  /** Set 1 ganado por el local y el set 2 con ese marcador. */
+  const secondSet = (points: string) => play(startNextSet(closeSet(winSet(start(), 'A')), 'A'), points);
+  const currentStart = (match: LiveMatch) =>
+    [...match.events].reverse().find((event) => event.type === 'set_start')!;
+
+  it('un partido recién creado al mejor de 5 tiene las reglas por defecto', () => {
+    expect(start().rules).toEqual({
+      bestOf: 5,
+      sets: [
+        ...Array.from({ length: 4 }, () => ({ targetPoints: 25, minLead: 2, maxTimeouts: 2 })),
+        { targetPoints: 15, minLead: 2, maxTimeouts: 2 },
+      ],
+    });
+  });
+
+  it('a 21 con 20-18 el set sigue y se ofrece cerrarlo al llegar a 21-18', () => {
+    const match = secondSet('A'.repeat(20) + 'B'.repeat(18));
+    const changed = changeRules(match, setRules(match, 2, { targetPoints: 21 }), 'correct', at('18:50:00.000'));
+    expect(score(changed)).toEqual({ A: 20, B: 18 });
+    expect(view(changed).phase).toBe('playing');
+    expect(view(changed).state.set!.rules.targetPoints).toBe(21);
+    const start2 = currentStart(changed);
+    const before = currentStart(match);
+    expect(start2).toEqual({ ...before, payload: { ...before.payload, targetPoints: 21 } });
+    expect(changed.revision).toBe(match.revision + 1);
+    expect(view(play(changed, 'A')).phase).toBe('set_won');
+  });
+
+  it('a 21 con 20-18 no hay nada que preguntar', () => {
+    const match = secondSet('A'.repeat(20) + 'B'.repeat(18));
+    expect(rulesOvershoot(match, setRules(match, 2, { targetPoints: 21 }))).toBeNull();
+  });
+
+  describe('a 21 con 22-18', () => {
+    /** El visitante anota el último: 21-17, 22-17 y 22-18. */
+    const at22 = () => secondSet('B'.repeat(17) + 'A'.repeat(21) + 'AB');
+    const to21 = (match: LiveMatch) => setRules(match, 2, { targetPoints: 21 });
+
+    it('se pregunta: anotado 22-18, con la meta nueva 21-17', () => {
+      const match = at22();
+      expect(rulesOvershoot(match, to21(match))).toEqual({
+        played: { A: 22, B: 18 },
+        atRules: { A: 21, B: 17 },
+      });
+    });
+
+    it('mantener lo anotado ofrece cerrar el set con 22-18', () => {
+      const match = at22();
+      const kept = changeRules(match, to21(match), 'keep', at('18:55:00.000'));
+      expect(score(kept)).toEqual({ A: 22, B: 18 });
+      expect(view(kept).phase).toBe('set_won');
+      expect(kept.events.at(-1)).toMatchObject({
+        type: 'score_correction',
+        recordedAt: '2026-12-09T18:55:00.000Z',
+        payload: { score: { A: 22, B: 18 } },
+      });
+      expect(view(closeSet(kept)).results.at(-1)).toEqual({ score: { A: 22, B: 18 }, winner: 'A' });
+    });
+
+    it('corregir ofrece cerrar el set con 21-17 y quita lo anotado después', () => {
+      const match = at22();
+      const corrected = changeRules(match, to21(match), 'correct');
+      expect(score(corrected)).toEqual({ A: 21, B: 17 });
+      expect(view(corrected).phase).toBe('set_won');
+      expect(corrected.events).toHaveLength(match.events.length - 2);
+      expect(view(closeSet(corrected)).results.at(-1)).toEqual({ score: { A: 21, B: 17 }, winner: 'A' });
+    });
+  });
+
+  it('no cambia los sets cerrados', () => {
+    const match = secondSet('AB');
+    const set1 = match.events[0];
+    const changed = changeRules(match, setRules(match, 1, { targetPoints: 21 }));
+    expect(changed.events[0]).toBe(set1);
+    expect(view(changed).results).toEqual(view(match).results);
+  });
+
+  it('entre sets no reescribe nada: lo usa el set siguiente', () => {
+    const closed = closeSet(winSet(start(), 'A'));
+    const changed = changeRules(closed, setRules(closed, 2, { targetPoints: 21, maxTimeouts: 3 }));
+    expect(changed.events).toEqual(closed.events);
+    const next = startNextSet(changed, 'B');
+    expect(view(next).state.set!.rules).toEqual({ targetPoints: 21, minLead: 2, maxTimeouts: 3 });
+  });
+
+  it('cambia los tiempos muertos del set en curso', () => {
+    const match = play(start(), 'A');
+    const changed = changeRules(match, setRules(match, 1, { maxTimeouts: 3 }));
+    const timeouts = addTimeout(addTimeout(addTimeout(changed, 'B'), 'B'), 'B');
+    expect(view(timeouts).state.set!.timeouts).toEqual({ A: 0, B: 3 });
+  });
+
+  it('con 2-0 al mejor de 5 no se puede pasar al mejor de 3; con 1-1, sí', () => {
+    let twoNil = closeSet(winSet(start(), 'A'));
+    twoNil = closeSet(winSet(startNextSet(twoNil, 'B'), 'A'));
+    expect(canChangeBestOf(twoNil, 3)).toBe(false);
+    expect(changeRules(twoNil, withBestOf(twoNil.rules, 3))).toBe(twoNil);
+
+    let oneAll = closeSet(winSet(start(), 'A'));
+    oneAll = closeSet(winSet(startNextSet(oneAll, 'B'), 'B'));
+    expect(canChangeBestOf(oneAll, 3)).toBe(true);
+    const changed = changeRules(oneAll, withBestOf(oneAll.rules, 3));
+    expect(changed.bestOf).toBe(3);
+    expect(changed.rules.bestOf).toBe(3);
+    expect(toCloudMatch(changed)).toMatchObject({ bestOf: 3, rules: { bestOf: 3 } });
+  });
+
+  it('con el set 3 en juego, al pasar al mejor de 3 se juega a 15 y lo decide', () => {
+    let match = closeSet(winSet(start(), 'A'));
+    match = closeSet(winSet(startNextSet(match, 'B'), 'B'));
+    match = play(startNextSet(match, 'A'), 'A'.repeat(14) + 'B'.repeat(10));
+    const changed = changeRules(match, withBestOf(match.rules, 3));
+    expect(currentStart(changed).payload).toMatchObject({ setNumber: 3, targetPoints: 15 });
+    expect(view(changed).phase).toBe('playing');
+    const won = closeSet(play(changed, 'A'));
+    expect(view(won).phase).toBe('finished');
+    expect(view(won).state.matchWinner).toBe('A');
+  });
+
+  it('vacía lo que quedaba por rehacer', () => {
+    const undone = undoLast(play(start(), 'A'));
+    const changed = changeRules(undone, setRules(undone, 1, { targetPoints: 21 }));
+    expect(view(changed).canRedo).toBe(false);
+  });
+
+  it('rechaza reglas que no son válidas', () => {
+    const match = start();
+    expect(changeRules(match, setRules(match, 1, { minLead: 0 }))).toBe(match);
+    expect(changeRules(match, { bestOf: 3, sets: match.rules.sets })).toBe(match);
   });
 });
