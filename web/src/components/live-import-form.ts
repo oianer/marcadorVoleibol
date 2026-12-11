@@ -234,8 +234,8 @@ function askConflict(existing: readonly Project[]): Promise<ConflictChoice> {
   return choiceDialog(
     `${message} Al reemplazar se pierden los cambios hechos en el escritorio.`,
     [
-      { value: 'replace', label: 'Reemplazar', className: 'danger' },
-      { value: 'copy', label: 'Guardar como copia', className: 'primary' },
+      { value: 'replace', label: 'Reemplazar', className: 'button--destructive' },
+      { value: 'copy', label: 'Guardar como copia', className: 'button--filled' },
     ],
   );
 }

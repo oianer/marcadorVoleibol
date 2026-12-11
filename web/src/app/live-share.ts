@@ -28,7 +28,7 @@ function pageLink(hash: string): string {
  */
 export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void {
   const content = element('div', { className: 'live-share-content' });
-  const close = element('button', { value: 'close', autofocus: true }, 'Cerrar');
+  const close = element('button', { value: 'close', autofocus: true, className: 'button button--tinted' }, 'Cerrar');
   const dialog = element(
     'dialog',
     { className: 'live-share-dialog' },
@@ -72,7 +72,7 @@ export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void
 function linkRow(url: string, title: string): HTMLElement {
   const input = element('input', { readOnly: true, value: url, ariaLabel: title });
   input.addEventListener('focus', () => input.select());
-  const copy = element('button', { type: 'button' }, 'Copiar');
+  const copy = element('button', { type: 'button', className: 'button button--tinted' }, 'Copiar');
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -85,7 +85,7 @@ function linkRow(url: string, title: string): HTMLElement {
   });
   const buttons: HTMLElement[] = [copy];
   if (typeof navigator.share === 'function') {
-    const share = element('button', { type: 'button' }, 'Compartir');
+    const share = element('button', { type: 'button', className: 'button button--tinted' }, 'Compartir');
     share.addEventListener('click', () => {
       navigator.share({ title, url }).catch(() => undefined);
     });

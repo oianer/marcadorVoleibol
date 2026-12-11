@@ -153,7 +153,7 @@ async function confirmIncomplete(project: Project): Promise<boolean> {
   const message =
     'Al proyecto le falta algo para generar el vídeo, pero puedes exportarlo como copia de ' +
     `seguridad.\n\n${problems.join('\n')}`;
-  const options = [{ value: 'export', label: 'Exportar de todos modos', className: 'primary' }] as const;
+  const options = [{ value: 'export', label: 'Exportar de todos modos', className: 'button--filled' }] as const;
   return (await choiceDialog(message, options)) === 'export';
 }
 

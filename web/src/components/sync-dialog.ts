@@ -33,7 +33,7 @@ export function syncDialog({
   const timeError = errorMessage('sync-time-error', time);
   const all = radio('sync-scope', true);
   const from = radio('sync-scope', false);
-  const cancel = element('button', { type: 'button' }, 'Cancelar');
+  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
   const form = element(
     'form',
     { className: 'form', noValidate: true },
@@ -50,7 +50,7 @@ export function syncDialog({
       'div',
       { className: 'actions' },
       cancel,
-      element('button', { className: 'primary' }, 'Situar'),
+      element('button', { className: 'button button--filled' }, 'Situar'),
     ),
   );
   const dialog = element('dialog', { className: 'event-dialog' }, form);

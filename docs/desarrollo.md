@@ -29,6 +29,10 @@ npm run build       # resultado en web/dist y, las funciones de Vercel, en api/_
 
 El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar.
 
+### Componentes
+
+Los componentes comunes (botones, campos, píldoras, listas agrupadas, interruptores, segmentados, barras y hojas) están en `web/src/styles/components.css`, con su marcado de ejemplo en los comentarios. Con `npm run dev`, <http://localhost:5173/svg-comparison/components.html> los muestra todos con el aspecto nuevo, sin `base.css`; sirve para revisarlos en claro y oscuro (con el tema del sistema) y a distintos anchos.
+
 ### Pruebas y aspecto
 
 Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest no recorren hoy el DOM (se ejecutan en Node, sin `jsdom`); las que se escriban y lo recorran deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).

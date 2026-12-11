@@ -50,10 +50,10 @@ export function importScoreboardDialog({
       : `⚠ Se sustituyen los ${replaced} eventos que ya hay anotados y no se puede deshacer.`,
   );
 
-  const cancel = element('button', { value: 'cancel', autofocus: true }, 'Cancelar');
+  const cancel = element('button', { value: 'cancel', autofocus: true, className: 'button button--plain' }, 'Cancelar');
   const confirm = element(
     'button',
-    { value: 'import', className: replaced ? 'danger' : 'primary' },
+    { value: 'import', className: `button ${replaced ? 'button--destructive' : 'button--filled'}` },
     'Importar',
   );
   const dialog = element(
