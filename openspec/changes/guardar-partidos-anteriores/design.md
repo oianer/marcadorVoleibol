@@ -42,7 +42,7 @@ En iOS, `navigator.share` exige que la llamada venga de un toque reciente: si pr
 
 ### D4. Botones
 
-Dos botones de icono de 44 × 44 px (`button--tinted`), con `aria-label` «Descargar» y «Compartir», en la fila de acciones de cada partido, después de «Continuar» y antes de «Eliminar». El icono de descargar es una flecha hacia abajo sobre una bandeja, el mismo dibujo que ya usa importar (`downloadIcon` en `icons.ts`); el de compartir es `shareIcon`.
+Dos botones de icono de 44 × 44 px (`button--tinted`), con `aria-label` «Descargar» y «Compartir», a la altura del nombre del partido: «Descargar» en el extremo derecho y «Compartir» a su izquierda. Debajo, «Continuar» (con `playIcon`) a la izquierda y «Eliminar» (con `trashIcon`) a la derecha, del mismo tamaño. El icono de descargar es una flecha hacia abajo sobre una bandeja, el mismo dibujo que ya usa importar (`downloadIcon` en `icons.ts`); el de compartir es `shareIcon`.
 
 ## Risks / Trade-offs
 

@@ -1,6 +1,6 @@
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
-import { downloadIcon, shareIcon } from '../components/icons';
+import { downloadIcon, playIcon, shareIcon, trashIcon } from '../components/icons';
 import { projectFromSavedMatch } from '../domain/live-import';
 import { viewLiveMatch, type LiveMatch } from '../domain/live-match';
 import { exportFileName } from '../export/export-project';
@@ -92,7 +92,12 @@ export function createLiveMatchList(
     const result = phase === 'finished' ? 'terminado' : `set ${state.set?.setNumber ?? 1}`;
     const { code, lost } = match.cloud;
     const cloud = [code ? `código ${code}` : 'sin código todavía', ...(lost ? ['ya no lo anotas aquí'] : [])];
-    const remove = element('button', { type: 'button', className: 'button button--destructive' }, 'Eliminar');
+    const remove = element(
+      'button',
+      { type: 'button', className: 'button button--destructive' },
+      trashIcon(),
+      'Eliminar',
+    );
     const title = `${match.teams.A.name} – ${match.teams.B.name}`;
     remove.addEventListener('click', async () => {
       const confirmed = await confirmDialog(
@@ -112,14 +117,23 @@ export function createLiveMatchList(
     return element(
       'li',
       { className: 'project-item' },
-      element('h3', {}, title),
+      element(
+        'div',
+        { className: 'live-matches__header' },
+        element('h3', {}, title),
+        ...(shares ? [shareButton(match, title)] : []),
+        downloadButton(match, title),
+      ),
       element('p', { className: 'muted' }, [`Sets ${state.setsWon.A}–${state.setsWon.B}`, result, ...cloud].join(' · ')),
       element(
         'div',
-        { className: 'actions' },
-        element('a', { className: 'button button--filled', href: liveHash(match.id) }, lost ? 'Abrir' : 'Continuar'),
-        downloadButton(match, title),
-        ...(shares ? [shareButton(match, title)] : []),
+        { className: 'actions live-matches__actions' },
+        element(
+          'a',
+          { className: 'button button--filled', href: liveHash(match.id) },
+          playIcon(),
+          lost ? 'Abrir' : 'Continuar',
+        ),
         remove,
       ),
     );
