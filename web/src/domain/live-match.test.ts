@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addTimeout,
+  applySettings,
   canChangeBestOf,
   canRedo,
   changeRules,
@@ -15,6 +16,7 @@ import {
   recolorTeam,
   redoLast,
   renameTeam,
+  rulesForBestOf,
   rulesOvershoot,
   scorePoint,
   servingTeam,
@@ -644,3 +646,61 @@ describe('ajustes del partido', () => {
     expect(changeRules(match, { bestOf: 3, sets: match.rules.sets })).toBe(match);
   });
 });
+
+describe('ajustes del partido', () => {
+  const settings = (match: LiveMatch, over: { name?: string; color?: string; rules?: MatchRules } = {}) => ({
+    teams: {
+      A: match.teams.A,
+      B: { name: over.name ?? match.teams.B.name, color: over.color ?? match.teams.B.color },
+    },
+    rules: over.rules ?? { bestOf: match.rules.bestOf, sets: match.rules.sets.map((set) => ({ ...set })) },
+  });
+
+  it('al subir la meta vuelve a contar un punto que no contaba, sin preguntar', () => {
+    const rules = (match: LiveMatch, targetPoints: number) => ({
+      bestOf: match.rules.bestOf,
+      sets: match.rules.sets.map((set) => ({ ...set, targetPoints })),
+    });
+    let match = play(start(), 'AB'.repeat(18) + 'AAAA');
+    match = changeRules(match, rules(match, 21), 'keep');
+    match = undoLast(match);
+    expect(score(match)).toEqual({ A: 21, B: 18 });
+    expect(rulesOvershoot(match, rules(match, 25))).toBeNull();
+    expect(score(changeRules(match, rules(match, 25)))).toEqual({ A: 22, B: 18 });
+  });
+
+  it('sin cambios devuelve el mismo partido', () => {
+    const match = play(start(), 'A');
+    expect(applySettings(match, settings(match))).toBe(match);
+  });
+
+  it('todos los cambios suben una sola revisión', () => {
+    const match = play(start(), 'A');
+    const sets = match.rules.sets.map((set) => ({ ...set, targetPoints: 21 }));
+    const changed = applySettings(
+      match,
+      settings(match, { name: 'Ibaiondo', color: '#15803d', rules: { bestOf: 5, sets } }),
+    );
+    expect(changed.revision).toBe(match.revision + 1);
+    expect(changed.teams.B).toEqual({ name: 'Ibaiondo', color: '#15803d' });
+    expect(view(changed).state.set!.rules.targetPoints).toBe(21);
+  });
+
+  it('nombres y colores no vacían lo que queda por rehacer; las reglas sí', () => {
+    const match = undoLast(play(start(), 'A'));
+    expect(view(applySettings(match, settings(match, { name: '' }))).canRedo).toBe(true);
+    const sets = match.rules.sets.map((set) => ({ ...set, maxTimeouts: 3 }));
+    expect(view(applySettings(match, settings(match, { rules: { bestOf: 5, sets } }))).canRedo).toBe(false);
+  });
+
+  it('al cambiar de formato, los sets cerrados conservan sus reglas', () => {
+    let match = start({ bestOf: 3 });
+    match = closeSet(winSet(match, 'A'));
+    match = closeSet(winSet(startNextSet(match, 'B'), 'B'));
+    match = closeSet(winSet(startNextSet(match, 'A'), 'A', 15));
+    expect(rulesForBestOf(match, match.rules, 5).sets.map((set) => set.targetPoints)).toEqual([
+      25, 25, 15, 25, 15,
+    ]);
+  });
+});
+

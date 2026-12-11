@@ -30,10 +30,10 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 4. Renombrar y ajustes del partido
 
-- [ ] 4.1 Diálogo de renombrar al tocar el nombre (D8); verificar los escenarios de «Editar equipos»
-- [ ] 4.2 Hoja de ajustes desde la ruedecita: equipos (nombre y color), formato y reglas por set con los límites de «Sets»; sets cerrados deshabilitados; formatos decididos sin ofrecer; si la meta ya está superada (`rulesOvershoot`), preguntar si mantener lo anotado o corregirlo; verificar los escenarios de «Ajustes del partido» en el navegador
-- [ ] 4.3 Comprobar con dos pestañas (anotar y seguir) que los cambios de nombre, color y tiempos muertos llegan a seguir en menos de 10 segundos
-- [ ] 4.4 Exportar un partido con reglas cambiadas, importarlo en el `.exe` y comprobar «Sets» y el marcador de cada set; documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 4.1 Diálogo de renombrar al tocar el nombre (D8); verificar los escenarios de «Editar equipos»
+- [x] 4.2 Hoja de ajustes desde la ruedecita: equipos (nombre y color), formato y reglas por set con los límites de «Sets»; sets cerrados deshabilitados; formatos decididos sin ofrecer; si la meta ya está superada (`rulesOvershoot`), preguntar si mantener lo anotado o corregirlo; verificar los escenarios de «Ajustes del partido» en el navegador
+- [x] 4.3 Comprobar con dos pestañas (anotar y seguir) que los cambios de nombre, color y tiempos muertos llegan a seguir en menos de 10 segundos
+- [x] 4.4 Exportar un partido con reglas cambiadas, importarlo en el `.exe` y comprobar «Sets» y el marcador de cada set; documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 5. Resumen del partido
 

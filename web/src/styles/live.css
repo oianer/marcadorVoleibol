@@ -75,12 +75,14 @@ main.live-main {
   height: 1.4rem;
 }
 
-/* Hueco del botón de los ajustes. */
-.live-settings-slot {
-  width: var(--tap-min);
-  height: var(--tap-min);
+.live-settings-button {
   grid-area: settings;
   justify-self: end;
+}
+
+.live-settings-button .icon {
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 /* Móviles estrechos: que los botones no pisen el resultado. */
@@ -210,9 +212,17 @@ main.live-main {
   padding: var(--space-1) var(--space-1) 0 var(--space-3);
 }
 
+/* El nombre es un botón: tocarlo lo cambia. */
 .live-name {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   overflow: hidden;
   font-size: clamp(1rem, 4.5vmin, 1.5rem);
   line-height: 1.15;
@@ -587,6 +597,57 @@ main.live-main {
     padding: var(--space-5) var(--space-3);
     gap: var(--space-3);
   }
+}
+
+/*
+ * Ajustes del partido: cada equipo, su nombre y su color en una fila; cada set, sus puntos,
+ * diferencia y tiempos muertos en columnas.
+ */
+.live-settings,
+.live-rename {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.live-settings .ios-group {
+  margin-bottom: 0;
+}
+
+/* Sobre la hoja, las tarjetas necesitan distinguirse de su fondo. */
+.live-settings .ios-list {
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+.ios-row.live-settings__team > input:not([type='color']) {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-surface);
+}
+
+.ios-row.live-settings__set {
+  display: grid;
+  grid-template-columns: 3rem repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.live-settings__set input {
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.live-settings__set input:disabled {
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.ios-row.live-settings__head {
+  min-height: 0;
+  padding-top: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  text-align: center;
 }
 
 /* Anotar un partido nuevo, centrado en pantallas anchas. */

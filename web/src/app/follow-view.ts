@@ -1,5 +1,6 @@
 import { element } from '../components/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { timeoutMarks } from '../components/timeout-marks';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
@@ -123,12 +124,18 @@ function headline({ phase, setNumber, winner, teams }: LiveSummary): string {
 function zone(summary: LiveSummary, team: TeamId): HTMLElement {
   const { name, color } = summary.teams[team];
   const serving = summary.serving === team && summary.phase !== 'finished';
+  const taken = summary.timeouts[team];
+  const max = summary.maxTimeouts ?? 2;
   const box = element(
     'section',
     { className: 'follow-team', ariaLabel: `${name}: ${summary.score[team]} puntos` },
     element('span', { className: 'follow-name' }, name),
     element('span', { className: 'follow-points numeric' }, String(summary.score[team])),
-    element('span', { className: 'follow-timeouts' }, timeouts(summary.timeouts[team])),
+    element(
+      'span',
+      { className: 'follow-timeouts', role: 'img', ariaLabel: `${taken} de ${max} tiempos muertos pedidos` },
+      ...timeoutMarks(taken, max),
+    ),
   );
   if (serving) box.append(element('span', { className: 'follow-serve' }, 'Saque'));
   box.classList.toggle('serving', serving);
@@ -136,9 +143,6 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
   box.style.color = readableTextColor(color);
   return box;
 }
-
-const timeouts = (count: number): string =>
-  count === 0 ? 'Sin tiempos muertos' : count === 1 ? '1 tiempo muerto' : `${count} tiempos muertos`;
 
 /** Con el partido terminado, el resultado de cada set; mientras se juega, los sets ya cerrados. */
 function bottom(summary: LiveSummary): HTMLElement[] {

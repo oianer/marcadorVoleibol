@@ -18,6 +18,8 @@ export interface LiveSummary {
   readonly sets: readonly SetResult[];
   /** Pedidos en el set, sin contar los que superan el límite. */
   readonly timeouts: Score;
+  /** Permitidos en el set. Falta en los resúmenes guardados antes: entonces eran 2. */
+  readonly maxTimeouts?: number;
   readonly serving: TeamId;
   readonly winner: TeamId | null;
   /** Hora de la última modificación. */
@@ -38,6 +40,7 @@ export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
     setsWon: state.setsWon,
     sets: results.map(({ score, winner }) => ({ score, winner })),
     timeouts: set.timeouts,
+    maxTimeouts: set.rules.maxTimeouts,
     serving: set.serving,
     winner: state.matchWinner,
     updatedAt: match.updatedAt,
@@ -67,6 +70,7 @@ export function isLiveSummary(value: unknown): value is LiveSummary {
     Array.isArray(value.sets) &&
     value.sets.every((set) => isRecord(set) && isScore(set.score) && isTeamId(set.winner)) &&
     isScore(value.timeouts) &&
+    (value.maxTimeouts === undefined || Number.isInteger(value.maxTimeouts)) &&
     isTeamId(value.serving) &&
     (value.winner === null || isTeamId(value.winner)) &&
     typeof value.updatedAt === 'string'

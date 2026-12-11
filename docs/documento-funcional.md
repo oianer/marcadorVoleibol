@@ -123,21 +123,40 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | **Resultado partido** | Sets ganados por cada equipo |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
 | Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro |
+| Ruedecita | Bajo **Compartir**. Abre los [ajustes del partido](#ajustes-y-nombres) |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
 | Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, en blanco en el equipo que saca (esa zona lleva además un borde blanco, que en claro se rodea de una línea negra). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Nombre del equipo | Al tocarlo se puede [cambiar](#ajustes-y-nombres) |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
 | **Deshacer** | En rojo. Quita el último cambio; se puede repetir |
 | **Rehacer** | En verde, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
 
-**En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, la luna o el sol, el resultado en sets y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
+**En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, la luna o el sol, el resultado en sets, los ajustes y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
 
 Todos los botones miden al menos 44 px de alto y quedan separados 8 px entre sí, para no pulsar el de al lado. Las cifras tienen ancho fijo: no se desplazan al cambiar.
 
 Si un equipo ya ha agotado los tiempos muertos del set, se puede registrar otro tras confirmarlo:
 
 <img src="capturas/web-08-dialogo-tiempo-muerto-extra.png" width="280" alt="Confirmación de un tiempo muerto de más">
+
+#### Ajustes y nombres
+
+Tocar el **nombre** de un equipo abre un diálogo con el nombre escrito y seleccionado. **Guardar** (o Intro) lo cambia; vacío, vuelve a «Local» o «Visitante». El marcador no cambia.
+
+La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquier momento:
+
+| Grupo | Contenido |
+|---|---|
+| **Equipos** | Nombre y color de cada equipo |
+| **Partido** | **Se juega** al mejor de 3 o de 5. No se puede elegir un formato con el que el partido ya estaría decidido |
+| **Sets** | Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian |
+
+- **Guardar** aplica todo a la vez; **Cancelar** no cambia nada. Con un valor no válido se explica cuál y no se guarda.
+- Las reglas nuevas valen para el set en curso y los siguientes. Nombres y colores no impiden **Rehacer**; un cambio de reglas, sí.
+- Si con las reglas nuevas el set en curso ya se habría ganado antes (por ejemplo, va 22-18 y se pone a 21), se pregunta si **Mantener 22-18** o **Corregir a 21-18**. Mantener anota una corrección de marcador, que **Deshacer** quita; corregir borra lo anotado después de ganarse el set. En los dos casos se ofrece cerrarlo.
+- Quien sigue el partido ve los cambios en pocos segundos.
 
 #### Fin de set, descanso y fin de partido
 
@@ -198,7 +217,7 @@ Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo
 | **‹ Inicio** | Vuelve a la portada |
 | Cabecera | Set en juego o terminado, sets ganados y antigüedad de los datos («Actualizado hace…») |
 | Luna / sol | A la derecha de la cabecera. Cambia entre claro y oscuro |
-| Zonas de equipo | Nombre, puntos, tiempos muertos pedidos y **Saque** |
+| Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque** |
 | Pie | **Sets terminados** o, al acabar, **Resultado final** con cada set |
 
 Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla la conexión, lo avisa y reintenta.
@@ -271,6 +290,8 @@ Abre directamente la sección **Partido** con el nombre «Partido sin nombre» s
 2. Se muestran los equipos, los sets ganados, si ha terminado y el resultado de cada set.
 3. Se elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** (marcando cuáles).
 4. **Importar**. Con un proyecto se abre; con varios aparecen en la lista, nombrados «Local - Visitante · Set N».
+
+El formato y las reglas de cada set llegan como estén en los ajustes del partido anotado.
 
 | Partido encontrado | Importar por sets |
 |---|---|
