@@ -65,11 +65,12 @@ main.live-main {
 
 /*
  * Botones de la cabecera (D1): «Volver», el tema, los ajustes y «Compartir» llevan un fondo suave
- * permanente, porque en un móvil no hay «pasar por encima». Cápsula; con solo el icono, un círculo.
+ * permanente, porque en un móvil no hay «pasar por encima». Recuadro de esquinas redondeadas, no
+ * cápsula; con solo el icono, un cuadrado.
  */
 .live-top-button {
   background: var(--bg-surface-secondary);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
 }
 
 @media (hover: hover) {
@@ -480,29 +481,41 @@ main.live-main {
 }
 
 /*
- * «Deshacer» en rojo y «Rehacer» en verde (D3): fondo del color al 22 % en los dos temas, para que
- * se distingan de la barra también en oscuro, y el texto del color del sistema.
+ * «Deshacer» en rojo y «Rehacer» en verde (D3). `--tone` es el color vivo del sistema y `--tone-text`
+ * el del texto, que sobre claro se oscurece porque el verde y el rojo del sistema no se leen como
+ * texto. Fondo del color al 22 % y un borde del color vivo en los dos temas: con los dos botones
+ * deshabilitados, en oscuro el fondo apenas se ve y el borde es lo que los marca. Deshabilitados
+ * conservan el borde, con el texto y el fondo más tenues, y no se atenúan enteros como los demás.
+ * Los rellenos (tiempo muerto en marcha) se quedan como están.
  */
 .live-actions .live-redo {
-  background: color-mix(in srgb, var(--status-success) 22%, transparent);
-  color: var(--status-success);
+  --tone: var(--status-success);
+  --tone-text: var(--status-success);
 }
 
 .live-actions .button--destructive {
-  background: color-mix(in srgb, var(--status-live) 22%, transparent);
-  color: var(--status-live);
+  --tone: var(--status-live);
+  --tone-text: var(--status-live);
 }
 
-/*
- * Sobre claro, el verde, el naranja y el rojo del sistema no se leen como texto: se oscurecen. Los
- * rellenos (tiempo muerto en marcha) se quedan como están.
- */
 .theme-light .live-actions .live-redo {
-  color: color-mix(in srgb, var(--status-success) 55%, #000000);
+  --tone-text: color-mix(in srgb, var(--status-success) 55%, #000000);
 }
 
 .theme-light .live-actions .button--destructive {
-  color: color-mix(in srgb, var(--status-live) 70%, #000000);
+  --tone-text: color-mix(in srgb, var(--status-live) 70%, #000000);
+}
+
+.live-actions :is(.live-redo, .button--destructive) {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone-text);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+}
+
+.live-actions :is(.live-redo, .button--destructive):disabled {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: color-mix(in srgb, var(--tone-text) 55%, transparent);
+  opacity: 1;
 }
 
 .theme-light :is(.live-warning, .live-lost) {

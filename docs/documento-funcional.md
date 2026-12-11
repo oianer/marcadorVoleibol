@@ -130,7 +130,7 @@ Confirmación para eliminar un partido:
 
 | Zona | Contenido y función |
 |---|---|
-| **‹ Volver** | Vuelve a la portada. El partido queda guardado. Como **Compartir**, el sol o la luna y los ajustes, es un botón con fondo gris suave: al pasar el ratón por encima el fondo se oscurece y al pulsarlo se oscurece más y se encoge un poco |
+| **‹ Volver** | Vuelve a la portada. El partido queda guardado. Como **Compartir**, el sol o la luna y los ajustes, es un botón, un recuadro de esquinas redondeadas con fondo gris suave: al pasar el ratón por encima el fondo se oscurece y al pulsarlo se oscurece más y se encoge un poco |
 | **Resultado partido** | Sets ganados por cada equipo, cada cifra en un recuadro del color de su equipo y en el mismo orden que las zonas |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
 | Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro. Queda centrado en vertical entre **Volver** y el recuadro de puntos del primer equipo, con avisos o sin ellos |
@@ -141,8 +141,8 @@ Confirmación para eliminar un partido:
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
-| **Deshacer** | En rojo, sobre un fondo rojo suave que se distingue también en oscuro. Quita el último cambio; se puede repetir |
-| **Rehacer** | En verde, sobre un fondo verde suave, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
+| **Deshacer** | En rojo, con un fondo rojo suave y un borde rojo vivo, que lo distinguen también en oscuro y con el botón desactivado (entonces el texto y el fondo se ven más tenues, el borde no). Quita el último cambio; se puede repetir |
+| **Rehacer** | En verde, con fondo verde suave y borde verde vivo, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
 
 **En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, la luna o el sol, el resultado en sets, los ajustes y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
 
