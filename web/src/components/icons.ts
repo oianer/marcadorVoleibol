@@ -44,3 +44,10 @@ export const volleyballIcon = (): SVGSVGElement =>
   icon(
     '<circle cx="12" cy="12" r="9"/><path d="M12 12a8 8 0 0 0 8 4M7.5 13.5A12 12 0 0 0 16 20M12 12a8 8 0 0 0-7.5 4.9M13 7.4A12 12 0 0 0 3.1 11.5M12 12a8 8 0 0 0-.5-8.9M15.5 15.1a12 12 0 0 0 1.4-10.6"/>',
   );
+
+export const clockIcon = (): SVGSVGElement => icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+
+/** Flechas arriba y abajo; en horizontal se giran con CSS a izquierda y derecha. */
+export const swapIcon = (): SVGSVGElement => icon('<path d="M8 20V4M4 8l4-4 4 4M16 4v16m-4-4 4 4 4-4"/>');
+
+export const backIcon = (): SVGSVGElement => icon('<path d="m15 18-6-6 6-6"/>');

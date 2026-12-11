@@ -17,6 +17,7 @@ import {
   renameTeam,
   rulesOvershoot,
   scorePoint,
+  servingTeam,
   setBreakCountdown,
   startNextSet,
   timeoutCountdown,
@@ -201,6 +202,17 @@ describe('final de set', () => {
     });
     expect(view(second).phase).toBe('playing');
     expect(view(second).state.setsWon).toEqual({ A: 1, B: 0 });
+  });
+
+  it('el indicador de saque: en juego quien saca, entre sets quien toca por turno', () => {
+    const playing = play(start(), 'AB');
+    expect(servingTeam(playing)).toBe('B');
+    const won = winSet(start(), 'A');
+    expect(servingTeam(won)).toBeNull();
+    // El set 1 lo empezó sacando el local: el 2 le toca al visitante, gane quien gane.
+    const closed = closeSet(won);
+    expect(servingTeam(closed)).toBe('B');
+    expect(servingTeam(startNextSet(closed, 'A'))).toBe('A');
   });
 
   it('deshacer el inicio del set vuelve a preguntar quién saca', () => {

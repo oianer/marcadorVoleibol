@@ -122,11 +122,15 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | **‹ Volver** | Vuelve a la portada. El partido queda guardado |
 | **Resultado partido** | Sets ganados por cada equipo |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
-| Título | *En curso: Set N*, *Set N terminado* o *Partido terminado* |
-| Zona de cada equipo | Nombre, puntos, marcas de tiempos muertos (**T. M.**) e indicador **Saque** (además, la zona de quien saca lleva un borde blanco). **Toda la zona es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa |
-| **Tiempo muerto** | Lo registra y muestra en el mismo botón, en naranja, una cuenta atrás de 30 s, solo informativa |
-| **Deshacer** | Quita el último cambio |
-| **Saca … · Cambiar** | Corrige quién saca |
+| Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
+| Zona de cada equipo | Arriba, el nombre y el **indicador de saque** (un balón, sobre un círculo blanco en el equipo que saca; esa zona lleva además un borde blanco). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
+| **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
+| Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
+| **Deshacer** | En rojo. Quita el último cambio; se puede repetir |
+| **Rehacer** | En verde, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
+
+**En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, el resultado en sets y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
 
 Todos los botones miden al menos 44 px de alto y quedan separados 8 px entre sí, para no pulsar el de al lado. Las cifras tienen ancho fijo: no se desplazan al cambiar.
 
@@ -136,13 +140,13 @@ Si un equipo ya ha agotado los tiempos muertos del set, se puede registrar otro 
 
 #### Fin de set, descanso y fin de partido
 
-| Set ganado | Descanso | ¿Quién saca? | Partido terminado |
+| Set ganado | Descanso | Entre sets | Partido terminado |
 |---|---|---|---|
-| <img src="capturas/web-09-anotar-set-ganado.png" width="200" alt="Set ganado"> | <img src="capturas/web-10-dialogo-descanso.png" width="200" alt="Cuenta atrás del descanso"> | <img src="capturas/web-11-anotar-quien-saca.png" width="200" alt="Elegir quién saca"> | <img src="capturas/web-14-anotar-partido-terminado.png" width="200" alt="Partido terminado"> |
+| <img src="capturas/web-09-anotar-set-ganado.png" width="200" alt="Set ganado"> | <img src="capturas/web-10-dialogo-descanso.png" width="200" alt="Cuenta atrás del descanso"> | <img src="capturas/web-11-anotar-quien-saca.png" width="200" alt="Entre sets"> | <img src="capturas/web-14-anotar-partido-terminado.png" width="200" alt="Partido terminado"> |
 
 1. Al alcanzar el set, se indica quién lo gana y con qué resultado. **Cerrar set** lo confirma; **Deshacer** quita el último punto.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
-3. Entre sets se elige **quién saca** con el nombre del equipo. El siguiente set ya se muestra a 0-0.
+3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
 4. Al terminar el partido se indica quién gana y el resultado en sets, con **Deshacer** y **Volver**.
 
 #### Sin conexión

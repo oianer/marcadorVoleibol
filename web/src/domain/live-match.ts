@@ -463,6 +463,16 @@ function countdown(event: MatchEvent, durationMs: number): Countdown {
   return { eventId: event.id, durationMs, endsAt: Date.parse(event.recordedAt) + durationMs };
 }
 
+/**
+ * Quién saca: en juego, el que saca; entre sets, el que empezará el siguiente si nadie lo elige.
+ * Con el set ganado o el partido terminado, nadie.
+ */
+export function servingTeam(match: LiveMatch): TeamId | null {
+  const { phase, state } = viewLiveMatch(match);
+  if (phase === 'between_sets') return alternateServe(match);
+  return phase === 'playing' ? (state.set?.serving ?? null) : null;
+}
+
 /** El saque que toca por turno si nadie lo elige: el contrario al del set anterior. */
 function alternateServe({ events, firstServe }: LiveMatch): TeamId {
   const start = [...events].reverse().find((event) => event.type === 'set_start');
