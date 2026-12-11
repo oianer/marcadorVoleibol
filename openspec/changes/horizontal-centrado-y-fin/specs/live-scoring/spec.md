@@ -27,3 +27,26 @@ En un móvil en horizontal, con el partido terminado, la ventana de fin de parti
 #### Scenario: En vertical
 - **WHEN** termina el partido con el móvil en vertical
 - **THEN** el título sigue dentro de la ventana y no cambia nada
+
+### Requirement: Pantalla completa en horizontal
+En un móvil en horizontal, donde el navegador permita la pantalla completa, la pantalla de anotar MUST ofrecer un botón «Maximizar», abajo en el centro de la columna central, que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar «Minimizar», que la deshaga. Donde el navegador no la permita, el botón MUST NOT aparecer. En vertical y en el ordenador MUST NOT aparecer.
+
+#### Scenario: Maximizar
+- **WHEN** en Chrome de Android, en horizontal, se pulsa «Maximizar»
+- **THEN** la web ocupa toda la pantalla y el botón pasa a «Minimizar»
+
+#### Scenario: Minimizar
+- **WHEN** en pantalla completa se pulsa «Minimizar»
+- **THEN** vuelve la barra de direcciones y el botón dice «Maximizar»
+
+#### Scenario: Ordenador
+- **WHEN** se anota en una ventana ancha y alta de ordenador
+- **THEN** no hay botón de pantalla completa
+
+#### Scenario: iPhone
+- **WHEN** se anota en Safari de iPhone
+- **THEN** no hay botón de pantalla completa
+
+#### Scenario: Partido terminado
+- **WHEN** termina el partido con el móvil en horizontal
+- **THEN** el botón sigue disponible, a la derecha de «Volver» y sin tapar ningún botón
