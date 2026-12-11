@@ -26,7 +26,7 @@ Se reutiliza el formato que ya existe (`docs/formato-proyecto.md`): el partido e
 
 Alternativa descartada: un JSON propio del partido en directo. Obligaría a un importador nuevo en la aplicación de Windows y no aporta nada al usuario.
 
-Si el partido aún no tiene código (nunca llegó a la nube), `liveSource.code` va vacío: al importarlo no se podrá reconocer como el mismo partido que uno importado por código, lo que es aceptable.
+Si el partido aún no tiene código (nunca llegó a la nube), el proyecto va sin `liveSource` (un código vacío no pasa la validación al importar): no se podrá reconocer como el mismo partido que uno importado por código, lo que es aceptable.
 
 ### D2. Descargar
 
@@ -34,13 +34,15 @@ Se llama a `saveCopy(project, null)` (descarga con `<a download>`), sin diálogo
 
 ### D3. Compartir
 
-`navigator.share({ files: [new File([zip], name, { type: 'application/zip' })] })`. El botón solo se crea si `navigator.canShare?.({ files: [ficheroDePrueba] })` es verdadero (Web Share nivel 2: Android Chrome, iOS Safari; no en la mayoría de navegadores de escritorio). Cancelar el menú (`AbortError`) no muestra nada; otro error, tampoco: queda la descarga.
+`navigator.share({ files: [new File([zip], name, { type: 'application/zip' })] })`. El botón solo se crea si `navigator.canShare?.({ files: [ficheroDePrueba] })` es verdadero (Web Share nivel 2: Android Chrome, iOS Safari; no en la mayoría de navegadores de escritorio). Además se exige `(pointer: coarse)`: Chrome de escritorio en Windows también admite compartir archivos, y en un ordenador basta con descargar. Cancelar el menú (`AbortError`) no hace nada; con otro error se descarga el archivo.
 
-En iOS, `navigator.share` exige que la llamada venga de un toque reciente: si preparar el ZIP tarda, el gesto caduca. Por eso el ZIP se prepara al abrir la lista, en segundo plano y por partido, o al menos se mide en la verificación; si en la práctica falla, se prepara al pulsar y se reintenta con un segundo toque. Se verifica en un iPhone real.
+Chromium puede decir que sí en `canShare` y rechazar después el ZIP con `NotAllowedError` (no figura entre los tipos que admite compartir; informado en terceros, sin confirmar en un dispositivo): la descarga evita un botón que no responde.
+
+En iOS, `navigator.share` exige que la llamada venga de un toque reciente: si preparar el ZIP tarda, el gesto caduca. Por eso, donde hay botón de compartir, el ZIP se prepara al crear la lista, en segundo plano y por partido. Las tipografías del marcador, sin las que no se puede crear, se cargan en el mismo momento: así descargar funciona después sin conexión. Se verifica en un iPhone real.
 
 ### D4. Botones
 
-Dos botones de icono de 44 × 44 px (`button--tinted`), con `aria-label` «Descargar» y «Compartir», en la fila de acciones de cada partido, después de «Continuar» y antes de «Eliminar». Icono de descargar nuevo en `icons.ts` (flecha hacia abajo sobre una bandeja), con el mismo trazo que el resto; el de compartir es `shareIcon`.
+Dos botones de icono de 44 × 44 px (`button--tinted`), con `aria-label` «Descargar» y «Compartir», en la fila de acciones de cada partido, después de «Continuar» y antes de «Eliminar». El icono de descargar es una flecha hacia abajo sobre una bandeja, el mismo dibujo que ya usa importar (`downloadIcon` en `icons.ts`); el de compartir es `shareIcon`.
 
 ## Risks / Trade-offs
 

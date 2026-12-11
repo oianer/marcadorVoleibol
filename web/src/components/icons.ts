@@ -19,6 +19,9 @@ export const filmIcon = (): SVGSVGElement =>
 export const importIcon = (): SVGSVGElement =>
   icon('<path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>');
 
+/** El mismo dibujo que importar: flecha hacia abajo sobre una bandeja. */
+export const downloadIcon = importIcon;
+
 export const paletteIcon = (): SVGSVGElement =>
   icon(
     '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2.5a2 2 0 0 0-1.5 3.3c.9 1 .2 2.7-2 2.7Z"/><path d="M7 12h.01M9.5 7.5h.01M14.5 7h.01M17.5 11h.01"/>',

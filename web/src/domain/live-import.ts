@@ -1,8 +1,8 @@
 // Proyectos a partir de un partido anotado en directo (L7): el partido entero o un proyecto por set.
 // Los eventos llegan sin tiempo de vídeo; se sitúan después en la cronología (L8). Funciones puras.
 import { createProject } from './create-project';
-import type { CloudMatch, CloudMatchRecord } from './live-cloud';
-import { liveLog, viewLiveMatch, type LiveTeam } from './live-match';
+import { toCloudMatch, type CloudMatch, type CloudMatchRecord } from './live-cloud';
+import { liveLog, viewLiveMatch, type LiveMatch, type LiveTeam } from './live-match';
 import { currentState, replay, type MatchStep } from './match-state';
 import type { Project, Score, SetStartEvent, Team, TeamId } from './project';
 import { readableTextColor } from './readable-color';
@@ -83,6 +83,20 @@ export function projectsFromLiveMatch(
         liveSource: { code, setNumber },
       } satisfies Project;
     });
+}
+
+/**
+ * El partido guardado en el dispositivo, entero, como al importarlo por código. Sin código todavía,
+ * va sin `liveSource`: uno vacío no pasaría la validación al importar.
+ */
+export function projectFromSavedMatch(match: LiveMatch, now = new Date()): Project {
+  const { code } = match.cloud;
+  const record = { code: code ?? '', match: toCloudMatch(match) };
+  const [project] = projectsFromLiveMatch(record, { kind: 'match' }, now);
+  if (code) return project!;
+  const withoutSource: { -readonly [Key in keyof Project]: Project[Key] } = { ...project! };
+  delete withoutSource.liveSource;
+  return withoutSource;
 }
 
 /** El mismo partido y lo mismo de él: al importar de nuevo, se pregunta si reemplazarlo. */

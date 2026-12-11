@@ -780,6 +780,16 @@ main.live-main {
   margin-top: 0.75rem;
 }
 
+/* Descargar y compartir: solo el icono, en un botón cuadrado. */
+.live-matches__icon {
+  padding: 0;
+}
+
+.live-matches__icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
 /* Compartir: código grande para dictarlo y enlaces para copiar. */
 .live-share-dialog {
   max-height: calc(100dvh - 1rem);
