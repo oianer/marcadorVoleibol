@@ -222,18 +222,21 @@
 
 /* El tiempo muerto es una columna estrecha: solo cabe el reloj. */
 .stats-table td.stats-cell--timeout {
-  min-width: 1.75rem;
+  min-width: 2rem;
 }
 
 .stats-clock {
   display: inline-grid;
   place-items: center;
-  color: var(--text-secondary);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--text-tertiary);
 }
 
 .stats-clock .icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .stats-correction {

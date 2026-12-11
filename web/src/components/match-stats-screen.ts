@@ -64,9 +64,8 @@ function head(stats: MatchStats, teams: PerTeam<LiveTeam>, setsWon: PerTeam<numb
 
   const side = (team: TeamId) => {
     const { name, color } = teams[team];
-    const label = element('span', { className: 'stats-team' }, name);
-    label.style.color = color;
-    return [label, scoreBox(String(setsWon[team]), color)];
+    // El nombre va en el color del texto: un color oscuro no se leería sobre el fondo oscuro.
+    return [element('span', { className: 'stats-team' }, name), scoreBox(String(setsWon[team]), color)];
   };
   const [nameA, boxA] = side('A');
   const [nameB, boxB] = side('B');
@@ -152,13 +151,15 @@ function cell(column: StatsColumn, team: TeamId, teams: PerTeam<LiveTeam>): HTML
     case 'timeout':
       if (column.team === team) {
         td.classList.add('stats-cell--timeout');
-        td.append(
-          element(
-            'span',
-            { className: 'stats-clock', role: 'img', ariaLabel: `Tiempo muerto de ${teams[team].name}` },
-            clockIcon(),
-          ),
+        // Un recuadro del color del equipo, como el de los puntos, para que se lea en claro y en oscuro.
+        const clock = element(
+          'span',
+          { className: 'stats-clock', role: 'img', ariaLabel: `Tiempo muerto de ${teams[team].name}` },
+          clockIcon(),
         );
+        clock.style.background = teams[team].color;
+        clock.style.color = readableTextColor(teams[team].color);
+        td.append(clock);
       }
       break;
     case 'correction':

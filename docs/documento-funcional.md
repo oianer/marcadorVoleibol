@@ -180,9 +180,9 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 | Elemento | Contenido |
 |---|---|
 | Barra | **Volver** (a la ventana de fin de partido), el título **Estadísticas** y, a la derecha, el icono de compartir, todavía apagado |
-| Cabecera | A la izquierda, la fecha, la hora de inicio y la duración total del partido, en la hora de quien mira; en el centro, *Local* 0 - 3 *Visitante*, cada nombre en el color de su equipo y cada cifra en un recuadro de ese color. En pantallas estrechas, los datos van encima del resultado |
+| Cabecera | A la izquierda, la fecha, la hora de inicio y la duración total del partido, en la hora de quien mira; en el centro, *Local* 0 - 3 *Visitante*, con cada cifra en un recuadro del color de su equipo. En pantallas estrechas, los datos van encima del resultado |
 | Sets | Una tarjeta con todos los sets, uno debajo de otro. Cada uno lleva su número, su duración (del primer punto al cierre del set, sin contar el calentamiento ni el descanso) y, a la izquierda y fijo, su tanteo final en un recuadro de cada equipo |
-| Cronología | A la derecha del tanteo final, dos filas, una por equipo. Cada punto es el tanteo de quien lo gana, en un recuadro de su color y en su fila, en el orden en que se jugaron; las rachas de un equipo muestran quién sacaba. Un tiempo muerto es un reloj en la fila del equipo que lo pidió, entre los dos puntos en que se pidió. Una corrección del marcador pone el tanteo corregido, en gris, en las dos filas |
+| Cronología | A la derecha del tanteo final, dos filas, una por equipo. Cada punto es el tanteo de quien lo gana, en un recuadro de su color y en su fila, en el orden en que se jugaron; las rachas de un equipo muestran quién sacaba. Un tiempo muerto es un reloj, en un recuadro del color del equipo que lo pidió y en su fila, entre los dos puntos en que se pidió. Una corrección del marcador pone el tanteo corregido, en gris, en las dos filas |
 
 Cuando la cronología de un set no cabe, se desliza en horizontal con el dedo mientras el tanteo final sigue a la vista; con el ratón, con la barra de desplazamiento. Los sets se recorren con el desplazamiento vertical de la página. Con el móvil en vertical caben menos puntos y se desliza igual. Los lectores de pantalla leen cada set como una tabla de dos filas, y cada reloj como «Tiempo muerto de» y el equipo.
 
