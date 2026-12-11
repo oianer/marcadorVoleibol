@@ -459,6 +459,11 @@ main.live-main {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/* Nombre y color de un equipo van juntos: solo hay raya entre un equipo y el otro. */
+.live-start .ios-list > .live-start__team-end::before {
+  content: none;
+}
+
 @container (min-width: 30.5rem) {
   .ios-row--field > input.live-start__name {
     flex: 0 0 calc(18ch + 2 * var(--space-2));

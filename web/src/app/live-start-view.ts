@@ -18,7 +18,10 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
       className: 'live-start__name',
     });
     const color = element('input', { name: `color-${team}`, type: 'color', value: DEFAULT_COLORS[team] });
-    const fields = [row(`Nombre del equipo ${label}`, name), row(`Color del ${label}`, color)];
+    const colorRow = row(`Color del ${label}`, color);
+    // Sin divisor entre el nombre y el color: la raya separa un equipo del otro.
+    colorRow.classList.add('live-start__team-end');
+    const fields = [row(`Nombre del equipo ${label}`, name), colorRow];
     return { name, color, fields };
   };
 
