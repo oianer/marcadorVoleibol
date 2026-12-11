@@ -54,7 +54,7 @@ Tres hojas nuevas, importadas en este orden desde `main.ts`, antes que las de ca
 | `--text-secondary` | `rgba(60, 60, 67, 0.60)` | `rgba(235, 235, 245, 0.60)` |
 | `--text-tertiary` | `rgba(60, 60, 67, 0.30)` | `rgba(235, 235, 245, 0.30)` |
 | `--separator` | `rgba(60, 60, 67, 0.12)` | `rgba(84, 84, 88, 0.35)` |
-| `--accent` | `#007AFF` | `#0A84FF` |
+| `--accent` | `#2C6BC9` | `#4A8BE0` |
 | `--status-live` | `#FF3B30` | `#FF453A` |
 | `--status-success` | `#34C759` | `#30D158` |
 | `--status-warning` | `#FF9500` | `#FF9F0A` |
@@ -64,7 +64,7 @@ Comunes: `--radius-card: 18px`, `--radius-control: 11px`, `--radius-pill: 9999px
 
 **Tema:** `:root` declara `color-scheme: light dark` y los valores claros; `@media (prefers-color-scheme: dark)` redefine los oscuros. WebView2 sigue el tema de Windows, así que el `.exe` y el navegador en el mismo equipo se ven igual. Las pantallas de anotar y seguir, y el escenario de vista previa (D6), son siempre oscuros (`color-scheme: dark` en su contenedor): el marcador se lee mejor sobre negro y es lo que se ve en el pabellón.
 
-**Marca:** el acento pasa del ámbar al azul del sistema. El logotipo de Rotamos se mantiene sobre su círculo claro. En la portada, «Anotar un partido en directo» es el botón relleno de acento y «Seguir un partido» el tintado (acento al 15 %), lo que mantiene dos colores distintos y armónicos con el de anotar como el que más destaca.
+**Marca:** el acento pasa del ámbar a un azul sobrio, menos saturado que el del sistema (`#007AFF`), que en los botones grandes resultaba demasiado eléctrico. El logotipo de Rotamos se mantiene sobre su círculo claro. En la portada, «Anotar un partido en directo» es el botón relleno de acento y «Seguir un partido» el tintado (acento al 15 %), lo que mantiene dos colores distintos y armónicos con el de anotar como el que más destaca.
 
 **`prefers-reduced-motion`:** anula escalas, muelles y desenfoques animados; deja solo cambios de opacidad.
 
@@ -154,4 +154,4 @@ Sin migración de datos: `finish` es opcional y su ausencia conserva el aspecto 
 
 ## Open Questions
 
-Ninguna. Resueltas al revisar la propuesta: el acento es el azul del sistema (D2) y los diseños nuevos nacen con acabado `'broadcast'` (D8).
+Ninguna. Resueltas al revisar la propuesta: el acento es azul (D2; se suavizó al ver la portada en la #146) y los diseños nuevos nacen con acabado `'broadcast'` (D8).
