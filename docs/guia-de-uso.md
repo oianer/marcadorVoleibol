@@ -36,6 +36,7 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 2. Elige **El partido entero, en un proyecto** o **Sets por separado, un proyecto por set** y marca los sets. Si cada set está grabado en un vídeo distinto, elige sets: cada proyecto empieza en su set, con el resultado de los anteriores.
 3. Pulsa **Importar**. Con un proyecto se abre; con varios, aparecen en **Abrir proyecto existente** con el nombre de los equipos y el número del set («Peñón - Ugao · Set 2»).
 
+- Las reglas de cada set llegan como se hayan puesto en los **ajustes** (la ruedecita) al anotar.
 - Los equipos llegan con su nombre y su color, sin escudos ni alineación, y el marcador con el diseño de partida; complétalos en **Equipos** y **Diseño**. La abreviatura son las tres primeras letras del nombre.
 - Los eventos llegan **sin tiempo** de vídeo, pero con la hora a la que se anotaron: ponlos todos de una vez (ver [Situar en el vídeo un partido importado](#situar-en-el-vídeo-un-partido-importado)).
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.

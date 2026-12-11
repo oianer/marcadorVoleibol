@@ -1,7 +1,7 @@
 // Partido que se anota en directo desde el móvil (L2): un registro de eventos, no un proyecto.
 // El marcador se calcula con las mismas reglas que el proyecto. Funciones puras: cada cambio
 // devuelve un registro nuevo con la revisión siguiente, o el mismo si no tiene efecto.
-import { defaultSetRules } from './create-project';
+import { defaultSetRules, withBestOf } from './create-project';
 import { createEvent, type NewEvent } from './event-list';
 import { newEditKey, type CloudMatchRecord } from './live-cloud';
 import { currentState, replay, type MatchLog, type MatchState } from './match-state';
@@ -301,7 +301,8 @@ export function rulesOvershoot(match: LiveMatch, rules: MatchRules): RulesOversh
   if (!validRules(match, rules)) return null;
   const { set } = viewLiveMatch(match).state;
   const after = viewLiveMatch({ ...match, rules, events: withCurrentSetRules(match, rules) }).state.set;
-  if (!set || !after || sameScore(set.score, after.score)) return null;
+  // Solo si dejan puntos sin contar: al subir la meta puede volver a contar uno que no contaba.
+  if (!set || !after || (after.score.A >= set.score.A && after.score.B >= set.score.B)) return null;
   return { played: set.score, atRules: after.score };
 }
 
@@ -333,6 +334,41 @@ export function changeRules(
     events = events.slice(0, won + 1);
   }
   return { ...changed(match, events, now), bestOf: rules.bestOf, rules, redo: [] };
+}
+
+/**
+ * Las reglas al pasar al mejor de `bestOf` (`withBestOf`). Los sets ya cerrados conservan las
+ * suyas: por ejemplo, al alargar a 5 un partido que acabó 2-1, el tercero sigue con su meta.
+ */
+export function rulesForBestOf(match: LiveMatch, rules: MatchRules, bestOf: BestOf): MatchRules {
+  const closed = viewLiveMatch(match).results.length;
+  const { sets } = withBestOf(rules, bestOf);
+  return { bestOf, sets: sets.map((set, index) => (index < closed ? (rules.sets[index] ?? set) : set)) };
+}
+
+/** Lo que se edita en los ajustes del partido. */
+export interface LiveSettings {
+  readonly teams: PerTeam<LiveTeam>;
+  readonly rules: MatchRules;
+}
+
+/**
+ * Aplica los ajustes en un solo cambio (D8): una sola revisión. Nombres y colores no tocan lo que
+ * quedaba por rehacer; las reglas, solo si cambian, sí (`changeRules`).
+ */
+export function applySettings(
+  match: LiveMatch,
+  settings: LiveSettings,
+  overshoot: OvershootChoice = 'correct',
+  now = new Date(),
+): LiveMatch {
+  let next = match;
+  for (const team of ['A', 'B'] as const) {
+    const { name, color } = settings.teams[team];
+    next = recolorTeam(renameTeam(next, team, name, now), team, color, now);
+  }
+  if (!sameRules(next.rules, settings.rules)) next = changeRules(next, settings.rules, overshoot, now);
+  return next === match ? match : { ...next, revision: match.revision + 1 };
 }
 
 /** Cuenta atrás informativa: no se guarda, sale de la hora del evento que la arranca. */
@@ -450,8 +486,15 @@ function withCurrentSetRules(match: LiveMatch, rules: MatchRules): readonly Matc
   });
 }
 
-function sameScore(a: Score, b: Score): boolean {
-  return a.A === b.A && a.B === b.B;
+function sameRules(a: MatchRules, b: MatchRules): boolean {
+  return (
+    a.bestOf === b.bestOf &&
+    a.sets.length === b.sets.length &&
+    a.sets.every((set, index) => {
+      const { targetPoints, minLead, maxTimeouts } = b.sets[index]!;
+      return set.targetPoints === targetPoints && set.minLead === minLead && set.maxTimeouts === maxTimeouts;
+    })
+  );
 }
 
 function setStartEvent(match: LiveMatch, setNumber: number, serving: TeamId): NewEvent {

@@ -3,19 +3,24 @@ import { element } from '../components/element';
 import {
   backIcon,
   clockIcon,
+  gearIcon,
   redoIcon,
   shareIcon,
   swapIcon,
   undoIcon,
   volleyballIcon,
 } from '../components/icons';
+import { renameDialog, settingsDialog } from '../components/live-settings';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { timeoutMarks } from '../components/timeout-marks';
 import {
   addTimeout,
+  applySettings,
   closeSet,
   correctServe,
   formatCountdown,
   redoLast,
+  renameTeam,
   scorePoint,
   servingTeam,
   setBreakCountdown,
@@ -111,7 +116,8 @@ function mount(
   signal: AbortSignal,
   handOver: string,
 ): HTMLElement[] {
-  const { teams } = keeper.match;
+  /** Nombres y colores pueden cambiar mientras se anota. */
+  const teams = () => keeper.match.teams;
 
   // Cabecera (D7): volver, el resultado en sets y compartir; debajo, el tema, el set en curso y los
   // ajustes. En horizontal es una franja de una línea con solo iconos: el texto queda para los
@@ -136,9 +142,16 @@ function mount(
     element('span', { className: 'live-label' }, 'Compartir'),
   );
   share.addEventListener('click', () => createShareDialog(keeper, sync));
-  // Hueco de los ajustes (grupo 4).
-  const settingsSlot = element('div', { className: 'live-slot live-settings-slot' });
-  const top = element('div', { className: 'live-top' }, back, themeToggle, result, settingsSlot, share);
+  const settings = element(
+    'button',
+    { type: 'button', className: 'button button--plain live-settings-button', ariaLabel: 'Ajustes del partido' },
+    gearIcon(),
+  );
+  settings.addEventListener('click', async () => {
+    const saved = await settingsDialog(keeper.match, signal);
+    if (saved) change((match) => applySettings(match, saved.settings, saved.overshoot));
+  });
+  const top = element('div', { className: 'live-top' }, back, themeToggle, result, settings, share);
 
   const setLabel = element('h1', { className: 'live-set' });
   const status = element('p', { className: 'live-status', role: 'status' });
@@ -149,7 +162,11 @@ function mount(
   // Cada zona (D6): cabecera con el nombre y el indicador de saque, el área de punto y, debajo, el
   // tiempo muerto. Nada va dentro del área de punto, para que tocarlo no sume un punto.
   const zone = (team: TeamId) => {
-    const name = element('span', { className: 'live-name' }, teams[team].name);
+    const name = element('button', { type: 'button', className: 'live-name' });
+    name.addEventListener('click', async () => {
+      const written = await renameDialog(teams()[team].name, team, signal);
+      if (written !== null) change((match) => renameTeam(match, team, written));
+    });
     const serve = element(
       'button',
       { type: 'button', className: 'live-serve' },
@@ -166,9 +183,6 @@ function mount(
       element('div', { className: 'live-team-head' }, name, serve),
       score,
     );
-    card.style.background = teams[team].color;
-    card.style.color = readableTextColor(teams[team].color);
-
     // En marcha: «Tiempo muerto · <nombre> · 00:25»; si no cabe, se acorta el nombre.
     const timeoutName = element('span', { className: 'live-timeout-name' });
     const timeoutTime = element('span', {});
@@ -182,8 +196,8 @@ function mount(
     );
     timeout.addEventListener('click', () => void requestTimeout(team));
 
-    const section = element('section', { className: 'live-team', ariaLabel: teams[team].name }, card, timeout);
-    return { section, score, points, marks, serve, timeout, timeoutName, timeoutTime };
+    const section = element('section', { className: 'live-team' }, card, timeout);
+    return { section, card, name, score, points, marks, serve, timeout, timeoutName, timeoutTime };
   };
   const zones: PerTeam<ReturnType<typeof zone>> = { A: zone('A'), B: zone('B') };
 
@@ -253,7 +267,7 @@ function mount(
     if (timeoutNeedsConfirmation(keeper.match, team)) {
       const { set } = viewLiveMatch(keeper.match).state;
       const confirmed = await confirmDialog(
-        `${teams[team].name} ya ha pedido los ${set?.rules.maxTimeouts} tiempos muertos de este set. ¿Registrar otro?`,
+        `${teams()[team].name} ya ha pedido los ${set?.rules.maxTimeouts} tiempos muertos de este set. ¿Registrar otro?`,
         'Registrar',
       );
       if (!confirmed) return;
@@ -271,26 +285,30 @@ function mount(
     const canServe = !lost && (phase === 'playing' || phase === 'between_sets');
     setLabel.textContent = headline(view);
     setsLabel.textContent = `${state.setsWon.A} – ${state.setsWon.B}`;
-    result.ariaLabel = `Resultado partido: ${teams.A.name} ${state.setsWon.A}, ${teams.B.name} ${state.setsWon.B}`;
+    const { A, B } = teams();
+    result.ariaLabel = `Resultado partido: ${A.name} ${state.setsWon.A}, ${B.name} ${state.setsWon.B}`;
+    settings.disabled = lost;
     for (const team of TEAMS) {
-      const { score, points, marks, serve } = zones[team];
+      const { section, card, name, score, points, marks, serve } = zones[team];
+      const { name: teamName, color } = teams()[team];
+      name.textContent = teamName;
+      name.ariaLabel = `Cambiar el nombre de ${teamName}`;
+      name.disabled = lost;
+      section.ariaLabel = teamName;
+      card.style.background = color;
+      card.style.color = readableTextColor(color);
       points.textContent = String(set?.score[team] ?? 0);
       score.disabled = !canServe;
 
       const serves = serving === team;
       serve.setAttribute('aria-pressed', String(serves));
-      serve.ariaLabel = serves ? `Saca ${teams[team].name}` : `Pasar el saque a ${teams[team].name}`;
+      serve.ariaLabel = serves ? `Saca ${teamName}` : `Pasar el saque a ${teamName}`;
       serve.disabled = !canServe;
 
       const taken = set?.timeouts[team] ?? 0;
       const max = state.set?.rules.maxTimeouts ?? 2;
-      marks.replaceChildren(
-        clockIcon(),
-        ...Array.from({ length: max }, (_, index) =>
-          element('span', { className: index < taken ? 'live-mark used' : 'live-mark' }),
-        ),
-      );
-      score.ariaLabel = `Punto para ${teams[team].name}. Van ${points.textContent}. ${taken} de ${max} tiempos muertos pedidos.`;
+      marks.replaceChildren(...timeoutMarks(taken, max));
+      score.ariaLabel = `Punto para ${teamName}. Van ${points.textContent}. ${taken} de ${max} tiempos muertos pedidos.`;
     }
     placeZones();
     bar.replaceChildren(...(lost ? lostControls() : controls(view)));
@@ -323,7 +341,7 @@ function mount(
       const { timeout: button, timeoutName, timeoutTime } = zones[team];
       const left = timeout?.team === team ? Math.min(timeout.endsAt - now, timeout.durationMs) : 0;
       const running = playing && left > 0;
-      const name = running ? ` · ${keeper.match.teams[team].name}` : '';
+      const name = running ? ` · ${teams()[team].name}` : '';
       const time = running ? ` · ${formatCountdown(left)}` : '';
       if (timeoutName.textContent !== name) timeoutName.textContent = name;
       if (timeoutTime.textContent !== time) timeoutTime.textContent = time;
@@ -422,7 +440,7 @@ function mount(
           element(
             'p',
             { className: 'live-offer' },
-            `Set ganado por ${teams[winner].name}, ${set?.score.A}-${set?.score.B}.`,
+            `Set ganado por ${teams()[winner].name}, ${set?.score.A}-${set?.score.B}.`,
           ),
           history(),
           close,
@@ -434,7 +452,7 @@ function mount(
           element(
             'p',
             { className: 'live-offer' },
-            `${teams[winner].name} gana el partido ${state.setsWon[winner]}-${state.setsWon[other(winner)]}.`,
+            `${teams()[winner].name} gana el partido ${state.setsWon[winner]}-${state.setsWon[other(winner)]}.`,
           ),
           history(),
           element('a', { className: 'button button--filled live-close', href: HOME_HASH }, 'Volver'),

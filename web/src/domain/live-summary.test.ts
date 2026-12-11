@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addTimeout,
+  changeRules,
   closeSet,
   createLiveMatch,
   scorePoint,
@@ -38,10 +39,24 @@ describe('resumen público', () => {
       setsWon: { A: 1, B: 0 },
       sets: [{ score: { A: 25, B: 23 }, winner: 'A' }],
       timeouts: { A: 1, B: 0 },
+      maxTimeouts: 2,
       serving: 'A',
       winner: null,
       updatedAt: '2026-12-09T18:50:00.250Z',
     });
+  });
+
+  it('lleva los tiempos muertos permitidos en el set', () => {
+    const match = create();
+    const sets = match.rules.sets.map((set) => ({ ...set, maxTimeouts: 3 }));
+    expect(summarizeLiveMatch(changeRules(match, { bestOf: 5, sets })).maxTimeouts).toBe(3);
+  });
+
+  it('acepta un resumen guardado antes, sin los tiempos muertos permitidos', () => {
+    const older: Record<string, unknown> = { ...summarizeLiveMatch(create()) };
+    delete older.maxTimeouts;
+    expect(isLiveSummary(older)).toBe(true);
+    expect(isLiveSummary({ ...older, maxTimeouts: 'dos' })).toBe(false);
   });
 
   it('al empezar', () => {
@@ -68,8 +83,8 @@ describe('resumen público', () => {
     const summary = summarizeLiveMatch(match);
 
     expect(Object.keys(summary).sort()).toEqual([
-      'bestOf', 'phase', 'score', 'serving', 'setNumber', 'sets', 'setsWon', 'teams', 'timeouts',
-      'updatedAt', 'winner',
+      'bestOf', 'maxTimeouts', 'phase', 'score', 'serving', 'setNumber', 'sets', 'setsWon', 'teams',
+      'timeouts', 'updatedAt', 'winner',
     ]);
     expect(Object.keys(summary.teams.A).sort()).toEqual(['color', 'name']);
     const text = JSON.stringify(summary);

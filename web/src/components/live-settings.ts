@@ -1,0 +1,211 @@
+// Diálogos de la pantalla de anotar (D8): renombrar un equipo y los ajustes del partido.
+import {
+  canChangeBestOf,
+  DEFAULT_TEAM_NAMES,
+  rulesForBestOf,
+  rulesOvershoot,
+  viewLiveMatch,
+  type LiveMatch,
+  type LiveSettings,
+  type OvershootChoice,
+} from '../domain/live-match';
+import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
+import { MAX_TIMEOUTS, validateSetRules } from '../domain/volleyball-rules';
+import { choiceDialog } from './choice-dialog';
+import { element } from './element';
+import { listGroup, numberInput, readNumber, segmented, segmentedRow } from './field';
+
+const SIDES: PerTeam<string> = { A: 'local', B: 'visitante' };
+
+/**
+ * Hoja con un formulario: «Cancelar» (o Escape, o salir de la pantalla) no devuelve nada y
+ * «Guardar», lo que dé `save`; si `save` devuelve `null`, la hoja sigue abierta.
+ */
+function sheet<T>(
+  className: string,
+  signal: AbortSignal,
+  content: HTMLElement[],
+  save: () => Promise<T | null>,
+): Promise<T | null> {
+  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
+  // El único botón de envío: Intro en un campo guarda, no cancela.
+  const submit = element('button', { type: 'submit', className: 'button button--filled' }, 'Guardar');
+  const form = element(
+    'form',
+    { className: 'form', noValidate: true },
+    ...content,
+    element('div', { className: 'actions' }, cancel, submit),
+  );
+  const dialog = element('dialog', { className }, form);
+  document.body.append(dialog);
+
+  return new Promise((resolve) => {
+    let result: T | null = null;
+    const close = () => dialog.close();
+    cancel.addEventListener('click', close);
+    signal.addEventListener('abort', close);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void save().then((saved) => {
+        if (saved === null) return;
+        result = saved;
+        close();
+      });
+    });
+    dialog.addEventListener('close', () => {
+      signal.removeEventListener('abort', close);
+      dialog.remove();
+      resolve(result);
+    });
+    dialog.showModal();
+  });
+}
+
+/** El nombre nuevo de un equipo, ya escrito y seleccionado el actual; `null` si se cancela. */
+export function renameDialog(current: string, team: TeamId, signal: AbortSignal): Promise<string | null> {
+  const title = `Nombre del equipo ${SIDES[team]}`;
+  const name = element('input', {
+    value: current,
+    placeholder: DEFAULT_TEAM_NAMES[team],
+    ariaLabel: title,
+    autocomplete: 'off',
+    autofocus: true,
+  });
+  const result = sheet('live-rename', signal, [element('h2', {}, title), name], () => Promise.resolve(name.value));
+  name.select();
+  return result;
+}
+
+export interface SettingsResult {
+  readonly settings: LiveSettings;
+  /** Solo importa si las reglas nuevas ya están superadas en el set en curso. */
+  readonly overshoot: OvershootChoice;
+}
+
+/** Ajustes del partido: equipos, formato y reglas de cada set. `null` si se cancela. */
+export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<SettingsResult | null> {
+  const teamFields = (team: TeamId) => {
+    const side = SIDES[team];
+    const name = element('input', {
+      value: match.teams[team].name,
+      placeholder: DEFAULT_TEAM_NAMES[team],
+      ariaLabel: `Nombre del equipo ${side}`,
+      autocomplete: 'off',
+    });
+    const color = element('input', { type: 'color', value: match.teams[team].color, ariaLabel: `Color del ${side}` });
+    const read = () => ({ name: name.value, color: color.value });
+    return { node: element('div', { className: 'ios-row live-settings__team' }, name, color), read };
+  };
+  const teams = { A: teamFields('A'), B: teamFields('B') };
+
+  /** Los sets ya cerrados se ven, pero no se cambian. */
+  const closed = viewLiveMatch(match).results.length;
+  const setList = element('div', { className: 'ios-list live-settings__sets' });
+  let inputs: { targetPoints: HTMLInputElement; minLead: HTMLInputElement; maxTimeouts: HTMLInputElement }[] = [];
+
+  const showSets = (rules: MatchRules) => {
+    inputs = rules.sets.map((set) => ({
+      targetPoints: numberInput(set.targetPoints, 1),
+      minLead: numberInput(set.minLead, 1),
+      maxTimeouts: numberInput(set.maxTimeouts, 0, MAX_TIMEOUTS),
+    }));
+    // La cabecera es solo visual: cada campo lleva su nombre completo.
+    const head = element(
+      'div',
+      { className: 'ios-row live-settings__set live-settings__head', ariaHidden: 'true' },
+      ...['', 'Puntos', 'Diferencia', 'T. muertos'].map((text) => element('span', {}, text)),
+    );
+    setList.replaceChildren(
+      head,
+      ...inputs.map((set, index) => {
+        const number = index + 1;
+        set.targetPoints.ariaLabel = `Set ${number}: puntos`;
+        set.minLead.ariaLabel = `Set ${number}: diferencia`;
+        set.maxTimeouts.ariaLabel = `Set ${number}: tiempos muertos`;
+        const fields = [set.targetPoints, set.minLead, set.maxTimeouts];
+        for (const input of fields) input.disabled = index < closed;
+        return element(
+          'div',
+          { className: 'ios-row live-settings__set' },
+          element('span', {}, `Set ${number}`),
+          ...fields,
+        );
+      }),
+    );
+  };
+
+  const readSets = (): SetRules[] =>
+    inputs.map((set) => ({
+      targetPoints: readNumber(set.targetPoints),
+      minLead: readNumber(set.minLead),
+      maxTimeouts: readNumber(set.maxTimeouts),
+    }));
+
+  const bestOf = segmented(
+    'Se juega',
+    'live-best-of',
+    [
+      ['3', 'Al mejor de 3'],
+      ['5', 'Al mejor de 5'],
+    ],
+    String(match.rules.bestOf) as '3' | '5',
+  );
+  // Un formato con el que el partido ya estaría decidido no se ofrece.
+  for (const input of bestOf.node.querySelectorAll('input')) {
+    input.disabled = !canChangeBestOf(match, Number(input.value) as BestOf);
+  }
+
+  // Lo escrito en cada formato, para no perderlo al ir y volver.
+  const drafts = new Map<BestOf, MatchRules>();
+  let format = match.rules.bestOf;
+  showSets(match.rules);
+  bestOf.node.addEventListener('change', () => {
+    const written = { bestOf: format, sets: readSets() };
+    drafts.set(format, written);
+    format = Number(bestOf.value) as BestOf;
+    showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
+  });
+
+  const problem = element('p', { className: 'error', role: 'alert' });
+
+  const save = async (): Promise<SettingsResult | null> => {
+    const rules: MatchRules = { bestOf: format, sets: readSets() };
+    const reasons = rules.sets.flatMap((set, index) =>
+      validateSetRules(set).map((reason) => `Set ${index + 1}: ${reason}`),
+    );
+    problem.textContent = reasons[0] ?? '';
+    if (reasons.length > 0) return null;
+
+    let overshoot: OvershootChoice = 'correct';
+    const exceeded = rulesOvershoot(match, rules);
+    if (exceeded) {
+      const { played, atRules } = exceeded;
+      const answer = await choiceDialog(`Con estas reglas, el set se habría ganado ${atRules.A}-${atRules.B}.`, [
+        { value: 'keep', label: `Mantener ${played.A}-${played.B}` },
+        { value: 'correct', label: `Corregir a ${atRules.A}-${atRules.B}` },
+      ]);
+      if (answer === 'cancel') return null;
+      overshoot = answer;
+    }
+    return { settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules }, overshoot };
+  };
+
+  return sheet(
+    'live-settings',
+    signal,
+    [
+      // El foco empieza en el título: ni abre el teclado del móvil ni desplaza la hoja.
+      element('h2', { tabIndex: -1, autofocus: true }, 'Ajustes del partido'),
+      listGroup('Equipos', teams.A.node, teams.B.node),
+      listGroup('Partido', segmentedRow('Se juega', bestOf)),
+      element(
+        'fieldset',
+        { className: 'ios-group' },
+        element('legend', { className: 'ios-group__title' }, 'Sets'),
+        setList,
+      ),
+      problem,
+    ],
+    save,
+  );
+}
