@@ -14,7 +14,7 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 - [ ] 2.1 «Cerrar» centrado y mensaje «Sigue el partido…» (D4); verificar en WhatsApp desde Android que el enlace sale una vez
 - [ ] 2.2 Encontrar y corregir la tipografía de «Seguir un partido» (D5); verificar en Chrome de Android y Safari de iPhone
-- [ ] 2.3 Documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 2.3 Documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 3. Selector de color propio
 
