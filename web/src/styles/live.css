@@ -434,7 +434,7 @@ main.live-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  max-width: 30rem;
+  max-width: 34rem;
   margin: 0 auto;
 }
 
@@ -442,10 +442,28 @@ main.live-main {
   margin: 0;
 }
 
-/* Los nombres llevan una línea fina del color del foco para que se vea dónde escribir. */
+/*
+ * Los nombres llevan una línea fina del color del foco para que se vea dónde escribir. Los dos campos
+ * miden lo mismo: junto a la etiqueta si cabe un nombre de unos 20 caracteres al lado de la más larga
+ * («Nombre del equipo visitante»), y si no, los dos en la línea de abajo a todo el ancho. Lo decide
+ * el ancho de la tarjeta, así que los dos cambian a la vez.
+ */
+.live-start .ios-list {
+  container-type: inline-size;
+}
+
 .ios-row--field > input.live-start__name {
+  flex: 1 0 100%;
+  margin-block: var(--space-1);
   padding: 0 var(--space-2);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+@container (min-width: 30.5rem) {
+  .ios-row--field > input.live-start__name {
+    flex: 0 0 calc(18ch + 2 * var(--space-2));
+    margin-left: auto;
+  }
 }
 
 .ios-row--field > input.live-start__name:focus-visible {

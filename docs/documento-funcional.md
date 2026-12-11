@@ -95,7 +95,7 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 
 | Campo | Valores | Por defecto |
 |---|---|---|
-| **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir | «Local» / «Visitante» |
+| **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir. Los dos miden lo mismo: junto a su etiqueta si cabe un nombre de unos 20 caracteres y, si no (en el móvil), los dos debajo | «Local» / «Visitante» |
 | **Color del local / visitante** | Selector de color | Azul / rojo |
 | **Se juega** | Control segmentado: al mejor de 5 o de 3 sets | 5 |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
