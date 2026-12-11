@@ -1,0 +1,596 @@
+/*
+ * Componentes reutilizables (D4 de `apple-ios-ui-redesign`). Cada uno se apoya en un elemento HTML
+ * nativo con su rol: el aspecto nunca sustituye a la semántica. Solo usan variables de `tokens.css`.
+ *
+ * Se importa después de `base.css`, que aún da estilo a `button`, `input`, `fieldset` y `dialog` por
+ * elemento: por eso algunos selectores llevan también el elemento, para ganarle sin `!important`.
+ * Mientras exista `base.css`, su `--accent` (ámbar) manda sobre el azul de `tokens.css`.
+ */
+
+/* ── Botones ─────────────────────────────────────────────────────────────────────────────────── */
+
+/* Con `.button` y una variante: `<button class="button button--filled">`. */
+.button--filled,
+.button--tinted,
+.button--plain,
+.button--destructive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform var(--ease-out),
+    opacity var(--ease-out),
+    background-color var(--ease-out);
+}
+
+.button--filled {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.button--tinted {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+
+.button--plain {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.button--destructive {
+  background: color-mix(in srgb, var(--status-live) 15%, transparent);
+  color: var(--status-live);
+}
+
+.button--filled:active:not(:disabled),
+.button--tinted:active:not(:disabled),
+.button--plain:active:not(:disabled),
+.button--destructive:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+.button--plain:active:not(:disabled) {
+  opacity: 0.55;
+}
+
+.button--filled:disabled,
+.button--tinted:disabled,
+.button--plain:disabled,
+.button--destructive:disabled {
+  opacity: 0.4;
+}
+
+/* ── Campos ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* Sin borde: el fondo los distingue y el foco los rodea con un anillo de acento. */
+input.ios-field,
+select.ios-field,
+textarea.ios-field,
+dialog input:not([type='checkbox'], [type='radio']),
+dialog select {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  transition: box-shadow var(--ease-out);
+}
+
+textarea.ios-field {
+  padding: var(--space-3);
+}
+
+.ios-field::placeholder,
+dialog input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.ios-field:focus-visible,
+dialog input:focus-visible,
+dialog select:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.ios-field[aria-invalid='true'],
+dialog input[aria-invalid='true'],
+dialog select[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--status-live);
+}
+
+/* ── Píldoras ────────────────────────────────────────────────────────────────────────────────── */
+
+/* «EN DIRECTO», «LOCAL», estados de eventos y avisos de la cronología. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.pill--live {
+  background: color-mix(in srgb, var(--status-live) 15%, transparent);
+  color: var(--status-live);
+}
+
+/* El punto rojo de «EN DIRECTO». */
+.pill--live::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill--success {
+  background: color-mix(in srgb, var(--status-success) 15%, transparent);
+  color: var(--status-success);
+}
+
+.pill--warning {
+  background: color-mix(in srgb, var(--status-warning) 15%, transparent);
+  color: var(--status-warning);
+}
+
+/* ── Listas agrupadas ────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * <section class="ios-group">                     o  <fieldset class="ios-group">
+ *   <h3 class="ios-group__title">…</h3>                 <legend class="ios-group__title">…</legend>
+ *   <ul class="ios-list"><li class="ios-row">…           <div class="ios-list"><label class="ios-row">…
+ *   <p class="ios-group__footer">…</p>
+ */
+.ios-group,
+fieldset.ios-group {
+  min-width: 0;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+
+.ios-group__title {
+  display: block;
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 400;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
+}
+
+/* Flotada, la leyenda deja de ir sobre el borde del `fieldset` y se coloca como un título más. */
+.ios-group > legend.ios-group__title {
+  float: left;
+  width: 100%;
+}
+
+.ios-group > legend.ios-group__title + * {
+  clear: both;
+}
+
+.ios-group__footer {
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.ios-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+/* Etiqueta a la izquierda y control o valor a la derecha. */
+.ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Divisor sangrado entre filas, aunque vayan dentro de un `<li>`: empieza donde empieza el texto. */
+.ios-list > * {
+  position: relative;
+}
+
+.ios-list > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--space-4);
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.ios-row__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.ios-row__value {
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+/* Un campo dentro de una fila ocupa lo que queda, sin fondo propio. */
+.ios-row > .ios-field {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  text-align: right;
+}
+
+/* Filas pulsables (enlaces o botones que ocupan toda la fila). */
+a.ios-row,
+button.ios-row {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+a.ios-row:active,
+button.ios-row:active {
+  background: var(--bg-surface-secondary);
+}
+
+/* ── Interruptor ─────────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * <input type="checkbox" role="switch" class="ios-switch">. Solo CSS: el `::before` es el mando. La
+ * zona de pulsación de 44 px la da la fila `<label class="ios-row">` que lo contiene.
+ */
+input[type='checkbox'].ios-switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  min-width: 51px;
+  height: 31px;
+  min-height: 31px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-secondary);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color var(--ease-out);
+}
+
+input[type='checkbox'].ios-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 3px 1px rgba(0, 0, 0, 0.06);
+  transition: transform var(--spring-transition);
+}
+
+input[type='checkbox'].ios-switch:checked {
+  background: var(--accent);
+}
+
+input[type='checkbox'].ios-switch:checked::before {
+  transform: translateX(20px);
+}
+
+input[type='checkbox'].ios-switch:disabled {
+  opacity: 0.4;
+}
+
+/* ── Control segmentado ──────────────────────────────────────────────────────────────────────── */
+
+/*
+ * <fieldset class="ios-segmented">
+ *   <legend class="visually-hidden">Formato</legend>
+ *   <label><input type="radio" name="…"> Horizontal</label>
+ *   …
+ * Los `radio` siguen ahí (invisibles): tabulador, flechas y lector de pantalla funcionan como
+ * siempre. El indicador es el `::before` del `fieldset`, que se mueve según la opción marcada.
+ */
+fieldset.ios-segmented {
+  --segments: 1;
+  --index: 0;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--segments), minmax(0, 1fr));
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
+}
+
+fieldset.ios-segmented::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--segments));
+  border-radius: calc(var(--radius-control) - 2px);
+  background: var(--bg-surface);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 3px 1px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform var(--spring-transition);
+}
+
+/* Sin opción marcada no hay indicador. */
+fieldset.ios-segmented:not(:has(:checked))::before {
+  opacity: 0;
+}
+
+/* Hasta cinco opciones: mejor de 3 o 5, formato, calidad, filtros de la cronología. */
+.ios-segmented:has(> label:nth-of-type(2)) { --segments: 2; }
+.ios-segmented:has(> label:nth-of-type(3)) { --segments: 3; }
+.ios-segmented:has(> label:nth-of-type(4)) { --segments: 4; }
+.ios-segmented:has(> label:nth-of-type(5)) { --segments: 5; }
+.ios-segmented:has(> label:nth-of-type(2) :checked) { --index: 1; }
+.ios-segmented:has(> label:nth-of-type(3) :checked) { --index: 2; }
+.ios-segmented:has(> label:nth-of-type(4) :checked) { --index: 3; }
+.ios-segmented:has(> label:nth-of-type(5) :checked) { --index: 4; }
+
+.ios-segmented > label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border-radius: calc(var(--radius-control) - 2px);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.ios-segmented > label:has(:checked) {
+  font-weight: 600;
+}
+
+.ios-segmented > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ios-segmented > label:has(:disabled) {
+  opacity: 0.4;
+}
+
+/* Invisible pero en el árbol de accesibilidad y alcanzable con el teclado. */
+.ios-segmented input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* ── Barras translúcidas ─────────────────────────────────────────────────────────────────────── */
+
+.glass-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-glass);
+  border-bottom: var(--hairline) solid var(--separator);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Barra de estado: abajo, discreta. Ver D7. */
+.status-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 28px;
+  padding: 0 var(--space-4) env(safe-area-inset-bottom);
+  background: var(--bg-glass);
+  border-top: var(--hairline) solid var(--separator);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Lo último (la versión) va a la derecha. */
+.status-bar > :last-child:not(:only-child) {
+  margin-left: auto;
+}
+
+.status-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-bar__item--warning {
+  color: var(--status-warning);
+  font-weight: 600;
+}
+
+/* Sin transparencia: si el navegador no sabe desenfocar o el sistema la pide reducida. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar,
+  .status-bar {
+    background: var(--bg-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar,
+  .status-bar {
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Hojas (`<dialog>`) ──────────────────────────────────────────────────────────────────────── */
+
+dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-5);
+  overflow: auto;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  /* Casillas y desplegables nativos con el tema de la hoja, no con el de la página. */
+  color-scheme: light dark;
+}
+
+dialog[open] {
+  animation: sheet-in var(--spring-transition) both;
+}
+
+/* `::backdrop` no hereda variables en todas las versiones de WebView2: valores escritos. */
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: backdrop-in 200ms ease-out both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog h2,
+dialog h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+dialog p {
+  margin: 0;
+}
+
+/* Dentro de la hoja, los colores de la hoja (no los del tema antiguo de la página). */
+dialog .muted {
+  color: var(--text-secondary);
+}
+
+dialog .notice {
+  color: var(--status-warning);
+}
+
+dialog .error {
+  color: var(--status-live);
+}
+
+dialog .form {
+  max-width: none;
+}
+
+/* Botones abajo: confirmar a la derecha y cancelar, que va el primero, a la izquierda. */
+dialog .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+dialog .actions > :first-child:not(:only-child) {
+  margin-right: auto;
+}
+
+/* En una pantalla estrecha, la hoja sube desde abajo y ocupa todo el ancho. */
+@media (max-width: 599.98px) {
+  dialog {
+    width: 100%;
+    max-height: calc(100dvh - 1rem);
+    margin: auto 0 0;
+    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+}
+
+/* Sin desenfoque si el sistema pide menos transparencia. */
+@media (prefers-reduced-transparency: reduce) {
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Solo opacidad: ni traslación ni muelle. */
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: backdrop-in var(--ease-out) both;
+  }
+}

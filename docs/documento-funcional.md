@@ -630,5 +630,6 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
 | Pulsar como en una aplicación | Los botones y las pestañas no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
+| Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema. En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 
 Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).

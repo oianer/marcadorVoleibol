@@ -320,8 +320,13 @@ main.live-main {
 
 /* Descanso entre sets, delante de todo. */
 .live-break {
-  width: min(24rem, calc(100% - 2rem));
   text-align: center;
+}
+
+@media (min-width: 600px) {
+  .live-break {
+    width: min(24rem, calc(100% - 2rem));
+  }
 }
 
 .live-break h2 {

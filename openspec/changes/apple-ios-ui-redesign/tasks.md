@@ -14,10 +14,10 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 3. Componentes
 
-- [ ] 3.1 En `web/src/styles/components.css`: botones (`--filled`, `--tinted`, `--plain`, `--destructive`) con `--tap-min` y `:active` a 0,97, campos sin borde con anillo de foco y píldoras; verificar en una página de muestra en `web/svg-comparison/` o con `npm run dev`
-- [ ] 3.2 Listas agrupadas `.ios-list`/`.ios-row` con divisores sangrados de `--hairline`, título de grupo y nota al pie; verificar a 375 y 1280 px
-- [ ] 3.3 Interruptor `.ios-switch` y control segmentado `.ios-segmented` solo con CSS sobre `checkbox`/`radio`; verificar con ratón, teclado (tabulador, espacio, flechas) y con `prefers-reduced-motion`
-- [ ] 3.4 Barra translúcida `.glass-bar` con alternativa opaca (`@supports not` y `prefers-reduced-transparency`), barra de estado `.status-bar` y hojas `<dialog>` con `::backdrop` desenfocado, entrada animada y anclaje inferior por debajo de 600 px; aplicar a los cinco diálogos existentes; verificar cada diálogo en el navegador y en el `.exe` regenerado
+- [x] 3.1 En `web/src/styles/components.css`: botones (`--filled`, `--tinted`, `--plain`, `--destructive`) con `--tap-min` y `:active` a 0,97, campos sin borde con anillo de foco y píldoras; verificar en una página de muestra en `web/svg-comparison/` o con `npm run dev`
+- [x] 3.2 Listas agrupadas `.ios-list`/`.ios-row` con divisores sangrados de `--hairline`, título de grupo y nota al pie; verificar a 375 y 1280 px
+- [x] 3.3 Interruptor `.ios-switch` y control segmentado `.ios-segmented` solo con CSS sobre `checkbox`/`radio`; verificar con ratón, teclado (tabulador, espacio, flechas) y con `prefers-reduced-motion`
+- [x] 3.4 Barra translúcida `.glass-bar` con alternativa opaca (`@supports not` y `prefers-reduced-transparency`), barra de estado `.status-bar` y hojas `<dialog>` con `::backdrop` desenfocado, entrada animada y anclaje inferior por debajo de 600 px; aplicar a los cinco diálogos existentes; verificar cada diálogo en el navegador y en el `.exe` regenerado
 
 ## 4. Shell principal
 

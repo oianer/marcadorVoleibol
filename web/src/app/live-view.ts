@@ -219,7 +219,11 @@ function mount(
     { className: 'live-break' },
     breakTitle,
     breakTime,
-    element('form', { method: 'dialog' }, element('button', { autofocus: true }, 'Cerrar')),
+    element(
+      'form',
+      { method: 'dialog' },
+      element('button', { autofocus: true, className: 'button button--tinted' }, 'Cerrar'),
+    ),
   );
   /** Descanso que ya se ha enseñado: una vez cerrado no vuelve a salir. */
   let shownBreak: string | null = null;

@@ -108,7 +108,7 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
     }
   };
 
-  const cancel = element('button', { type: 'button' }, 'Cancelar');
+  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
   const typeField = field('Tipo', type);
   typeField.hidden = drafts.length === 1;
   const form = element(
@@ -119,7 +119,7 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
     field('Tiempo del vídeo (vacío: pendiente)', time),
     fields,
     error,
-    element('div', { className: 'actions' }, cancel, element('button', { className: 'primary' }, 'Guardar')),
+    element('div', { className: 'actions' }, cancel, element('button', { className: 'button button--filled' }, 'Guardar')),
   );
   const dialog = element('dialog', { className: 'event-dialog' }, form);
 

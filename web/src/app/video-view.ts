@@ -381,6 +381,6 @@ function describeOutcome(status: Exclude<VideoStatus, { state: 'idle' }>): strin
 }
 
 async function askToContinue(message: string): Promise<boolean> {
-  const choices = [{ value: 'yes', label: 'Continuar', className: 'primary' }] as const;
+  const choices = [{ value: 'yes', label: 'Continuar', className: 'button--filled' }] as const;
   return (await choiceDialog(message, choices)) === 'yes';
 }

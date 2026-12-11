@@ -63,8 +63,8 @@ function askConflict(existing: Project, imported: Project): Promise<ConflictChoi
     `Ya tienes el proyecto «${existing.match.name}», modificado el ${saved(existing)}. ` +
       `El del archivo es del ${saved(imported)}. ¿Qué quieres hacer?`,
     [
-      { value: 'replace', label: 'Reemplazar', className: 'danger' },
-      { value: 'copy', label: 'Guardar como copia', className: 'primary' },
+      { value: 'replace', label: 'Reemplazar', className: 'button--destructive' },
+      { value: 'copy', label: 'Guardar como copia', className: 'button--filled' },
     ],
   );
 }

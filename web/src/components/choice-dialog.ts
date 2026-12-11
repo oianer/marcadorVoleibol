@@ -3,6 +3,7 @@ import { element } from './element';
 export interface DialogOption<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** Variante de `components.css`: `button--filled`, `button--destructive`… */
   readonly className?: string;
 }
 
@@ -11,9 +12,9 @@ export function choiceDialog<T extends string>(
   message: string,
   options: readonly DialogOption<T>[],
 ): Promise<T | 'cancel'> {
-  const cancel = element('button', { value: 'cancel', autofocus: true }, 'Cancelar');
-  const buttons = options.map(({ value, label, className = '' }) =>
-    element('button', { value, className }, label),
+  const cancel = element('button', { value: 'cancel', autofocus: true, className: 'button button--plain' }, 'Cancelar');
+  const buttons = options.map(({ value, label, className = 'button--tinted' }) =>
+    element('button', { value, className: `button ${className}` }, label),
   );
   const dialog = element(
     'dialog',

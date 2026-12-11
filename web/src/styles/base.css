@@ -12,6 +12,7 @@
   --text: #f1f5f9;
   --muted: #cbd5e1;
   --accent: #f59e0b;
+  --accent-contrast: #0f172a;
   --danger: #fca5a5;
   background: var(--background);
   color: var(--text);
