@@ -8,10 +8,13 @@ import { timeoutMarks } from '../components/timeout-marks';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
+import { matchShare, type MatchShare } from '../domain/match-share';
 import type { TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveFollower, type FollowState } from '../services/live-follower';
+import { preloadShareAssets } from '../services/share-files';
 import { followStatsHash, HOME_HASH } from './routes';
+import { openShareMenu } from './share-menu';
 
 /** Cada cuánto se actualiza «actualizado hace…» entre consulta y consulta. */
 const AGE_REFRESH_MS = 1_000;
@@ -35,6 +38,22 @@ export function createFollowView(
   }
 
   const follower = new LiveFollower(cloud, code);
+
+  /**
+   * El registro completo, para la imagen y el PDF: se lee una vez al ver el partido terminado (D4).
+   * Si falla, se reintenta al volver a pedirlo.
+   */
+  let log: Promise<MatchShare> | null = null;
+  const finishedLog = (): Promise<MatchShare> => {
+    log ??= cloud.readLog(code).then((result) => {
+      if (result.kind === 'record') return matchShare(result.record.match);
+      log = null;
+      throw new Error(`No se ha podido leer el registro: ${result.kind}`);
+    });
+    return log;
+  };
+  const share = (summary: LiveSummary) => () =>
+    openShareMenu({ teams: summary.teams, source: finishedLog, code, signal });
 
   const render = () => {
     const state = follower.state;
@@ -77,6 +96,10 @@ export function createFollowView(
     const { summary } = state;
     // Terminado, el título y el resultado los lleva la ventana de fin de partido.
     const finished = summary.phase === 'finished';
+    if (finished) {
+      void preloadShareAssets();
+      finishedLog().catch(() => undefined);
+    }
     document.title = `${summary.teams.A.name} – ${summary.teams.B.name}`;
     return [
       element(
@@ -95,7 +118,7 @@ export function createFollowView(
       element('p', { className: 'follow-connection', role: 'alert' }),
       // Terminado, el enlace sirve de historial: la ventana de fin de partido, no el marcador.
       ...(finished
-        ? [matchEnd(summary.teams, summary.sets, summary.setsWon, followStatsHash(code))]
+        ? [matchEnd(summary.teams, summary.sets, summary.setsWon, followStatsHash(code), share(summary))]
         : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
     ];
   };

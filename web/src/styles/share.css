@@ -1,0 +1,86 @@
+/*
+ * Menú «Compartir» (D6): hoja de acciones como en iOS. Un grupo con imagen, PDF e historial y,
+ * separado, «Cancelar». En un móvil sube desde abajo; en un ordenador va centrada.
+ */
+
+dialog.share-sheet {
+  display: grid;
+  gap: var(--space-2);
+  width: min(24rem, calc(100% - 2rem));
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.share-sheet__group {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.share-sheet__action,
+.share-sheet__cancel {
+  min-height: 3.5rem;
+  border: 0;
+  background: var(--bg-surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.share-sheet__action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  text-align: left;
+}
+
+.share-sheet__action + .share-sheet__action {
+  box-shadow: inset 0 var(--hairline) 0 var(--separator);
+}
+
+.share-sheet__action .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.share-sheet__note {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.share-sheet__action:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.share-sheet__cancel {
+  border-radius: var(--radius-card);
+  font-weight: 600;
+}
+
+.share-sheet__action:not(:disabled):active,
+.share-sheet__cancel:active {
+  background: var(--bg-surface-secondary);
+}
+
+.share-sheet__action:focus-visible,
+.share-sheet__cancel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* En una pantalla estrecha, pegada abajo con un margen, como la hoja de iOS. */
+@media (max-width: 599.98px) {
+  dialog.share-sheet {
+    width: calc(100% - 1rem);
+    margin: auto auto max(var(--space-2), env(safe-area-inset-bottom));
+    padding: 0;
+    border-radius: 0;
+  }
+}

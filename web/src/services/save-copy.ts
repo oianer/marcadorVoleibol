@@ -1,7 +1,7 @@
-import { element } from '../components/element';
 import type { Project } from '../domain/project';
 import { exportFileName, exportProject } from '../export/export-project';
 import type { Desktop } from './desktop';
+import { downloadBlob } from './share-files';
 import { loadTextMeasurer } from './text-measurer';
 
 /** El proyecto completo, en ZIP. */
@@ -14,9 +14,6 @@ export async function saveCopy(project: Project, desktop: Desktop | null): Promi
   const zip = await createPackage(project);
   const name = exportFileName(project);
   if (desktop) return desktop.saveZip(name, zip);
-  const url = URL.createObjectURL(zip);
-  element('a', { href: url, download: name }).click();
-  // No de inmediato: algunos navegadores aún no han empezado a leerlo.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  downloadBlob(zip, name);
   return name;
 }

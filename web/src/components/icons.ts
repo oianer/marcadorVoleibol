@@ -52,7 +52,21 @@ export const shareIcon = (): SVGSVGElement =>
 export const shareUpIcon = (): SVGSVGElement =>
   icon('<path d="M12 15V3M8 7l4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/>');
 
-export const barChartIcon = (): SVGSVGElement => icon('<path d="M3 21h18M6 21v-7M12 21V4M18 21V10"/>');
+export const cameraIcon = (): SVGSVGElement =>
+  icon(
+    '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.5"/>',
+  );
+
+/** Hoja con la esquina doblada y renglones: el PDF. */
+export const documentIcon = (): SVGSVGElement =>
+  icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>');
+
+export const linkIcon = (): SVGSVGElement =>
+  icon(
+    '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+  );
+
+export const barChartIcon =(): SVGSVGElement => icon('<path d="M3 21h18M6 21v-7M12 21V4M18 21V10"/>');
 
 export const volleyballIcon = (): SVGSVGElement =>
   icon(

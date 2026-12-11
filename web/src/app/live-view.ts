@@ -37,13 +37,16 @@ import {
   type LiveMatch,
   type LiveView,
 } from '../domain/live-match';
+import { matchShare } from '../domain/match-share';
 import type { PerTeam, TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
+import { preloadShareAssets } from '../services/share-files';
 import { deviceId } from '../storage/device-id';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { createShareDialog, syncLabel } from './live-share';
+import { openShareMenu } from './share-menu';
 import { createTakeControl } from './live-take-control';
 import { followHash, HOME_HASH, liveHash, liveStatsHash } from './routes';
 
@@ -63,6 +66,8 @@ export function createLiveView(
   const root = element('div', { className: 'live' });
   // En claro salvo que se haya elegido oscuro (D5), también en los avisos y al tomar el control.
   const themeToggle = createLiveThemeToggle(signal);
+  // El logotipo de la imagen y del PDF, ahora que hay conexión: al terminar puede no haberla.
+  void preloadShareAssets();
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
   const cloud = new LiveCloudClient();
   const device = deviceId();
@@ -235,7 +240,16 @@ function mount(
     // conserva su hueco para que los botones de alrededor no se muevan.
     setLabel.hidden = finished;
     result.classList.toggle('live-result--gone', finished);
-    if (finished) summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id)));
+    if (!finished) return;
+    const share = () =>
+      openShareMenu({
+        teams: teams(),
+        // El registro del dispositivo: sin conexión también.
+        source: async () => matchShare(keeper.match),
+        code: keeper.match.cloud.code,
+        signal,
+      });
+    summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share));
   };
 
   const bar = element('div', { className: 'live-bar' });

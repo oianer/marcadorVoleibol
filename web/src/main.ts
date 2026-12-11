@@ -13,6 +13,7 @@ import './styles/live.css';
 import './styles/follow.css';
 import './styles/match-end.css';
 import './styles/stats.css';
+import './styles/share.css';
 import { startApp } from './app/app';
 import { confirmDialog } from './components/confirm-dialog';
 import { createCloseGuard } from './services/close-guard';

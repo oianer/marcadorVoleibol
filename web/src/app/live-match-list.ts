@@ -7,6 +7,7 @@ import { exportFileName } from '../export/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { availableMatches } from '../services/live-match-pruner';
 import { createPackage, saveCopy } from '../services/save-copy';
+import { canShareFile } from '../services/share-files';
 import { loadTextMeasurer } from '../services/text-measurer';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { liveHash } from './routes';
@@ -155,8 +156,6 @@ async function zipFile(match: LiveMatch): Promise<File> {
   return new File([await createPackage(project)], exportFileName(project), { type: ZIP_TYPE });
 }
 
-/** El menú del sistema, solo en móviles y tabletas: en un ordenador basta con descargar. */
 function canShareFiles(): boolean {
-  const probe = new File([''], 'partido.zip', { type: ZIP_TYPE });
-  return matchMedia('(pointer: coarse)').matches && (navigator.canShare?.({ files: [probe] }) ?? false);
+  return canShareFile(new File([''], 'partido.zip', { type: ZIP_TYPE }));
 }

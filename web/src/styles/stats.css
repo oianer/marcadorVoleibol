@@ -57,10 +57,6 @@
   font-weight: 700;
 }
 
-.stats-share:disabled {
-  opacity: 0.6;
-}
-
 .stats-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
