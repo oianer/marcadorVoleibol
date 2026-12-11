@@ -1,10 +1,6 @@
 import { element } from '../components/element';
-import { errorMessage, listGroup, row, segmented, segmentedRow } from '../components/field';
-import {
-  createLiveMatch,
-  validateNewLiveMatch,
-  type NewLiveMatch,
-} from '../domain/live-match';
+import { listGroup, row, segmented, segmentedRow } from '../components/field';
+import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
 import type { BestOf, TeamId } from '../domain/project';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { createLiveMatchList } from './live-match-list';
@@ -12,15 +8,21 @@ import { HOME_HASH, liveHash } from './routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
-/** Datos mínimos para empezar a anotar: nombres, colores, 3 o 5 sets y quién saca (L1). */
+/** Datos para empezar a anotar: nombres (opcionales), colores, 3 o 5 sets y quién saca (L1). */
 export function createLiveStartView(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
   const teamControls = (team: TeamId, label: string) => {
-    const name = element('input', { name: `name-${team}`, autocomplete: 'off' });
+    const name = element('input', {
+      name: `name-${team}`,
+      autocomplete: 'off',
+      placeholder: DEFAULT_TEAM_NAMES[team],
+      className: 'live-start__name',
+    });
     const color = element('input', { name: `color-${team}`, type: 'color', value: DEFAULT_COLORS[team] });
-    const error = errorMessage(`name-${team}-error`, name);
-    name.addEventListener('input', () => error(''));
-    const fields = [row(`Nombre del equipo ${label}`, name), error.node, row(`Color del ${label}`, color)];
-    return { name, color, error, fields };
+    const colorRow = row(`Color del ${label}`, color);
+    // Sin divisor entre el nombre y el color: la raya separa un equipo del otro.
+    colorRow.classList.add('live-start__team-end');
+    const fields = [row(`Nombre del equipo ${label}`, name), colorRow];
+    return { name, color, fields };
   };
 
   const local = teamControls('A', 'local');
@@ -45,6 +47,10 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'A',
   );
 
+  const serveRow = segmentedRow('Saca primero', firstServe);
+  // Separado de «Se juega» por espacio, sin raya.
+  serveRow.classList.add('live-start__spaced');
+
   const submit = element('button', { className: 'button button--filled' }, 'Empezar a anotar');
   const problem = element('p', { className: 'error', role: 'alert' });
 
@@ -52,7 +58,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'form',
     { className: 'form', noValidate: true },
     listGroup('Equipos', ...local.fields, ...visitor.fields),
-    listGroup('Partido', segmentedRow('Se juega', bestOf), segmentedRow('Saca primero', firstServe)),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), serveRow),
     problem,
     submit,
   );
@@ -70,15 +76,6 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     event.preventDefault();
     problem.textContent = '';
     const input = read();
-    const errors = validateNewLiveMatch(input);
-    if (errors.length > 0) {
-      // Los mensajes salen en orden (local, visitante); cada uno va junto a su campo.
-      const missingLocal = !input.teams.A.name.trim();
-      local.error(missingLocal ? errors[0]! : '');
-      visitor.error(input.teams.B.name.trim() ? '' : errors[missingLocal ? 1 : 0]!);
-      (missingLocal ? local : visitor).name.focus();
-      return;
-    }
     submit.disabled = true;
     const match = createLiveMatch(input);
     live.save(match).then(

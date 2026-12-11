@@ -7,15 +7,15 @@ Anotar un partido desde el móvil mientras se juega, con una pantalla sencilla q
 ## Requirements
 
 ### Requirement: Datos para empezar
-El sistema MUST permitir crear un partido para anotar con solo el nombre y el color de cada equipo, si se juega al mejor de 3 o de 5 sets y qué equipo saca primero, y MUST aplicar el resto de reglas por defecto.
+El sistema MUST permitir crear un partido para anotar con solo el nombre (opcional) y el color de cada equipo, si se juega al mejor de 3 o de 5 sets y qué equipo saca primero, y MUST aplicar el resto de reglas por defecto.
 
 #### Scenario: Crear con lo mínimo
 - **WHEN** se escriben los dos nombres, se eligen los colores, al mejor de 5 y saca el local
 - **THEN** empieza el set 1 con 0-0 y saque del local, a 25 puntos con 2 de diferencia y el quinto a 15
 
-#### Scenario: Falta un nombre
-- **WHEN** se intenta empezar sin nombre para un equipo
-- **THEN** no se crea el partido y se indica qué falta
+#### Scenario: Sin nombres
+- **WHEN** se empieza sin escribir el nombre de un equipo
+- **THEN** el partido se crea y ese equipo se llama «Local» o «Visitante», según el caso
 
 ### Requirement: Pantalla de anotar
 El sistema MUST mostrar, en un móvil en horizontal, una zona grande por equipo con su nombre, color y puntos, y además los sets ganados, los tiempos muertos pedidos en el set y qué equipo saca.
