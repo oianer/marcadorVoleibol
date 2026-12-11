@@ -247,6 +247,20 @@ fieldset {
   font-weight: 700;
 }
 
+/* El `fieldset` de un grupo no se distingue a la vista. */
+fieldset.group,
+fieldset.video-row {
+  padding: 0;
+  border: 0;
+}
+
+/* Flotada, la leyenda deja de ir sobre el borde y ocupa su celda como cualquier otro hijo. */
+fieldset.group > legend,
+fieldset.video-row > legend {
+  float: left;
+  padding: 0;
+}
+
 .form .choice {
   display: flex;
   align-items: center;

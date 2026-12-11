@@ -55,7 +55,7 @@ export function createDesignControls(
   change: Change,
 ): { nodes: HTMLElement[]; showPosition: (position: ScoreboardDesign['position']) => void } {
   const check = (label: string, checked: boolean, apply: (checked: boolean) => void) => {
-    const input = element('input', { type: 'checkbox', checked });
+    const input = element('input', { type: 'checkbox', role: 'switch', checked });
     input.addEventListener('change', () => apply(input.checked));
     return choice(input, label);
   };

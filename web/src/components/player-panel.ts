@@ -116,7 +116,7 @@ export function createPlayerPanel(
   });
   slider.addEventListener('input', () => player.seek(Number(slider.value)));
   const clock = element('span', { className: 'player-time' });
-  const visible = element('input', { type: 'checkbox', checked: showScoreboard });
+  const visible = element('input', { type: 'checkbox', role: 'switch', checked: showScoreboard });
   visible.addEventListener('change', () => {
     showScoreboard = visible.checked;
     draw();
