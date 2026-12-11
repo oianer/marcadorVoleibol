@@ -123,7 +123,7 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | **Resultado partido** | Sets ganados por cada equipo |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
-| Zona de cada equipo | Arriba, el nombre y el **indicador de saque** (un balón, sobre un círculo blanco en el equipo que saca; esa zona lleva además un borde blanco). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, en blanco en el equipo que saca (esa zona lleva además un borde blanco). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
@@ -151,7 +151,7 @@ Si un equipo ya ha agotado los tiempos muertos del set, se puede registrar otro 
 
 #### Sin conexión
 
-Se sigue anotando. Los cambios quedan guardados y se envían solos al volver la red; mientras haya cambios en cola se muestra cuántos son.
+Se sigue anotando y se muestra «Sin conexión». Los cambios quedan guardados y se envían solos al volver la red.
 
 <img src="capturas/web-13-anotar-sin-conexion.png" width="280" alt="Aviso de sin conexión">
 

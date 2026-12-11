@@ -214,39 +214,48 @@ main.live-main {
   white-space: nowrap;
 }
 
-/* El indicador de saque: un balón; encendido, sobre un círculo blanco. */
+/*
+ * El indicador de saque: una pastilla con el balón y «Saque»; encendida, en blanco. El botón ocupa
+ * 44 px de alto aunque la pastilla sea más baja.
+ */
 .live-serve {
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
+  min-height: var(--tap-min);
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: transparent;
   color: inherit;
-  opacity: 0.5;
+  font: inherit;
 }
 
-.live-serve .icon {
-  box-sizing: content-box;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 3px;
-  border-radius: 50%;
+.live-serve-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px var(--space-2);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-note);
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0.55;
 }
 
-.live-serve[aria-pressed='true'] {
+.live-serve-pill .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.live-serve[aria-pressed='true'] .live-serve-pill {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #000000;
   opacity: 1;
 }
 
-.live-serve[aria-pressed='true'] .icon {
-  background: #ffffff;
-  color: #000000;
-}
-
-.live-serve:disabled {
+.live-serve:disabled .live-serve-pill {
   opacity: 0.3;
 }
 

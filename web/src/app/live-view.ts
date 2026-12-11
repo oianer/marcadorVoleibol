@@ -148,7 +148,11 @@ function mount(
   // tiempo muerto. Nada va dentro del área de punto, para que tocarlo no sume un punto.
   const zone = (team: TeamId) => {
     const name = element('span', { className: 'live-name' }, teams[team].name);
-    const serve = element('button', { type: 'button', className: 'live-serve' }, volleyballIcon());
+    const serve = element(
+      'button',
+      { type: 'button', className: 'live-serve' },
+      element('span', { className: 'live-serve-pill' }, volleyballIcon(), 'Saque'),
+    );
     serve.addEventListener('click', () => chooseServe(team));
     const points = element('span', { className: 'live-points numeric' });
     const marks = element('span', { className: 'live-marks' });
@@ -233,7 +237,7 @@ function mount(
   const showSync = () => {
     // Al reintentar sin red se mantiene el aviso, para que no parpadee.
     if (sync.status === 'sending') return;
-    status.textContent = syncLabel(keeper.match, sync.status);
+    status.textContent = syncLabel(sync.status);
   };
   const stopListening = sync.onChange(() => {
     showSync();

@@ -34,7 +34,7 @@ El sistema MUST mostrar una zona grande por equipo con su nombre, color y puntos
 - **THEN** «Deshacer», en rojo y con su icono, y «Rehacer», en verde y con su icono, están uno al lado del otro con el mismo tamaño
 
 ### Requirement: Saque
-El sistema MUST deducir el saque según las reglas y MUST mostrar en la zona de cada equipo un indicador de saque, activo en el equipo que saca y apagado en el otro. Tocar el indicador apagado MUST pasar el saque a ese equipo, en cualquier momento del set.
+El sistema MUST deducir el saque según las reglas y MUST mostrar en la zona de cada equipo un indicador de saque, una pastilla con un balón y la palabra «Saque», activo en el equipo que saca y apagado en el otro. Tocar el indicador apagado MUST pasar el saque a ese equipo, en cualquier momento del set.
 
 #### Scenario: Gana el que recibe
 - **WHEN** saca el local y el punto es del visitante
@@ -96,6 +96,17 @@ Cuando un equipo gana el set según las reglas, el sistema MUST ofrecer cerrarlo
 #### Scenario: Fin del partido
 - **WHEN** se cierra el set que decide el partido
 - **THEN** el partido queda terminado, no se ofrecen más sets y se muestra su resumen
+
+### Requirement: Anotar sin conexión
+El sistema MUST registrar cada evento al instante en el propio móvil, sin esperar a la red, y conservarlo aunque se cierre o se recargue la página. Sin conexión MUST indicarlo con un aviso breve, sin más explicaciones.
+
+#### Scenario: Sin cobertura
+- **WHEN** no hay conexión y se suman tres puntos
+- **THEN** el marcador avanza al instante y se muestra «Sin conexión»
+
+#### Scenario: Recargar
+- **WHEN** se recarga la página con eventos sin enviar
+- **THEN** el partido sigue igual y los eventos siguen pendientes de enviar
 
 ## ADDED Requirements
 
