@@ -29,6 +29,10 @@ npm run build       # resultado en web/dist y, las funciones de Vercel, en api/_
 
 El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar.
 
+### Pruebas y aspecto
+
+Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest no recorren hoy el DOM (se ejecutan en Node, sin `jsdom`); las que se escriban y lo recorran deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).
+
 ## Capturas del documento funcional
 
 [`documento-funcional.md`](documento-funcional.md) describe cada pantalla con sus capturas, en `capturas/`. Al repetir una, conserva su nombre de archivo.

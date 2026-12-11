@@ -34,10 +34,13 @@ export function choice(input: HTMLInputElement, label: string): HTMLLabelElement
 }
 
 /** Controles relacionados bajo un mismo título, en fila. */
-export function group(title: string, ...controls: HTMLElement[]): HTMLElement {
-  const node = element('div', { className: 'group', role: 'group', ariaLabel: title });
-  node.append(element('span', { className: 'group-title' }, title), ...controls);
-  return node;
+export function group(title: string, ...controls: HTMLElement[]): HTMLFieldSetElement {
+  return element(
+    'fieldset',
+    { className: 'group' },
+    element('legend', { className: 'group-title' }, title),
+    ...controls,
+  );
 }
 
 /** Mensaje de error de un control: lo muestra y marca el control como no válido. */

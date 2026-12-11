@@ -325,9 +325,9 @@ function createGenerator(
         element('span', {}, '.mp4'),
       ),
       element(
-        'div',
-        { className: 'video-row qualities', role: 'radiogroup', ariaLabel: 'Calidad' },
-        element('span', { className: 'row-label' }, 'Calidad'),
+        'fieldset',
+        { className: 'video-row qualities' },
+        element('legend', { className: 'row-label' }, 'Calidad'),
         element('div', {}, ...qualities),
       ),
     ),

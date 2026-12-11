@@ -133,7 +133,7 @@ function presentationCard(
 
   const rows = SCREENS.map(({ kind, label }) => {
     const { enabled, durationMs } = project().presentation[kind];
-    const toggle = element('input', { type: 'checkbox', checked: enabled });
+    const toggle = element('input', { type: 'checkbox', role: 'switch', checked: enabled });
     toggle.addEventListener('change', () => change(kind, { enabled: toggle.checked }));
 
     const seconds = element('input', {

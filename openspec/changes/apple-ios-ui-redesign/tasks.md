@@ -4,8 +4,8 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 1. Auditoría de pruebas y semántica de los controles
 
-- [ ] 1.1 Confirmar que ninguna prueba de Vitest recorre el DOM ni selecciona por clase (hoy el entorno es `node` y no hay `jsdom`); dejar constancia en `docs/desarrollo.md` de la regla de D9 para las pruebas que se escriban; verificar con `grep` de `querySelector`, `classList` y `className` en `*.test.ts`
-- [ ] 1.2 Dar semántica a los controles que van a cambiar de aspecto: `role="switch"` en las casillas de mostrar u ocultar, `<fieldset>` con `<legend>` en los grupos de opciones, `aria-pressed` o nombre accesible en los botones de punto, `aria-current` en la navegación; verificar con el árbol de accesibilidad de las DevTools en «Diseño», «Marcador» y anotar, y con `npm test`
+- [x] 1.1 Confirmar que ninguna prueba de Vitest recorre el DOM ni selecciona por clase (hoy el entorno es `node` y no hay `jsdom`); dejar constancia en `docs/desarrollo.md` de la regla de D9 para las pruebas que se escriban; verificar con `grep` de `querySelector`, `classList` y `className` en `*.test.ts`
+- [x] 1.2 Dar semántica a los controles que van a cambiar de aspecto: `role="switch"` en las casillas de mostrar u ocultar, `<fieldset>` con `<legend>` en los grupos de opciones, `aria-pressed` o nombre accesible en los botones de punto, `aria-current` en la navegación; verificar con el árbol de accesibilidad de las DevTools en «Diseño», «Marcador» y anotar, y con `npm test`
 
 ## 2. Variables y base
 
