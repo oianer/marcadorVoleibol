@@ -40,7 +40,8 @@ export function createLiveView(
   editKey: string | null,
   signal: AbortSignal,
 ): HTMLElement {
-  const root = element('div', { className: 'live' });
+  // Siempre en oscuro, con cualquier tema del sistema (D2).
+  const root = element('div', { className: 'live theme-dark' });
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
   const cloud = new LiveCloudClient();
   const device = deviceId();
@@ -82,7 +83,7 @@ function message(text: string): HTMLElement {
     'div',
     { className: 'live-message', role: 'alert' },
     element('p', {}, text),
-    element('a', { className: 'button', href: HOME_HASH }, 'Volver al inicio'),
+    element('a', { className: 'button button--filled', href: HOME_HASH }, 'Volver al inicio'),
   );
 }
 
@@ -99,7 +100,7 @@ function mount(
   const { teams } = keeper.match;
 
   const setLabel = element('h1', { className: 'live-set' });
-  const setsLabel = element('strong', { className: 'live-result-score' });
+  const setsLabel = element('strong', { className: 'live-result-score numeric' });
   const result = element(
     'div',
     { className: 'live-result' },
@@ -107,14 +108,19 @@ function mount(
     setsLabel,
   );
   const status = element('p', { className: 'live-status', role: 'status' });
-  const share = element('button', { type: 'button', className: 'live-share' }, shareIcon(), 'Compartir');
+  const share = element(
+    'button',
+    { type: 'button', className: 'button button--plain live-share' },
+    shareIcon(),
+    'Compartir',
+  );
   share.addEventListener('click', () => createShareDialog(keeper, sync));
   const warning = element('p', { className: 'live-warning', role: 'alert' });
   const notice = element('p', { className: 'live-notice', role: 'status' }, handOver);
 
   const zone = (team: TeamId) => {
     const name = element('span', { className: 'live-name' }, teams[team].name);
-    const points = element('span', { className: 'live-points' });
+    const points = element('span', { className: 'live-points numeric' });
     const serve = element('span', { className: 'live-serve' }, volleyballIcon(), 'Saque');
     const marks = element('span', { className: 'live-marks' });
     const score = element('button', { type: 'button', className: 'live-score' }, name, points, marks, serve);
@@ -122,7 +128,7 @@ function mount(
     score.style.color = readableTextColor(teams[team].color);
     score.addEventListener('click', () => change((match) => scorePoint(match, team)));
 
-    const timeout = element('button', { type: 'button', className: 'live-timeout' });
+    const timeout = element('button', { type: 'button', className: 'button button--tinted live-timeout numeric' });
     timeout.addEventListener('click', () => void requestTimeout(team));
 
     const section = element('section', { className: 'live-team', ariaLabel: teams[team].name }, score, timeout);
@@ -213,7 +219,7 @@ function mount(
 
   // Cuentas atrás, solo informativas: la del tiempo muerto en su botón y la del descanso delante.
   const breakTitle = element('h2', {});
-  const breakTime = element('p', { className: 'live-countdown', role: 'timer' });
+  const breakTime = element('p', { className: 'live-countdown numeric', role: 'timer' });
   const breakDialog = element(
     'dialog',
     { className: 'live-break' },
@@ -274,8 +280,14 @@ function mount(
     return [
       element('p', { className: 'live-offer live-lost', role: 'alert' }, text),
       actions(
-        ...(cloud.code ? [element('a', { className: 'button', href: followHash(cloud.code) }, 'Seguir el partido')] : []),
-        element('a', { className: 'button', href: liveHash(id, cloud.editKey) }, 'Volver a tomar el control'),
+        ...(cloud.code
+          ? [element('a', { className: 'button button--tinted', href: followHash(cloud.code) }, 'Seguir el partido')]
+          : []),
+        element(
+          'a',
+          { className: 'button button--tinted', href: liveHash(id, cloud.editKey) },
+          'Volver a tomar el control',
+        ),
       ),
     ];
   };
@@ -290,7 +302,12 @@ function mount(
   };
 
   const undo = () => {
-    const button = element('button', { type: 'button', className: 'live-undo' }, undoIcon(), 'Deshacer');
+    const button = element(
+      'button',
+      { type: 'button', className: 'button button--destructive live-undo' },
+      undoIcon(),
+      'Deshacer',
+    );
     button.disabled = !viewLiveMatch(keeper.match).canUndo;
     button.addEventListener('click', () => change((match) => undoLast(match)));
     return button;
@@ -303,7 +320,7 @@ function mount(
         const serving = set?.serving ?? 'A';
         const toggle = element(
           'button',
-          { type: 'button', className: 'live-serve-toggle' },
+          { type: 'button', className: 'button button--tinted live-serve-toggle' },
           `Saca ${teams[serving].name} · Cambiar`,
         );
         toggle.addEventListener('click', () => change((match) => correctServe(match, other(serving))));
@@ -311,7 +328,7 @@ function mount(
       }
       case 'set_won': {
         const winner = state.setWinner ?? 'A';
-        const close = element('button', { type: 'button', className: 'primary' }, 'Cerrar set');
+        const close = element('button', { type: 'button', className: 'button button--filled' }, 'Cerrar set');
         close.addEventListener('click', () => change((match) => closeSet(match)));
         return [
           element(
@@ -325,7 +342,7 @@ function mount(
       case 'between_sets': {
         const serves = TEAMS.map((team) => {
           // La pregunta ya dice que es para el saque: basta el nombre, que así cabe.
-          const button = element('button', { type: 'button', className: 'primary' }, teams[team].name);
+          const button = element('button', { type: 'button', className: 'button button--filled' }, teams[team].name);
           button.ariaLabel = `Saca ${teams[team].name}`;
           button.addEventListener('click', () => change((match) => startNextSet(match, team)));
           return button;
@@ -344,7 +361,7 @@ function mount(
             { className: 'live-offer' },
             `${teams[winner].name} gana el partido ${state.setsWon[winner]}-${state.setsWon[other(winner)]}.`,
           ),
-          actions(undo(), element('a', { className: 'button primary', href: HOME_HASH }, 'Volver')),
+          actions(undo(), element('a', { className: 'button button--filled', href: HOME_HASH }, 'Volver')),
         ];
       }
     }
@@ -356,7 +373,7 @@ function mount(
     element(
       'div',
       { className: 'live-top' },
-      element('a', { className: 'button live-back', href: HOME_HASH }, '‹ Volver'),
+      element('a', { className: 'button button--plain live-back', href: HOME_HASH }, '‹ Volver'),
       result,
       share,
     ),

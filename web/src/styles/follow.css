@@ -1,16 +1,23 @@
-/* Seguir un partido (L5): solo lectura, a pantalla completa en el móvil. */
+/*
+ * Seguir un partido (L5): solo lectura, a pantalla completa en el móvil. Siempre en oscuro
+ * (`.theme-dark`) y con el mismo tratamiento que la pantalla de anotar (D6).
+ */
 
 .follow {
   display: grid;
   grid-template-rows: auto auto minmax(16rem, 1fr) auto;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 0.375rem;
+  padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
+  background: var(--bg-canvas);
 }
 
 .follow-note {
-  padding: 1rem;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--text-secondary);
 }
 
 .follow-top {
@@ -18,20 +25,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  font-weight: 700;
+  gap: var(--space-1) var(--space-3);
+  font-weight: 600;
 }
 
-.follow-top .button {
-  min-height: 2.25rem;
-  padding: 0.25rem 0.75rem;
+.follow-top .button--plain {
+  padding: 0 var(--space-2);
+}
+
+.follow-sets {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
 }
 
 .follow-status {
   flex: 1 1 0;
   min-width: 8rem;
-  color: var(--muted);
-  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
   font-weight: 400;
   text-align: right;
 }
@@ -39,8 +51,8 @@
 .follow-connection {
   grid-row: 2;
   margin: 0;
-  color: var(--danger);
-  font-size: 0.9rem;
+  color: var(--status-warning);
+  font-size: var(--font-note);
 }
 
 .follow-connection:empty {
@@ -51,7 +63,7 @@
   grid-row: 3;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 0;
 }
 
@@ -73,15 +85,15 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   place-items: center;
   min-height: 0;
-  padding: 0.5rem;
-  border: 3px solid transparent;
-  border-radius: 0.75rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
   font-weight: 700;
   overflow: hidden;
 }
 
+/* Quien saca, con un anillo blanco por dentro, como al anotar. */
 .follow-team.serving {
-  border-color: var(--text);
+  box-shadow: inset 0 0 0 3px #ffffff;
 }
 
 .follow-name {
@@ -98,44 +110,75 @@
 
 .follow-points {
   font-size: clamp(3rem, 30vmin, 14rem);
+  letter-spacing: -0.02em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
 .follow-timeouts {
-  font-size: 0.95rem;
+  font-size: var(--font-note);
   font-weight: 400;
 }
 
 .follow-serve {
   position: absolute;
-  right: 0.5rem;
-  bottom: 0.375rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--background);
-  font-size: 0.85rem;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: #000000;
+  font-size: var(--font-note);
+  font-weight: 600;
 }
 
-.follow-results h3,
-.follow-results p,
-.follow-results ul {
-  margin: 0;
-}
-
+/* Resultados por set: una tarjeta sin borde con una fila por set. */
 .follow-results {
   grid-row: 4;
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-2);
 }
 
-.follow-results ul {
-  padding-left: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.follow-results h3 {
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 400;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
 }
 
 .follow-final {
+  margin: 0;
+  padding: 0 var(--space-4);
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+.follow-results ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  list-style: none;
+}
+
+.follow-results li {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Divisor sangrado entre filas. */
+.follow-results li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--space-4);
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.follow-results .muted {
+  color: var(--text-secondary);
 }

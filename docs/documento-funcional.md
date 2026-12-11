@@ -67,7 +67,7 @@ Una dirección que no se reconoce lleva a la portada. En la web no se gestionan 
 
 ## 3. Web: marcador en directo
 
-Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera.
+Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ven siempre en oscuro aunque el móvil esté en modo claro: el marcador se lee mejor sobre negro.
 
 ### 3.1 Portada
 
@@ -121,10 +121,12 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | **Resultado partido** | Sets ganados por cada equipo |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado* |
-| Zona de cada equipo | Nombre, puntos, marcas de tiempos muertos (**T. M.**) e indicador **Saque**. **Tocarla suma un punto**; el saque pasa a quien puntúa |
-| **Tiempo muerto** | Lo registra y muestra una cuenta atrás de 30 s, solo informativa |
+| Zona de cada equipo | Nombre, puntos, marcas de tiempos muertos (**T. M.**) e indicador **Saque** (además, la zona de quien saca lleva un borde blanco). **Toda la zona es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa |
+| **Tiempo muerto** | Lo registra y muestra en el mismo botón, en naranja, una cuenta atrás de 30 s, solo informativa |
 | **Deshacer** | Quita el último cambio |
 | **Saca … · Cambiar** | Corrige quién saca |
+
+Todos los botones miden al menos 44 px de alto y quedan separados 8 px entre sí, para no pulsar el de al lado. Las cifras tienen ancho fijo: no se desplazan al cambiar.
 
 Si un equipo ya ha agotado los tiempos muertos del set, se puede registrar otro tras confirmarlo:
 
@@ -182,7 +184,7 @@ Solo anota un dispositivo a la vez. Quien abre el enlace de edición en otro ve:
 |---|---|
 | <img src="capturas/web-15-seguir-en-juego.png" width="280" alt="Seguir un partido en juego"> | <img src="capturas/web-16-seguir-terminado.png" width="280" alt="Seguir un partido terminado"> |
 
-Es de solo lectura y no necesita cuenta.
+Es de solo lectura y no necesita cuenta. Como la de anotar, se ve siempre en oscuro.
 
 | Elemento | Contenido |
 |---|---|
@@ -319,7 +321,7 @@ Datos del partido y pantallas previas al vídeo.
 | **Portada en el vídeo** | Escudos, nombres y datos del partido. Desactivada al crear; 8 s |
 | **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
 | Duración | De 3 a 30 segundos cada pantalla |
-| **Vista previa** | La portada o la alineación tal como saldrá, con los colores y la tipografía del diseño en uso |
+| **Vista previa** | La portada o la alineación tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
 
 La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
 
@@ -361,7 +363,18 @@ Normalmente no hay que tocar nada. Dos casillas despliegan lo demás:
 
 ### 4.6 Marcador
 
-Panel para anotar el partido sobre el vídeo.
+Panel para anotar el partido sobre el vídeo: arriba el vídeo sobre el [escenario](#escenario) y debajo la consola, con los dos equipos y los botones que corrigen. Ya tiene el aspecto nuevo de la aplicación: sigue el modo claro u oscuro de Windows, con tarjetas sin borde sobre el fondo y botones azules.
+
+#### Escenario
+
+El vídeo del reproductor y las vistas previas del diseño y de la portada se muestran sobre un fondo oscuro con cuadrícula de transparencia, en cualquier modo de Windows. Arriba a la izquierda, una etiqueta dice de dónde viene el partido:
+
+| Etiqueta | Cuándo |
+|---|---|
+| **● EN DIRECTO** (punto rojo) | El proyecto se importó de un partido en directo que aún no había terminado: el partido entero sin ganador, o el set importado sin cerrar |
+| **LOCAL** | En el resto de casos |
+
+La etiqueta no consulta la nube: no sabe si se ha seguido anotando el partido después de importarlo.
 
 #### Reproductor
 
@@ -374,7 +387,7 @@ Antes de elegir el vídeo se puede anotar igualmente (los eventos quedan sin tie
 | **Elegir vídeo… / Elegir otro vídeo…** | Abre el diálogo de Windows. El programa recuerda el vídeo; no lo copia |
 | **Reproducir / Pausar** (Espacio) | También pulsando sobre la imagen |
 | **−5 s / +5 s** (← →) y barra | Moverse por el vídeo |
-| **Marcador** | Muestra u oculta el marcador sobre la imagen. Se ve como saldrá en ese instante |
+| **Marcador** (interruptor) | Muestra u oculta el marcador sobre la imagen. Se ve como saldrá en ese instante |
 | **Modificar diseño** | Va a la sección **Diseño** |
 | **Importar marcador** | Despliega, bajo el vídeo, la importación en este proyecto; al volver a pulsarlo se pliega |
 
@@ -415,7 +428,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 
 | Control | Tecla | Función |
 |---|---|---|
-| **Punto** del equipo | A / B | Suma un punto; el saque cambia solo |
+| **Punto** del equipo | A / B | Botón grande con el color del equipo. Suma un punto; el saque cambia solo. Quien saca lleva la etiqueta verde **Saque** junto a su nombre |
 | **Tiempo muerto** del equipo | Q / W | Lo registra. Sin disponibles, se desactiva |
 | **Deshacer** / **Rehacer** | Z / Y | Recorre el historial de cambios |
 | **Cambiar saque** | S | Corrige quién saca |
@@ -512,7 +525,8 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 #### Vista previa
 
-- **Resolución:** fotograma del vídeo, o 1280 × 720, 1920 × 1080 o 3840 × 2160 sobre cuadrícula.
+- Se ve sobre el [escenario](#escenario); un filete marca dónde acaba el fotograma.
+- **Resolución:** fotograma del vídeo, o 1280 × 720, 1920 × 1080 o 3840 × 2160 sobre la cuadrícula.
 - **Momento:** cualquier evento, para ver cómo quedará el marcador entonces.
 - El marcador se **arrastra** con el ratón o el dedo, o se mueve con las flechas (0,5 % del vídeo; con Mayús, 5 %).
 - Debajo se indican su tamaño y posición en píxeles.

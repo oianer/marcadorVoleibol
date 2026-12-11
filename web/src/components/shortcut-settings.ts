@@ -17,7 +17,7 @@ export function createShortcutSettings(
   const error = element('p', { className: 'error', role: 'alert' });
 
   const rows = SHORTCUT_ACTIONS.map(({ id, label }) => {
-    const button = element('button', { type: 'button' });
+    const button = element('button', { type: 'button', className: 'button button--tinted' });
     button.addEventListener('click', () => {
       waiting = id;
       error.textContent = '';
@@ -49,7 +49,7 @@ export function createShortcutSettings(
     return { id, label, button };
   });
 
-  const reset = element('button', { type: 'button' }, 'Restablecer');
+  const reset = element('button', { type: 'button', className: 'button button--plain' }, 'Restablecer');
   reset.addEventListener('click', () => apply(DEFAULT_SHORTCUTS));
 
   const apply = (changed: Shortcuts) => {

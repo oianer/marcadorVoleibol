@@ -1,91 +1,288 @@
+/*
+ * «Marcador» (D6): el vídeo sobre el escenario y, debajo, la consola con los dos equipos y lo que
+ * corrige; después, el inicio de set, la corrección del marcador y los atajos. Tarjetas sin borde
+ * sobre el fondo y cifras tabulares.
+ */
+
 .control-panel {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.control-panel .form {
-  max-width: none;
-}
-
-.control-panel summary {
-  cursor: pointer;
-}
-
-.control-panel details > form {
-  margin-top: 0.75rem;
-}
-
-.notice {
+.control-panel p {
   margin: 0;
-  font-weight: 700;
-  color: var(--accent);
 }
 
-.notice:empty {
+.control-panel h3 {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+
+.control-panel h4 {
+  margin: 0;
+}
+
+.control-panel .muted {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.control-panel .notice {
+  color: var(--status-warning);
+  font-weight: 600;
+}
+
+.control-panel .error {
+  color: var(--status-live);
+}
+
+/* Siguen en el árbol para que los lectores de pantalla anuncien el texto al aparecer. */
+.control-panel .notice:empty,
+.control-panel .error:empty {
   position: absolute;
+}
+
+/* Tarjetas: la consola, el inicio de set, la corrección y los atajos. */
+.console,
+.control-panel .card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* ── Consola ─────────────────────────────────────────────────────────────────────────────────── */
+
+.console .console__heading {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 400;
+  text-align: center;
 }
 
 .teams {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
-.teams section {
+.console__team {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
   text-align: center;
 }
 
-.teams h4,
-.teams p {
-  margin: 0;
+.console__team h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-body);
+  font-weight: 700;
 }
 
-.teams .score {
+.console__team .serving {
+  background: color-mix(in srgb, var(--status-success) 15%, transparent);
+  color: var(--status-success);
+}
+
+.console__team .score {
   font-size: 4rem;
   font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
-.teams .serving {
-  color: var(--accent);
+.console__meta {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
 }
 
-.teams .point {
+/* El botón de punto, grande y con el color del equipo. */
+.console__team .point {
   width: 100%;
   min-height: 6rem;
   margin-top: auto;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-card);
+  font: inherit;
   font-size: 1.25rem;
   font-weight: 700;
+  transition:
+    transform var(--ease-out),
+    opacity var(--ease-out);
 }
 
-.teams .point + button {
-  margin-top: 0.5rem;
+.console__team .point:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+.console__team .point:disabled {
+  opacity: 0.4;
+}
+
+/* Con el vídeo encima, los botones de punto tienen que caber en la ventana. */
+.player ~ .console .score {
+  font-size: 2.5rem;
+}
+
+.player ~ .console .point {
+  min-height: 4rem;
+}
+
+/* Deshacer, rehacer, saque, fin de set y empezar de nuevo, separados al menos 8 px. */
+.console__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.console > .notice {
+  text-align: center;
+}
+
+/* ── Formularios de las tarjetas ─────────────────────────────────────────────────────────────── */
+
+.control-panel .card:not(.player) label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.control-panel .card:not(.player) label > span:first-child {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.control-panel .card:not(.player) .choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+}
+
+.control-panel .card:not(.player) .choice > span:first-child {
+  color: inherit;
+  font-size: inherit;
+}
+
+.control-panel .card input[type='radio'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.control-panel .card input[type='number'] {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow var(--ease-out);
+}
+
+.control-panel .card input[type='number']:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.control-panel .card fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Flotada, la leyenda ocupa su fila como un título más. */
+.control-panel .card legend {
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+/* Plegada, el contenido oculto no debe sumar el hueco de la rejilla. */
+.control-panel details.card:not([open]) {
+  gap: 0;
+}
+
+.control-panel details > summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.control-panel details > summary::after {
+  content: '▾';
+  content: '▾' / '';
+  margin-left: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.control-panel details[open] > summary::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+/* Lo de dentro de un `details` no son elementos de su rejilla: el hueco va aparte. */
+.control-panel details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.control-panel details > form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.control-panel details > .muted {
+  margin-bottom: var(--space-2);
+}
+
+.control-panel details > .actions {
+  margin-top: var(--space-2);
 }
 
 .control-panel .actions {
-  justify-content: center;
-  margin-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.control-panel .error:empty {
-  position: absolute;
-}
+/* ── Inicio de set ───────────────────────────────────────────────────────────────────────────── */
 
-/* El inicio de set: los botones, uno bajo otro. */
-.set-start,
 .set-start form {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .start-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .start-row > :first-child {
@@ -95,14 +292,32 @@
 /* Discreto frente a empezar el set, pero a la vista; en una ventana estrecha, debajo. */
 .set-start .edit-start {
   margin-left: auto;
-  padding-inline: 0.75rem;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 
+/* ── Atajos de teclado ───────────────────────────────────────────────────────────────────────── */
+
+/* Cada fila con 4 px arriba y abajo: entre botón y botón quedan 8 px. */
 .shortcut {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-1) 0;
+}
+
+/* Divisor entre filas. */
+.shortcut + .shortcut::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.shortcut .button--tinted {
+  min-width: 6rem;
 }

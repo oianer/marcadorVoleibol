@@ -45,6 +45,9 @@ const VIEWS: Record<SectionId, View> = {
   video: createVideoView,
 };
 
+/** Secciones ya rehechas con el aspecto nuevo; el resto conserva el tema anterior (`base.css`). */
+const REDESIGNED_SECTIONS: ReadonlySet<SectionId> = new Set(['scoreboard']);
+
 /** Lo que no es un proyecto: la portada, los partidos disputados y el directo (solo en el navegador). */
 function createOtherView(
   route: Exclude<Route, ProjectRoute>,
@@ -154,7 +157,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       showNavigation(null);
       const view = createOtherView(route, store, signal, context);
       // Las pantallas que aún no se han rehecho conservan el tema oscuro anterior (`base.css`).
-      main.classList.toggle('legacy-theme', !view.matches('.home-view, .disputed-view'));
+      main.classList.toggle('legacy-theme', !view.matches('.home-view, .disputed-view, .live, .follow'));
       main.replaceChildren(view);
       return;
     }
@@ -180,6 +183,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       return;
     }
     current = route.section;
+    main.classList.toggle('legacy-theme', !REDESIGNED_SECTIONS.has(route.section));
     showNavigation(route.projectId);
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
     // La pestaña marcada ya dice dónde se está; el título queda para los lectores de pantalla.

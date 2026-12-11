@@ -1,3 +1,8 @@
+/*
+ * El vídeo del proyecto sobre el escenario (D6), sus controles y los tiempos pendientes. Lo usan
+ * «Marcador», ya con el aspecto nuevo, y «Cronología», que aún conserva el anterior: lo que es solo
+ * del aspecto nuevo va bajo `.control-panel`.
+ */
 .player {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -80,26 +85,11 @@
 .player-controls label {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-}
-
-.player-controls input[type='checkbox'] {
-  width: auto;
-  min-height: 0;
-  accent-color: var(--accent);
+  gap: 0.5rem;
 }
 
 .player-time {
   font-variant-numeric: tabular-nums;
-}
-
-/* Con el vídeo encima, los botones de punto tienen que caber en la ventana. */
-.control-panel .player ~ .teams .score {
-  font-size: 2.5rem;
-}
-
-.control-panel .player ~ .teams .point {
-  min-height: 4rem;
 }
 
 /* A la vista mientras se anota o se revisa; con poca altura, taparía el resto. */
@@ -114,4 +104,98 @@
 /* Con la importación desplegada, el vídeo no se queda fijo encima de ella. */
 .player:has(+ .player-import:not([hidden])) {
   position: static;
+}
+
+/* ── En «Marcador» ───────────────────────────────────────────────────────────────────────────── */
+
+.control-panel .player {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.control-panel .player .muted {
+  color: var(--text-secondary);
+}
+
+.control-panel .player .notice {
+  color: var(--status-warning);
+  font-size: var(--font-note);
+}
+
+.control-panel .player .error {
+  color: var(--status-live);
+}
+
+.control-panel .player .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.control-panel .player button,
+.control-panel .player .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform var(--ease-out),
+    opacity var(--ease-out);
+}
+
+.control-panel .player button:active:not(:disabled),
+.control-panel .player .button:active {
+  transform: scale(var(--press-scale));
+}
+
+.control-panel .player button:disabled {
+  opacity: 0.4;
+}
+
+/* El de importar, abierto, va relleno: es la pestaña del panel que hay debajo. */
+.control-panel .player button[aria-expanded='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.control-panel .player-controls label {
+  margin-left: auto;
+}
+
+/* El panel de importar, tintado como en la portada. */
+.control-panel .player-import {
+  --tint: color-mix(in srgb, var(--accent) 15%, var(--bg-surface));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--tint);
+}
+
+@media (min-width: 48rem) {
+  .control-panel .player-import {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .control-panel .player-import > :not(.form) {
+    grid-column: 1 / -1;
+  }
 }

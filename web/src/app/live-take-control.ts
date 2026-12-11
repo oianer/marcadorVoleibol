@@ -31,7 +31,7 @@ export function createTakeControl({
   signal,
   onTaken,
 }: TakeControlOptions): HTMLElement {
-  const take = element('button', { type: 'button', className: 'primary' }, 'Tomar el control');
+  const take = element('button', { type: 'button', className: 'button button--filled' }, 'Tomar el control');
   const problem = element('p', { className: 'error', role: 'alert' });
   const title = local ? `${local.teams.A.name} – ${local.teams.B.name}` : 'Partido en directo';
 
@@ -87,9 +87,9 @@ export function createTakeControl({
     ),
     element(
       'div',
-      { className: 'actions' },
+      { className: 'live-take__actions' },
       take,
-      element('a', { className: 'button', href: HOME_HASH }, 'Cancelar'),
+      element('a', { className: 'button button--plain', href: HOME_HASH }, 'Cancelar'),
     ),
     problem,
   );

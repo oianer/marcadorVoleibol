@@ -27,10 +27,10 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 5. Consola de control y escenario
 
-- [ ] 5.1 Componente `.stage` con fondo `#111113`, cuadrícula de transparencia y píldora «EN DIRECTO»/«LOCAL»; usarlo en la vista previa del diseño, el reproductor de «Marcador» y la presentación; verificar que arrastrar el marcador sobre la vista previa sigue funcionando con ratón, dedo y flechas
+- [x] 5.1 Componente `.stage` con fondo `#111113`, cuadrícula de transparencia y píldora «EN DIRECTO»/«LOCAL»; usarlo en la vista previa del diseño, el reproductor de «Marcador» y la presentación; verificar que arrastrar el marcador sobre la vista previa sigue funcionando con ratón, dedo y flechas
 - [ ] 5.2 Pantalla de anotar: zonas de equipo como botones grandes, cifras tabulares, barra inferior de deshacer, tiempo muerto y saque con separación mínima de 8 px, siempre en oscuro; verificar en un móvil real en horizontal anotando un set entero, con la red cortada y recuperada
 - [ ] 5.3 Pantalla de seguir y cuentas atrás con el mismo tratamiento; verificar siguiendo un partido desde otro dispositivo
-- [ ] 5.4 Consola de «Marcador» del `.exe` bajo el escenario; verificar los escenarios de `scoring-and-events` y los atajos de teclado
+- [x] 5.4 Consola de «Marcador» del `.exe` bajo el escenario; verificar los escenarios de `scoring-and-events` y los atajos de teclado
 
 ## 6. Configuración, gestión y vídeo
 

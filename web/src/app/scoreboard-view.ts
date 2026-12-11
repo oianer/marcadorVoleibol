@@ -109,44 +109,39 @@ export function createScoreboardView(
     store.updateEvents(clearEvents);
   };
 
-  const startOverButton = button('Empezar de nuevo', () => void confirmStartOver());
-  startOverButton.classList.add('danger');
+  const startOverButton = button('Empezar de nuevo', () => void confirmStartOver(), 'button--destructive');
 
   // --- Marcador ---
 
   const panels = { A: teamPanel('A'), B: teamPanel('B') };
-  const heading = element('h3');
+  const heading = element('h3', { className: 'console__heading' });
   const notice = element('p', { className: 'notice', role: 'status' });
   const serveButton = button('', changeServe);
   const undoLabel = element('span');
   const undoButton = button('', moveInHistory(() => store.undo()));
-  undoButton.className = 'with-icon';
   undoButton.append(undoIcon(), undoLabel);
   const redoLabel = element('span');
   const redoButton = button('', moveInHistory(() => store.redo()));
-  redoButton.className = 'with-icon';
   redoButton.append(redoIcon(), redoLabel);
-  const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }));
+  const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
 
   function teamPanel(team: TeamId) {
     const { name, colors } = teams[team];
-    const score = element('p', { className: 'score' });
-    const sets = element('p');
-    const serving = element('p', { className: 'serving' }, '● Saque');
+    const score = element('p', { className: 'score numeric' });
+    const sets = element('p', { className: 'numeric' });
+    const serving = element('span', { className: 'pill serving' }, 'Saque');
     const point = element('button', { type: 'button', className: 'point' });
     point.style.background = colors.primary;
     point.style.color = colors.text;
     point.addEventListener('click', addPoint(team));
-    const timeouts = element('p');
+    const timeouts = element('p', { className: 'numeric' });
     const timeout = button('', askTimeout(team));
     const node = element(
       'section',
-      { ariaLabel: name },
-      element('h4', {}, name),
+      { className: 'console__team', ariaLabel: name },
+      element('h4', {}, name, serving),
       score,
-      sets,
-      timeouts,
-      serving,
+      element('div', { className: 'console__meta' }, sets, timeouts),
       point,
       timeout,
     );
@@ -177,7 +172,7 @@ export function createScoreboardView(
       },
       group('Nuevo marcador del set', ...correction.nodes),
       correctionError,
-      element('button', {}, 'Corregir'),
+      element('button', { className: 'button button--tinted' }, 'Corregir'),
     ),
   );
 
@@ -238,9 +233,8 @@ export function createScoreboardView(
     const zero = { A: 0, B: 0 };
     if (proposal) void startSet(headStart() ? { score: zero, timeouts: zero } : proposal);
   });
-  const headStartButton = button('', () => proposal && void startSet(proposal));
-  headStartButton.className = 'primary';
-  const accumulatedButton = element('button', { className: 'primary' });
+  const headStartButton = button('', () => proposal && void startSet(proposal), 'button--filled');
+  const accumulatedButton = element('button', { className: 'button button--filled' });
   const accumulatedForm = form(
     '',
     () => void startSet({ score: accumulated.score.read(), timeouts: accumulated.timeouts.read() }),
@@ -252,7 +246,7 @@ export function createScoreboardView(
   const accumulatedToggle = button('Modificar los puntos de partida', () =>
     showAccumulated(accumulatedToggle.ariaExpanded !== 'true'),
   );
-  accumulatedToggle.className = 'edit-start';
+  accumulatedToggle.className = 'button button--plain edit-start';
   accumulatedToggle.setAttribute('aria-controls', accumulatedForm.id);
   const showAccumulated = (open: boolean) => {
     accumulatedForm.hidden = !open;
@@ -284,7 +278,7 @@ export function createScoreboardView(
     const expected = headStart();
     zeroButton.textContent = `Empezar el set ${setNumber} desde 0-0`;
     // Destaca el que corresponde a lo indicado.
-    zeroButton.className = expected ? '' : 'primary';
+    zeroButton.className = `button ${expected ? 'button--tinted' : 'button--filled'}`;
     headStartRow.hidden = !expected;
     (expected ? headStartRow : zeroRow).append(accumulatedToggle);
     headStartButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
@@ -403,24 +397,32 @@ export function createScoreboardView(
 
   showMatch();
   showShortcuts();
-  const teamPanels = element('div', { className: 'teams' }, panels.A.node, panels.B.node);
-  const actionsCard = element(
-    'div',
-    { className: 'card' },
-    element('div', { className: 'actions' }, undoButton, redoButton, serveButton, endSetButton, startOverButton),
+  // La consola, bajo el vídeo: los dos equipos y, debajo, lo que corrige.
+  const desk = element(
+    'section',
+    { className: 'console', ariaLabel: 'Consola del marcador' },
+    heading,
+    element('div', { className: 'teams' }, panels.A.node, panels.B.node),
+    notice,
+    element(
+      'div',
+      { className: 'console__actions' },
+      undoButton,
+      redoButton,
+      serveButton,
+      endSetButton,
+      startOverButton,
+    ),
     problem,
   );
   // Con el ratón, que `Espacio` siga siendo del vídeo.
-  for (const node of [teamPanels, actionsCard, startCard]) keepFocusOnClick(node);
+  for (const node of [desk, startCard]) keepFocusOnClick(node);
 
   return element(
     'div',
     { className: 'control-panel' },
     ...(playerPanel ?? []),
-    heading,
-    teamPanels,
-    notice,
-    actionsCard,
+    desk,
     startCard,
     correctionDetails,
     settings,
@@ -440,8 +442,8 @@ function countEvents(count: number): string {
   return count === 1 ? '1 evento' : `${count} eventos`;
 }
 
-function button(label: string, onClick: () => void): HTMLButtonElement {
-  const node = element('button', { type: 'button' }, label);
+function button(label: string, onClick: () => void, variant = 'button--tinted'): HTMLButtonElement {
+  const node = element('button', { type: 'button', className: `button ${variant}` }, label);
   node.addEventListener('click', onClick);
   return node;
 }

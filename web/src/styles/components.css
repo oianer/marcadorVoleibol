@@ -156,6 +156,48 @@ dialog select[aria-invalid='true'] {
   color: var(--status-warning);
 }
 
+/* ── Escenario ───────────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * Lo que se ve del vídeo: vista previa del diseño, reproductor de «Marcador» y presentación (D6).
+ * Siempre oscuro (`.theme-dark`), con una cuadrícula de transparencia de 16 px y la píldora encima, a
+ * la izquierda, en una franja propia para que no tape el marcador.
+ */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  /* Todo el ancho, aunque su contenedor centre: el contenido se mide en porcentaje de él. */
+  width: 100%;
+  padding: calc(var(--space-3) * 2 + 1.5rem) var(--space-3) var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: #111113;
+  background-image: conic-gradient(#1a1a1d 0 25%, transparent 0 50%, #1a1a1d 0 75%, transparent 0);
+  background-size: 32px 32px;
+}
+
+.stage__source {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1;
+  background: rgba(44, 44, 46, 0.72);
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.stage__source.pill--live {
+  background: rgba(44, 44, 46, 0.72);
+  color: var(--text-primary);
+}
+
+.stage__source.pill--live::before {
+  background: var(--status-live);
+}
+
 /* ── Listas agrupadas ────────────────────────────────────────────────────────────────────────── */
 
 /*

@@ -16,6 +16,7 @@ import { filmIcon, paletteIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
 import { createScoreboardImport } from './scoreboard-import';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
+import { createStage } from './stage';
 
 const SKIP_MS = 5000;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -68,6 +69,7 @@ export function createPlayerPanel(
   const screen = element('div', { className: 'player-screen' }, media);
   screen.append(overlay);
   screen.addEventListener('click', () => player.toggle());
+  const stage = createStage(screen);
 
   const assetsFor = scoreboardAssets(teams);
   let assets: Awaited<ReturnType<typeof assetsFor>> | null = null;
@@ -115,8 +117,13 @@ export function createPlayerPanel(
     ariaLabel: 'Momento del vídeo',
   });
   slider.addEventListener('input', () => player.seek(Number(slider.value)));
-  const clock = element('span', { className: 'player-time' });
-  const visible = element('input', { type: 'checkbox', role: 'switch', checked: showScoreboard });
+  const clock = element('span', { className: 'player-time numeric' });
+  const visible = element('input', {
+    type: 'checkbox',
+    role: 'switch',
+    className: 'ios-switch',
+    checked: showScoreboard,
+  });
   visible.addEventListener('change', () => {
     showScoreboard = visible.checked;
     draw();
@@ -168,6 +175,7 @@ export function createPlayerPanel(
 
   const showEvents = (current: Project) => {
     stateAt = scoreboardPreview(current);
+    stage.showSource(current);
     drawn = '';
 
     const steps = checkEvents(current);
@@ -203,7 +211,7 @@ export function createPlayerPanel(
     const ready = status === 'ready';
     message.textContent = MESSAGES[status];
     choose.replaceChildren(filmIcon(), status === 'none' ? 'Elegir vídeo…' : 'Elegir otro vídeo…');
-    screen.hidden = !ready;
+    stage.node.hidden = !ready;
     controls.hidden = !ready;
     if (ready) {
       screen.style.aspectRatio = `${media.videoWidth} / ${media.videoHeight}`;
@@ -270,7 +278,7 @@ export function createPlayerPanel(
     'section',
     { className: 'card player', ariaLabel: 'Vídeo del partido' },
     message,
-    screen,
+    stage.node,
     controls,
     provisional,
     pending,
