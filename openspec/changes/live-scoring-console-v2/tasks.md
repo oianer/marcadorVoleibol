@@ -24,9 +24,9 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 3. Tema claro por defecto en anotar y seguir
 
-- [ ] 3.1 `.theme-light` en `tokens.css` y preferencia `volleyscore.live-theme` (D5); anotar y seguir en claro por defecto aunque el sistema esté en oscuro; ajustar `:root:has(main.live-main)` y los colores de `live.css` y `follow.css` que daban por hecho el oscuro
-- [ ] 3.2 Botón luna/sol en el hueco bajo «Volver» de anotar y en seguir; verificar que la elección se recuerda al recargar y vale para las dos pantallas, en claro y en oscuro del sistema
-- [ ] 3.3 Revisar contraste de zonas, marcas, botones y avisos en los dos temas; actualizar D6 en la documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 3.1 `.theme-light` en `tokens.css` y preferencia `volleyscore.live-theme` (D5); anotar y seguir en claro por defecto aunque el sistema esté en oscuro; ajustar `:root:has(main.live-main)` y los colores de `live.css` y `follow.css` que daban por hecho el oscuro
+- [x] 3.2 Botón luna/sol en el hueco bajo «Volver» de anotar y en seguir; verificar que la elección se recuerda al recargar y vale para las dos pantallas, en claro y en oscuro del sistema
+- [x] 3.3 Revisar contraste de zonas, marcas, botones y avisos en los dos temas; actualizar D6 en la documentación; `npm test`, `npm run lint` y `npm run build`
 
 ## 4. Renombrar y ajustes del partido
 

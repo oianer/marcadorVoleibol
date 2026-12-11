@@ -52,7 +52,7 @@ Volver a enviar a la nube un evento con un `id` que ya estuvo no es problema: el
 
 ### D5. Tema de anotar y seguir
 
-Preferencia por dispositivo en `localStorage` (`volleyscore.live-theme`: `light` | `dark`; sin valor, `light`), compartida por anotar y seguir. La raíz lleva `.theme-dark` o una nueva `.theme-light` en `tokens.css`, que fija los valores claros y `color-scheme: light` aunque el sistema esté en oscuro. La regla `:root:has(main.live-main)` toma el fondo del tema elegido mediante una clase en `<html>` que pone la vista. El botón es un icono (luna en claro, sol en oscuro) con `aria-label` «Pasar a oscuro» / «Pasar a claro».
+Preferencia por dispositivo en `localStorage` (`volleyscore.live-theme`: `light` | `dark`; sin valor, `light`), compartida por anotar y seguir. Mientras la pantalla está abierta, `<html>` lleva `.theme-dark` o una nueva `.theme-light` de `tokens.css`, que fija los valores claros y `color-scheme: light` aunque el sistema esté en oscuro. Va en `<html>` y no en la raíz de la vista para que la sigan el fondo de la ventana y los diálogos, que se añaden a `body`; sobra la regla `:root:has(main.live-main)`. El botón es un icono (luna en claro, sol en oscuro) con `aria-label` «Pasar a oscuro» / «Pasar a claro».
 
 Sustituye, para anotar y seguir, la decisión D6 de `apple-ios-ui-redesign`; la vista previa sigue siempre oscura.
 

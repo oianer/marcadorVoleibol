@@ -67,7 +67,7 @@ Una dirección que no se reconoce lleva a la portada. En la web no se gestionan 
 
 ## 3. Web: marcador en directo
 
-Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ven siempre en oscuro aunque el móvil esté en modo claro: el marcador se lee mejor sobre negro.
+Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ven en claro aunque el móvil esté en modo oscuro. Un botón con una **luna** las pasa a oscuro y, ya en oscuro, un **sol** las devuelve a claro. La elección se recuerda en cada dispositivo y vale para las dos pantallas.
 
 ### 3.1 Portada
 
@@ -122,15 +122,16 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | **‹ Volver** | Vuelve a la portada. El partido queda guardado |
 | **Resultado partido** | Sets ganados por cada equipo |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
+| Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
-| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, en blanco en el equipo que saca (esa zona lleva además un borde blanco). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, en blanco en el equipo que saca (esa zona lleva además un borde blanco, que en claro se rodea de una línea negra). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
 | **Deshacer** | En rojo. Quita el último cambio; se puede repetir |
 | **Rehacer** | En verde, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
 
-**En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, el resultado en sets y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
+**En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, la luna o el sol, el resultado en sets y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
 
 Todos los botones miden al menos 44 px de alto y quedan separados 8 px entre sí, para no pulsar el de al lado. Las cifras tienen ancho fijo: no se desplazan al cambiar.
 
@@ -190,12 +191,13 @@ Solo anota un dispositivo a la vez. Quien abre el enlace de edición en otro ve:
 |---|---|
 | <img src="capturas/web-15-seguir-en-juego.png" width="280" alt="Seguir un partido en juego"> | <img src="capturas/web-16-seguir-terminado.png" width="280" alt="Seguir un partido terminado"> |
 
-Es de solo lectura y no necesita cuenta. Como la de anotar, se ve siempre en oscuro.
+Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo que se elija oscuro.
 
 | Elemento | Contenido |
 |---|---|
 | **‹ Inicio** | Vuelve a la portada |
 | Cabecera | Set en juego o terminado, sets ganados y antigüedad de los datos («Actualizado hace…») |
+| Luna / sol | A la derecha de la cabecera. Cambia entre claro y oscuro |
 | Zonas de equipo | Nombre, puntos, tiempos muertos pedidos y **Saque** |
 | Pie | **Sets terminados** o, al acabar, **Resultado final** con cada set |
 
@@ -662,8 +664,8 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
-| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar, seguir y el escenario, que son siempre oscuros. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
+| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar y seguir, que son claras mientras no se elija oscuro, y el escenario, que es siempre oscuro. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
 | Pulsar como en una aplicación | Los botones y las secciones no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
-| Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema. En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
+| Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema (al anotar y al seguir, el de la pantalla). En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 
 Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).

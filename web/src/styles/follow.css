@@ -1,6 +1,6 @@
 /*
- * Seguir un partido (L5): solo lectura, a pantalla completa en el móvil. Siempre en oscuro
- * (`.theme-dark`) y con el mismo tratamiento que la pantalla de anotar (D6).
+ * Seguir un partido (L5): solo lectura, a pantalla completa en el móvil. Con el mismo tema y
+ * tratamiento que la pantalla de anotar (D5 y D6).
  */
 
 .follow {
@@ -39,6 +39,12 @@
   background: var(--bg-surface);
 }
 
+/* Al final de la cabecera. En vertical, a la derecha de la primera línea. */
+.follow-top .live-theme {
+  order: 1;
+  padding: 0;
+}
+
 .follow-status {
   flex: 1 1 0;
   min-width: 8rem;
@@ -53,6 +59,11 @@
   margin: 0;
   color: var(--status-warning);
   font-size: var(--font-note);
+}
+
+/* Sobre claro, el naranja del sistema no se lee como texto. */
+.theme-light .follow-connection {
+  color: color-mix(in srgb, var(--status-warning) 55%, #000000);
 }
 
 .follow-connection:empty {
@@ -71,6 +82,11 @@
   .follow-zones {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .follow-top .live-theme {
+    order: 0;
+    margin-left: auto;
   }
 
   .follow-status {
@@ -94,6 +110,12 @@
 /* Quien saca, con un anillo blanco por dentro, como al anotar. */
 .follow-team.serving {
   box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.theme-light .follow-team.serving {
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    0 0 0 2px var(--text-primary);
 }
 
 .follow-name {
