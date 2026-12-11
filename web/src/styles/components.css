@@ -3,8 +3,9 @@
  * nativo con su rol: el aspecto nunca sustituye a la semántica. Solo usan variables de `tokens.css`.
  *
  * Se importa después de `base.css`, que aún da estilo a `button`, `input`, `fieldset` y `dialog` por
- * elemento: por eso algunos selectores llevan también el elemento, para ganarle sin `!important`.
- * Mientras exista `base.css`, su `--accent` (ámbar) manda sobre el azul de `tokens.css`.
+ * elemento en las pantallas sin rehacer y en los diálogos: por eso algunos selectores llevan también
+ * el elemento, para ganarle sin `!important`. En las pantallas sin rehacer (`main.legacy-theme`), el
+ * `--accent` ámbar de `base.css` manda sobre el azul de `tokens.css`.
  */
 
 /* ── Botones ─────────────────────────────────────────────────────────────────────────────────── */
