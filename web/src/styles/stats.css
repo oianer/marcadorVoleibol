@@ -1,0 +1,280 @@
+/*
+ * Pantalla «Estadísticas» (D2): barra, cabecera y una tarjeta con todos los sets. La cronología de
+ * cada set se desliza en horizontal; su tanteo final queda fijo a la izquierda.
+ */
+
+.stats-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
+  background: var(--bg-canvas);
+}
+
+.stats-note {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--text-secondary);
+}
+
+.stats {
+  --stats-row: 2.25rem;
+
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.stats h1,
+.stats h2,
+.stats p {
+  margin: 0;
+}
+
+/* Volver a la izquierda, el título centrado de verdad y compartir a la derecha. */
+.stats-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stats-back {
+  justify-self: start;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.stats-share {
+  justify-self: end;
+  min-width: var(--tap-min);
+}
+
+.stats-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.stats-share:disabled {
+  opacity: 0.6;
+}
+
+.stats-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.stats-meta {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 500;
+}
+
+.stats-icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stats-icon-text .icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.stats-result {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.stats-team {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El recuadro de una cifra: el color del equipo, con el texto que se lea sobre él. */
+.stats-box {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-1);
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--text-tertiary);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stats-result .stats-box {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+}
+
+.stats-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.stats-set {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stats-set + .stats-set {
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.stats-set-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+
+.stats-set-title .stats-icon-text {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 500;
+}
+
+.stats-set-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+
+/* Las dos filas de la franja y los dos tanteos finales miden lo mismo para quedar alineados. */
+.stats-final {
+  display: grid;
+  grid-auto-rows: var(--stats-row);
+  align-items: center;
+  padding-top: 0;
+  row-gap: 1px;
+}
+
+.stats-box--final {
+  min-width: 2.25rem;
+  height: 1.875rem;
+  font-size: 1.0625rem;
+}
+
+.stats-strip {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-control);
+}
+
+.stats-strip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Con el dedo no hace falta la barra; con el ratón sí. */
+@media (hover: none) {
+  .stats-strip {
+    scrollbar-width: none;
+  }
+
+  .stats-strip::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.stats-table {
+  border-collapse: collapse;
+  width: max-content;
+}
+
+.stats-table td {
+  height: var(--stats-row);
+  min-width: 2.25rem;
+  padding: 0 2px;
+  text-align: center;
+}
+
+.stats-table tr + tr td {
+  border-top: var(--hairline) solid var(--separator);
+}
+
+/* El tiempo muerto es una columna estrecha: solo cabe el reloj. */
+.stats-table td.stats-cell--timeout {
+  min-width: 2rem;
+}
+
+.stats-clock {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--text-tertiary);
+}
+
+.stats-clock .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.stats-correction {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* En vertical, menos columnas a la vista: la cabecera se apila. */
+@media (max-width: 40rem) {
+  .stats-head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .stats-head .stats-meta {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .stats-result {
+    grid-column: 1;
+  }
+
+  .stats-team {
+    max-width: 7rem;
+  }
+}
+
+/* En horizontal, la cabecera ocupa lo mínimo para dejar sitio a los sets. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .stats {
+    gap: var(--space-2);
+  }
+
+  .stats-head {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding: var(--space-1) var(--space-3);
+  }
+}

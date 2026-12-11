@@ -26,6 +26,10 @@ export type Route =
   | { readonly kind: 'live'; readonly matchId: string; readonly editKey: string | null }
   /** Seguir un partido por su código de lectura. */
   | { readonly kind: 'follow'; readonly code: string }
+  /** Estadísticas de un partido anotado en este dispositivo. */
+  | { readonly kind: 'live-stats'; readonly matchId: string }
+  /** Estadísticas de un partido seguido por su código. */
+  | { readonly kind: 'follow-stats'; readonly code: string }
   | {
       readonly kind: 'project';
       readonly projectId: string;
@@ -47,11 +51,17 @@ const LIVE_NEW_PATTERN = /^#\/anotar\/?(?:\?.*)?$/;
 // Tras `?` puede ir el secreto de edición (`?k=…`).
 const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(\?.*)?$/;
 const FOLLOW_PATTERN = /^#\/ver\/([^/?]+)\/?(?:\?.*)?$/;
+const LIVE_STATS_PATTERN = /^#\/anotar\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
+const FOLLOW_STATS_PATTERN = /^#\/ver\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
 
 /** Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. */
 export function parseHash(hash: string): Route {
   if (DISPUTED_PATTERN.test(hash)) return { kind: 'disputed' };
   if (LIVE_NEW_PATTERN.test(hash)) return { kind: 'live-new' };
+  const statsMatchId = LIVE_STATS_PATTERN.exec(hash)?.[1];
+  if (statsMatchId) return { kind: 'live-stats', matchId: statsMatchId };
+  const statsCode = FOLLOW_STATS_PATTERN.exec(hash)?.[1];
+  if (statsCode) return { kind: 'follow-stats', code: statsCode };
   const [, liveId, liveQuery] = LIVE_PATTERN.exec(hash) ?? [];
   if (liveId) {
     const editKey = new URLSearchParams(liveQuery ?? '').get('k');
@@ -74,6 +84,14 @@ export function liveHash(matchId: string, editKey?: string): string {
 
 export function followHash(code: string): string {
   return `#/ver/${code}`;
+}
+
+export function liveStatsHash(matchId: string): string {
+  return `#/anotar/${matchId}/estadisticas`;
+}
+
+export function followStatsHash(code: string): string {
+  return `#/ver/${code}/estadisticas`;
 }
 
 export function projectHash(projectId: string, section: SectionId = 'match'): string {

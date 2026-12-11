@@ -13,6 +13,7 @@ export function matchEnd(
   teams: PerTeam<LiveTeam>,
   sets: readonly { readonly score: Score }[],
   setsWon: PerTeam<number>,
+  statsHref: string,
 ): HTMLElement {
   const { order, partials } = matchEndResult(setsWon, sets);
   const boxes = order.map((team) => {
@@ -39,9 +40,9 @@ export function matchEnd(
     element('div', { className: 'match-end__teams' }, ...boxes),
     line,
   );
-  // Se conectan con la pantalla de estadísticas y el menú de compartir; hasta entonces, apagados.
-  const action = (icon: SVGSVGElement, label: string) =>
-    element('button', { type: 'button', className: 'button button--tinted', disabled: true }, icon, label);
+  const stats = element('a', { className: 'button button--tinted', href: statsHref }, barChartIcon(), 'Estadísticas');
+  // «Compartir» se conecta con su menú en el grupo 4; hasta entonces, apagado.
+  const share = element('button', { type: 'button', className: 'button button--tinted', disabled: true }, shareUpIcon(), 'Compartir');
   return element(
     'section',
     { className: 'match-end', ariaLabel: 'Resultado final' },
@@ -50,8 +51,8 @@ export function matchEnd(
     element(
       'div',
       { className: 'match-end__actions' },
-      action(barChartIcon(), 'Estadísticas'),
-      action(shareUpIcon(), 'Compartir'),
+      stats,
+      share,
     ),
   );
 }

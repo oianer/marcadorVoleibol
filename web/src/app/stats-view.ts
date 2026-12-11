@@ -1,0 +1,100 @@
+import { element } from '../components/element';
+import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { matchStatsScreen } from '../components/match-stats-screen';
+import { normalizeReadCode } from '../domain/live-cloud';
+import { viewLiveMatch, type LiveTeam, type ScoredMatch } from '../domain/live-match';
+import { matchStats } from '../domain/match-stats';
+import type { PerTeam } from '../domain/project';
+import { LiveCloudClient } from '../services/live-cloud-client';
+import type { LiveMatchRepository } from '../storage/live-match-repository';
+import { followHash, HOME_HASH, liveHash } from './routes';
+
+interface StatsSource extends ScoredMatch {
+  readonly teams: PerTeam<LiveTeam>;
+}
+
+/** Estadísticas del partido anotado en este dispositivo: salen de su registro, sin conexión. */
+export function createLiveStatsView(live: LiveMatchRepository, matchId: string, signal: AbortSignal): HTMLElement {
+  const root = element('div', { className: 'stats-page' }, loading());
+  // En claro salvo que se haya elegido oscuro, como al anotar y al seguir.
+  createLiveThemeToggle(signal);
+  live.get(matchId).then(
+    (match) => {
+      if (signal.aborted) return;
+      root.replaceChildren(
+        match ? screen(match, liveHash(matchId)) : message('Este partido no está guardado en este dispositivo.'),
+      );
+    },
+    (error) => {
+      console.error('No se ha podido abrir el partido', error);
+      if (signal.aborted) return;
+      root.replaceChildren(message('No se ha podido leer el partido guardado en este dispositivo.'));
+    },
+  );
+  return root;
+}
+
+/** Estadísticas de un partido seguido por su código: se lee su registro una sola vez (D4). */
+export function createFollowStatsView(
+  rawCode: string,
+  signal: AbortSignal,
+  cloud: LiveCloudClient = new LiveCloudClient(),
+): HTMLElement {
+  const code = normalizeReadCode(rawCode);
+  const root = element('div', { className: 'stats-page' });
+  createLiveThemeToggle(signal);
+  if (!code) {
+    root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
+    return root;
+  }
+
+  const load = async () => {
+    root.replaceChildren(loading());
+    const result = await cloud.readLog(code);
+    if (signal.aborted) return;
+    switch (result.kind) {
+      case 'record':
+        root.replaceChildren(screen(result.record.match, followHash(code)));
+        return;
+      case 'missing':
+        root.replaceChildren(message('Este partido ya no está disponible.'));
+        return;
+      case 'offline':
+      case 'unavailable': {
+        const retry = element('button', { type: 'button', className: 'button button--filled' }, 'Reintentar');
+        retry.addEventListener('click', () => void load());
+        root.replaceChildren(
+          message(
+            result.kind === 'offline'
+              ? 'No tienes conexión. Las estadísticas se cargarán cuando vuelva la red.'
+              : 'No se pueden cargar las estadísticas ahora.',
+            followHash(code),
+            retry,
+          ),
+        );
+      }
+    }
+  };
+  void load();
+  return root;
+}
+
+function screen(match: StatsSource, backHref: string): HTMLElement {
+  const { state } = viewLiveMatch(match);
+  document.title = `${match.teams.A.name} – ${match.teams.B.name}`;
+  return matchStatsScreen(matchStats(match), match.teams, state.setsWon, backHref);
+}
+
+function loading(): HTMLElement {
+  return element('p', { className: 'stats-note', role: 'status' }, 'Cargando las estadísticas…');
+}
+
+function message(text: string, backHref: string = HOME_HASH, ...extra: HTMLElement[]): HTMLElement {
+  return element(
+    'div',
+    { className: 'live-message', role: 'alert' },
+    element('p', {}, text),
+    ...extra,
+    element('a', { className: 'button button--plain', href: backHref }, backHref === HOME_HASH ? 'Volver al inicio' : 'Volver'),
+  );
+}
