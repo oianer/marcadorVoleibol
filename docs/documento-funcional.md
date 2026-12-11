@@ -170,7 +170,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»). **Sí** lo cierra. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
 3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
-4. Al terminar el partido, las zonas de los equipos dejan paso al **resumen**: el ganador y el resultado en sets (*Ibaiondo gana 3-1*) y una fila por set con sus puntos, con los del ganador destacados y su nombre. Debajo, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. La cabecera se mantiene, con **Compartir**. En horizontal, el resumen queda a la izquierda y el título y los botones a la derecha.
+4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas** y **Compartir**, todavía apagados. En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. La cabecera se mantiene, con su **Compartir**. En horizontal, la ventana queda a la izquierda y el título y los botones a la derecha.
 
 #### Sin conexión
 
@@ -221,7 +221,9 @@ Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo
 | Cabecera | Set en juego o terminado, sets ganados (**Sets** y un recuadro del color de cada equipo, en el orden de las zonas) y antigüedad de los datos («Actualizado hace…») |
 | Luna / sol | A la derecha de la cabecera. Cambia entre claro y oscuro |
 | Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque**. Sobre un color claro, todo va en negro, también el borde y la pastilla de quien saca |
-| Pie | **Sets terminados** o, al acabar, **Resultado final** con cada set |
+| Pie | **Sets terminados**, mientras se juega |
+
+Con el partido terminado, en lugar de las zonas y del pie se ve la misma **ventana de fin de partido** que al anotar. El enlace que se pasó durante el partido sirve así para ver después el resultado, mientras el partido siga en la nube.
 
 Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla la conexión, lo avisa y reintenta.
 

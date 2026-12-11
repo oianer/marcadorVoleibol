@@ -407,34 +407,18 @@ main.live-main {
   gap: var(--space-2);
 }
 
-/* Resumen del partido (D9): donde estaban las dos zonas y el intercambiar. */
+/* Fin del partido: la ventana va donde estaban las dos zonas y el intercambiar. */
 .live-summary {
   grid-column: first-start / second-end;
   grid-row: first-start / second-end;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: safe center;
-  gap: var(--space-3);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
-  overflow: auto;
 }
 
-.live-summary h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-/* El ganador de cada set, destacado. */
-.live-summary .set-winner {
-  font-weight: 700;
-}
-
-.live-summary .set-loser {
-  color: var(--text-secondary);
+.live-summary[hidden] {
+  display: none;
 }
 
 /* Todos los botones de la fila, del mismo tamaño. */
@@ -619,7 +603,7 @@ main.live-main {
     transform: rotate(90deg);
   }
 
-  /* Terminado: el resumen a la izquierda y los botones en la columna de la derecha. */
+  /* Terminado: el resultado a la izquierda y los botones en la columna de la derecha. */
   .live:has(.live-summary:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 10rem);
     grid-template-rows: auto auto auto minmax(0, 1fr);
@@ -632,15 +616,6 @@ main.live-main {
 
   .live-summary {
     grid-area: summary;
-    gap: var(--space-2);
-  }
-
-  .live-summary h2 {
-    font-size: 1.2rem;
-  }
-
-  .live-summary .set-results li {
-    padding-block: var(--space-2);
   }
 
   .live-actions {

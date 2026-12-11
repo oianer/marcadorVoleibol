@@ -11,6 +11,7 @@ import './styles/video.css';
 import './styles/player.css';
 import './styles/live.css';
 import './styles/follow.css';
+import './styles/match-end.css';
 import { startApp } from './app/app';
 import { confirmDialog } from './components/confirm-dialog';
 import { createCloseGuard } from './services/close-guard';
