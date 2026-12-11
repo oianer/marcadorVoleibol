@@ -123,12 +123,12 @@ Eliminar un partido pide confirmación y lo borra del dispositivo:
 | Zona | Contenido y función |
 |---|---|
 | **‹ Volver** | Vuelve a la portada. El partido queda guardado |
-| **Resultado partido** | Sets ganados por cada equipo |
+| **Resultado partido** | Sets ganados por cada equipo, cada cifra en un recuadro del color de su equipo y en el mismo orden que las zonas |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
 | Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro |
 | Ruedecita | Bajo **Compartir**. Abre los [ajustes del partido](#ajustes-y-nombres) |
 | Título | *En curso: Set N*, *Set N terminado* o *Partido terminado*, en la fila de debajo |
-| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, en blanco en el equipo que saca (esa zona lleva además un borde blanco, que en claro se rodea de una línea negra). Debajo, los puntos y las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, rellena en el equipo que saca (esa zona lleva además un borde, que en claro se rodea de una línea negra). La pastilla y el borde son blancos sobre un color oscuro y negros sobre uno claro (blanco, amarillo…), como el nombre y los puntos. Los puntos quedan en el centro de la zona, a lo ancho y a lo alto, y debajo las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
 | Nombre del equipo | Al tocarlo se puede [cambiar](#ajustes-y-nombres) |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
@@ -218,9 +218,9 @@ Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo
 | Elemento | Contenido |
 |---|---|
 | **‹ Inicio** | Vuelve a la portada |
-| Cabecera | Set en juego o terminado, sets ganados y antigüedad de los datos («Actualizado hace…») |
+| Cabecera | Set en juego o terminado, sets ganados (**Sets** y un recuadro del color de cada equipo, en el orden de las zonas) y antigüedad de los datos («Actualizado hace…») |
 | Luna / sol | A la derecha de la cabecera. Cambia entre claro y oscuro |
-| Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque** |
+| Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque**. Sobre un color claro, todo va en negro, también el borde y la pastilla de quien saca |
 | Pie | **Sets terminados** o, al acabar, **Resultado final** con cada set |
 
 Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla la conexión, lo avisa y reintenta.

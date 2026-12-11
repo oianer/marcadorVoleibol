@@ -58,6 +58,17 @@ El resultado en sets de la cabecera MUST mostrar los sets ganados de cada equipo
 - **WHEN** un equipo es blanco y la pantalla está en claro
 - **THEN** su recuadro se distingue del fondo y la cifra se ve en negro
 
+### Requirement: Puntos centrados en la tarjeta
+Al anotar, los puntos del set de cada equipo MUST quedar centrados en su tarjeta, en horizontal y en vertical, contando la tarjeta entera y no solo el hueco bajo el nombre, en vertical y en horizontal. MUST NOT pisar el nombre, el indicador de saque ni las marcas de tiempos muertos, y tocar bajo el nombre y el indicador MUST seguir sumando el punto.
+
+#### Scenario: Centrados
+- **WHEN** se anota en un móvil, en vertical o en horizontal
+- **THEN** el centro de cada cifra coincide con el centro de su tarjeta
+
+#### Scenario: Sin solaparse
+- **WHEN** la pantalla mide 360 × 640 o 640 × 360 y un equipo tiene dos cifras
+- **THEN** las cifras no tocan el nombre, el indicador de saque ni las marcas
+
 ### Requirement: Tarjeta de un equipo de color claro
 Cuando el color de un equipo sea claro, de modo que el texto sobre él se lea mejor en negro que en blanco, todos los elementos de su tarjeta MUST mostrarse en tonos oscuros: nombre, puntos, marcas de tiempos muertos, indicador de saque y borde de quien saca. El indicador activo MUST distinguirse claramente del apagado. Sobre un color oscuro MUST seguir viéndose en tonos claros.
 

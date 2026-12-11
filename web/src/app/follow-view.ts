@@ -1,12 +1,13 @@
 import { element } from '../components/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { setBoxes } from '../components/set-boxes';
 import { setResults } from '../components/set-results';
+import { paintTeam } from '../components/team-paint';
 import { timeoutMarks } from '../components/timeout-marks';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
 import type { TeamId } from '../domain/project';
-import { readableTextColor } from '../domain/readable-color';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveFollower, type FollowState } from '../services/live-follower';
 import { HOME_HASH } from './routes';
@@ -80,11 +81,7 @@ export function createFollowView(
         { className: 'follow-top' },
         element('a', { className: 'button button--plain', href: HOME_HASH }, '‹ Inicio'),
         element('span', { className: 'follow-set' }, headline(summary)),
-        element(
-          'span',
-          { className: 'follow-sets numeric' },
-          `Sets ${summary.setsWon.A} – ${summary.setsWon.B}`,
-        ),
+        element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
         themeToggle,
         element('span', { className: 'follow-status', role: 'status' }),
       ),
@@ -140,8 +137,7 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
   );
   if (serving) box.append(element('span', { className: 'follow-serve' }, 'Saque'));
   box.classList.toggle('serving', serving);
-  box.style.background = color;
-  box.style.color = readableTextColor(color);
+  paintTeam(box, color);
   return box;
 }
 

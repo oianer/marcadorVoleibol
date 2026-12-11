@@ -10,6 +10,7 @@ Al intercambiar las posiciones de los equipos, el «2 – 1» de la cabecera no 
 - Al anotar, los recuadros van en el mismo orden que las tarjetas: se intercambian con ellas.
 - Al alcanzarse la puntuación que gana un set, se pregunta «¿Cerrar set?». Con «Sí» se cierra el set y arranca la cuenta atrás de descanso; con «No» queda como hoy, con el botón «Cerrar set» y «Deshacer».
 - Sobre un equipo de color claro (blanco, amarillo…), los elementos de su tarjeta pasan a tonos oscuros, también el borde y la pastilla de saque.
+- Al anotar, los puntos de cada equipo quedan centrados en su tarjeta también en vertical.
 - No cambian el programa de Windows, el marcador que se graba sobre el vídeo ni los datos guardados.
 
 ## Capabilities

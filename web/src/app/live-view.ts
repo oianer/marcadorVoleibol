@@ -12,7 +12,9 @@ import {
 } from '../components/icons';
 import { renameDialog, settingsDialog } from '../components/live-settings';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { setBoxes } from '../components/set-boxes';
 import { setResults } from '../components/set-results';
+import { paintTeam } from '../components/team-paint';
 import { timeoutMarks } from '../components/timeout-marks';
 import {
   addTimeout,
@@ -35,7 +37,6 @@ import {
   type LiveView,
 } from '../domain/live-match';
 import type { PerTeam, TeamId } from '../domain/project';
-import { readableTextColor } from '../domain/readable-color';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
@@ -129,12 +130,12 @@ function mount(
     backIcon(),
     element('span', { className: 'live-label' }, 'Volver'),
   );
-  const setsLabel = element('strong', { className: 'live-result-score numeric' });
+  const setsScore = element('strong', { className: 'live-result-score' });
   const result = element(
     'div',
     { className: 'live-result' },
     element('span', { className: 'live-result-label' }, 'Resultado partido'),
-    setsLabel,
+    setsScore,
   );
   const share = element(
     'button',
@@ -209,7 +210,8 @@ function mount(
   );
   swap.addEventListener('click', () => {
     keeper.apply(toggleSwap);
-    placeZones();
+    // Se intercambian las tarjetas y, con ellas, los recuadros de sets.
+    render();
   });
 
   /** Las zonas van en el DOM en el orden en que se ven (D4), para que el foco siga ese orden. */
@@ -300,9 +302,8 @@ function mount(
     const serving = servingTeam(keeper.match);
     const canServe = !lost && (phase === 'playing' || phase === 'between_sets');
     setLabel.textContent = headline(view);
-    setsLabel.textContent = `${state.setsWon.A} – ${state.setsWon.B}`;
-    const { A, B } = teams();
-    result.ariaLabel = `Resultado partido: ${A.name} ${state.setsWon.A}, ${B.name} ${state.setsWon.B}`;
+    // En el mismo orden que las tarjetas.
+    setsScore.replaceChildren(setBoxes(teams(), state.setsWon, keeper.match.swapped ? ['B', 'A'] : ['A', 'B']));
     settings.disabled = lost;
     for (const team of TEAMS) {
       const { section, card, name, score, points, marks, serve } = zones[team];
@@ -311,8 +312,7 @@ function mount(
       name.ariaLabel = `Cambiar el nombre de ${teamName}`;
       name.disabled = lost;
       section.ariaLabel = teamName;
-      card.style.background = color;
-      card.style.color = readableTextColor(color);
+      paintTeam(card, color);
       points.textContent = String(set?.score[team] ?? 0);
       score.disabled = !canServe;
 
