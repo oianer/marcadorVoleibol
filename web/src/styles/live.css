@@ -464,6 +464,15 @@ main.live-main {
   content: none;
 }
 
+/* «Saca primero» se separa de «Se juega» con espacio, sin raya. */
+.live-start .ios-list > .live-start__spaced {
+  padding-top: var(--space-4);
+}
+
+.live-start .ios-list > .live-start__spaced::before {
+  content: none;
+}
+
 @container (min-width: 30.5rem) {
   .ios-row--field > input.live-start__name {
     flex: 0 0 calc(18ch + 2 * var(--space-2));

@@ -100,6 +100,8 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 | **Se juega** | Control segmentado: al mejor de 5 o de 3 sets | 5 |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
 
+En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya.
+
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
 - **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**.

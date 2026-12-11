@@ -47,6 +47,10 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'A',
   );
 
+  const serveRow = segmentedRow('Saca primero', firstServe);
+  // Separado de «Se juega» por espacio, sin raya.
+  serveRow.classList.add('live-start__spaced');
+
   const submit = element('button', { className: 'button button--filled' }, 'Empezar a anotar');
   const problem = element('p', { className: 'error', role: 'alert' });
 
@@ -54,7 +58,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'form',
     { className: 'form', noValidate: true },
     listGroup('Equipos', ...local.fields, ...visitor.fields),
-    listGroup('Partido', segmentedRow('Se juega', bestOf), segmentedRow('Saca primero', firstServe)),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), serveRow),
     problem,
     submit,
   );
