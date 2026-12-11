@@ -4,9 +4,9 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 1. Estadísticas a partir del registro
 
-- [ ] 1.1 `domain/match-stats.ts` con `matchStats` (D1): inicio, duración total, y por set resultado, ganador, duración y columnas (punto, tiempo muerto, corrección)
-- [ ] 1.2 Pruebas con Vitest: 3 sets con tiempos muertos, corrección de marcador, set a 15, partido a medias sin `set_end`, duraciones de más de una hora
-- [ ] 1.3 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 `domain/match-stats.ts` con `matchStats` (D1): inicio, duración total, y por set resultado, ganador, duración y columnas (punto, tiempo muerto, corrección)
+- [x] 1.2 Pruebas con Vitest: 3 sets con tiempos muertos, corrección de marcador, set a 15, partido a medias sin `set_end`, duraciones de más de una hora
+- [x] 1.3 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. Ventana de fin de partido
 
