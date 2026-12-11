@@ -1,19 +1,14 @@
 import { element } from '../components/element';
-import { unsentChanges, type LiveMatch } from '../domain/live-match';
 import type { LiveMatchKeeper } from '../services/live-match-keeper';
 import type { LiveSync, SyncStatus } from '../services/live-sync';
 import { followHash, liveHash } from './routes';
 
 /**
- * Aviso de la pantalla de anotar: solo hay texto si la red falla y quedan cambios en cola. Que se
- * envíe bien no se anuncia, y perder el control o un enlace no válido tienen su propio mensaje.
+ * Aviso de la pantalla de anotar: solo hay texto si no hay conexión. Que se envíe bien no se
+ * anuncia, y perder el control o un enlace no válido tienen su propio mensaje.
  */
-export function syncLabel(match: LiveMatch, status: SyncStatus): string {
-  const pending = unsentChanges(match);
-  if (status !== 'offline' || pending === 0) return '';
-  return pending === 1
-    ? 'Sin conexión · 1 cambio guardado, se enviará solo'
-    : `Sin conexión · ${pending} cambios guardados, se enviarán solos`;
+export function syncLabel(status: SyncStatus): string {
+  return status === 'offline' ? 'Sin conexión' : '';
 }
 
 /** Dirección de la página con otro `#hash`. */
@@ -46,14 +41,9 @@ export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void
     content.replaceChildren(
       element('h2', {}, 'Compartir el partido'),
       element('h3', {}, 'Para seguirlo'),
-      element('p', {}, 'Con este código o este enlace se ve el marcador, pero no se puede anotar.'),
       ...follow,
       element('h3', {}, 'Para tomar el relevo'),
-      element(
-        'p',
-        {},
-        'Quien abra este enlace pasará a anotar y este dispositivo dejará de hacerlo. Pásalo solo a quien vaya a relevarte, y guárdalo: sin él nadie puede seguir anotando.',
-      ),
+      element('p', {}, 'Pásalo solo a quien vaya a relevarte: al abrirlo, anotará en lugar de este dispositivo.'),
       linkRow(pageLink(liveHash(id, cloud.editKey)), 'Anotar el partido'),
     );
   };

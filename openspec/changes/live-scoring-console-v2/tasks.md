@@ -14,13 +14,13 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 2. Disposición de la pantalla de anotar
 
-- [ ] 2.1 Zona sin botones anidados (D6): cabecera con nombre e indicador de saque, área de punto, reloj en lugar de «T. M.» y botón de tiempo muerto «Tiempo muerto · <nombre> · 00:25»; quitar «Saca X · Cambiar» y «¿Quién saca?»; verificar a mano que tocar el nombre o el indicador no suma un punto
-- [ ] 2.2 Indicador de saque: el apagado cambia el saque jugando y empieza el set entre sets; el activo no hace nada; `aria-pressed` correcto; verificar los escenarios de «Saque» y «Final de set»
-- [ ] 2.3 «Rehacer» verde junto a «Deshacer», habilitados según `canUndo` y `canRedo`; icono nuevo en `icons.ts`
-- [ ] 2.4 Icono de intercambiar entre las zonas, que llama a `toggleSwap` y coloca las zonas en el DOM según `swapped`; verificar que tras recargar siguen intercambiadas y que los puntos van al equipo correcto
-- [ ] 2.5 Cabecera de dos filas en vertical con los huecos del tema (izquierda) y de los ajustes (derecha) reservados para los grupos 3 y 4
-- [ ] 2.6 Horizontal con columna central (D7), solo iconos en la franja superior; verificar en el navegador a 640 × 360, 740 × 360 y 844 × 390 que todo se ve y se pulsa sin desplazarse, y a 360 × 640, 375 × 812 y 1280 × 800 en vertical y ordenador
-- [ ] 2.7 Actualizar la especificación y la documentación de la pantalla de anotar; `npm test`, `npm run lint` y `npm run build`
+- [x] 2.1 Zona sin botones anidados (D6): cabecera con nombre e indicador de saque, área de punto, reloj en lugar de «T. M.» y botón de tiempo muerto «Tiempo muerto · <nombre> · 00:25»; quitar «Saca X · Cambiar» y «¿Quién saca?»; verificar a mano que tocar el nombre o el indicador no suma un punto
+- [x] 2.2 Indicador de saque: el apagado cambia el saque jugando y empieza el set entre sets; el activo no hace nada; `aria-pressed` correcto; verificar los escenarios de «Saque» y «Final de set»
+- [x] 2.3 «Rehacer» verde junto a «Deshacer», habilitados según `canUndo` y `canRedo`; icono nuevo en `icons.ts`
+- [x] 2.4 Icono de intercambiar entre las zonas, que llama a `toggleSwap` y coloca las zonas en el DOM según `swapped`; verificar que tras recargar siguen intercambiadas y que los puntos van al equipo correcto
+- [x] 2.5 Cabecera de dos filas en vertical con los huecos del tema (izquierda) y de los ajustes (derecha) reservados para los grupos 3 y 4
+- [x] 2.6 Horizontal con columna central (D7), solo iconos en la franja superior; verificar en el navegador a 640 × 360, 740 × 360 y 844 × 390 que todo se ve y se pulsa sin desplazarse, y a 360 × 640, 375 × 812 y 1280 × 800 en vertical y ordenador
+- [x] 2.7 Actualizar la especificación y la documentación de la pantalla de anotar; `npm test`, `npm run lint` y `npm run build`
 
 ## 3. Tema claro por defecto en anotar y seguir
 
