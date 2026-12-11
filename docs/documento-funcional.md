@@ -628,5 +628,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Almacenamiento Windows | `%LOCALAPPDATA%\VolleyScore`: proyectos, preferencias y registro técnico |
 | Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
 | Idioma | Español |
+| Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
+| Pulsar como en una aplicación | Los botones y las pestañas no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
 
 Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).

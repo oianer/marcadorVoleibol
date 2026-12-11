@@ -9,8 +9,8 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 2. Variables y base
 
-- [ ] 2.1 Crear `web/src/styles/tokens.css` con las variables de D2 en claro y oscuro (`prefers-color-scheme`), la escala de espaciado y `prefers-reduced-motion`; verificar cambiando el tema de Windows con `npm run dev` abierto
-- [ ] 2.2 Crear `web/src/styles/reset.css` con tipografía de interfaz, `antialiased`, `.numeric` (`tabular-nums`), foco con `:focus-visible`, `user-select` según D4, barras de desplazamiento finas y `[hidden]`/`.visually-hidden` desde `base.css`; poner `color-scheme: light dark` e importar ambas en `main.ts` antes que el resto; verificar que todas las pantallas siguen funcionando con las hojas antiguas y con `npm run lint` y `npm run build`
+- [x] 2.1 Crear `web/src/styles/tokens.css` con las variables de D2 en claro y oscuro (`prefers-color-scheme`), la escala de espaciado y `prefers-reduced-motion`; verificar cambiando el tema de Windows con `npm run dev` abierto
+- [x] 2.2 Crear `web/src/styles/reset.css` con tipografía de interfaz, `antialiased`, `.numeric` (`tabular-nums`), foco con `:focus-visible`, `user-select` según D4, barras de desplazamiento finas y `[hidden]`/`.visually-hidden` desde `base.css`; poner `color-scheme: light dark` e importar ambas en `main.ts` antes que el resto; verificar que todas las pantallas siguen funcionando con las hojas antiguas y con `npm run lint` y `npm run build`
 
 ## 3. Componentes
 

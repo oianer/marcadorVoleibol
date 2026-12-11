@@ -1,4 +1,6 @@
 import './styles/fonts.css';
+import './styles/tokens.css';
+import './styles/reset.css';
 import './styles/base.css';
 import './styles/scoreboard.css';
 import './styles/teams.css';
