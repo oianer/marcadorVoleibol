@@ -16,7 +16,7 @@
 
 ### D1. Columna central centrada con dos filas elásticas
 
-Las filas pasan a `auto minmax(0, 1fr) auto auto auto minmax(0, 1fr)`: la franja, un hueco elástico con los avisos, alineados abajo y pegados al grupo, el grupo (`set`, `swap`, `bar`) y otro hueco elástico con «Maximizar», abajo en el centro (D4). Los dos huecos miden lo mismo (`minmax(0, 1fr)` ignora el contenido), así que el grupo queda centrado entre la franja y el borde inferior, con o sin avisos. Las zonas de equipo ocupan de la segunda fila a la última.
+Las filas pasan a `auto minmax(0, 1fr) auto auto auto minmax(0, 1fr)`: la franja, un hueco elástico, el grupo (`set`, `swap`, `bar`) y otro hueco elástico, donde van los avisos, alineados arriba. Los dos huecos miden lo mismo (`minmax(0, 1fr)` ignora el contenido), así que el grupo queda centrado entre la franja y el borde inferior, con o sin avisos. Las zonas de equipo ocupan de la segunda fila a la última.
 
 Alternativa descartada: `align-content: center` en una sola celda que agrupe los tres elementos; obligaría a un contenedor nuevo en el DOM sin ganar nada.
 
@@ -30,6 +30,8 @@ Terminado, en horizontal la rejilla pasa a una columna: franja, resumen elástic
 
 ### D4. Pantalla completa
 
-Botón `live-fullscreen` con icono y la palabra «Maximizar» (o «Minimizar» en pantalla completa), que llama a `requestFullscreen({ navigationUI: 'hide' })` sobre `<html>` y a `exitFullscreen()`; el texto sigue a `fullscreenchange`. Se oculta (`hidden`) si `document.fullscreenEnabled` es falso, y por CSS fuera del móvil en horizontal (la misma condición que el resto de la disposición horizontal), de modo que en el ordenador no sale. Las esquinas inferiores de la pantalla las ocupan los «Tiempo muerto» de los equipos, así que va abajo en el centro de la columna central, en el hueco elástico de abajo; terminado el partido, el centro lo ocupan «Deshacer» y «Volver», así que comparte fila con ellos, a su derecha, y la barra reserva su ancho. Al salir de anotar se sale de la pantalla completa.
+Botón `live-fullscreen` en la franja (`live-top`), a la derecha de «Compartir», solo con icono como los demás de la franja; su texto («Maximizar» o «Minimizar», según `fullscreenchange`) queda para los lectores de pantalla. Llama a `requestFullscreen({ navigationUI: 'hide' })` sobre `<html>` y a `exitFullscreen()`. Se oculta (`hidden`) si `document.fullscreenEnabled` es falso, y por CSS fuera del móvil en horizontal (la misma condición que el resto de la disposición horizontal), de modo que en el ordenador no sale. La columna de la franja que lo aloja se compensa con un margen en el resultado, que sigue centrado en la ventana. Al salir de anotar se sale de la pantalla completa.
 
-Alternativa descartada: superponerlo en la esquina, como en YouTube: taparía el tiempo muerto de un equipo.
+El aviso que Chrome de Android muestra al entrar en pantalla completa («Para salir…») es del navegador: la web no puede quitarlo ni cerrarlo. Solo lo evitaría instalar la web como aplicación (manifiesto con `display: fullscreen`), que queda fuera de este cambio.
+
+Se descartó ponerlo en la columna central, abajo: con la barra de direcciones visible la ventana es más baja (300 px o menos) y no queda hueco; en «Set ganado» ni siquiera a 360 px. La franja no depende de la altura. Se descartó también superponerlo en la esquina, como en YouTube: taparía el tiempo muerto de un equipo.

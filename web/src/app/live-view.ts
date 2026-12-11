@@ -165,7 +165,36 @@ function mount(
     if (saved) change((match) => applySettings(match, saved.settings, saved.overshoot));
   });
   themeToggle.classList.add('live-top-button');
-  const top = element('div', { className: 'live-top' }, back, themeToggle, result, settings, share);
+  // Pantalla completa, solo en la franja del móvil en horizontal (CSS) y donde el navegador la permite:
+  // en Chrome de Android oculta la barra de direcciones; Safari en iPhone no la ofrece y no sale. Va
+  // en la franja porque es el único sitio que no depende de la altura: con la barra de direcciones
+  // visible no queda hueco en la columna central.
+  const fullscreen = element('button', {
+    type: 'button',
+    className: 'button button--plain live-top-button live-fullscreen',
+  });
+  fullscreen.hidden = !document.fullscreenEnabled;
+  const showFullscreen = () => {
+    const on = document.fullscreenElement !== null;
+    fullscreen.replaceChildren(
+      on ? shrinkIcon() : expandIcon(),
+      element('span', { className: 'live-label' }, on ? 'Minimizar' : 'Maximizar'),
+    );
+  };
+  fullscreen.addEventListener('click', () => {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    change.catch(() => undefined);
+  });
+  document.addEventListener('fullscreenchange', showFullscreen);
+  signal.addEventListener('abort', () => {
+    document.removeEventListener('fullscreenchange', showFullscreen);
+    // Al salir de anotar no se arrastra la pantalla completa al resto de la web.
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  });
+  showFullscreen();
+  const top = element('div', { className: 'live-top' }, back, themeToggle, result, settings, share, fullscreen);
 
   const setLabel = element('h1', { className: 'live-set' });
   const status = element('p', { className: 'live-status', role: 'status' });
@@ -259,28 +288,6 @@ function mount(
   };
 
   const bar = element('div', { className: 'live-bar' });
-
-  // Pantalla completa, solo en horizontal (CSS) y donde el navegador la permite: en Chrome de Android
-  // oculta la barra de direcciones; Safari en iPhone no la ofrece y el botón no sale.
-  const fullscreen = element('button', { type: 'button', className: 'button button--tinted live-fullscreen' });
-  fullscreen.hidden = !document.fullscreenEnabled;
-  const showFullscreen = () => {
-    const on = document.fullscreenElement !== null;
-    fullscreen.replaceChildren(on ? shrinkIcon() : expandIcon(), on ? 'Minimizar' : 'Maximizar');
-  };
-  fullscreen.addEventListener('click', () => {
-    const change = document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    change.catch(() => undefined);
-  });
-  document.addEventListener('fullscreenchange', showFullscreen);
-  signal.addEventListener('abort', () => {
-    document.removeEventListener('fullscreenchange', showFullscreen);
-    // Al salir de anotar no se arrastra la pantalla completa al resto de la web.
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-  });
-  showFullscreen();
 
   const change = (apply: (match: LiveMatch) => LiveMatch) => {
     // Con el control en otro dispositivo, aquí ya no se anota.
@@ -538,7 +545,7 @@ function mount(
 
   const first = keeper.match.swapped ? zones.B : zones.A;
   const second = keeper.match.swapped ? zones.A : zones.B;
-  const children = [top, setLabel, messages, first.section, swap, second.section, summary, bar, fullscreen, breakDialog];
+  const children = [top, setLabel, messages, first.section, swap, second.section, summary, bar, breakDialog];
   render();
   tick();
   return children;

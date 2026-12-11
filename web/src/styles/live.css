@@ -465,7 +465,7 @@ main.live-main {
   gap: var(--space-2);
 }
 
-/* Pantalla completa: solo en horizontal, abajo en el centro de la columna central. */
+/* Pantalla completa: solo en la franja de arriba del móvil en horizontal. */
 .live-fullscreen {
   display: none;
 }
@@ -618,9 +618,8 @@ main.live-main {
 /*
  * Horizontal (D7): una franja de iconos arriba y, debajo, los equipos a toda la altura a izquierda y
  * derecha, con el set, el intercambiar, «Deshacer» y «Rehacer» en una columna central, centrados en
- * vertical entre la franja y el borde inferior: dos huecos elásticos iguales. Los avisos van en el de
- * arriba, pegados al grupo, y «Maximizar» en el de abajo, centrado, para que, con ellos o sin
- * ellos, el grupo no se mueva.
+ * vertical entre la franja y el borde inferior: dos huecos elásticos iguales, y los avisos en el de
+ * abajo para que, con ellos o sin ellos, el grupo no se mueva.
  */
 @media (orientation: landscape) and (max-height: 30rem) {
   .live {
@@ -628,17 +627,17 @@ main.live-main {
     grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
     grid-template-areas:
       'top top top'
-      'first msg second'
+      'first . second'
       'first set second'
       'first swap second'
       'first bar second'
-      'first full second';
+      'first msg second';
   }
 
   .live-top {
     grid-area: top;
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
     align-items: center;
     gap: var(--space-2);
   }
@@ -647,8 +646,10 @@ main.live-main {
     grid-area: auto;
   }
 
+  /* El margen compensa el botón de más a la derecha: el resultado sigue centrado en la ventana. */
   .live-result {
     justify-self: center;
+    margin-left: calc(var(--tap-min) + var(--space-2));
     grid-auto-flow: column;
     align-items: center;
     gap: var(--space-2);
@@ -724,15 +725,9 @@ main.live-main {
     display: none;
   }
 
-  /* Terminado, «Maximizar» comparte fila con los botones: a su derecha, en el hueco que se le reserva. */
-  .live:has(.live-summary:not([hidden])) .live-fullscreen {
-    grid-area: bar;
-    justify-self: end;
-  }
-
   .live:has(.live-summary:not([hidden])) .live-bar {
     justify-self: center;
-    width: min(24rem, 100% - 17rem);
+    width: min(100%, 24rem);
   }
 
   .live:has(.live-summary:not([hidden])) .live-actions {
@@ -761,19 +756,13 @@ main.live-main {
   }
 
   .live-messages {
-    align-content: end;
+    align-content: start;
     min-height: 0;
     overflow: hidden;
   }
 
-  .live-fullscreen {
-    grid-area: full;
-    display: flex;
-    justify-self: center;
-    align-self: end;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    white-space: nowrap;
+  .live-top .live-fullscreen {
+    display: inline-flex;
   }
 
   /* En marcha, en dos líneas si hace falta: «Tiempo muerto» y «· <nombre> · 00:25». */
