@@ -1,0 +1,577 @@
+/*
+ * Shell principal (D5 y D7 de `apple-ios-ui-redesign`): cabecera translúcida, navegación de secciones,
+ * contenido, barra de estado, y la portada de la web y la de partidos disputados. Solo usa variables
+ * de `tokens.css`.
+ */
+
+/* ── Cabecera ────────────────────────────────────────────────────────────────────────────────── */
+
+.app-header {
+  padding: 0 var(--space-4);
+}
+
+.app-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  width: min(100%, 80rem);
+  min-height: 52px;
+  margin: 0 auto;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.brand img {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--logo-backdrop);
+  box-shadow: 0 0 0 var(--hairline) var(--separator);
+}
+
+/* El nombre y las acciones del proyecto, a la derecha; si no caben, en una segunda fila. */
+.project-bar {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.project-name {
+  min-width: 0;
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-bar input {
+  flex: 1;
+  min-width: 0;
+  max-width: 30rem;
+}
+
+.project-bar .icon-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  transition: opacity var(--ease-out);
+}
+
+.project-bar .icon-button:active {
+  opacity: 0.55;
+}
+
+.project-bar .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.project-bar > .button {
+  flex: none;
+  padding: 0 var(--space-2);
+}
+
+/* Secciones: un control segmentado que se desplaza en horizontal si no cabe. */
+.section-nav {
+  display: flex;
+  width: fit-content;
+  max-width: min(100%, 80rem);
+  margin: 0 auto var(--space-2);
+  padding: 2px;
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
+  scrollbar-width: none;
+}
+
+.section-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.section-nav a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-radius: calc(var(--radius-control) - 2px);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--ease-out),
+    opacity var(--ease-out);
+}
+
+.section-nav a:active {
+  opacity: 0.55;
+}
+
+.section-nav a[aria-current='page'] {
+  background: var(--bg-surface);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 3px 1px rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+.section-nav a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Contenido ───────────────────────────────────────────────────────────────────────────────── */
+
+main {
+  width: min(100%, 60rem);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+/* Con vídeo, la vista previa o la cronología necesitan más sitio. */
+main[data-section='scoreboard'],
+main[data-section='timeline'],
+main[data-section='design'] {
+  width: min(100%, 80rem);
+}
+
+/* Lo que tapa la barra de estado, que va fija abajo. */
+#app:has(> .status-bar:not([hidden])) > main {
+  padding-bottom: calc(28px + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+#app:has(> .status-bar--warning:not([hidden])) > main {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* ── Barra de estado ─────────────────────────────────────────────────────────────────────────── */
+
+.status-bar {
+  column-gap: var(--space-3);
+}
+
+/* Lo que no quepa se corta con puntos suspensivos, sin pasar a otra línea. */
+.status-bar__item {
+  flex: 0 1 auto;
+}
+
+.status-bar__video {
+  flex: 1 1 0;
+}
+
+.status-bar--warning {
+  flex-wrap: wrap;
+}
+
+/* En el móvil no cabe todo: la versión ya está al pie de las portadas. */
+@media (max-width: 599.98px) {
+  .status-bar > .status-bar__item:last-child {
+    display: none;
+  }
+}
+
+/* Si no se puede guardar, el aviso entero, aunque ocupe dos líneas. */
+.status-bar--warning .status-bar__item--warning {
+  flex: 1 1 16rem;
+  padding: var(--space-1) 0;
+  white-space: normal;
+}
+
+.status-bar .button--plain {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* ── Portadas ────────────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * Las dos portadas, la de la web y la del ejecutable, con los botones en el centro de lo que deja la
+ * cabecera y la versión abajo.
+ */
+#app:has(.home-view, .disputed-view),
+#app:has(.home-view, .disputed-view) > main,
+.home-view,
+.disputed-view {
+  display: flex;
+  flex-direction: column;
+}
+
+#app:has(.home-view, .disputed-view) {
+  min-height: 100dvh;
+}
+
+#app:has(.home-view, .disputed-view) > main,
+.home-view,
+.disputed-view {
+  flex: 1;
+}
+
+/*
+ * Botones de la portada y de partidos disputados. En el móvil van uno bajo otro, cada panel pegado
+ * al suyo; en pantallas anchas van en fila y el panel abierto ocupa todo el ancho. El botón abierto
+ * y su panel comparten el color tintado para verse como un solo bloque.
+ */
+.menu {
+  --tint: color-mix(in srgb, var(--accent) 15%, var(--bg-surface));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-3);
+  width: 100%;
+  max-width: 30rem;
+  margin: auto;
+}
+
+.menu > button,
+.menu > .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 3.5rem;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--tint);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: transform var(--ease-out);
+}
+
+.menu > .button--filled {
+  min-height: 4.5rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 1.1875rem;
+  box-shadow: var(--shadow-card);
+}
+
+.menu > button:active,
+.menu > .button:active {
+  transform: scale(var(--press-scale));
+}
+
+.menu > button[aria-expanded]::after {
+  content: '▾';
+  content: '▾' / '';
+  font-size: 0.8em;
+}
+
+.menu > button[aria-expanded='true'] {
+  margin-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  /* Pegado a su panel, encogerlo lo despegaría. */
+  transform: none;
+}
+
+.menu > button[aria-expanded='true']::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.menu > .panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--tint);
+}
+
+/*
+ * Lo que hay dentro de los paneles (importar, seguir y la lista de proyectos), con lo justo para
+ * verse con el nuevo aspecto. La lista de proyectos y la importación se rehacen en el grupo 6.
+ */
+.menu .panel h3 {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+
+.menu .panel p {
+  margin: 0;
+}
+
+.menu .panel .form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.menu .panel .form label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.menu .panel label > span:first-child {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.menu .panel input:not([type='checkbox'], [type='radio'], [type='file']) {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  transition: box-shadow var(--ease-out);
+}
+
+.menu .panel .card input:not([type='checkbox'], [type='radio'], [type='file']) {
+  background: var(--bg-surface-secondary);
+}
+
+.menu .panel input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.menu .panel input:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.menu .panel input[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--status-live);
+}
+
+.menu .panel input[type='file'] {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.menu .panel input[type='radio'],
+.menu .panel input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+.menu .panel button,
+.menu .panel .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform var(--ease-out),
+    opacity var(--ease-out);
+}
+
+.menu .panel button:active:not(:disabled),
+.menu .panel .button:active {
+  transform: scale(var(--press-scale));
+}
+
+.menu .panel button:disabled {
+  opacity: 0.4;
+}
+
+.menu .panel .primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.menu .panel .danger {
+  color: var(--status-live);
+}
+
+.menu .panel fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu .panel legend {
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.menu .panel .choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+}
+
+.menu .panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.menu .panel .actions.centered {
+  justify-content: center;
+}
+
+.menu .panel .project-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu .panel .card {
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+
+.menu .panel .card .actions button,
+.menu .panel .card .actions .button {
+  background: var(--bg-surface-secondary);
+}
+
+.menu .panel .card .actions .primary {
+  background: var(--accent);
+}
+
+.menu .panel .muted {
+  color: var(--text-secondary);
+}
+
+.menu .panel .card .muted {
+  margin-top: var(--space-1);
+  font-size: var(--font-note);
+}
+
+.menu .panel .notice {
+  color: var(--status-warning);
+}
+
+.menu .panel .error,
+.menu .panel .error p {
+  margin: 0;
+  color: var(--status-live);
+}
+
+.menu .panel .empty {
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Vacíos siguen en el árbol, para que los lectores de pantalla anuncien el texto al aparecer. */
+.menu .panel p:empty {
+  position: absolute;
+}
+
+.menu .panel > .form + .form {
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.version {
+  margin: var(--space-6) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .menu {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+  }
+
+  /* La portada de la web solo tiene dos: no se estiran hasta los bordes. */
+  .menu.home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 40rem;
+  }
+
+  .menu > button,
+  .menu > .button {
+    grid-row: 1;
+    min-height: 7rem;
+    font-size: 1.1875rem;
+  }
+
+  .menu > .button--filled {
+    min-height: 7rem;
+    font-size: 1.375rem;
+  }
+
+  .menu > .panel {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    /* En fila, el panel solo toca al botón abierto: el resto de su borde superior se redondea. */
+    border-radius: var(--radius-card);
+  }
+
+  /* El del último botón queda bajo su esquina derecha. Ningún botón desplegable va el primero. */
+  .menu > .panel:last-child {
+    border-top-right-radius: 0;
+  }
+
+  .menu .panel > :not(.form) {
+    grid-column: 1 / -1;
+  }
+
+  .menu .panel > .form:only-child {
+    justify-self: center;
+    width: min(100%, 30rem);
+  }
+
+  .menu .panel > .form + .form {
+    padding: 0 0 0 var(--space-4);
+    border-top: 0;
+    border-left: var(--hairline) solid var(--separator);
+  }
+
+  .menu .panel .project-list {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+}

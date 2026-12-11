@@ -21,9 +21,9 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 4. Shell principal
 
-- [ ] 4.1 Cabecera `.glass-bar` fija con logotipo y «Marcador» enlazando a la portada, y nombre y acciones del proyecto; navegación de secciones como segmentado desplazable con `aria-current`, sin cambiar `routes.ts`; verificar con `routes.test.ts` y navegando por todas las secciones con atrás y adelante
-- [ ] 4.2 Barra de estado de D7: guardado (sustituye a `save-warning`), progreso del vídeo en el `.exe` desde cualquier sección y versión; verificar provocando un fallo de guardado y generando un vídeo mientras se cambia de sección
-- [ ] 4.3 Portada de la web y partidos disputados con los nuevos botones y bloques desplegados (`app-home`); verificar todos los escenarios de `app-home` a 375 y 1280 px, en claro y oscuro, y en el `.exe`
+- [x] 4.1 Cabecera `.glass-bar` fija con logotipo y «Marcador» enlazando a la portada, y nombre y acciones del proyecto; navegación de secciones como segmentado desplazable con `aria-current`, sin cambiar `routes.ts`; verificar con `routes.test.ts` y navegando por todas las secciones con atrás y adelante
+- [x] 4.2 Barra de estado de D7: guardado (sustituye a `save-warning`), progreso del vídeo en el `.exe` desde cualquier sección y versión; verificar provocando un fallo de guardado y generando un vídeo mientras se cambia de sección
+- [x] 4.3 Portada de la web y partidos disputados con los nuevos botones y bloques desplegados (`app-home`); verificar todos los escenarios de `app-home` a 375 y 1280 px, en claro y oscuro, y en el `.exe`
 
 ## 5. Consola de control y escenario
 

@@ -77,9 +77,11 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera.
 
 | Elemento | Función |
 |---|---|
-| **Anotar un partido en directo** | Abre el formulario de un partido nuevo |
-| **Seguir un partido** | Despliega el campo **Código del partido** y el botón **Seguir**. No distingue mayúsculas |
+| **Anotar un partido en directo** | Botón azul relleno, el que más destaca. Abre el formulario de un partido nuevo |
+| **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** y el botón **Seguir**. No distingue mayúsculas |
 | Pie | Versión de la aplicación |
+
+La portada sigue el tema claro u oscuro del sistema. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
 
 En una pantalla ancha los dos botones se colocan en paralelo:
 
@@ -208,20 +210,28 @@ Los tres ofrecen **Volver al inicio**.
 ![Ventana principal](capturas/exe-00-ventana-principal.png)
 
 - Una sola ventana, titulada **Marcador**, de 1280 × 860 al abrir y como mínimo 400 × 500. Abrir el programa otra vez trae al frente la que ya está.
-- Dentro de un proyecto, la cabecera tiene:
+- La cabecera es translúcida y se queda fija arriba al desplazarse. Dentro de un proyecto tiene:
 
 | Elemento | Función |
 |---|---|
-| **Marcador** (logotipo) | Vuelve al inicio |
-| Nombre del partido y **lápiz** | Cambia el nombre allí mismo: Intro guarda, Esc cancela; un nombre vacío no se admite |
+| **Marcador** (logotipo), a la izquierda | Vuelve al inicio |
+| Nombre del partido y **lápiz**, a la derecha | Cambia el nombre allí mismo: Intro guarda, Esc cancela; un nombre vacío no se admite |
 | **‹ Volver** | Vuelve al inicio |
-| Pestañas | **Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo**. Se puede pasar de una a otra en cualquier orden |
+| Secciones | **Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo**, como un control segmentado bajo el nombre, con la actual resaltada. Se puede pasar de una a otra en cualquier orden. Si la ventana es estrecha, se desplaza en horizontal hasta la sección actual |
+
+- Al pie de las pantallas de un proyecto, una **barra de estado** discreta muestra:
+
+| Elemento | Qué dice |
+|---|---|
+| Guardado | **Guardado**, **Guardando…** o, en un proyecto nuevo que aún no se ha cambiado, **Sin cambios** |
+| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo** |
+| Versión | A la derecha, con su fecha. En ventanas de menos de 600 px de ancho no se muestra |
 
 ![Edición del nombre en la cabecera](capturas/exe-09-cabecera-editar-nombre.png)
 
 - **Todo se guarda solo.** No hay botón de guardar. Los valores no válidos se explican y se conserva el anterior.
 
-Si no se puede escribir en el disco, aparece una franja con **Reintentar**, y al cerrar se pide confirmación:
+Si no se puede escribir en el disco, la barra de estado lo dice en naranja («No se han podido guardar los últimos cambios. Exporta el proyecto para no perderlos.») con **Reintentar**, y al cerrar se pide confirmación:
 
 | No se puede guardar | Cerrar con cambios sin guardar |
 |---|---|
@@ -229,7 +239,7 @@ Si no se puede escribir en el disco, aparece una franja con **Reintentar**, y al
 
 ### 4.2 Inicio
 
-Es la portada del programa. Sus tres botones despliegan su contenido debajo, de uno en uno. Al pie se ve la versión y su fecha.
+Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Importar proyecto** y **Abrir proyecto existente**, azul claro, despliegan su contenido pegado a ellos y en su mismo color, de uno en uno. En una ventana ancha los tres van en fila y lo desplegado ocupa todo el ancho. Al pie se ve la versión y su fecha. Sigue el tema claro u oscuro del sistema.
 
 ![Inicio](capturas/exe-01-inicio.png)
 
@@ -567,7 +577,7 @@ La alineación activada pero vacía solo se avisa encima del botón, sin pedir c
 | ![Generando el vídeo](capturas/exe-32-video-generando.png) | ![Vídeo terminado](capturas/exe-34-video-terminado.png) |
 
 - Se ven el avance y el tiempo restante, y se puede **Cancelar** (no queda ningún archivo a medias).
-- Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo.
+- Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo. El avance sigue a la vista en la barra de estado.
 - Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
 - Cerrar el programa mientras genera pide confirmación:
 
@@ -629,7 +639,8 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
-| Pulsar como en una aplicación | Los botones y las pestañas no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
+| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. Las demás pantallas se ven de momento con el tema oscuro anterior |
+| Pulsar como en una aplicación | Los botones y las secciones no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
 | Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema. En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 
 Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).
