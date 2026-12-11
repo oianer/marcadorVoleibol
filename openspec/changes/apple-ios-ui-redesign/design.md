@@ -62,7 +62,7 @@ Tres hojas nuevas, importadas en este orden desde `main.ts`, antes que las de ca
 
 Comunes: `--radius-card: 18px`, `--radius-control: 11px`, `--radius-pill: 9999px`, `--spring-transition: 320ms cubic-bezier(0.34, 1.36, 0.64, 1)`, `--ease-out: 200ms cubic-bezier(0.25, 0.1, 0.25, 1)`, `--tap-min: 44px`, `--hairline: 0.5px` y una escala de espaciado `--space-1…6` (4, 8, 12, 16, 24, 32 px).
 
-**Tema:** `:root` declara `color-scheme: light dark` y los valores claros; `@media (prefers-color-scheme: dark)` redefine los oscuros. WebView2 sigue el tema de Windows, así que el `.exe` y el navegador en el mismo equipo se ven igual. Las pantallas de anotar y seguir, y el escenario de vista previa (D6), son siempre oscuros (`color-scheme: dark` en su contenedor): el marcador se lee mejor sobre negro y es lo que se ve en el pabellón.
+**Tema:** `:root` declara `color-scheme: light dark` y los valores claros; `@media (prefers-color-scheme: dark)` redefine los oscuros. WebView2 sigue el tema de Windows, así que el `.exe` y el navegador en el mismo equipo se ven igual. El escenario de vista previa (D6) es siempre oscuro (`color-scheme: dark` en su contenedor). Anotar y seguir también lo eran; desde `live-scoring-console-v2` (su D5) son claras por defecto, con un botón para pasarlas a oscuro.
 
 **Marca:** el acento pasa del ámbar a un azul sobrio, menos saturado que el del sistema (`#007AFF`), que en los botones grandes resultaba demasiado eléctrico. El logotipo de Rotamos se mantiene sobre su círculo claro. En la portada, «Anotar un partido en directo» es el botón relleno de acento y «Seguir un partido» el tintado (acento al 15 %), lo que mantiene dos colores distintos y armónicos con el de anotar como el que más destaca.
 
@@ -101,6 +101,8 @@ Cada componente se apoya en un elemento HTML nativo con su rol: el aspecto nunca
 - Anotar y seguir siguen sin cabecera (`app-home`), con su enlace propio a la portada.
 
 ### D6. Consola del marcador y escenario de vista previa
+
+> El tema y la disposición de la pantalla de anotar los sustituye `live-scoring-console-v2` (D5, D6 y D7). El escenario sigue como se describe aquí.
 
 - **Escenario** (`.stage`): contenedor de la vista previa del diseño, del reproductor de «Marcador» y de la presentación. Fondo `#111113`, cuadrícula de transparencia de 16 px en `#1A1A1D` dibujada con `background-image: conic-gradient(...)`, radio `--radius-card`. Encima, a la izquierda, una píldora flotante translúcida: «EN DIRECTO» con punto `--status-live` cuando el proyecto procede de un partido en directo que sigue abierto en la nube, y «LOCAL» en el resto de casos. La píldora indica de dónde viene el partido, no el envío: respeta que, mientras el envío funcione, no se muestre aviso sobre él (`live-scoring`).
 - **Pantalla de anotar** (móvil en horizontal, `live-scoring`): una zona por equipo que ocupa la mitad de la pantalla, con su color, el nombre en 700 y los puntos a gran tamaño en cifras tabulares; toda la zona es el botón de sumar punto, con `:active` a escala 0,97 y respuesta inmediata (sin esperar a la red, como ya hace `LiveMatchKeeper`). Deshacer, tiempo muerto y saque, en una barra inferior de botones de al menos 44 px, separados entre sí al menos 8 px para evitar toques erróneos.

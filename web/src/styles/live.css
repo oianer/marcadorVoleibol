@@ -1,6 +1,7 @@
 /*
  * Pantalla de anotar (D6 y D7): ocupa todo el móvil y no se desplaza, en horizontal y en vertical.
- * Siempre en oscuro (`.theme-dark`). Cada zona de equipo tiene una cabecera con el nombre y el
+ * En claro u oscuro según lo elegido en el dispositivo (`.theme-light` o `.theme-dark` en `<html>`,
+ * D5). Cada zona de equipo tiene una cabecera con el nombre y el
  * indicador de saque, el área de punto y, debajo, el tiempo muerto: ningún botón va dentro de otro.
  * Los botones miden al menos 44 px y van separados 8 px entre sí, para no pulsar el de al lado.
  */
@@ -9,12 +10,6 @@ main.live-main {
   width: 100%;
   max-width: none;
   padding: 0;
-}
-
-/* Anotar y seguir: también el fondo de la ventana, para que no asome el tema claro alrededor. */
-:root:has(main.live-main) {
-  color-scheme: dark;
-  background: #000000;
 }
 
 /*
@@ -68,18 +63,22 @@ main.live-main {
   justify-self: end;
 }
 
-/* Huecos del botón del tema y de los ajustes. */
-.live-slot {
-  width: var(--tap-min);
-  height: var(--tap-min);
-}
-
-.live-theme-slot {
+/* Luna o sol, en anotar bajo «Volver» y en seguir. */
+.live-theme {
   grid-area: theme;
   justify-self: start;
+  min-width: var(--tap-min);
 }
 
+.live-theme .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* Hueco del botón de los ajustes. */
 .live-settings-slot {
+  width: var(--tap-min);
+  height: var(--tap-min);
   grid-area: settings;
   justify-self: end;
 }
@@ -189,6 +188,13 @@ main.live-main {
 /* Quien saca, con un anillo blanco por dentro. */
 .live-card:has(.live-serve[aria-pressed='true']) {
   box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+/* Sobre claro, el anillo blanco necesita un borde oscuro para no fundirse con el fondo. */
+.theme-light .live-card:has(.live-serve[aria-pressed='true']) {
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    0 0 0 2px var(--text-primary);
 }
 
 .live-card:has(.live-score:active:not(:disabled)) {
@@ -371,6 +377,26 @@ main.live-main {
 .live-actions .live-redo {
   background: color-mix(in srgb, var(--status-success) 15%, transparent);
   color: var(--status-success);
+}
+
+/*
+ * Sobre claro, el verde, el naranja y el rojo del sistema no se leen como texto: se oscurecen. Los
+ * rellenos (tiempo muerto en marcha) se quedan como están.
+ */
+.theme-light .live-actions .live-redo {
+  color: color-mix(in srgb, var(--status-success) 55%, #000000);
+}
+
+.theme-light .live-actions .button--destructive {
+  color: color-mix(in srgb, var(--status-live) 70%, #000000);
+}
+
+.theme-light :is(.live-warning, .live-lost) {
+  color: color-mix(in srgb, var(--status-warning) 55%, #000000);
+}
+
+.theme-light .live-take .error {
+  color: color-mix(in srgb, var(--status-live) 70%, #000000);
 }
 
 .live-offer {

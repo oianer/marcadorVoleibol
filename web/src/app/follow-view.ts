@@ -1,4 +1,5 @@
 import { element } from '../components/element';
+import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
@@ -21,8 +22,9 @@ export function createFollowView(
   cloud: LiveCloudClient = new LiveCloudClient(),
 ): HTMLElement {
   const code = normalizeReadCode(rawCode);
-  // Siempre en oscuro, con cualquier tema del sistema (D2).
-  const root = element('div', { className: 'follow theme-dark' });
+  const root = element('div', { className: 'follow' });
+  // En claro salvo que se haya elegido oscuro, como al anotar (D5).
+  const themeToggle = createLiveThemeToggle(signal);
   if (!code) {
     root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
     return root;
@@ -81,6 +83,7 @@ export function createFollowView(
           { className: 'follow-sets numeric' },
           `Sets ${summary.setsWon.A} – ${summary.setsWon.B}`,
         ),
+        themeToggle,
         element('span', { className: 'follow-status', role: 'status' }),
       ),
       element('p', { className: 'follow-connection', role: 'alert' }),

@@ -9,6 +9,7 @@ import {
   undoIcon,
   volleyballIcon,
 } from '../components/icons';
+import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import {
   addTimeout,
   closeSet,
@@ -51,8 +52,9 @@ export function createLiveView(
   editKey: string | null,
   signal: AbortSignal,
 ): HTMLElement {
-  // Siempre en oscuro, con cualquier tema del sistema (D2).
-  const root = element('div', { className: 'live theme-dark' });
+  const root = element('div', { className: 'live' });
+  // En claro salvo que se haya elegido oscuro (D5), también en los avisos y al tomar el control.
+  const themeToggle = createLiveThemeToggle(signal);
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
   const cloud = new LiveCloudClient();
   const device = deviceId();
@@ -60,7 +62,7 @@ export function createLiveView(
   const score = (match: LiveMatch, notice = '') => {
     const keeper = new LiveMatchKeeper(live, match);
     const sync = new LiveSync(keeper, cloud, device);
-    root.replaceChildren(...mount(keeper, sync, signal, notice));
+    root.replaceChildren(...mount(keeper, sync, themeToggle, signal, notice));
     sync.start(signal);
   };
 
@@ -105,6 +107,7 @@ function notFound(): HTMLElement {
 function mount(
   keeper: LiveMatchKeeper,
   sync: LiveSync,
+  themeToggle: HTMLButtonElement,
   signal: AbortSignal,
   handOver: string,
 ): HTMLElement[] {
@@ -133,10 +136,9 @@ function mount(
     element('span', { className: 'live-label' }, 'Compartir'),
   );
   share.addEventListener('click', () => createShareDialog(keeper, sync));
-  // Huecos del tema (grupo 3) y de los ajustes (grupo 4).
-  const themeSlot = element('div', { className: 'live-slot live-theme-slot' });
+  // Hueco de los ajustes (grupo 4).
   const settingsSlot = element('div', { className: 'live-slot live-settings-slot' });
-  const top = element('div', { className: 'live-top' }, back, themeSlot, result, settingsSlot, share);
+  const top = element('div', { className: 'live-top' }, back, themeToggle, result, settingsSlot, share);
 
   const setLabel = element('h1', { className: 'live-set' });
   const status = element('p', { className: 'live-status', role: 'status' });
