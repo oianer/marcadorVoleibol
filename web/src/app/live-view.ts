@@ -137,11 +137,14 @@ function mount(
     element('span', { className: 'live-label' }, 'Volver'),
   );
   const setsScore = element('strong', { className: 'live-result-score' });
+  // Terminado, en horizontal el título de la ventana de fin de partido va aquí, en lugar del resultado.
+  const finalTitle = element('h1', { className: 'live-result-final' }, 'Partido terminado');
   const result = element(
     'div',
     { className: 'live-result' },
     element('span', { className: 'live-result-label' }, 'Resultado partido'),
     setsScore,
+    finalTitle,
   );
   const share = element(
     'button',
@@ -238,7 +241,7 @@ function mount(
     for (const part of [zones.A.section, zones.B.section, swap]) part.hidden = finished;
     summary.hidden = !finished;
     // La ventana lleva el título y el resultado: sobran los de la cabecera. El recuadro del resultado
-    // conserva su hueco para que los botones de alrededor no se muevan.
+    // conserva su hueco para que los botones de alrededor no se muevan; en horizontal lleva el título.
     setLabel.hidden = finished;
     result.classList.toggle('live-result--gone', finished);
     if (!finished) return;
