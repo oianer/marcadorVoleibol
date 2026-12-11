@@ -167,7 +167,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 1. Al alcanzar el set, se indica quién lo gana y con qué resultado. **Cerrar set** lo confirma; **Deshacer** quita el último punto.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
 3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
-4. Al terminar el partido se indica quién gana y el resultado en sets, con **Deshacer** y **Volver**.
+4. Al terminar el partido, las zonas de los equipos dejan paso al **resumen**: el ganador y el resultado en sets (*Ibaiondo gana 3-1*) y una fila por set con sus puntos, con los del ganador destacados y su nombre. Debajo, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. La cabecera se mantiene, con **Compartir**. En horizontal, el resumen queda a la izquierda y el título y los botones a la derecha.
 
 #### Sin conexión
 

@@ -12,6 +12,7 @@ import {
 } from '../components/icons';
 import { renameDialog, settingsDialog } from '../components/live-settings';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { setResults } from '../components/set-results';
 import { timeoutMarks } from '../components/timeout-marks';
 import {
   addTimeout,
@@ -220,6 +221,21 @@ function mount(
     swap.after(zones[second].section);
   };
 
+  /** Con el partido terminado, ocupa el sitio de las zonas (D9). */
+  const summaryTitle = element('h2', { id: 'live-summary-title' });
+  const summary = element('section', { className: 'live-summary' });
+  summary.setAttribute('aria-labelledby', summaryTitle.id);
+
+  const showSummary = ({ phase, state, results }: LiveView) => {
+    const finished = phase === 'finished';
+    for (const part of [zones.A.section, zones.B.section, swap]) part.hidden = finished;
+    summary.hidden = !finished;
+    if (!finished) return;
+    const winner = state.matchWinner ?? 'A';
+    summaryTitle.textContent = `${teams()[winner].name} gana ${state.setsWon[winner]}-${state.setsWon[other(winner)]}`;
+    summary.replaceChildren(summaryTitle, setResults(results, teams()));
+  };
+
   const bar = element('div', { className: 'live-bar' });
 
   const change = (apply: (match: LiveMatch) => LiveMatch) => {
@@ -311,6 +327,7 @@ function mount(
       score.ariaLabel = `Punto para ${teamName}. Van ${points.textContent}. ${taken} de ${max} tiempos muertos pedidos.`;
     }
     placeZones();
+    showSummary(view);
     bar.replaceChildren(...(lost ? lostControls() : controls(view)));
     showSync();
   };
@@ -446,24 +463,15 @@ function mount(
           close,
         ];
       }
-      case 'finished': {
-        const winner = state.matchWinner ?? 'A';
-        return [
-          element(
-            'p',
-            { className: 'live-offer' },
-            `${teams()[winner].name} gana el partido ${state.setsWon[winner]}-${state.setsWon[other(winner)]}.`,
-          ),
-          history(),
-          element('a', { className: 'button button--filled live-close', href: HOME_HASH }, 'Volver'),
-        ];
-      }
+      // El ganador y los sets van en el resumen; ya no queda nada que rehacer.
+      case 'finished':
+        return [actions(undo(), element('a', { className: 'button button--filled live-close', href: HOME_HASH }, 'Volver'))];
     }
   };
 
   const first = keeper.match.swapped ? zones.B : zones.A;
   const second = keeper.match.swapped ? zones.A : zones.B;
-  const children = [top, setLabel, messages, first.section, swap, second.section, bar, breakDialog];
+  const children = [top, setLabel, messages, first.section, swap, second.section, summary, bar, breakDialog];
   render();
   tick();
   return children;

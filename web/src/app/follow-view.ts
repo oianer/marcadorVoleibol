@@ -1,5 +1,6 @@
 import { element } from '../components/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
+import { setResults } from '../components/set-results';
 import { timeoutMarks } from '../components/timeout-marks';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
@@ -147,22 +148,14 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
 /** Con el partido terminado, el resultado de cada set; mientras se juega, los sets ya cerrados. */
 function bottom(summary: LiveSummary): HTMLElement[] {
   const finished = summary.phase === 'finished';
-  const results = summary.sets.map(({ score, winner }, index) =>
-    element(
-      'li',
-      {},
-      `Set ${index + 1}: ${score.A} – ${score.B}`,
-      element('span', { className: 'muted' }, ` · ${summary.teams[winner].name}`),
-    ),
-  );
-  if (results.length === 0) return [];
+  if (summary.sets.length === 0) return [];
   return [
     element(
       'section',
       { className: 'follow-results', ariaLabel: finished ? 'Resultados por set' : 'Sets terminados' },
       element('h3', {}, finished ? 'Resultado final' : 'Sets terminados'),
       ...(finished ? [finalScore(summary)] : []),
-      element('ul', { className: 'numeric' }, ...results),
+      setResults(summary.sets, summary.teams),
     ),
   ];
 }

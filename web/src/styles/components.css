@@ -845,3 +845,28 @@ dialog .actions > :first-child:not(:only-child) {
     animation: backdrop-in var(--ease-out) both;
   }
 }
+
+/* Resultado de cada set, en seguir y en el resumen de anotar. */
+.set-results {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  list-style: none;
+}
+
+.set-results li {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Divisor sangrado entre filas. */
+.set-results li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--space-4);
+  border-top: var(--hairline) solid var(--separator);
+}
