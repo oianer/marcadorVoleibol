@@ -7,7 +7,7 @@ const EDIT_LABEL = 'Cambiar el nombre del partido';
 /** El nombre del partido en la cabecera, con un lápiz para cambiarlo allí mismo. */
 export function createProjectTitle(store: ProjectStore) {
   const name = element('p', { className: 'project-name' });
-  const input = element('input', { autocomplete: 'off', ariaLabel: 'Nombre del partido', hidden: true });
+  const input = element('input', { className: 'ios-field', autocomplete: 'off', ariaLabel: 'Nombre del partido', hidden: true });
   const edit = element(
     'button',
     { type: 'button', className: 'icon-button', title: EDIT_LABEL, ariaLabel: EDIT_LABEL },

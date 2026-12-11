@@ -9,7 +9,7 @@ export function createHomeView(): HTMLElement {
   const code = element('input', { name: 'code', autocomplete: 'off', autocapitalize: 'characters' });
   const follow = element(
     'form',
-    { className: 'card form' },
+    { className: 'form' },
     field('Código del partido', code),
     element('button', { className: 'primary' }, 'Seguir'),
   );
@@ -27,8 +27,8 @@ export function createHomeView(): HTMLElement {
     element(
       'div',
       { className: 'menu home' },
-      element('a', { className: 'button primary', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
-      ...disclosure('Seguir un partido', [follow], 'tone-follow').nodes,
+      element('a', { className: 'button button--filled', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
+      ...disclosure('Seguir un partido', [follow]).nodes,
     ),
     createVersionLine(null),
   );

@@ -114,7 +114,7 @@ export function createDisputedView(
   void refresh();
 
   // Sin formulario previo: se entra a gestionarlo, y no se guarda hasta que se cambie algo.
-  const create = element('button', { type: 'button' }, 'Nuevo proyecto');
+  const create = element('button', { type: 'button', className: 'button button--filled' }, 'Nuevo proyecto');
   create.addEventListener('click', () => {
     const project = createProject({ name: UNTITLED_NAME });
     store.openNew(project);

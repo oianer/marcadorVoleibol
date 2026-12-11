@@ -146,10 +146,10 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
 5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
 
-Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
+Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto, y el avance sigue a la vista en la barra de abajo; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
 Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
 
 ## Copias de seguridad
 
-Los proyectos se guardan en ese ordenador. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en **Abrir proyecto existente**; se recupera con **Importar proyecto**. El ZIP no incluye el vídeo.
+Los proyectos se guardan en ese ordenador, sin botón de guardar: la barra de abajo dice **Guardado** y, si no se puede escribir en el disco, lo avisa en naranja con **Reintentar**. Para tener una copia o seguir en otro, pulsa **Exportar ZIP** en **Abrir proyecto existente**; se recupera con **Importar proyecto**. El ZIP no incluye el vídeo.

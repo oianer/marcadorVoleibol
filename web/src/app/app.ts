@@ -1,5 +1,6 @@
 import { element } from '../components/element';
 import { createProjectTitle } from '../components/project-title';
+import { createStatusBar } from '../components/status-bar';
 import { APP_NAME } from '../domain/app-info';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
@@ -82,20 +83,25 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     APP_NAME,
   );
   const title = createProjectTitle(store);
-  const back = element('a', { className: 'button', href: DISPUTED_HASH }, '‹ Volver');
+  const back = element('a', { className: 'button button--plain', href: DISPUTED_HASH }, '‹ Volver');
   const projectBar = element('div', { className: 'project-bar' }, ...title.nodes, back);
   const links = SECTIONS.map(({ id, label }) => ({ id, link: element('a', {}, label) }));
-  const sections = element('nav', { ariaLabel: 'Secciones' }, ...links.map(({ link }) => link));
+  // Un control segmentado que se desplaza en horizontal si no cabe; sigue siendo una lista de enlaces.
+  const sections = element(
+    'nav',
+    { className: 'section-nav', ariaLabel: 'Secciones' },
+    ...links.map(({ link }) => link),
+  );
   const main = element('main');
+  const statusBar = createStatusBar(store, context.desktop);
 
   const header = element(
     'header',
-    { className: 'app-header' },
-    element('h1', {}, brand),
-    projectBar,
+    { className: 'app-header glass-bar' },
+    element('div', { className: 'app-header__row' }, element('h1', {}, brand), projectBar),
     sections,
   );
-  root.replaceChildren(header, main);
+  root.replaceChildren(header, main, statusBar.element);
 
   let renders = 0;
   let current: SectionId | null = null;
@@ -115,7 +121,10 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       if (projectId) link.href = projectHash(projectId, id);
       link.ariaCurrent = id === current ? 'page' : null;
     }
+    statusBar.show(projectId !== null);
     showProjectName();
+    // En el móvil no caben todas: se desplaza hasta la actual.
+    links.find(({ id }) => id === current)?.link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
   const render = async () => {
@@ -136,12 +145,17 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     const liveScreen = (route.kind === 'live' || route.kind === 'follow') && context.live !== null;
     header.hidden = liveScreen;
     main.classList.toggle('live-main', liveScreen);
+    main.dataset.section = route.kind === 'project' ? route.section : route.kind;
 
+    main.classList.add('legacy-theme');
     if (route.kind !== 'project') {
       store.close();
       current = null;
       showNavigation(null);
-      main.replaceChildren(createOtherView(route, store, signal, context));
+      const view = createOtherView(route, store, signal, context);
+      // Las pantallas que aún no se han rehecho conservan el tema oscuro anterior (`base.css`).
+      main.classList.toggle('legacy-theme', !view.matches('.home-view, .disputed-view'));
+      main.replaceChildren(view);
       return;
     }
 

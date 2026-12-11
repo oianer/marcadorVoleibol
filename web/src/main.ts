@@ -3,18 +3,17 @@ import './styles/tokens.css';
 import './styles/reset.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/shell.css';
 import './styles/scoreboard.css';
 import './styles/teams.css';
 import './styles/timeline.css';
 import './styles/design.css';
 import './styles/video.css';
 import './styles/player.css';
-import './styles/save-warning.css';
 import './styles/live.css';
 import './styles/follow.css';
 import { startApp } from './app/app';
 import { confirmDialog } from './components/confirm-dialog';
-import { createSaveWarning } from './components/save-warning';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
@@ -58,7 +57,6 @@ async function start(): Promise<void> {
     });
   }
 
-  document.body.prepend(createSaveWarning(store));
   const root = document.querySelector<HTMLDivElement>('#app');
   if (root) startApp(root, store, { desktop, shortcuts, videos, player, live });
 }

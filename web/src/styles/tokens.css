@@ -17,6 +17,8 @@
   --accent: #007aff;
   /* Texto sobre el acento (botones rellenos). */
   --accent-contrast: #ffffff;
+  /* El círculo claro tras el logotipo de Rotamos, en los dos temas: la flecha es azul marino. */
+  --logo-backdrop: #ffffff;
   --status-live: #ff3b30;
   --status-success: #34c759;
   --status-warning: #ff9500;
