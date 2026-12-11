@@ -230,7 +230,7 @@ function mount(
     warning.textContent = keeper.saveFailed
       ? 'No se ha podido guardar en este dispositivo. Sigue anotando: se reintentará con el siguiente cambio.'
       : sync.status === 'rejected'
-        ? 'La nube no acepta este partido: el enlace no es válido o el partido ha caducado. Se sigue guardando en este dispositivo.'
+        ? 'Enlace no válido, o partido caducado'
         : '';
   };
 

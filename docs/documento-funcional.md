@@ -158,7 +158,7 @@ Se sigue anotando y se muestra «Sin conexión». Los cambios quedan guardados y
 Otros avisos de esta pantalla:
 
 - «No se ha podido guardar en este dispositivo…»: se reintenta con el siguiente cambio.
-- «La nube no acepta este partido…»: enlace no válido o partido caducado. Se sigue guardando en el dispositivo.
+- «Enlace no válido, o partido caducado»: la nube no acepta el partido (lo borró por llevar 30 días sin cambios, o el enlace no es el suyo). Se sigue guardando en el dispositivo, pero ya no se envía.
 
 ### 3.4 Compartir el partido
 
