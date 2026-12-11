@@ -63,6 +63,11 @@ function withPreviousSets(): Project {
   return { ...project, designs };
 }
 
+function withFinish(finish: 'flat' | 'broadcast'): Project {
+  const project = sampleProject();
+  return { ...project, designs: project.designs.map((design) => ({ ...design, finish })) };
+}
+
 describe('readPackage', () => {
   it.each([
     ['completo', sampleProject()],
@@ -70,6 +75,7 @@ describe('readPackage', () => {
     ['recién creado', createProject({ name: 'Nuevo' })],
     ['set aislado', isolatedSet()],
     ['con sets anteriores', withPreviousSets()],
+    ['con acabado televisivo', withFinish('broadcast')],
     ['con presentación', presentationProject()],
     ['importado de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: 2 } }],
     ['importado entero de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: null } }],
@@ -86,6 +92,11 @@ describe('readPackage', () => {
     const path = 'designs.0.visible.previousSets';
     const file = await packSetting('design/scoreboard.json', path, undefined);
     expect(await readPackage(file)).toEqual({ ok: true, project: sampleProject() });
+  });
+
+  it('sin el acabado, es plano', async () => {
+    const file = await packSetting('design/scoreboard.json', 'designs.1.finish', undefined);
+    expect(await readPackage(file)).toEqual({ ok: true, project: withFinish('flat') });
   });
 
   it('descarta lo que no conoce', async () => {
@@ -194,6 +205,7 @@ describe('readPackage', () => {
     ['designs.0.nameStyle', 'otro'],
     ['designs.0.visible.timeouts', undefined],
     ['designs.0.visible.previousSets', 1],
+    ['designs.0.finish', 'brillante'],
     ['designs.0.scale', 0],
   ])('design/scoreboard.json con %s = %j', async (path, value) => {
     const error = await errorOf(await packSetting('design/scoreboard.json', path, value));

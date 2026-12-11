@@ -104,9 +104,11 @@ describe('proyectos guardados en el navegador', () => {
     const projects = await new IndexedDbProjectRepository().list();
     expect(projects).toHaveLength(2);
     const expected = expectedProject();
-    // En el navegador no pasan por el validador: el campo falta, que equivale a desactivado.
+    // En el navegador no pasan por el validador: los campos faltan, que equivale a desactivado y
+    // a plano.
     const designs = expected.designs.map((design) => ({
       ...design,
+      finish: undefined,
       visible: { ...design.visible, previousSets: undefined },
     }));
     for (const id of ['uno', 'dos']) expect(projects).toContainEqual({ ...expected, id, designs });

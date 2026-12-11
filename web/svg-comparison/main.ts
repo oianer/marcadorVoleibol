@@ -19,7 +19,7 @@ let columnWidth = 0;
 
 for (const fontFamily of FONT_FAMILIES) {
   for (const layout of ['horizontal', 'compact'] as const) {
-    for (const variant of ['normal', 'adorned', 'timeout', 'sets', 'end'] as const) {
+    for (const variant of ['normal', 'flat', 'adorned', 'timeout', 'sets', 'end'] as const) {
       const adorned = variant === 'adorned';
       // Con el máximo de marcas y el letrero encima.
       const inTimeout = variant === 'timeout';
@@ -27,11 +27,14 @@ for (const fontFamily of FONT_FAMILIES) {
       const withSets = variant === 'sets';
       // Con el partido terminado y los sets ganados ocultos.
       const ended = variant === 'end';
+      // Los diseños nuevos llevan el acabado televisivo; este, el de antes.
+      const flat = variant === 'flat';
       const base = createDesign('');
       const design = {
         ...base,
         layout,
         fontFamily,
+        ...(flat && { finish: 'flat' as const }),
         ...(adorned && {
           useTeamColors: false,
           opacity: 0.8,

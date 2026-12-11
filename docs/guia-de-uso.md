@@ -128,7 +128,8 @@ La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en q
 - **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
 - **Se muestra**: activa solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
 - **Resultado de los sets anteriores**, también en **Se muestra**, está desactivado de partida. Añade los puntos de cada set ya terminado, con los del ganador en un recuadro: en columnas en el apilado y en una franja inferior en el horizontal. Un set se añade al empezar el siguiente y el último, al terminar el partido. Si el vídeo empieza en el 2.º set o más tarde, escribe en **Sets** cómo quedaron los anteriores, con **Con sus resultados**; si solo indicas cuántos ganó cada equipo, no pueden salir.
-- También puedes cambiar colores, tipografía, tamaños, acabado y **Escala**.
+- **Acabado**, en **Apariencia**: **Televisivo**, el de partida, da a las placas un brillo arriba y un filete fino, y pone los nombres en mayúsculas; **Plano** las deja lisas. Los diseños creados antes de existir este ajuste son planos.
+- También puedes cambiar colores, tipografía, tamaños, la caja (opacidad, esquinas, separación y borde) y **Escala**.
 
 Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y la **Distancia al borde**. Al soltarlo cerca del centro, queda centrado.
 

@@ -120,10 +120,12 @@ export function sampleProject(): Project {
     ],
     overlay: { start: 'first_set_start', endMs: 55_000 },
     designs: [
-      { ...createDesign('Marcador'), id: uuid(0xd1) },
+      { ...createDesign('Marcador'), id: uuid(0xd1), finish: 'flat' },
       {
         ...createDesign('Compacto'),
         id: uuid(0xd2),
+        // Las muestras se dibujan como antes de existir el acabado televisivo.
+        finish: 'flat',
         layout: 'compact',
         nameStyle: 'abbreviation',
         opacity: 0.9,
@@ -188,6 +190,7 @@ export function lastSetProject(): Project {
   const design = {
     ...base,
     id: uuid(0xd3),
+    finish: 'flat' as const,
     layout: 'compact' as const,
     nameStyle: 'abbreviation' as const,
     visible: { ...base.visible, previousSets: true },

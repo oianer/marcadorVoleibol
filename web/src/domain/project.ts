@@ -225,6 +225,9 @@ export type Anchor = `${VerticalAnchor}-${HorizontalAnchor}`;
 export type NameStyle = 'full' | 'short' | 'abbreviation';
 
 /** Medidas en unidades de diseño: el lado corto del vídeo mide 1080 (D8). */
+/** `flat`: placas lisas. `broadcast`: con brillo, filete y nombres en mayúsculas (D8). */
+export type Finish = 'flat' | 'broadcast';
+
 export interface ScoreboardDesign {
   readonly id: string;
   readonly name: string;
@@ -259,6 +262,8 @@ export interface ScoreboardDesign {
   readonly border: { readonly width: number; readonly color: Color };
   readonly radius: number;
   readonly gap: number;
+  /** Falta en lo que se guardó antes de existir: vale `flat`. */
+  readonly finish?: Finish;
   /** Distancias al borde, de 0 a 100, en porcentaje del ancho y del alto del vídeo. */
   readonly position: {
     readonly anchor: Anchor;

@@ -355,6 +355,7 @@ const design = object<ScoreboardDesign>({
   border: object<ScoreboardDesign['border']>({ width: measure, color }),
   radius: measure,
   gap: measure,
+  finish: optional(oneOf('flat', 'broadcast'), 'flat'),
   position: object<ScoreboardDesign['position']>({ anchor, offsetX: percent, offsetY: percent }),
   scale: number(0.01, 100),
 });
