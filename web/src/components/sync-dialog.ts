@@ -40,7 +40,7 @@ export function syncDialog({
     ],
     'all',
   );
-  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
+  const cancel = element('button', { type: 'button', className: 'button button--tinted' }, 'Cancelar');
   const form = element(
     'form',
     { className: 'form', noValidate: true },

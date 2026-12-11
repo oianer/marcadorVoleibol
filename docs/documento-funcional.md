@@ -130,19 +130,19 @@ Confirmación para eliminar un partido:
 
 | Zona | Contenido y función |
 |---|---|
-| **‹ Volver** | Vuelve a la portada. El partido queda guardado |
+| **‹ Volver** | Vuelve a la portada. El partido queda guardado. Como **Compartir**, el sol o la luna y los ajustes, es un botón, un recuadro de esquinas redondeadas con fondo gris suave: al pasar el ratón por encima el fondo se oscurece y al pulsarlo se oscurece más y se encoge un poco |
 | **Resultado partido** | Sets ganados por cada equipo, cada cifra en un recuadro del color de su equipo y en el mismo orden que las zonas |
 | **Compartir** | Abre el diálogo de [compartir](#34-compartir-el-partido) |
-| Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro |
-| Ruedecita | Bajo **Compartir**. Abre los [ajustes del partido](#ajustes-y-nombres) |
+| Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro. Queda centrado en vertical entre **Volver** y el recuadro de puntos del primer equipo, con avisos o sin ellos |
+| Ruedecita | Bajo **Compartir**, centrada en vertical como la luna o el sol. Abre los [ajustes del partido](#ajustes-y-nombres) |
 | Título | *En curso: Set N* o *Set N terminado*, en la fila de debajo; al acabar, **Partido terminado** pasa a la ventana de fin de partido |
 | Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, rellena en el equipo que saca (esa zona lleva además un borde, que en claro se rodea de una línea negra). La pastilla y el borde son blancos sobre un color oscuro y negros sobre uno claro (blanco, amarillo…), como el nombre y los puntos. Los puntos quedan en el centro de la zona, a lo ancho y a lo alto, y debajo las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
 | Nombre del equipo | Al tocar el nombre escrito se puede [cambiar](#ajustes-y-nombres); el hueco que queda a su derecha no hace nada |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
-| **Deshacer** | En rojo. Quita el último cambio; se puede repetir |
-| **Rehacer** | En verde, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
+| **Deshacer** | En rojo, con un fondo rojo suave y un borde rojo vivo, que lo distinguen también en oscuro y con el botón desactivado (entonces el texto y el fondo se ven más tenues, el borde no). Quita el último cambio; se puede repetir |
+| **Rehacer** | En verde, con fondo verde suave y borde verde vivo, junto a **Deshacer**. Devuelve lo deshecho, uno a uno y con su hora original. Se desactiva al anotar algo nuevo |
 
 **En vertical**, los equipos van uno encima del otro. **En horizontal**, a toda la altura a izquierda y derecha; arriba, una franja fina con **Volver**, la luna o el sol, el resultado en sets, los ajustes y **Compartir**, solo con iconos, y en una columna central el título, el intercambiar, **Deshacer**, **Rehacer**, **Cerrar set** cuando toca y los avisos. En el ordenador, la disposición vertical, centrada y de tamaño contenido. En ningún caso hace falta desplazarse.
 
@@ -175,7 +175,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 |---|---|---|---|
 | <img src="capturas/web-09-anotar-set-ganado.png" width="200" alt="Set ganado"> | <img src="capturas/web-10-dialogo-descanso.png" width="200" alt="Cuenta atrás del descanso"> | <img src="capturas/web-11-anotar-quien-saca.png" width="200" alt="Entre sets"> | <img src="capturas/web-14-anotar-partido-terminado.png" width="200" alt="Partido terminado"> |
 
-1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»). **Sí** lo cierra. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
+1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»). **Sí** lo cierra. **No**, como el **Cancelar** del resto de diálogos, es un botón con fondo azul suave, no un texto suelto. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos). Se puede cerrar y no vuelve a salir.
 3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
 4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: el título **Partido terminado** y, debajo, dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas**, que abre la [pantalla de estadísticas](#estadísticas-del-partido), y **Compartir**, que abre el [menú «Compartir»](#compartir-imagen-pdf-e-historial). En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. De la cabecera desaparece el recuadro **Resultado partido**, que ya está en la ventana; el resto se mantiene, con su **Compartir**. En horizontal, la ventana queda a la izquierda y **Deshacer** y **Volver** a la derecha.
@@ -725,6 +725,6 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
 | Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar y seguir, que son claras mientras no se elija oscuro, y el escenario, que es siempre oscuro. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
 | Pulsar como en una aplicación | Los botones y las secciones no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
-| Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema (al anotar y al seguir, el de la pantalla). En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
+| Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema (al anotar y al seguir, el de la pantalla). En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» (o «No»), con fondo azul suave, va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 
 Para el uso paso a paso, ver la [guía de uso](guia-de-uso.md) y los [problemas frecuentes](problemas-frecuentes.md).

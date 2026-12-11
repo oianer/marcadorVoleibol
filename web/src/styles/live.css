@@ -63,9 +63,36 @@ main.live-main {
   justify-self: end;
 }
 
-/* Luna o sol, en anotar bajo «Volver» y en seguir. */
+/*
+ * Botones de la cabecera (D1): «Volver», el tema, los ajustes y «Compartir» llevan un fondo suave
+ * permanente, porque en un móvil no hay «pasar por encima». Recuadro de esquinas redondeadas, no
+ * cápsula; con solo el icono, un cuadrado.
+ */
+.live-top-button {
+  background: var(--bg-surface-secondary);
+  border-radius: var(--radius-control);
+}
+
+@media (hover: hover) {
+  .live-top .live-top-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--bg-surface-secondary), var(--text-primary) 8%);
+  }
+}
+
+.live-top .live-top-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--bg-surface-secondary), var(--text-primary) 16%);
+  opacity: 1;
+}
+
+/*
+ * Luna o sol, en anotar bajo «Volver» y en seguir. En anotar (D2) ocupa la fila del set y la de los
+ * avisos, y se centra en ese hueco: queda a la misma distancia de «Volver» que del recuadro de
+ * puntos, con avisos o sin ellos. Lo mismo hacen los ajustes, bajo «Compartir».
+ */
 .live-theme {
   grid-area: theme;
+  grid-row: 2 / 4;
+  align-self: center;
   justify-self: start;
   min-width: var(--tap-min);
 }
@@ -77,6 +104,8 @@ main.live-main {
 
 .live-settings-button {
   grid-area: settings;
+  grid-row: 2 / 4;
+  align-self: center;
   justify-self: end;
 }
 
@@ -143,6 +172,9 @@ main.live-main {
 .live-set {
   grid-area: set;
   align-self: center;
+  display: grid;
+  align-content: center;
+  min-height: var(--tap-min);
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
@@ -159,6 +191,18 @@ main.live-main {
   grid-area: msg;
   display: grid;
   gap: var(--space-1);
+}
+
+/* Sin avisos, el set ocupa el hueco entero y queda a la altura del tema y los ajustes. */
+@media not ((orientation: landscape) and (max-height: 30rem)) {
+  /* Los avisos van entre el tema y los ajustes, que se centran en el hueco que ocupan con ellos. */
+  .live-messages {
+    padding-inline: calc(var(--tap-min) + var(--space-2));
+  }
+
+  .live:has(.live-status:empty):has(.live-warning:empty):has(.live-notice:empty) .live-set {
+    grid-row: 2 / 4;
+  }
 }
 
 .live-status,
@@ -436,22 +480,42 @@ main.live-main {
   padding: 0 var(--space-2);
 }
 
-/* «Rehacer», en verde junto al «Deshacer» rojo. */
+/*
+ * «Deshacer» en rojo y «Rehacer» en verde (D3). `--tone` es el color vivo del sistema y `--tone-text`
+ * el del texto, que sobre claro se oscurece porque el verde y el rojo del sistema no se leen como
+ * texto. Fondo del color al 22 % y un borde del color vivo en los dos temas: con los dos botones
+ * deshabilitados, en oscuro el fondo apenas se ve y el borde es lo que los marca. Deshabilitados
+ * conservan el borde, con el texto y el fondo más tenues, y no se atenúan enteros como los demás.
+ * Los rellenos (tiempo muerto en marcha) se quedan como están.
+ */
 .live-actions .live-redo {
-  background: color-mix(in srgb, var(--status-success) 15%, transparent);
-  color: var(--status-success);
+  --tone: var(--status-success);
+  --tone-text: var(--status-success);
 }
 
-/*
- * Sobre claro, el verde, el naranja y el rojo del sistema no se leen como texto: se oscurecen. Los
- * rellenos (tiempo muerto en marcha) se quedan como están.
- */
+.live-actions .button--destructive {
+  --tone: var(--status-live);
+  --tone-text: var(--status-live);
+}
+
 .theme-light .live-actions .live-redo {
-  color: color-mix(in srgb, var(--status-success) 55%, #000000);
+  --tone-text: color-mix(in srgb, var(--status-success) 55%, #000000);
 }
 
 .theme-light .live-actions .button--destructive {
-  color: color-mix(in srgb, var(--status-live) 70%, #000000);
+  --tone-text: color-mix(in srgb, var(--status-live) 70%, #000000);
+}
+
+.live-actions :is(.live-redo, .button--destructive) {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone-text);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+}
+
+.live-actions :is(.live-redo, .button--destructive):disabled {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: color-mix(in srgb, var(--tone-text) 55%, transparent);
+  opacity: 1;
 }
 
 .theme-light :is(.live-warning, .live-lost) {
@@ -596,6 +660,7 @@ main.live-main {
   }
 
   .live-set {
+    min-height: 0;
     font-size: 0.95rem;
   }
 

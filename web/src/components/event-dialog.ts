@@ -108,7 +108,7 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
     }
   };
 
-  const cancel = element('button', { type: 'button', className: 'button button--plain' }, 'Cancelar');
+  const cancel = element('button', { type: 'button', className: 'button button--tinted' }, 'Cancelar');
   const typeField = field('Tipo', type);
   typeField.hidden = drafts.length === 1;
   const form = element(

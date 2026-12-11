@@ -132,7 +132,7 @@ function mount(
   // lectores de pantalla.
   const back = element(
     'a',
-    { className: 'button button--plain live-back', href: HOME_HASH },
+    { className: 'button button--plain live-top-button live-back', href: HOME_HASH },
     backIcon(),
     element('span', { className: 'live-label' }, 'Volver'),
   );
@@ -145,20 +145,21 @@ function mount(
   );
   const share = element(
     'button',
-    { type: 'button', className: 'button button--plain live-share' },
+    { type: 'button', className: 'button button--plain live-top-button live-share' },
     shareIcon(),
     element('span', { className: 'live-label' }, 'Compartir'),
   );
   share.addEventListener('click', () => createShareDialog(keeper, sync));
   const settings = element(
     'button',
-    { type: 'button', className: 'button button--plain live-settings-button', ariaLabel: 'Ajustes del partido' },
+    { type: 'button', className: 'button button--plain live-top-button live-settings-button', ariaLabel: 'Ajustes del partido' },
     gearIcon(),
   );
   settings.addEventListener('click', async () => {
     const saved = await settingsDialog(keeper.match, signal);
     if (saved) change((match) => applySettings(match, saved.settings, saved.overshoot));
   });
+  themeToggle.classList.add('live-top-button');
   const top = element('div', { className: 'live-top' }, back, themeToggle, result, settings, share);
 
   const setLabel = element('h1', { className: 'live-set' });
