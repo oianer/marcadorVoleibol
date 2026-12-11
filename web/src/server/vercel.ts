@@ -44,6 +44,9 @@ export const createMatch = route((api, request) => api.createMatch(request));
 export const sendMatch = route((api, request) =>
   api.sendMatch(request, param(request, /^\/api\/matches\/([^/]+)\/?$/)),
 );
+export const deleteMatch = route((api, request) =>
+  api.deleteMatch(request, param(request, /^\/api\/matches\/([^/]+)\/?$/)),
+);
 export const takeControl = route((api, request) =>
   api.takeControl(request, param(request, /^\/api\/matches\/([^/]+)\/control\/?$/)),
 );

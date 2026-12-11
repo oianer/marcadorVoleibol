@@ -10,6 +10,8 @@ export const LIMITS = {
   create: { requests: 10, windowMs: 60 * MINUTE },
   /** Leer el resumen o el registro: generoso, para no molestar a quien sigue el partido. */
   read: { requests: 60, windowMs: MINUTE },
+  /** Borrar partidos: los de una temporada de una vez, pero no a ciegas. */
+  delete: { requests: 30, windowMs: 60 * MINUTE },
   /** Códigos que no existen: estricto, para frenar a quien los vaya probando. */
   miss: { requests: 10, windowMs: 10 * MINUTE },
 } as const;

@@ -1,7 +1,7 @@
 // Funciones del marcador en directo (L3, L4, L5, L9), sin depender de Vercel ni de Upstash: reciben
 // una petición y devuelven la respuesta. Las rutas están en `vercel.ts`.
 //
-// Claves de cada partido, todas con la misma caducidad, renovada en cada envío:
+// Claves de cada partido, todas con la misma caducidad, renovada en cada envío, y que se borran juntas:
 // - `live:edit:<id>`: resumen del secreto, dispositivo que anota, código y revisión;
 // - `live:summary:<código>`: el resumen público;
 // - `live:log:<código>`: el registro, para importarlo o seguir anotando tras un relevo.
@@ -172,6 +172,32 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
           ttlSeconds: MATCH_TTL_SECONDS,
         });
         if (saved) return new Response(log, { headers: jsonHeaders('no-store') });
+      }
+      return busy();
+    },
+
+    /**
+     * `DELETE /api/matches/<id>` (D7): solo el dispositivo que tiene el control. Un secreto falso o
+     * un dispositivo sin el control reciben lo mismo que un partido que no existe.
+     */
+    async deleteMatch(request: Request, id: string): Promise<Response> {
+      const body = await readBody(request);
+      const deviceId = isObject(body) ? body.deviceId : undefined;
+      if (!isCloudId(deviceId)) return badRequest();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('delete', clientIp(request)))) return tooManyRequests();
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        const found = await authorize(id, keyHash);
+        if (!found || found.edit.deviceId !== deviceId) return forbidden();
+        const { raw, edit } = found;
+        const deleted = await store.commit({
+          conditions: [{ key: keys.edit(id), expected: raw }],
+          writes: {},
+          deletes: [keys.edit(id), keys.summary(edit.code), keys.log(edit.code)],
+          ttlSeconds: MATCH_TTL_SECONDS,
+        });
+        if (deleted) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
       }
       return busy();
     },

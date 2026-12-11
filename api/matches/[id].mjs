@@ -1,1 +1,1 @@
-export { sendMatch as PUT } from '../_lib/server.mjs';
+export { sendMatch as PUT, deleteMatch as DELETE } from '../_lib/server.mjs';

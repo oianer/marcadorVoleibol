@@ -76,3 +76,35 @@ describe('leer el registro para importarlo', () => {
     expect(await client(() => response).readLog('ABCDEF')).toEqual({ kind: 'unavailable' });
   });
 });
+
+describe('borrar de la nube', () => {
+  it('envía el secreto y el dispositivo', async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    const result = await new LiveCloudClient(async (url, init) => {
+      seen = { url, init };
+      return new Response(null, { status: 204 });
+    }, 'https://volleyscore.test').deleteMatch('id-1', 'secreto', 'dispositivo');
+    expect(result).toEqual({ kind: 'deleted' });
+    expect(seen?.url).toBe('https://volleyscore.test/api/matches/id-1');
+    expect(seen?.init.method).toBe('DELETE');
+    expect(seen?.init.headers).toMatchObject({ 'X-Edit-Key': 'secreto' });
+    expect(JSON.parse(String(seen?.init.body))).toEqual({ deviceId: 'dispositivo' });
+  });
+
+  it('sin el control o sin el partido', async () => {
+    expect(await client(() => new Response('{}', { status: 403 })).deleteMatch('id', 'k', 'd')).toEqual({
+      kind: 'forbidden',
+    });
+  });
+
+  it('sin red', async () => {
+    const result = await client(() => Promise.reject(new TypeError('Failed to fetch'))).deleteMatch('id', 'k', 'd');
+    expect(result).toEqual({ kind: 'offline' });
+  });
+
+  it.each([429, 500, 503])('el servidor responde %i', async (status) => {
+    expect(await client(() => new Response('{}', { status })).deleteMatch('id', 'k', 'd')).toEqual({
+      kind: 'unavailable',
+    });
+  });
+});

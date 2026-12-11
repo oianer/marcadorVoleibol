@@ -61,7 +61,7 @@ export function createFollowView(
       case 'missing':
         root.replaceChildren(
           message(
-            `No encontramos el partido ${code}. Revisa el código: puede que ya no esté disponible, porque los partidos se borran 30 días después de la última vez que se anotan.`,
+            `No encontramos el partido ${code}. Revisa el código: puede que ya no esté disponible, porque los partidos se borran 30 días después de la última vez que se anotan o cuando quien los anota los elimina.`,
           ),
         );
         return;

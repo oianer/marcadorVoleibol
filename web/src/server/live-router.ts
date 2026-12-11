@@ -9,6 +9,11 @@ const ROUTES: readonly {
   { method: 'POST', pattern: /^\/api\/matches\/?$/, handle: (api, request) => api.createMatch(request) },
   { method: 'PUT', pattern: /^\/api\/matches\/([^/]+)\/?$/, handle: (api, r, id) => api.sendMatch(r, id) },
   {
+    method: 'DELETE',
+    pattern: /^\/api\/matches\/([^/]+)\/?$/,
+    handle: (api, request, id) => api.deleteMatch(request, id),
+  },
+  {
     method: 'POST',
     pattern: /^\/api\/matches\/([^/]+)\/control\/?$/,
     handle: (api, request, id) => api.takeControl(request, id),

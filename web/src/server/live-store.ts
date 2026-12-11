@@ -12,13 +12,15 @@ export interface Commit {
   readonly writes: Readonly<Record<string, string>>;
   /** Claves que se conservan como están, renovando su caducidad. */
   readonly renew?: readonly string[];
+  /** Claves que se borran. */
+  readonly deletes?: readonly string[];
   readonly ttlSeconds: number;
 }
 
 export interface LiveStore {
   get(key: string): Promise<string | null>;
   /**
-   * Todo o nada: si se cumplen las condiciones, guarda y renueva, y devuelve `true`. Así dos
+   * Todo o nada: si se cumplen las condiciones, guarda, renueva y borra, y devuelve `true`. Así dos
    * peticiones a la vez (un envío y un relevo) no se pisan.
    */
   commit(commit: Commit): Promise<boolean>;

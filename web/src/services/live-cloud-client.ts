@@ -5,6 +5,7 @@ import {
   toCloudMatch,
   type CloudMatchRecord,
   type CreateMatchRequest,
+  type DeleteMatchRequest,
   type MatchConflict,
   type MatchSaved,
   type SendMatchRequest,
@@ -27,6 +28,16 @@ export type ControlResult =
   | { readonly kind: 'taken'; readonly record: CloudMatchRecord }
   | { readonly kind: 'rejected'; readonly reason: 'forbidden' | 'invalid' }
   | { readonly kind: 'failed' };
+
+/** Borrar de la nube (D7). */
+export type DeleteResult =
+  | { readonly kind: 'deleted' }
+  /** El secreto no vale, el dispositivo no tiene el control o el partido ya no existe: no se sabe cuál. */
+  | { readonly kind: 'forbidden' }
+  /** No ha llegado respuesta: sin conexión. */
+  | { readonly kind: 'offline' }
+  /** Límite de consultas o servidor no disponible. */
+  | { readonly kind: 'unavailable' };
 
 /** Lo que ve quien sigue un partido (L5). */
 export type SummaryResult =
@@ -80,6 +91,15 @@ export class LiveCloudClient {
       return record ? { kind: 'taken', record } : { kind: 'failed' };
     }
     return rejection(response.status) ?? { kind: 'failed' };
+  }
+
+  /** Borra el partido de la nube: su código y su enlace dejan de servir. */
+  async deleteMatch(id: string, editKey: string, deviceId: string): Promise<DeleteResult> {
+    const body: DeleteMatchRequest = { deviceId };
+    const response = await this.#request('DELETE', `/api/matches/${id}`, editKey, body);
+    if (!response) return { kind: 'offline' };
+    if (response.ok) return { kind: 'deleted' };
+    return { kind: response.status === 403 ? 'forbidden' : 'unavailable' };
   }
 
   /** El resumen público de un partido por su código de lectura (L5). Sin credenciales. */

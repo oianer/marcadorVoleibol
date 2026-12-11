@@ -105,13 +105,20 @@ En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
-- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets y el set en juego, o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios, o eliminados) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
   - **Descargar** y **Compartir** son solo un icono (el nombre lo anuncia el lector de pantalla). El archivo es un ZIP de proyecto, «AAAA-MM-DD Local - Visitante.zip», con lo anotado hasta ese momento: equipos, colores, reglas y eventos, sin tiempos de vídeo. El programa de Windows lo importa como cualquier otro ZIP ([4](#4-programa-de-windows)). Funciona sin conexión.
   - **Descargar** lo guarda en el dispositivo, sin más avisos.
   - **Compartir** abre el menú de compartir del sistema con el archivo. Solo aparece en móviles y tabletas cuyo navegador permite compartir archivos. Si el navegador rechaza el ZIP, el archivo se descarga.
+  - **Un partido terminado** muestra, en lugar de **Continuar**, su resultado en sets con un recuadro del color de cada equipo. Al pulsarlo se abre su historial: la ventana de fin de partido, con **Estadísticas** y **Compartir**, la misma que ve quien lo sigue. Su **Compartir** pasa el enlace del historial, no el archivo: en el móvil abre el menú del sistema y en el ordenador lo copia («Enlace de «Local – Visitante» copiado.»). Aparece siempre, y queda apagado si el partido aún no tiene código. **Descargar** sigue guardando el ZIP.
 - **Volver** regresa a la portada.
 
-Eliminar un partido pide confirmación y lo borra del dispositivo:
+**Eliminar** borra el partido de la nube y del dispositivo: su código y su enlace dejan de mostrarlo. Pide confirmación: «¿Eliminar «Local – Visitante»? Dejará de verse con su enlace y se borrará de este dispositivo.».
+
+- Sin conexión no borra nada y avisa: «Hace falta conexión para eliminar «Local – Visitante».». Si la nube no responde, dice «No se ha podido eliminar… Inténtalo más tarde.» y el partido sigue en la lista.
+- Si otro dispositivo tiene el control, solo se puede borrar de este, y la confirmación lo dice: «Lo anota otro dispositivo: «Local – Visitante» se borrará solo de este y seguirá viéndose con su enlace. ¿Eliminarlo?». Si no se sabía aquí (el relevo se tomó sin conexión), se descubre al eliminar y se pregunta eso mismo después de la primera confirmación.
+- Lo puede borrar de la nube solo el dispositivo que tiene el control, con el enlace de edición. Una petición con otro enlace recibe la misma respuesta que un partido que no existe, así que no revela si existe. Cuenta para un límite de 30 borrados por hora desde la misma conexión.
+
+Confirmación para eliminar un partido:
 
 <img src="capturas/web-21-dialogo-eliminar-partido.png" width="280" alt="Confirmación para eliminar un partido">
 

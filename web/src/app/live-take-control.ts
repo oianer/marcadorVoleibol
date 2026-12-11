@@ -60,7 +60,7 @@ export function createTakeControl({
       }
       case 'rejected':
         problem.textContent =
-          'Este enlace no sirve: no es correcto o el partido ya no está disponible (se borran 30 días después del último cambio).';
+          'Este enlace no sirve: no es correcto o el partido ya no está disponible (se borran 30 días después del último cambio o al eliminarlos).';
         return;
       case 'failed':
         problem.textContent = 'No se ha podido conectar. Comprueba la conexión e inténtalo de nuevo.';
