@@ -320,6 +320,16 @@ main[data-section='design'] {
   justify-self: stretch;
 }
 
+/* Sobre el fondo tintado del panel: etiquetas más oscuras que el gris de nota y campos en blanco. */
+.menu > .panel .form label > span:first-child {
+  color: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  font-weight: 600;
+}
+
+.menu > .panel .form input:not([type='file'], [type='checkbox'], [type='radio'], [type='color']) {
+  background: var(--bg-surface);
+}
+
 /* Dentro de una tarjeta, los campos toman el fondo secundario. */
 .project-list {
   display: grid;

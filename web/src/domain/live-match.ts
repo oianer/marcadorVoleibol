@@ -84,25 +84,21 @@ export interface LiveView {
   readonly canUndo: boolean;
 }
 
-/** Lo que falta para poder empezar; lista vacía si se puede. */
-export function validateNewLiveMatch({ teams }: NewLiveMatch): string[] {
-  const label: PerTeam<string> = { A: 'local', B: 'visitante' };
-  return (['A', 'B'] as const)
-    .filter((team) => !teams[team].name.trim())
-    .map((team) => `Falta el nombre del equipo ${label[team]}.`);
-}
+/** Nombres que se usan si se empieza sin escribirlos. */
+export const DEFAULT_TEAM_NAMES: PerTeam<string> = { A: 'Local', B: 'Visitante' };
 
-/** Empieza el set 1 con 0-0 y las reglas por defecto. Lanza un error si falta algún dato. */
+/** Empieza el set 1 con 0-0 y las reglas por defecto. Un nombre vacío pasa a «Local» o «Visitante». */
 export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatch {
-  const errors = validateNewLiveMatch(input);
-  if (errors.length > 0) throw new Error(errors.join(' '));
   const timestamp = now.toISOString();
-  const trim = (team: LiveTeam): LiveTeam => ({ ...team, name: team.name.trim() });
+  const named = (id: TeamId): LiveTeam => {
+    const team = input.teams[id];
+    return { ...team, name: team.name.trim() || DEFAULT_TEAM_NAMES[id] };
+  };
   const match: LiveMatch = {
     id: crypto.randomUUID(),
     createdAt: timestamp,
     updatedAt: timestamp,
-    teams: { A: trim(input.teams.A), B: trim(input.teams.B) },
+    teams: { A: named('A'), B: named('B') },
     bestOf: input.bestOf,
     firstServe: input.firstServe,
     events: [],

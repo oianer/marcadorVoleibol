@@ -442,6 +442,16 @@ main.live-main {
   margin: 0;
 }
 
+/* Los nombres llevan una línea fina del color del foco para que se vea dónde escribir. */
+.ios-row--field > input.live-start__name {
+  padding: 0 var(--space-2);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.ios-row--field > input.live-start__name:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
 /* Partidos anteriores, plegados bajo el formulario del nuevo. */
 .live-matches summary {
   display: flex;

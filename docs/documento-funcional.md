@@ -78,7 +78,7 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 | Elemento | Función |
 |---|---|
 | **Anotar un partido en directo** | Botón azul relleno, el que más destaca. Abre el formulario de un partido nuevo |
-| **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** y el botón **Seguir**. No distingue mayúsculas |
+| **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
 | Pie | Versión de la aplicación |
 
 La portada sigue el tema claro u oscuro del sistema. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
@@ -89,18 +89,18 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 
 ### 3.2 Anotar un partido en directo (formulario)
 
-| Formulario | Validación | Partidos anteriores |
-|---|---|---|
-| <img src="capturas/web-03-anotar-formulario.png" width="250" alt="Formulario de partido nuevo"> | <img src="capturas/web-04-anotar-formulario-avisos.png" width="250" alt="Avisos de nombres obligatorios"> | <img src="capturas/web-20-partidos-anteriores.png" width="250" alt="Lista de partidos anteriores"> |
+| Formulario | Partidos anteriores |
+|---|---|
+| <img src="capturas/web-03-anotar-formulario.png" width="250" alt="Formulario de partido nuevo"> | <img src="capturas/web-20-partidos-anteriores.png" width="250" alt="Lista de partidos anteriores"> |
 
 | Campo | Valores | Por defecto |
 |---|---|---|
-| **Nombre del equipo local / visitante** | Texto, obligatorio | Vacío |
+| **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir | «Local» / «Visitante» |
 | **Color del local / visitante** | Selector de color | Azul / rojo |
 | **Se juega** | Control segmentado: al mejor de 5 o de 3 sets | 5 |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
 
-- **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Si falta un nombre, se avisa junto al campo.
+- **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
 - **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets, el set en juego o «terminado», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». Se puede **Continuar** (o **Abrir**) y **Eliminar**.
 - **Volver** regresa a la portada.

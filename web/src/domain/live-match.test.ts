@@ -16,7 +16,6 @@ import {
   timeoutNeedsConfirmation,
   undoLast,
   unsentChanges,
-  validateNewLiveMatch,
   viewLiveMatch,
   withReadCode,
   type LiveMatch,
@@ -63,10 +62,11 @@ describe('crear', () => {
     expect(match.sent).toBeNull();
   });
 
-  it('rechaza un nombre vacío e indica cuál falta', () => {
-    const teams = { A: { name: '  ', color: '#000000' }, B: { name: 'Ugao', color: '#ffffff' } };
-    expect(validateNewLiveMatch(input({ teams }))).toEqual(['Falta el nombre del equipo local.']);
-    expect(() => createLiveMatch(input({ teams }))).toThrow('local');
+  it('sin nombre, el equipo se llama «Local» o «Visitante»', () => {
+    const teams = { A: { name: '  ', color: '#000000' }, B: { name: '', color: '#ffffff' } };
+    const match = createLiveMatch(input({ teams }));
+    expect(match.teams.A.name).toBe('Local');
+    expect(match.teams.B.name).toBe('Visitante');
   });
 
   it('quita los espacios de los nombres', () => {
