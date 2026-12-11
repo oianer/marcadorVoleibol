@@ -12,9 +12,9 @@ Cada grupo es una incidencia y un PR, con el PR #170 ya fusionado. Todo PR actua
 
 ## 2. Preguntar «¿Cerrar set?»
 
-- [ ] 2.1 Ampliar `choiceDialog` con título y texto de cancelar, sin cambiar los diálogos actuales
-- [ ] 2.2 Abrir la pregunta al ganarse un set (D3); verificar en el navegador los escenarios de «Final de set», incluidos rehacer, recargar y el set que decide el partido
-- [ ] 2.3 Documentación; `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 Ampliar `choiceDialog` con título y texto de cancelar, sin cambiar los diálogos actuales
+- [x] 2.2 Abrir la pregunta al ganarse un set (D3); verificar en el navegador los escenarios de «Final de set», incluidos rehacer, recargar y el set que decide el partido
+- [x] 2.3 Documentación; `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 

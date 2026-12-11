@@ -1,3 +1,4 @@
+import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import {
@@ -330,6 +331,31 @@ function mount(
     showSummary(view);
     bar.replaceChildren(...(lost ? lostControls() : controls(view)));
     showSync();
+    askToClose(view);
+  };
+
+  /** Último evento del partido cuando se preguntó: con «No», no se vuelve a preguntar solo (D3). */
+  let askedAt: string | null = null;
+
+  const askToClose = ({ phase, state }: LiveView) => {
+    if (phase !== 'set_won') {
+      // Al salir de la fase se olvida: rehacer devuelve el mismo evento y hay que preguntar otra vez.
+      askedAt = null;
+      return;
+    }
+    const last = keeper.match.events.at(-1)!.id;
+    if (keeper.match.cloud.lost || askedAt === last) return;
+    askedAt = last;
+    const winner = state.setWinner ?? 'A';
+    const score = state.set!.score;
+    void choiceDialog(
+      `${teams()[winner].name} gana el set ${score[winner]}-${score[other(winner)]}.`,
+      [{ value: 'yes', label: 'Sí', className: 'button--filled' }],
+      { title: '¿Cerrar set?', cancelLabel: 'No', signal },
+    ).then((answer) => {
+      // `change` y `closeSet` no hacen nada si se ha perdido el control o el set ya no está ganado.
+      if (answer === 'yes' && !signal.aborted) change((match) => closeSet(match));
+    });
   };
 
   // Cuentas atrás, solo informativas: la del tiempo muerto en su botón y la del descanso delante.
