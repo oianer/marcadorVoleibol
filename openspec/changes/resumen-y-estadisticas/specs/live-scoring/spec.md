@@ -18,15 +18,7 @@ Cuando el partido termina, la pantalla de anotar MUST mostrar en lugar de las zo
 - **THEN** la ventana desaparece y vuelven las zonas de los equipos
 
 ### Requirement: Estadísticas del partido
-«Estadísticas» MUST abrir la pantalla «Estadísticas» con «Volver» arriba a la izquierda y compartir arriba a la derecha; la fecha, la hora de inicio y la duración total del partido; el resultado con los nombres y sets de cada equipo en sus colores; y, por cada set, su duración, el tanteo final de cada equipo y la cronología punto a punto en dos filas, una por equipo. Cada punto MUST aparecer como el tanteo de quien lo gana, en su fila y en un recuadro de su color, en el orden en que se jugaron. Cada tiempo muerto MUST aparecer como un reloj en la fila del equipo que lo pidió, entre los dos puntos en que se pidió. MUST NOT mostrar más datos.
-
-#### Scenario: Cronología de un set
-- **WHEN** en el set 1 el local gana los 5 primeros puntos y el visitante los 4 siguientes
-- **THEN** la fila del local empieza con 1, 2, 3, 4 y 5, y la del visitante, vacía en esas columnas, sigue con 1, 2, 3 y 4
-
-#### Scenario: Tiempo muerto
-- **WHEN** el visitante pide un tiempo muerto con 14-11 en el set 1
-- **THEN** en la fila del visitante hay un reloj entre el punto que llevó al 14-11 y el siguiente
+«Estadísticas» MUST abrir una pantalla con «Volver» arriba a la izquierda y compartir arriba a la derecha; la fecha, la hora de inicio y la duración total del partido; el resultado en los colores de cada equipo; y, por cada set, su duración, el tanteo final de cada equipo y su cronología. MUST NOT mostrar más datos.
 
 #### Scenario: Duraciones
 - **WHEN** el primer punto del set 1 se anotó a las 11:01:20 y el set se cerró a las 11:26:46
@@ -35,6 +27,17 @@ Cuando el partido termina, la pantalla de anotar MUST mostrar en lugar de las zo
 #### Scenario: Volver
 - **WHEN** se pulsa «Volver» en «Estadísticas»
 - **THEN** se vuelve a la ventana de fin de partido
+
+### Requirement: Cronología de un set
+La cronología de un set MUST tener dos filas, una por equipo. Cada punto MUST aparecer como el tanteo de quien lo gana, en su fila y en un recuadro de su color, en el orden en que se jugaron. Cada tiempo muerto MUST aparecer como un reloj en la fila del equipo que lo pidió, entre los dos puntos en que se pidió.
+
+#### Scenario: Cronología de un set
+- **WHEN** en el set 1 el local gana los 5 primeros puntos y el visitante los 4 siguientes
+- **THEN** la fila del local empieza con 1, 2, 3, 4 y 5, y la del visitante, vacía en esas columnas, sigue con 1, 2, 3 y 4
+
+#### Scenario: Tiempo muerto
+- **WHEN** el visitante pide un tiempo muerto con 14-11 en el set 1
+- **THEN** en la fila del visitante hay un reloj entre el punto que llevó al 14-11 y el siguiente
 
 ### Requirement: Set deslizante
 Cuando la cronología de un set no quepa en la pantalla, MUST poder desplazarse en horizontal con el dedo dejando a la vista los tanteos finales del set, y MUST comportarse igual con el móvil en horizontal y en vertical.

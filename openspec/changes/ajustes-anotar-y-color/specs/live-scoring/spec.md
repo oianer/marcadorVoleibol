@@ -25,7 +25,7 @@ En la cabecera de anotar, «Volver», el cambio de tema, los ajustes y «Compart
 - **THEN** los dos botones se distinguen del fondo y su texto se lee sin esfuerzo
 
 ### Requirement: Elegir el color de un equipo
-Al empezar un partido y en los ajustes del partido, el color de cada equipo MUST elegirse en un selector de la web con estilo iOS: muestras de color, un botón centrado con icono de paleta y «Personalizar» en una sola línea y, separada por una línea, la fila «Color personalizado» con su muestra. «Cancelar» MUST ir a la izquierda en rojo y «Establecer» a la derecha como botón relleno con sombra. La ventana de color personalizado MUST permitir escribir el color en hexadecimal y tener los mismos botones en la misma posición.
+Al empezar un partido y en sus ajustes, el color de cada equipo MUST elegirse en un selector de la web con estilo iOS: muestras, un botón centrado con icono de paleta y «Personalizar» en una línea y, tras un separador, «Color personalizado» con su muestra. «Cancelar» MUST ir a la izquierda en rojo y «Establecer» a la derecha, relleno y con sombra. La ventana de color personalizado MUST admitir el valor hexadecimal, con los mismos botones.
 
 #### Scenario: Elegir una muestra
 - **WHEN** se toca la muestra roja y «Establecer»
