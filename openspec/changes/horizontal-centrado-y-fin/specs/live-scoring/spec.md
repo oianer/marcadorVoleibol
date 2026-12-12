@@ -29,7 +29,7 @@ En un móvil en horizontal, con el partido terminado, la ventana de fin de parti
 - **THEN** el título sigue dentro de la ventana y no cambia nada
 
 ### Requirement: Pantalla completa en horizontal
-En un móvil en horizontal, donde el navegador permita la pantalla completa, la pantalla de anotar MUST ofrecer un botón «Maximizar», abajo en el centro de la columna central, que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar «Minimizar», que la deshaga. Donde el navegador no la permita, el botón MUST NOT aparecer. En vertical y en el ordenador MUST NOT aparecer.
+En un móvil en horizontal, donde el navegador permita la pantalla completa, la franja de arriba MUST ofrecer, a la derecha de «Compartir», un botón que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar el de minimizar. Donde el navegador no la permita, en vertical y en el ordenador, el botón MUST NOT aparecer. MUST NOT solaparse con ningún otro botón.
 
 #### Scenario: Maximizar
 - **WHEN** en Chrome de Android, en horizontal, se pulsa «Maximizar»
@@ -38,6 +38,10 @@ En un móvil en horizontal, donde el navegador permita la pantalla completa, la 
 #### Scenario: Minimizar
 - **WHEN** en pantalla completa se pulsa «Minimizar»
 - **THEN** vuelve la barra de direcciones y el botón dice «Maximizar»
+
+#### Scenario: Ventana baja
+- **WHEN** la barra de direcciones está visible y la ventana mide 300 px de alto en horizontal
+- **THEN** el botón de pantalla completa no se solapa con ningún otro
 
 #### Scenario: Ordenador
 - **WHEN** se anota en una ventana ancha y alta de ordenador
@@ -49,4 +53,4 @@ En un móvil en horizontal, donde el navegador permita la pantalla completa, la 
 
 #### Scenario: Partido terminado
 - **WHEN** termina el partido con el móvil en horizontal
-- **THEN** el botón sigue disponible, a la derecha de «Volver» y sin tapar ningún botón
+- **THEN** el botón sigue disponible en la franja, y el título «Partido terminado» sigue centrado en la ventana
