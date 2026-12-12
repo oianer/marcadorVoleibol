@@ -68,7 +68,7 @@ Una dirección que no se reconoce lleva a la portada. En la web no se gestionan 
 
 ## 3. Web: marcador en directo
 
-Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ven en claro aunque el móvil esté en modo oscuro. Un botón con una **luna** las pasa a oscuro y, ya en oscuro, un **sol** las devuelve a claro. La elección se recuerda en cada dispositivo y vale para las dos pantallas.
+Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ven en claro aunque el móvil esté en modo oscuro. Un botón con una **luna** las pasa a oscuro y, ya en oscuro, un **sol** las devuelve a claro. La elección se recuerda en cada dispositivo y es la misma para la portada, el formulario de partido nuevo, anotar y seguir: lo que se elige en la portada es lo que se ve al entrar, y lo que se cambia después dentro se ve también al volver a la portada.
 
 ### 3.1 Portada
 
@@ -82,7 +82,7 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 | **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
 | Pie | Versión de la aplicación |
 
-La portada sigue el tema claro u oscuro del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
+La portada se ve en claro hasta que se elige oscuro con el botón de la cabecera: una **luna** (en claro) o un **sol** (en oscuro), arriba a la derecha, en la fila del logotipo y **Marcador**. Es la elección de todo el dispositivo (ver el inicio de esta sección); no sigue el tema del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
 
 En una pantalla ancha los dos botones se colocan en paralelo:
 
@@ -102,6 +102,8 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
 
 En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya.
+
+La cabecera del formulario tiene el mismo botón de **luna** o **sol** que la portada, y el formulario se ve en el tema elegido.
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
@@ -725,7 +727,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
-| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar y seguir, que son claras mientras no se elija oscuro, y el escenario, que es siempre oscuro. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
+| Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, salvo en la web, donde la portada y el formulario de partido nuevo llevan el elegido en el dispositivo, claro mientras no se elija otro, igual que anotar y seguir, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar y seguir, que son claras mientras no se elija oscuro, y el escenario, que es siempre oscuro. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |
 | Pulsar como en una aplicación | Los botones y las secciones no seleccionan su texto al pulsarlos varias veces y muestran la flecha, no la mano (la mano, solo en los enlaces). Los campos, códigos y rutas se pueden seleccionar y copiar |
 | Diálogos | Se abren como una hoja sobre el fondo oscurecido y desenfocado, siguiendo el tema claro u oscuro del sistema (al anotar y al seguir, el de la pantalla). En pantallas de menos de 600 px de ancho suben desde abajo y ocupan todo el ancho. «Cancelar» (o «No»), con fondo azul suave, va a la izquierda y la acción a la derecha; la que borra o sustituye datos, en rojo. `Esc` los cierra sin cambiar nada |
 
