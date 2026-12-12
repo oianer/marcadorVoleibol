@@ -29,7 +29,7 @@ En un móvil en horizontal, con el partido terminado, la ventana de fin de parti
 - **THEN** el título sigue dentro de la ventana y no cambia nada
 
 ### Requirement: Pantalla completa en horizontal
-En un móvil en horizontal, donde el navegador permita la pantalla completa, la pantalla de anotar MUST ofrecer un botón «Maximizar», a la derecha de la franja de arriba, después de «Compartir», que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar «Minimizar», que la deshaga. El botón MUST NOT solaparse con ningún otro, tampoco con la barra de direcciones visible (ventana de 300 px de alto o menos). Donde el navegador no la permita, el botón MUST NOT aparecer. En vertical y en el ordenador MUST NOT aparecer.
+En un móvil en horizontal, donde el navegador permita la pantalla completa, la franja de arriba MUST ofrecer, a la derecha de «Compartir», un botón que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar el de minimizar. Donde el navegador no la permita, en vertical y en el ordenador, el botón MUST NOT aparecer. MUST NOT solaparse con ningún otro botón.
 
 #### Scenario: Maximizar
 - **WHEN** en Chrome de Android, en horizontal, se pulsa «Maximizar»
