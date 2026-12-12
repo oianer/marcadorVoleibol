@@ -1,4 +1,5 @@
 import { element } from '../components/element';
+import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { createProjectTitle } from '../components/project-title';
 import { createStatusBar } from '../components/status-bar';
 import { APP_NAME } from '../domain/app-info';
@@ -102,12 +103,8 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
   const main = element('main');
   const statusBar = createStatusBar(store, context.desktop);
 
-  const header = element(
-    'header',
-    { className: 'app-header glass-bar' },
-    element('div', { className: 'app-header__row' }, element('h1', {}, brand), projectBar),
-    sections,
-  );
+  const headerRow = element('div', { className: 'app-header__row' }, element('h1', {}, brand), projectBar);
+  const header = element('header', { className: 'app-header glass-bar' }, headerRow, sections);
   root.replaceChildren(header, main, statusBar.element);
   // Para que lo que queda fijo al desplazar se pare debajo de la cabecera, no tras ella.
   new ResizeObserver(() => {
@@ -144,6 +141,15 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     leaving = new AbortController();
     const { signal } = leaving;
     const route = parseHash(location.hash);
+
+    // El tema de la portada y del formulario de partido nuevo es el mismo que el de anotar y seguir (D1); la
+    // señal lo quita al salir.
+    if ((route.kind === 'home' || route.kind === 'live-new') && context.live !== null) {
+      const themeButton = createLiveThemeToggle(signal);
+      themeButton.classList.add('app-header__theme');
+      headerRow.append(themeButton);
+      signal.addEventListener('abort', () => themeButton.remove());
+    }
 
     // Los partidos disputados son solo del programa de escritorio. Se sustituye la entrada del
     // historial para que «atrás» no vuelva a una dirección que redirige.

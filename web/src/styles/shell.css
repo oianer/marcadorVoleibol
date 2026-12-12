@@ -45,6 +45,12 @@
   box-shadow: 0 0 0 var(--hairline) var(--separator);
 }
 
+/* Sol o luna de la portada de la web: al final de la fila, a la derecha del todo. */
+.app-header__theme {
+  margin-left: auto;
+  padding: 0;
+}
+
 /* El nombre y las acciones del proyecto, a la derecha; si no caben, en una segunda fila. */
 .project-bar {
   display: flex;
