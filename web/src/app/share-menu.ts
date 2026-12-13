@@ -3,7 +3,7 @@ import { cameraIcon, documentIcon, linkIcon } from '../components/icons';
 import type { LiveTeam } from '../domain/live-match';
 import { historyLink, historyText, matchTitle, type MatchShare } from '../domain/match-share';
 import type { PerTeam } from '../domain/project';
-import { shareImageFile, shareOrDownload, sharePdfFile } from '../services/share-files';
+import { currentImageTheme, shareImageFile, shareOrDownload, sharePdfFile } from '../services/share-files';
 
 export interface ShareMenuOptions {
   readonly teams: PerTeam<LiveTeam>;
@@ -22,8 +22,10 @@ export interface ShareMenuOptions {
  */
 export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions): void {
   const data = source();
+  // El tema se toma ahora: la hoja es modal, así que no cambia mientras se prepara la imagen.
+  const theme = currentImageTheme();
   const files = {
-    image: data.then(shareImageFile),
+    image: data.then((share) => shareImageFile(share, theme)),
     pdf: data.then(sharePdfFile),
   };
 

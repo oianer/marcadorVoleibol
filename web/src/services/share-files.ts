@@ -3,7 +3,7 @@
 // falta conexión.
 import { element } from '../components/element';
 import { shareFileName, type MatchShare } from '../domain/match-share';
-import { matchImage } from '../export/match-image';
+import { matchImage, type ImageTheme } from '../export/match-image';
 import { matchPdf, type PdfLogo } from '../export/match-pdf';
 
 const LOGO_URL = '/apple-touch-icon.png';
@@ -31,9 +31,14 @@ export function preloadShareAssets(): Promise<ShareAssets> {
   return assets;
 }
 
-export async function shareImageFile(share: MatchShare): Promise<File> {
+/** El tema que se ve ahora en la ventana: claro salvo que `<html>` lleve el oscuro. */
+export function currentImageTheme(): ImageTheme {
+  return document.documentElement.classList.contains('theme-dark') ? 'dark' : 'light';
+}
+
+export async function shareImageFile(share: MatchShare, theme: ImageTheme): Promise<File> {
   const { logo } = await preloadShareAssets();
-  return new File([await matchImage(share, logo)], shareFileName(share, 'png'), { type: 'image/png' });
+  return new File([await matchImage(share, logo, theme)], shareFileName(share, 'png'), { type: 'image/png' });
 }
 
 export async function sharePdfFile(share: MatchShare): Promise<File> {
