@@ -1,0 +1,18 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Fin de un amistoso en el marcador
+En un amistoso, el marcador de partido terminado y el letrero «FIN DEL PARTIDO» MUST mostrarse desde el evento «Fin del partido», no desde el último punto. Con empate, el letrero MUST usar los colores generales del diseño.
+
+#### Scenario: Fin indicado
+- **WHEN** en un amistoso el último set se cierra en 12:40 y el fin del partido se registra en 12:40
+- **THEN** desde 12:40 se ven los sets ganados de los dos equipos y el letrero
+
+#### Scenario: Set cerrado sin fin
+- **WHEN** en un amistoso se cierra un set y se contesta «No»
+- **THEN** el marcador cambia solo como al terminar cualquier set y no aparece el letrero
+
+#### Scenario: Empate
+- **WHEN** el amistoso termina 2-2
+- **THEN** el letrero aparece con los colores generales del diseño
