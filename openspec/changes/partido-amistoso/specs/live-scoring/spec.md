@@ -20,15 +20,15 @@ El sistema MUST permitir crear un partido para anotar con solo el nombre (opcion
 ## ADDED Requirements
 
 ### Requirement: Cerrar set en un amistoso
-En un amistoso, la pantalla de anotar MUST ofrecer «Cerrar set» con un set en juego, que pide confirmación con el marcador y está desactivado si el set va empatado. Al llegar al objetivo con la diferencia MUST ofrecerse cerrarlo como en los demás partidos.
+En un amistoso, la pantalla de anotar MUST ofrecer «Cerrar set» con un set en juego y al menos un punto anotado, que pide confirmación con el marcador y, si va empatado, avisa de que se cerrará en empate. Al llegar al objetivo con la diferencia MUST ofrecerse cerrarlo como en los demás partidos.
 
 #### Scenario: Cerrar antes de tiempo
 - **WHEN** en un amistoso con 18-15 se pulsa «Cerrar set» y se confirma
 - **THEN** el set se cierra a favor del local y se pregunta si el partido ha terminado
 
-#### Scenario: Empate
-- **WHEN** el set va 20-20
-- **THEN** «Cerrar set» está desactivado
+#### Scenario: Set empatado
+- **WHEN** se acaba el tiempo con 20-20, se pulsa «Cerrar set» y se confirma
+- **THEN** el set se cierra 20-20 sin sumar a ningún equipo, aparece así en los parciales y se pregunta si el partido ha terminado
 
 ### Requirement: Pregunta de fin del partido
 Al cerrar un set de un amistoso, el sistema MUST preguntar «¿Partido terminado?» con «No» y «Sí». «No» MUST dejar el descanso y el siguiente set como en los demás partidos; «Sí» MUST terminar el partido. En el descanso MUST haber «Terminar partido», con confirmación. «Deshacer» tras terminar MUST volver al descanso.

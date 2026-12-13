@@ -28,7 +28,7 @@ Motivación y alcance: ver `proposal.md`.
 
 ### D2. Cerrar un set de un amistoso
 
-En un amistoso, un `set_end` es válido si el marcador no está empatado: gana el set quien va por delante. Si está empatado, se ignora con el motivo `set_end_tied` («Con empate no se puede cerrar el set»). En 3 y 5 no cambia nada: sigue haciendo falta el set ganado. El botón se muestra con cualquier ventaja; con empate, desactivado y con ese motivo como título.
+En un amistoso, un `set_end` es válido con al menos un punto anotado en el set (si no, se ignora con el motivo `set_end_empty`): gana el set quien va por delante y, con empate, el set se cierra sin ganador (`winner: null`), por ejemplo porque se acaba el tiempo. Un set empatado no suma a `setsWon`, pero sí cuenta como jugado: el número del siguiente set sale de los sets cerrados, no de la suma de sets ganados (hace falta un contador `setsPlayed` en el estado, o derivarlo de los resultados). En 3 y 5 no cambia nada: sigue haciendo falta el set ganado. El botón se muestra con cualquier marcador salvo 0-0; con empate, la confirmación dice «Se cerrará en empate, sin ganador».
 
 En anotar, `closeSet` acepta lo mismo en un amistoso. El botón «Cerrar set» de la cabecera (junto a «Deshacer») solo aparece en amistosos y pide confirmación con el marcador («¿Cerrar el set 18-15?»), porque se pulsa sin que el set esté ganado. Al llegar al objetivo con la diferencia se ofrece cerrarlo como hoy.
 
@@ -44,6 +44,7 @@ Evento nuevo `match_end`, sin datos, válido solo en un amistoso y entre sets (t
 ### D4. Empate y sin ganador
 
 `matchWinner` puede devolver `null` con el partido terminado. Cada vista que hoy pone primero al ganador lo trata así:
+- Sets empatados: en los parciales se escriben igual («20-20»); en el marcador del vídeo, sin recuadro de ganador y los dos números atenuados; en las estadísticas no cuentan como ganados por nadie.
 - Ventana de fin, resumen e imagen: con empate, el local primero, los dos recuadros con sus colores y el título «Empate» en lugar de «Gana …».
 - Marcador del vídeo: desde `match_end`, el marcador de partido terminado. El letrero «FIN DEL PARTIDO» usa los colores del ganador o, con empate, los generales del diseño.
 - «Seguir» y la lista de partidos anteriores: «Empate 2-2».
@@ -51,7 +52,7 @@ Evento nuevo `match_end`, sin datos, válido solo en un amistoso y entre sets (t
 ### D5. Estudio
 
 - «Partido › Formato»: tercer segmento «Amistoso». Pasar de amistoso a 3 o 5 se valida como hoy (`validateInitialState`); de 3 o 5 a amistoso siempre se puede, y se conserva la regla del primer set como común.
-- «Sets»: el texto de las reglas dice «Amistoso: sets a 25 con 2 de diferencia; el partido termina cuando se indique». «Este partido usa otras reglas» despliega una sola fila «Todos los sets». El estado inicial admite cualquier número de set (de 1 a 99) y cualquier combinación de sets ganados que sume uno menos.
+- «Sets»: el texto de las reglas dice «Amistoso: sets a 25 con 2 de diferencia; el partido termina cuando se indique». «Este partido usa otras reglas» despliega una sola fila «Todos los sets». El estado inicial admite cualquier número de set (de 1 a 99) y cualquier combinación de sets ganados que sume como mucho uno menos (la diferencia son sets empatados); los resultados de los sets anteriores admiten empates.
 
 ### D6. Versión 4 del paquete, solo cuando hace falta
 
@@ -64,4 +65,5 @@ Al exportar, el paquete lleva la versión **3** si el proyecto no es un amistoso
 - [Un amistoso exportado no se abre con un `.exe` anterior] → es inevitable: esa versión no sabe qué es un amistoso. Avisa de que hace falta una versión más reciente; los partidos al mejor de 3 o de 5 no se ven afectados (D6).
 - [Seguidores con la web antigua en caché] → `bestOf: 'friendly'` les fallaría al validar; la web se actualiza sola al recargar. Se documenta en problemas frecuentes.
 - [Cerrar un set sin querer] → confirmación con el marcador y «Deshacer».
+- [Sets sin ganador en código que da por hecho que siempre lo hay (parciales, estadísticas, imagen, «Seguir», marcador del vídeo)] → `winner: null` explícito en el tipo, para que TypeScript señale cada sitio; pruebas con un set empatado en cada vista.
 - [Más estados en la lógica compartida por cinco pantallas] → pruebas del dominio para 3, 5 y amistoso (fin, empate, deshacer, eventos fuera de sitio) antes de tocar ninguna pantalla.
