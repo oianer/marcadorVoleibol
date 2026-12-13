@@ -24,11 +24,15 @@ El sistema MUST registrar inicio de set, punto, tiempo muerto, cambio manual de 
 ## ADDED Requirements
 
 ### Requirement: Finalizar un set y el partido en un amistoso
-En el panel del estudio, en un amistoso, «Finalizar set» MUST estar disponible con un set en juego y desactivado, con su motivo, si está empatado. Al finalizar un set de un amistoso MUST preguntarse «¿Partido terminado?» con «No» y «Sí»; «Sí» MUST registrar el fin del partido con el mismo momento del vídeo. En el descanso entre sets de un amistoso MUST haber «Terminar partido», que pide confirmación.
+En el panel del estudio, en un amistoso, «Finalizar set» MUST estar disponible con un set en juego y al menos un punto anotado; con empate MUST avisar de que el set se cerrará sin ganador. Al finalizar un set de un amistoso MUST preguntarse «¿Partido terminado?» con «No» y «Sí»; «Sí» MUST registrar el fin del partido con el mismo momento del vídeo. En el descanso entre sets de un amistoso MUST haber «Terminar partido», que pide confirmación.
 
 #### Scenario: Finalizar con ventaja
 - **WHEN** en un amistoso con 22-19 se pulsa «Finalizar set» y se contesta «No»
 - **THEN** el set se cierra a favor del local y se queda en el descanso, listo para el siguiente
+
+#### Scenario: Finalizar con empate
+- **WHEN** en un amistoso con 20-20 se pulsa «Finalizar set» y se confirma
+- **THEN** el set se cierra 20-20 sin sumar a ningún equipo
 
 #### Scenario: Contestar Sí
 - **WHEN** tras finalizar el set se contesta «Sí»

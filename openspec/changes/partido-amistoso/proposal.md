@@ -8,7 +8,7 @@ En los amistosos y en los entrenamientos con partido no se juega al mejor de 3 n
 
 - **Formato «Amistoso»**, además de «Mejor de 3» y «Mejor de 5», en «Partido › Formato» del estudio y en el formulario de «Anotar un partido en directo».
 - **Sin número de sets fijo**: en un amistoso todos los sets se proponen a 25 con 2 de diferencia (no hay set decisivo a 15, porque no se sabe cuál es el último). Con «otras reglas», se indica una regla común para todos los sets.
-- **Cerrar el set en cualquier momento**: en un amistoso, «Finalizar set» (estudio) y «Cerrar set» (anotar) están disponibles en cuanto un equipo va por delante, aunque no haya llegado al objetivo. Un set empatado no se puede cerrar. Si un equipo llega al objetivo con la diferencia, se ofrece cerrarlo como hoy.
+- **Cerrar el set en cualquier momento**: en un amistoso, «Finalizar set» (estudio) y «Cerrar set» (anotar) están disponibles con cualquier marcador (salvo 0-0), aunque nadie haya llegado al objetivo, por ejemplo porque se acaba el tiempo. Si va empatado, el set se cierra en empate, sin sumar a ningún equipo. Si un equipo llega al objetivo con la diferencia, se ofrece cerrarlo como hoy.
 - **«¿Partido terminado?»**: al cerrar un set de un amistoso se pregunta, con «Sí» y «No». «No» deja el descanso y el siguiente set como hoy; «Sí» termina el partido. En el descanso entre sets hay además «Terminar partido», por si se contestó «No» por error.
 - **Empate**: un amistoso puede terminar empatado en sets (por ejemplo, 2-2). La ventana de fin, el resumen, la imagen compartida, «Seguir», el marcador del vídeo y el letrero «FIN DEL PARTIDO» lo admiten: sin ganador, con los colores generales.
 - **Deshacer** el fin del partido vuelve al descanso entre sets.

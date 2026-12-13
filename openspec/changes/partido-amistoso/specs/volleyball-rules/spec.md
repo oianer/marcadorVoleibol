@@ -39,22 +39,26 @@ El sistema MUST permitir configurar en cada set el objetivo de puntos y la difer
 ## ADDED Requirements
 
 ### Requirement: Cerrar un set de un amistoso en cualquier momento
-En un amistoso, el sistema MUST permitir cerrar el set en juego con cualquier marcador que no esté empatado, aunque nadie haya llegado al objetivo; lo gana el equipo que va por delante. Un set empatado MUST NOT poder cerrarse. En los partidos al mejor de 3 o de 5 MUST seguir haciendo falta ganar el set.
+En un amistoso, el sistema MUST permitir cerrar el set en juego con cualquier marcador en el que se haya anotado al menos un punto, aunque nadie haya llegado al objetivo, por ejemplo porque se acaba el tiempo. Lo gana el equipo que va por delante; si está empatado, el set MUST cerrarse en empate, sin sumar a ningún equipo, y MUST contar como set jugado para numerar el siguiente. En los partidos al mejor de 3 o de 5 MUST seguir haciendo falta ganar el set.
 
 #### Scenario: Set cortado
 - **WHEN** en un amistoso se cierra el set con 18-15
 - **THEN** el set lo gana el local, con 18-15, y suma un set
 
-#### Scenario: Empate
-- **WHEN** en un amistoso el set va 20-20
-- **THEN** no se puede cerrar y se explica que con empate no hay ganador
+#### Scenario: Set empatado
+- **WHEN** en un amistoso, en el set 2, se cierra el set con 20-20
+- **THEN** el set queda 20-20 sin ganador, ningún equipo suma un set y el siguiente es el set 3
+
+#### Scenario: Sin puntos
+- **WHEN** en un amistoso el set va 0-0
+- **THEN** no se puede cerrar
 
 #### Scenario: Partido oficial
 - **WHEN** al mejor de 5 el set va 18-15
 - **THEN** no se puede cerrar
 
 ### Requirement: Fin de un amistoso
-Un amistoso MUST terminar solo cuando la persona lo indica, entre dos sets. Tras indicarlo MUST NOT poder sumarse puntos ni empezar sets. Gana el partido quien tenga más sets; con los mismos sets MUST terminar en empate. Deshacer el fin MUST volver al descanso entre sets.
+Un amistoso MUST terminar solo cuando la persona lo indica, entre dos sets. Tras indicarlo MUST NOT poder sumarse puntos ni empezar sets. Gana el partido quien tenga más sets ganados; con los mismos, también si todos los sets acabaron empatados, MUST terminar en empate. Deshacer el fin MUST volver al descanso entre sets.
 
 #### Scenario: Gana el local
 - **WHEN** se indica el fin de un amistoso con 3-1 en sets
