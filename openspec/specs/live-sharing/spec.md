@@ -29,7 +29,7 @@ Solo el dispositivo que tiene el control mediante el enlace de edición MUST pod
 - **THEN** se rechaza sin revelar si el partido existe
 
 ### Requirement: Seguir en directo
-Con el código de lectura, el sistema MUST mostrar los nombres y colores de los equipos, el marcador del set, los sets ganados, los tiempos muertos pedidos en el set y el saque, y actualizarlos solos en pocos segundos.
+Con el código de lectura, el sistema MUST mostrar los nombres y colores de los equipos, el marcador del set, los sets ganados, los tiempos muertos pedidos en el set y el saque, y actualizarlos solos en pocos segundos, incluidos los cambios de nombres, colores y reglas que haga quien anota.
 
 #### Scenario: Punto anotado
 - **WHEN** quien anota suma un punto con conexión
@@ -38,6 +38,22 @@ Con el código de lectura, el sistema MUST mostrar los nombres y colores de los 
 #### Scenario: Partido terminado
 - **WHEN** el partido ha terminado
 - **THEN** se muestra el resultado final y los resultados de cada set
+
+#### Scenario: Cambio de nombre o color
+- **WHEN** quien anota cambia el nombre o el color de un equipo con conexión
+- **THEN** quien sigue el partido lo ve en menos de 10 segundos sin recargar
+
+#### Scenario: Tiempos muertos del set
+- **WHEN** quien anota pone 3 tiempos muertos por equipo en el set en curso
+- **THEN** quien sigue el partido ve tres marcas por equipo
+
+#### Scenario: Posiciones intercambiadas
+- **WHEN** quien anota intercambia la posición de los equipos en su pantalla
+- **THEN** quien sigue el partido los sigue viendo en el mismo orden
+
+#### Scenario: Partido guardado antes
+- **WHEN** se sigue un partido que se guardó en la nube antes de que se pudieran cambiar las reglas
+- **THEN** se muestra con las reglas por defecto de su formato
 
 ### Requirement: Antigüedad de los datos
 La página de seguimiento MUST indicar cuánto hace que se actualizaron los datos y MUST distinguir si es por falta de conexión de quien la mira.
@@ -100,3 +116,14 @@ El dispositivo que tiene el control de un partido MUST poder borrarlo de la nube
 #### Scenario: Sin el control
 - **WHEN** un dispositivo que ha perdido el control intenta borrarlo de la nube
 - **THEN** se rechaza y el partido sigue en la nube
+
+### Requirement: Colores de los equipos al seguir
+Al seguir un partido, el resultado en sets MUST mostrar los sets ganados de cada equipo en un recuadro de su color, en el mismo orden que sus tarjetas y distinguible del fondo en claro y en oscuro. Cuando el color de un equipo sea claro, de modo que el texto sobre él se lea mejor en negro que en blanco, todos los elementos de su tarjeta MUST mostrarse en tonos oscuros, incluidos el borde y la pastilla de quien saca.
+
+#### Scenario: Resultado en sets
+- **WHEN** se sigue un partido que va 2-1 entre un equipo azul y uno rojo
+- **THEN** la cabecera muestra «Sets», un 2 en un recuadro azul y un 1 en un recuadro rojo
+
+#### Scenario: Equipo blanco que saca
+- **WHEN** se sigue un partido y saca un equipo blanco
+- **THEN** su tarjeta tiene el borde oscuro y «Saque» en una pastilla oscura con letra clara

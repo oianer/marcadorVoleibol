@@ -139,7 +139,7 @@ La pantalla de anotar MUST mostrar directamente el formulario del partido nuevo,
 - **THEN** se muestra la portada
 
 ### Requirement: Partidos anteriores al anotar
-Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer «Partidos anteriores» entre el formulario y el botón «Volver», plegado de entrada, y al desplegarlo MUST permitir continuarlos y eliminarlos con confirmación. Si no hay ninguno, MUST NOT aparecer.
+Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer «Partidos anteriores» entre el formulario y el botón «Volver», plegado de entrada, y al desplegarlo MUST permitir continuarlos y eliminarlos con confirmación. Si no hay ninguno, MUST NOT aparecer. Un partido que la nube ya no tiene (caducado o borrado) MUST NOT aparecer y MUST eliminarse del dispositivo; sin conexión se muestran todos.
 
 #### Scenario: Continuar
 - **WHEN** hay un partido a medias y se despliega «Partidos anteriores»
@@ -152,6 +152,14 @@ Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer �
 #### Scenario: Ninguno
 - **WHEN** no hay partidos en el dispositivo
 - **THEN** solo se ven el formulario y «Volver»
+
+#### Scenario: Caducado en la nube
+- **WHEN** un partido guardado en el dispositivo ya no está en la nube
+- **THEN** no aparece en «Partidos anteriores» y se elimina del dispositivo
+
+#### Scenario: Sin conexión
+- **WHEN** se abre la pantalla de anotar sin conexión
+- **THEN** aparecen todos los partidos del dispositivo
 
 ### Requirement: Partidos terminados en «Partidos anteriores»
 En «Partidos anteriores», un partido terminado MUST mostrar su nombre y, en lugar de «Continuar», su resultado en sets con los colores de los equipos, que MUST abrir el historial del partido. Su botón de compartir MUST compartir el enlace del historial; el de descargar MUST seguir guardando el archivo del partido.
@@ -182,3 +190,68 @@ En «Partidos anteriores», un partido terminado MUST mostrar su nombre y, en lu
 #### Scenario: Sin el control
 - **WHEN** se elimina un partido cuyo control tiene otro dispositivo
 - **THEN** la confirmación dice que solo se borra de este dispositivo, y el partido sigue en la nube
+
+### Requirement: Guardar y compartir partidos anteriores
+Cada partido de «Partidos anteriores» MUST tener un botón con el icono habitual de descargar, que lo guarda en un archivo del dispositivo, y otro con el icono habitual de compartir, que abre el menú de compartir del sistema con ese archivo, sin texto visible. El archivo MUST ser un proyecto en ZIP que la aplicación de Windows pueda importar.
+
+#### Scenario: Botones
+- **WHEN** se despliega «Partidos anteriores»
+- **THEN** cada partido muestra los iconos de descargar y compartir, sin texto visible, y un lector de pantalla los anuncia como «Descargar» y «Compartir»
+
+#### Scenario: Descargar
+- **WHEN** se toca el icono de descargar de un partido
+- **THEN** se guarda en el dispositivo un ZIP con la fecha y el nombre del partido, sin más avisos
+
+#### Scenario: Compartir
+- **WHEN** se toca el icono de compartir de un partido en un móvil
+- **THEN** se abre el menú de compartir del sistema con el ZIP del partido
+
+#### Scenario: Navegador que no comparte archivos
+- **WHEN** el navegador no permite compartir archivos, o se usa un ordenador
+- **THEN** solo aparece el icono de descargar
+
+#### Scenario: El navegador rechaza el archivo
+- **WHEN** se toca el icono de compartir y el navegador no admite compartir el ZIP
+- **THEN** el archivo se descarga
+
+#### Scenario: Importar en la aplicación de Windows
+- **WHEN** se importa en la aplicación de Windows el ZIP descargado de un partido terminado
+- **THEN** el proyecto tiene sus equipos, colores, reglas y todos sus eventos, sin tiempos de vídeo, igual que al importarlo por código
+
+#### Scenario: Partido a medias
+- **WHEN** se descarga un partido que aún se está anotando
+- **THEN** el ZIP lleva lo anotado hasta ese momento
+
+#### Scenario: Sin conexión
+- **WHEN** se descarga o se comparte un partido sin conexión
+- **THEN** funciona igual, con lo guardado en el dispositivo
+
+### Requirement: Tema de la portada
+La portada de la web MUST ofrecer, arriba a la derecha de la cabecera y en la fila del logotipo y «Marcador», un botón con un sol o una luna que cambie entre claro y oscuro, con el icono del tema al que se pasa. La portada MUST verse en el tema elegido en el dispositivo, claro mientras no se elija otro.
+
+#### Scenario: Elegir oscuro en la portada
+- **WHEN** en la portada, en claro, se pulsa la luna
+- **THEN** la portada pasa a oscuro y el botón muestra el sol
+
+#### Scenario: Sin elección previa
+- **WHEN** se abre la portada con el sistema en oscuro y sin haber elegido tema
+- **THEN** la portada se ve en claro
+
+#### Scenario: En el ejecutable
+- **WHEN** se abre el `.exe`
+- **THEN** la cabecera no ofrece el botón y la pantalla sigue el tema del sistema
+
+### Requirement: Tema compartido con el marcador
+El formulario de partido nuevo MUST ofrecer el mismo botón que la portada y verse en el tema elegido. Anotar y seguir MUST abrirse con el tema elegido en la portada, aunque se hubiera cambiado dentro de ellos antes, y MUST seguir ofreciendo su propio botón; lo que se cambie allí MUST verse también al volver a la portada.
+
+#### Scenario: Entrar en el marcador
+- **WHEN** se elige oscuro en la portada y se pulsa «Anotar un partido en directo» o se sigue un partido
+- **THEN** la pantalla se abre en oscuro
+
+#### Scenario: Formulario de partido nuevo
+- **WHEN** se elige oscuro en la portada y se pulsa «Anotar un partido en directo»
+- **THEN** el formulario del partido nuevo se ve en oscuro y su cabecera ofrece el mismo botón
+
+#### Scenario: Cambiar dentro del marcador
+- **WHEN** dentro de anotar se pasa a claro y se vuelve a la portada
+- **THEN** la portada se ve en claro

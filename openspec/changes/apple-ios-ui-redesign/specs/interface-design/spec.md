@@ -7,7 +7,7 @@ Dar a la web y al `.exe` un aspecto común de aplicación nativa, legible en cla
 ## ADDED Requirements
 
 ### Requirement: Modo claro y oscuro
-La interfaz MUST seguir el tema claro u oscuro del sistema operativo, en el navegador y en el `.exe`. Las pantallas de anotar y de seguir un partido, y la vista previa del marcador, MUST verse siempre en oscuro.
+La interfaz MUST seguir el tema claro u oscuro del sistema operativo, en el navegador y en el `.exe`. La vista previa del marcador MUST verse siempre en oscuro. Las pantallas de anotar y de seguir un partido MUST verse en claro por defecto, con cualquier tema del sistema, y MUST ofrecer un botón para pasar a oscuro y volver a claro; la elección MUST recordarse en cada dispositivo y valer para ambas pantallas.
 
 #### Scenario: Sistema en oscuro
 - **WHEN** Windows está en modo oscuro y se abre el `.exe`
@@ -17,9 +17,17 @@ La interfaz MUST seguir el tema claro u oscuro del sistema operativo, en el nave
 - **WHEN** el móvil está en modo claro y se abre la portada de la web
 - **THEN** el fondo es gris claro y las tarjetas blancas
 
-#### Scenario: Anotar en modo claro
-- **WHEN** el móvil está en modo claro y se anota un partido
-- **THEN** la pantalla de anotar se ve en oscuro
+#### Scenario: Anotar por primera vez
+- **WHEN** el móvil está en modo oscuro y se anota un partido por primera vez en él
+- **THEN** la pantalla de anotar se ve en claro, con un icono de luna bajo «Volver»
+
+#### Scenario: Pasar a oscuro
+- **WHEN** en la pantalla de anotar se toca la luna
+- **THEN** la pantalla pasa a oscuro y el icono pasa a ser un sol, que la devuelve a claro
+
+#### Scenario: Se recuerda
+- **WHEN** se ha pasado a oscuro al anotar y luego se sigue un partido en el mismo móvil
+- **THEN** la pantalla de seguir también se ve en oscuro, con el sol para volver a claro
 
 ### Requirement: Jerarquía sin bordes
 Las tarjetas, paneles, listas y tablas MUST distinguirse del fondo por su color de superficie, no por un borde a su alrededor; dentro de ellas, las filas MUST separarse con divisores finos. El color de acento MUST reservarse para lo que se puede pulsar, lo seleccionado y el foco.
