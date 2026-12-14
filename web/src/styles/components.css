@@ -569,6 +569,15 @@ fieldset.ios-group {
   flex: 0 0 7rem;
 }
 
+/* Título de un bloque de filas dentro de un mismo recuadro, como el de un grupo pero sin salir de la tarjeta. */
+.ios-list__heading {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  color: var(--text-label);
+  font-size: var(--font-note);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
+}
+
 /* Los avisos de un campo van en su propia fila; vacíos, no ocupan ni dibujan divisor. */
 .ios-list > .error,
 .ios-list > .notice {

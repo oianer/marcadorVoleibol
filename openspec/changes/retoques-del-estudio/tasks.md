@@ -16,12 +16,12 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1, porque us
 
 ## 2. «Sets» enmarcado
 
-- [ ] 2.1 Cada opción y lo que despliega en un único recuadro (D4)
-- [ ] 2.2 Subgrupo «Sets anteriores» con una fila por set y los dos campos juntos (D4)
-- [ ] 2.3 Aviso al pie del recuadro de su opción, campos marcados con `aria-invalid` y `aria-describedby` (D4); prueba de que el aviso y las marcas desaparecen al completarlos
+- [x] 2.1 Cada opción y lo que despliega en un único recuadro (D4)
+- [x] 2.2 Subgrupo «Sets anteriores» con una fila por set y los dos campos juntos (D4)
+- [x] 2.3 Aviso al pie del recuadro de su opción, campos marcados con `aria-invalid` y `aria-describedby` (D4); prueba de que el aviso y las marcas desaparecen al completarlos
 - [ ] 2.4 Verificar en el `.exe` en ventana ancha y estrecha
 - [ ] 2.5 Documentación y capturas: `exe-10` y `exe-11`
-- [ ] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. «Diseño» y valores por defecto
 

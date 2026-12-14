@@ -429,7 +429,8 @@ Normalmente no hay que tocar nada. Dos interruptores despliegan lo demás:
 | **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set. Al apagarlo vuelven las oficiales |
 | **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo** |
 
-- Los cambios no se guardan hasta que el conjunto es válido; los motivos se listan al pie.
+- Cada opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
+- Los cambios no se guardan hasta que el conjunto es válido. Los motivos se listan al pie del recuadro de la opción a la que afectan, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
 - Con eventos ya registrados se avisa de que los sets empezados conservan sus reglas, su marcador inicial y su saque.
 
 ### 4.6 Marcador
