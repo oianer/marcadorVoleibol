@@ -22,7 +22,7 @@ El programa MUST permitir, de forma opcional, indicar cuánto puede pesar como m
 - **THEN** no se puede generar y se dice el peso mínimo posible
 
 ### Requirement: Modo del ajuste de peso
-Con peso máximo, el programa MUST dejar elegir entre «Rápido» y «Lento», que MUST dar el mismo resultado en marcador, presentación, audio y sincronización. «Rápido» MUST generar en un solo paso, sin tardar más que sin máximo. «Lento» MUST analizar antes el vídeo entero para acercarse más al máximo, y MUST avisar de que tardará más o menos el doble.
+Con peso máximo, el programa MUST dejar elegir entre «Rápido» y «Lento», que MUST dar el mismo resultado en marcador, presentación, audio y sincronización. «Rápido» MUST generar en un solo paso, sin tardar más que sin máximo. «Lento» MUST analizar antes el vídeo entero para acercarse más al máximo, y tarda más o menos el doble.
 
 #### Scenario: Rápido
 - **WHEN** se genera en «Rápido» con un máximo de 2 GB
@@ -34,11 +34,7 @@ Con peso máximo, el programa MUST dejar elegir entre «Rápido» y «Lento», q
 
 #### Scenario: Elegir
 - **WHEN** se indica un peso máximo
-- **THEN** se puede elegir «Rápido» o «Lento», cada uno con una explicación breve
-
-#### Scenario: Aviso de tiempo
-- **WHEN** se elige «Lento»
-- **THEN** se avisa de que tardará más o menos el doble que «Rápido»
+- **THEN** se puede elegir «Rápido» o «Lento», sin textos explicativos
 
 #### Scenario: Progreso en dos fases
 - **WHEN** se genera un vídeo en modo «Lento»

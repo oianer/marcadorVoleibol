@@ -18,6 +18,9 @@ it.each<[Partial<RunningVideo>, string]>([
   [{ fraction: null, remainingSeconds: null }, 'Generando el vídeo…'],
   [{ phase: null }, 'Empezando…'],
   [{ cancelling: true }, 'Cancelando…'],
+  // «Lento»: dos fases, cada una con su nombre y su avance.
+  [{ phase: 'Analizando el vídeo', fraction: 0.95 }, 'Analizando el vídeo: 95 % · quedan unos 3 min'],
+  [{ phase: 'Generando el vídeo', fraction: 0 }, 'Generando el vídeo: 0 % · quedan unos 3 min'],
 ])('describe el progreso: %o', (change, expected) => {
   expect(describeProgress({ ...RUNNING, ...change })).toBe(expected);
 });

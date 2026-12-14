@@ -157,11 +157,24 @@ En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde 
 2. En **Vídeo con marcador**, la **Carpeta de destino** es la del vídeo. Para otra, pulsa **Cambiar carpeta…**.
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
-5. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
+5. Si necesitas que el vídeo no pase de un peso (para subirlo a una plataforma o enviarlo), escribe el **Peso máximo** y elige la unidad; mira [Cuándo usar el peso máximo](#cuándo-usar-el-peso-máximo).
+6. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto, y el avance sigue a la vista en la barra de abajo; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
 Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
+
+### Cuándo usar el peso máximo
+
+Déjalo vacío si no tienes ningún límite: con la **Calidad** basta. Úsalo cuando el vídeo tenga que caber en un peso: por ejemplo, 2 GB.
+
+1. Escribe el número y elige **MB** o **GB** (`1,5` también vale). La **Calidad** queda apartada: con peso máximo la decide el programa.
+2. Elige el **Modo**. **Rápido** tarda lo de siempre y puede pasarse un poco; si ocurre, lo dice al terminar. **Lento** tarda más o menos el doble, pero se acerca mucho al peso sin pasarse: elígelo si el límite es estricto.
+3. Lee el aviso, que dice cuánto pesará el vídeo y cuánto se notará: **Sin pérdida apreciable**, **Se nota algo** o **Se verá bastante peor**. Es una estimación a partir de la resolución, las imágenes por segundo y la duración; con una escena muy movida se verá peor y con una sencilla, mejor. Nunca será idéntico al original.
+4. Si se verá bastante peor, el programa propone una resolución menor (por ejemplo, Full HD en vez de 4K) con la que se notaría menos. Elige **Usar esa resolución** o **Dejar como está**. El vídeo seguirá durando lo mismo y con las mismas imágenes por segundo, y el marcador se verá igual de bien.
+5. Pulsa **Generar vídeo**. Si sigue sin verse bien, te pregunta si quieres continuar.
+
+Si el peso es mayor del que necesita el vídeo, no se llena hasta ese peso: pesará menos, y lo dice. Si es tan pequeño que no cabe ni el audio, no se puede generar y dice el mínimo.
 
 ## Copias de seguridad
 

@@ -11,6 +11,10 @@ export interface StoredProject {
 export const QUALITIES = ['fast', 'balanced', 'high'] as const;
 export type Quality = (typeof QUALITIES)[number];
 
+/** Con peso máximo: `fast`, una pasada («Rápido»); `slow`, analiza antes («Lento»). */
+export const LIMIT_MODES = ['fast', 'slow'] as const;
+export type LimitMode = (typeof LIMIT_MODES)[number];
+
 export interface VideoCheck {
   /** Si el archivo está donde estaba. */
   readonly found: boolean;
@@ -129,8 +133,20 @@ export interface Desktop {
       readonly quality: Quality;
       /** `null`: el del partido. */
       readonly name: string | null;
+      /** Peso máximo en bytes; `null`: sin máximo, con la calidad elegida. */
+      readonly maxBytes: number | null;
+      readonly mode: LimitMode;
+      /** Lado corto aceptado para bajar la resolución; `null`: la del vídeo. */
+      readonly shortSide: number | null;
     },
   ): Promise<PreparedVideo>;
+  /** Cuánto se notará un peso máximo y qué pesará; `introMs`, lo que duran las pantallas de presentación. */
+  estimateLimit(
+    video: string,
+    maxBytes: number,
+    mode: LimitMode,
+    introMs: number,
+  ): Promise<SizeLimitCheck>;
   /** `id` es el del último preparado. Solo puede haber uno en marcha. */
   startVideo(id: string): Promise<void>;
   videoStatus(): Promise<VideoStatus>;
@@ -158,7 +174,7 @@ export interface PythonApi {
   estimate_limit(
     video: string,
     max_bytes: number,
-    mode: 'fast' | 'slow',
+    mode: LimitMode,
     intro_ms: number,
   ): Promise<SizeLimitCheck>;
   prepare_video(
@@ -169,7 +185,7 @@ export interface PythonApi {
     quality: string,
     name: string | null,
     max_bytes: number | null,
-    mode: 'fast' | 'slow',
+    mode: LimitMode,
     short_side: number | null,
   ): Promise<PreparedVideo>;
   start_video(id: string): Promise<void>;
@@ -211,8 +227,24 @@ export function createDesktop(api: PythonApi): Desktop {
     chooseFolder: (current) => api.choose_folder(current),
     checkVideo: (path) => api.check_video(path),
     playVideo: (path) => api.play_video(path),
-    prepareVideo: async (projectId, zip, { video, folder, quality, name }) =>
-      api.prepare_video(projectId, await encode(zip), video, folder, quality, name, null, 'fast', null),
+    estimateLimit: (video, maxBytes, mode, introMs) =>
+      api.estimate_limit(video, maxBytes, mode, introMs),
+    prepareVideo: async (
+      projectId,
+      zip,
+      { video, folder, quality, name, maxBytes, mode, shortSide },
+    ) =>
+      api.prepare_video(
+        projectId,
+        await encode(zip),
+        video,
+        folder,
+        quality,
+        name,
+        maxBytes,
+        mode,
+        shortSide,
+      ),
     startVideo: (id) => api.start_video(id),
     videoStatus: () => api.video_status(),
     cancelVideo: () => api.cancel_video(),

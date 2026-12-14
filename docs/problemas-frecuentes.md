@@ -24,6 +24,10 @@ Falta la carpeta `_internal`, que tiene que estar junto a `VolleyScore.exe`. Pas
 
 El vídeo generado depende del original y de la calidad; suele ocupar algo parecido. Antes de empezar se avisa si puede no caber en la carpeta de destino: elige entonces otra con **Cambiar carpeta…** (por ejemplo, en un disco externo).
 
+Si necesitas que no pase de un peso, escribe el **Peso máximo** en **Vídeo**: el programa ajusta la compresión y avisa de cuánto se notará. En modo **Rápido** puede pasarse un poco (si ocurre, lo dice al terminar); en **Lento** se acerca mucho al peso sin pasarse, pero necesita espacio libre extra mientras analiza: unos 12 GB para un set de 30 minutos en 4K a 50 imágenes por segundo, que se borran al acabar. Si el peso es mayor del que necesita el vídeo, pesará menos: no se rellena.
+
+Si dice que el peso máximo es demasiado pequeño, sube el número hasta el mínimo que indica, o bájale la resolución al vídeo antes de procesarlo.
+
 Si el disco se llena a medias, el programa se detiene, lo explica y no deja archivos a medio hacer.
 
 ## Cuánto tarda
@@ -37,6 +41,8 @@ Depende del ordenador y del vídeo. Como referencia, para un partido de 90 minut
 | **Alta** | De 50 minutos a más de hora y media |
 
 Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante más: el programa estima lo que queda.
+
+Con **Peso máximo**, el modo **Rápido** tarda lo mismo que sin máximo. El **Lento** tarda unas 1,6 veces más (en las pruebas, 3 min 35 s frente a 2 min 14 s para tres minutos de móvil en Full HD), porque primero analiza el vídeo entero («Analizando el vídeo») y luego lo genera («Generando el vídeo»). En 4K de cámara casi todo el tiempo se va en descomprimir el vídeo original: un set de 25 minutos puede tardar de 3 a 4 horas, sea cual sea el modo.
 
 Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede seguir usando, aunque irá más lento.
 

@@ -641,12 +641,35 @@ Genera el MP4 con el marcador.
 | **Vídeo del partido** | Ruta, resolución y duración; **Elegir otro vídeo…** |
 | **Carpeta de destino** | La del vídeo, salvo que se cambie |
 | **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
-| **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida |
+| **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida. Se aparta mientras hay un peso máximo |
+| **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo) |
 | **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué |
+
+#### Peso máximo
+
+Para que el vídeo no pase de un peso dado (por ejemplo, el límite de una plataforma o de un correo). El programa ajusta la compresión, descuenta el audio y deja un margen del 5 %; no hace falta saber de formatos. El campo admite coma o punto (`1,5`), la unidad se elige a su derecha y vacío significa «sin peso máximo»; el programa recuerda lo escrito, la unidad y el modo para ese proyecto en ese equipo, y no entra en la copia de seguridad ni en el ZIP.
+
+Al escribir un peso aparecen estos elementos y la **Calidad** queda apartada, sin descripción:
+
+| Elemento | Notas |
+|---|---|
+| **Modo** | **Rápido** (de partida) o **Lento**, sin más texto. En **Rápido** se genera en un solo paso, como sin máximo, y puede pasarse un poco; si ocurre, se avisa al terminar. **Lento** analiza antes todo el vídeo, tarda más o menos el doble y se acerca mucho al máximo sin pasarse |
+| **Aviso de cuánto se notará** | Con el peso estimado: «Sin pérdida apreciable», «Se nota algo» o «Se verá bastante peor». Se calcula con la resolución, las imágenes por segundo, la duración y el audio del vídeo, no con su contenido: nunca promete que sea igual al original. Se actualiza solo, un instante después de dejar de escribir; mientras tanto dice «Calculando…» |
+| **Propuesta de resolución** | Solo si se verá bastante peor y una resolución menor lo mejora (por ejemplo, Full HD en vez de 4K): se dice cómo quedaría y se puede **Usar esa resolución** o **Dejar como está**. Después se puede cambiar de idea con **Usar la resolución del vídeo** o **Ver la propuesta**. No se recuerda: se decide cada vez. Cambia solo el tamaño; la velocidad, los fotogramas y la duración se conservan, y el marcador mantiene su posición y proporción |
+
+Si el peso máximo es mayor del que necesita la calidad Alta, se dice que sobra y que el vídeo pesará menos: no se infla hasta llegar a él. Si el programa no sabe cuánto ocupa el audio del original, indica que la estimación es aproximada. Si ninguna resolución basta, se dice cuánto haría falta para que solo se note algo.
+
+| Peso máximo con propuesta | Resolución menor aceptada |
+|---|---|
+| ![Peso máximo con aviso y propuesta](capturas/exe-58-video-peso-maximo.png) | ![Resolución menor aceptada](capturas/exe-59-video-resolucion-menor.png) |
+
+| Confirmación antes de generar | Peso demasiado pequeño |
+|---|---|
+| ![Confirmación: se verá bastante peor](capturas/exe-60-dialogo-peso-confirmar.png) | ![Peso máximo demasiado pequeño](capturas/exe-61-video-peso-pequeno.png) |
 
 #### Qué impide generar
 
-No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, o que todos los cambios sean posteriores al final del vídeo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
+No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, que todos los cambios sean posteriores al final del vídeo, o un peso máximo que no es un número («El peso máximo tiene que ser un número…») o que no da ni para el audio («como mínimo, 1,8 MB»); en esos casos encima del botón dice «Falta corregir el peso máximo» y el campo se marca en rojo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
 
 | Eventos sin tiempo o desordenados | Partido recién importado | Vídeo no encontrado |
 |---|---|---|
@@ -654,7 +677,9 @@ No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, co
 
 #### Advertencias
 
-No impiden generar, pero se pide confirmación antes de empezar: cambios posteriores al final del vídeo, poco espacio en la carpeta, frecuencia de fotogramas variable, HDR o más de 8 bits, vídeo entrelazado y píxeles no cuadrados.
+No impiden generar, pero se pide confirmación antes de empezar: cambios posteriores al final del vídeo, poco espacio en la carpeta (con peso máximo se cuenta ese peso y, en **Lento**, los archivos del análisis, que pueden ocupar varios GB mientras dura), frecuencia de fotogramas variable, HDR o más de 8 bits, vídeo entrelazado y píxeles no cuadrados.
+
+Con peso máximo, si el aviso es «Se verá bastante peor» y no se ha aceptado una resolución menor, antes de empezar se pregunta «¿Quieres continuar?» con **Cancelar** y **Continuar**. Se comprueba con lo que se va a generar de verdad, no con lo que se vio al escribir.
 
 La alineación activada pero vacía solo se avisa encima del botón, sin pedir confirmación.
 
@@ -664,7 +689,12 @@ La alineación activada pero vacía solo se avisa encima del botón, sin pedir c
 |---|---|
 | ![Generando el vídeo](capturas/exe-32-video-generando.png) | ![Vídeo terminado](capturas/exe-34-video-terminado.png) |
 
-- Se ven el avance y el tiempo restante, y se puede **Cancelar** (no queda ningún archivo a medias).
+- Se ven el avance y el tiempo restante, y se puede **Cancelar** (no queda ningún archivo a medias, tampoco los del análisis).
+- En modo **Lento** el avance tiene dos fases, «Analizando el vídeo» y «Generando el vídeo», y el tiempo restante cuenta las dos:
+
+![Analizando el vídeo](capturas/exe-62-video-analizando.png)
+
+- Con peso máximo, si el vídeo pesa menos que el máximo o, en **Rápido**, algo más, el resultado lo dice con el peso real («El vídeo pesa 35,1 MB: no ha hecho falta llegar al máximo de 100,0 MB»).
 - Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo. El avance sigue a la vista en la barra de estado.
 - Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
 - Cerrar el programa mientras genera pide confirmación:
