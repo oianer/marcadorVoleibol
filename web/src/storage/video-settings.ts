@@ -1,4 +1,5 @@
-import { QUALITIES, type Quality } from '../services/desktop';
+import { SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
+import { LIMIT_MODES, QUALITIES, type LimitMode, type Quality } from '../services/desktop';
 import type { DesktopSettings } from './desktop-settings';
 
 /** Lo elegido en este equipo para el vídeo de un proyecto. */
@@ -10,10 +11,23 @@ export interface VideoChoice {
   readonly quality: Quality;
   /** Del resultado, sin extensión; `null`: el del partido. */
   readonly name: string | null;
+  /** Peso máximo en bytes; `null`: sin máximo. Con él, la calidad se conserva pero no se usa (D8). */
+  readonly maxBytes: number | null;
+  /** La unidad en la que se escribe el peso máximo. */
+  readonly unit: SizeUnit;
+  readonly mode: LimitMode;
 }
 
 const KEY = 'videos';
-const NOTHING: VideoChoice = { video: null, folder: null, quality: 'balanced', name: null };
+const NOTHING: VideoChoice = {
+  video: null,
+  folder: null,
+  quality: 'balanced',
+  name: null,
+  maxBytes: null,
+  unit: 'GB',
+  mode: 'fast',
+};
 
 /** Por proyecto, en el equipo y no en el ZIP (G4). */
 export class VideoSettings {
@@ -26,12 +40,16 @@ export class VideoSettings {
   get(projectId: string): VideoChoice {
     const saved = this.#all[projectId];
     if (typeof saved !== 'object' || saved === null) return NOTHING;
-    const { video, folder, quality, name } = saved as Record<string, unknown>;
+    const { video, folder, quality, name, maxBytes, unit, mode } = saved as Record<string, unknown>;
     return {
       video: typeof video === 'string' ? video : null,
       folder: typeof folder === 'string' ? folder : null,
       quality: QUALITIES.find((known) => known === quality) ?? NOTHING.quality,
       name: typeof name === 'string' ? name : null,
+      maxBytes:
+        typeof maxBytes === 'number' && Number.isSafeInteger(maxBytes) && maxBytes > 0 ? maxBytes : null,
+      unit: SIZE_UNITS.find((known) => known === unit) ?? NOTHING.unit,
+      mode: LIMIT_MODES.find((known) => known === mode) ?? NOTHING.mode,
     };
   }
 

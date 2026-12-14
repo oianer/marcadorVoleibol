@@ -1,15 +1,18 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
-import { listGroup, row, segmented, segmentedRow } from '../components/field';
+import { groupFooter, listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
-import { presentationWarnings } from '../domain/presentation';
+import { presentationWarnings, shownScreens } from '../domain/presentation';
+import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
 import {
+  LIMIT_MODES,
   QUALITIES,
   type Desktop,
   type Quality,
+  type SizeLimitCheck,
   type VideoCheck,
   type VideoStatus,
 } from '../services/desktop';
@@ -19,8 +22,11 @@ import { describeProgress } from '../services/video-progress';
 import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
 import type { AppContext } from './app-context';
 import { timeProblemsHash } from './routes';
+import { confirmationMessage, describeLimit, describeProposal, MODE_LABELS } from './size-limit-text';
 
 const POLL_MS = 500;
+/** Para no pedir el cálculo a cada tecla. */
+const ESTIMATE_DELAY_MS = 400;
 
 const QUALITY_LABELS: Record<Quality, readonly [label: string, description: string]> = {
   fast: ['Rápida', 'Tarda menos, con algo menos de calidad.'],
@@ -101,13 +107,71 @@ function createGenerator(
     videos.get(project.id).quality,
   );
   const qualityNote = element('p', { className: 'ios-group__footer' });
-  const describeQuality = () => {
-    qualityNote.textContent = QUALITY_LABELS[quality.value][1];
+  quality.node.addEventListener('change', () => remember({ quality: quality.value }));
+
+  // Peso máximo (D7-D9): lo escrito vale mientras sea un número; lo guardado, lo último que lo fue.
+  const saved = videos.get(project.id);
+  const maxText = element('input', {
+    ariaLabel: 'Peso máximo',
+    value: saved.maxBytes === null ? '' : sizeToText(saved.maxBytes, saved.unit),
+    placeholder: 'Sin máximo',
+    inputMode: 'decimal',
+    autocomplete: 'off',
+    spellcheck: false,
+  });
+  const unit = element(
+    'select',
+    { ariaLabel: 'Unidad del peso' },
+    ...SIZE_UNITS.map((value) => element('option', { value }, value)),
+  );
+  unit.value = saved.unit;
+  const currentUnit = (): SizeUnit => SIZE_UNITS.find((known) => known === unit.value) ?? 'GB';
+  const typedLimit = () => readSizeLimit(maxText.value, currentUnit());
+  const mode = segmented(
+    'Modo',
+    'limit-mode',
+    LIMIT_MODES.map((value) => [value, MODE_LABELS[value][0]] as const),
+    saved.mode,
+  );
+  const modeRow = segmentedRow('Modo', mode);
+  const modeNote = element('p', { className: 'ios-group__footer' });
+  const limitError = alert();
+  limitError.className = 'error limit-error';
+  const limitInfo = element('div', { className: 'limit-info' });
+  const proposalText = element('p');
+  const useProposal = button('Usar esa resolución');
+  const keepSize = button('Dejar como está');
+  const proposalButtons = element('div', { className: 'actions' }, useProposal, keepSize);
+  const changeSize = button('');
+  const limitDetails = element('div', { className: 'limit-details' }, limitInfo, proposalText, proposalButtons, changeSize);
+  /** Qué se ha decidido con la propuesta de resolución; se decide cada vez, no se guarda (D8). */
+  let resolution: 'ask' | 'lower' | 'keep' = 'ask';
+  let resolutionKey = '';
+  /** Lo último calculado y para qué; `null` en `check` si ha fallado. */
+  let estimated: { readonly key: string; readonly check: SizeLimitCheck | null } | null = null;
+  let requestedKey = '';
+  let estimateTimer: ReturnType<typeof setTimeout> | undefined;
+  signal.addEventListener('abort', () => clearTimeout(estimateTimer));
+  const changeLimit = () => {
+    const typed = typedLimit();
+    if (typed.kind === 'valid') remember({ maxBytes: typed.bytes, unit: currentUnit() });
+    else if (typed.kind === 'empty') remember({ maxBytes: null, unit: currentUnit() });
+    else render();
   };
-  describeQuality();
-  quality.node.addEventListener('change', () => {
-    describeQuality();
-    remember({ quality: quality.value });
+  maxText.addEventListener('input', changeLimit);
+  unit.addEventListener('change', changeLimit);
+  mode.node.addEventListener('change', () => remember({ mode: mode.value }));
+  useProposal.addEventListener('click', () => {
+    resolution = 'lower';
+    render();
+  });
+  keepSize.addEventListener('click', () => {
+    resolution = 'keep';
+    render();
+  });
+  changeSize.addEventListener('click', () => {
+    resolution = resolution === 'lower' ? 'keep' : 'ask';
+    render();
   });
 
   const missing = element('ul', { className: 'warnings' });
@@ -147,6 +211,53 @@ function createGenerator(
     render();
   };
 
+  /** Para qué se puede pedir el cálculo: vídeo, peso y modo; `null` si falta algo o no vale. */
+  const limitKey = (): string | null => {
+    const typed = typedLimit();
+    const { video } = videos.get(project.id);
+    if (typed.kind !== 'valid' || !video || !check?.found || check.errors.length > 0) return null;
+    return `${video}\n${typed.bytes}\n${mode.value}`;
+  };
+
+  /** Lo calculado para lo que hay ahora en pantalla. */
+  const currentEstimate = (): SizeLimitCheck | null => {
+    const key = limitKey();
+    return key !== null && estimated?.key === key ? estimated.check : null;
+  };
+
+  /** Pide el cálculo con una pequeña espera; si cambia algo mientras, vale solo el último. */
+  const requestEstimate = () => {
+    const key = limitKey();
+    if (key === null || requestedKey === key || estimated?.key === key) return;
+    requestedKey = key;
+    clearTimeout(estimateTimer);
+    estimateTimer = setTimeout(async () => {
+      const { video } = videos.get(project.id);
+      const typed = typedLimit();
+      if (!video || typed.kind !== 'valid') return;
+      let result: SizeLimitCheck | null = null;
+      try {
+        result = await desktop.estimateLimit(video, typed.bytes, mode.value, introMs());
+      } catch (cause) {
+        console.error('No se ha podido calcular el peso estimado', cause);
+      }
+      if (requestedKey !== key || signal.aborted) return;
+      estimated = { key, check: result };
+      render();
+    }, ESTIMATE_DELAY_MS);
+  };
+
+  /** Lo que duran las pantallas de presentación, como se va a generar. */
+  const introMs = () =>
+    shownScreens(store.state.project ?? project).reduce((total, { durationMs }) => total + durationMs, 0);
+
+  /** Por qué no vale el peso máximo; vacío si vale o no se ha puesto. */
+  const limitProblem = (): string => {
+    const typed = typedLimit();
+    if (typed.kind === 'invalid') return typed.message;
+    return currentEstimate()?.errors.join('\n') ?? '';
+  };
+
   const targetFolder = () => videos.get(project.id).folder ?? check?.folder ?? null;
 
   /** Lo que impide generar el vídeo. */
@@ -154,6 +265,7 @@ function createGenerator(
     if (!videos.get(project.id).video) return [...problems, 'Falta elegir el vídeo del partido.'];
     if (check && !check.found) return [...problems, 'Falta volver a elegir el vídeo del partido.'];
     if (check?.errors.length) return [...problems, 'El vídeo elegido no se puede usar.'];
+    if (limitProblem()) return [...problems, 'Falta corregir el peso máximo.'];
     return problems;
   };
 
@@ -181,6 +293,46 @@ function createGenerator(
     if (chooseVideo.textContent !== label) chooseVideo.replaceChildren(filmIcon(), label);
     folderPath.textContent = targetFolder() ?? 'La del vídeo.';
     chooseFolder.disabled = !video;
+  };
+
+  const renderLimit = () => {
+    const typed = typedLimit();
+    const limited = typed.kind === 'valid';
+    // El campo no se toca mientras se escribe en él.
+    quality.node.disabled = limited;
+    qualityNote.textContent = limited
+      ? 'Con peso máximo, la calidad la decide el programa.'
+      : QUALITY_LABELS[quality.value][1];
+    modeRow.hidden = !limited;
+    show(modeNote, limited ? MODE_LABELS[mode.value][1] : '');
+    show(limitError, limitProblem());
+    maxText.ariaInvalid = typed.kind === 'invalid' || limitProblem() ? 'true' : null;
+
+    const estimate = currentEstimate();
+    // Si no cabe, el motivo ya está en el aviso de error y el peso estimado no aportaría nada.
+    const limit = estimate?.limit?.fits ? estimate.limit : null;
+    const key = `${videos.get(project.id).video}\n${typed.kind === 'valid' ? typed.bytes : ''}`;
+    if (key !== resolutionKey) {
+      resolutionKey = key;
+      resolution = 'ask';
+    }
+    const waiting = limited && limitKey() !== null && estimate === null && estimated?.key !== limitKey();
+    const failed = limited && limitKey() !== null && estimated?.key === limitKey() && estimate === null;
+    const lowered = resolution === 'lower' && limit?.proposal != null;
+    const proposing = limit?.proposal != null && limit.level === 'poor';
+    limitInfo.replaceChildren(
+      ...(limit
+        ? describeLimit(limit, lowered).map((line) => element('p', {}, line))
+        : [element('p', {}, waiting ? 'Calculando…' : failed ? 'No se ha podido calcular el peso estimado.' : '')]),
+    );
+    proposalText.hidden = !(proposing && resolution === 'ask');
+    proposalText.textContent = proposing && limit?.proposal ? describeProposal(limit.proposal) : '';
+    proposalButtons.hidden = proposalText.hidden;
+    changeSize.hidden = !proposing || resolution === 'ask';
+    changeSize.textContent = resolution === 'lower' ? 'Usar la resolución del vídeo' : 'Ver la propuesta';
+    limitInfo.classList.toggle('limit-info--poor', limit?.level === 'poor' && !lowered);
+    limitDetails.hidden = !limited;
+    requestEstimate();
   };
 
   const renderProcess = () => {
@@ -217,6 +369,7 @@ function createGenerator(
 
   const render = () => {
     renderChoices();
+    renderLimit();
     renderProcess();
     renderOutcome();
   };
@@ -261,11 +414,27 @@ function createGenerator(
     const { video, quality, name } = videos.get(project.id);
     const folder = targetFolder();
     if (!video || !folder) return false;
+    const typed = typedLimit();
+    const maxBytes = typed.kind === 'valid' ? typed.bytes : null;
+    const proposal = currentEstimate()?.limit?.proposal;
+    const shortSide = maxBytes !== null && resolution === 'lower' ? (proposal?.shortSide ?? null) : null;
     // La última versión: el nombre ha podido cambiar.
     const zip = await createPackage((await store.get(project.id)) ?? project);
-    const prepared = await desktop.prepareVideo(project.id, zip, { video, folder, quality, name });
+    const prepared = await desktop.prepareVideo(project.id, zip, {
+      video,
+      folder,
+      quality,
+      name,
+      maxBytes,
+      mode: mode.value,
+      shortSide,
+    });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
+      return false;
+    }
+    // Lo que se va a generar de verdad, no lo que se vio al escribir.
+    if (prepared.limit?.level === 'poor' && !(await askToContinue(confirmationMessage(prepared.limit)))) {
       return false;
     }
     if (prepared.warnings.length > 0) {
@@ -333,8 +502,16 @@ function createGenerator(
         element('div', { className: 'ios-row video-file' }, rowLabel('Carpeta de destino', folderPath), chooseFolder),
         row('Nombre del vídeo', element('span', { className: 'video-name' }, fileName, element('span', {}, '.mp4'))),
         segmentedRow('Calidad', quality),
+        row(
+          'Peso máximo',
+          element('span', { className: 'video-limit' }, maxText, unit),
+        ),
+        modeRow,
       ),
       qualityNote,
+      groupFooter(modeNote),
+      limitError,
+      limitDetails,
     ),
     element(
       'div',

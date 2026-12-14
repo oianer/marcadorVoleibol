@@ -210,7 +210,15 @@ it('guardar el ZIP pasa su contenido en base64', async () => {
 });
 
 describe('vídeo de cada proyecto', () => {
-  const NOTHING = { video: null, folder: null, quality: 'balanced', name: null };
+  const NOTHING = {
+    video: null,
+    folder: null,
+    quality: 'balanced',
+    name: null,
+    maxBytes: null,
+    unit: 'GB',
+    mode: 'fast',
+  };
   const openVideos = async () => new VideoSettings(await openSettings());
 
   it('se recuerda al reabrir, sin perder los atajos', async () => {
@@ -222,10 +230,35 @@ describe('vídeo de cada proyecto', () => {
       desktopShortcuts(opened).save({ ...DEFAULT_SHORTCUTS, pointA: 'l' }),
       videos.set('a', { folder: 'D:\\', quality: 'high', name: 'Set 1' }),
     ]);
-    const choice = { video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high', name: 'Set 1' };
+    const choice = { ...NOTHING, video: 'C:\\Peñón.mp4', folder: 'D:\\', quality: 'high', name: 'Set 1' };
     expect(videos.get('a')).toEqual(choice);
     expect((await openVideos()).get('a')).toEqual(choice);
     expect(desktopShortcuts(await openSettings()).load().pointA).toBe('l');
+  });
+
+  it('recuerda el peso máximo, su unidad y el modo', async () => {
+    const videos = await openVideos();
+    await videos.set('a', { maxBytes: 2 * 1024 ** 3, unit: 'GB', mode: 'slow' });
+    const reopened = (await openVideos()).get('a');
+    expect(reopened).toMatchObject({ maxBytes: 2 * 1024 ** 3, unit: 'GB', mode: 'slow' });
+    await videos.set('a', { maxBytes: null });
+    expect((await openVideos()).get('a').maxBytes).toBeNull();
+  });
+
+  it.each([
+    '{"maxBytes":"2","unit":"TB","mode":"turbo"}',
+    '{"maxBytes":-5}',
+    '{"maxBytes":0}',
+    '{"maxBytes":1.5}',
+    '{"maxBytes":null,"unit":3,"mode":null}',
+  ])('peso máximo dañado en los ajustes: %s', async (saved) => {
+    settings = `{"videos":{"a":${saved}}}`;
+    expect((await openVideos()).get('a')).toEqual(NOTHING);
+  });
+
+  it('ajustes anteriores, sin peso máximo, se leen sin él', async () => {
+    settings = '{"videos":{"a":{"video":"C:\\\\a.mp4","folder":null,"quality":"high","name":null}}}';
+    expect((await openVideos()).get('a')).toEqual({ ...NOTHING, video: 'C:\\a.mp4', quality: 'high' });
   });
 
   it('no pasa a la copia de un proyecto', async () => {
@@ -279,7 +312,36 @@ it.each([
 it('para generar se pasa el ZIP en base64', async () => {
   const prepare = vi.spyOn(api, 'prepare_video');
   const zip = new Blob([new Uint8Array([0, 255, 128])]);
-  const options = { video: 'C:\\v.mp4', folder: 'C:\\', quality: 'fast', name: 'Set 1' } as const;
+  const options = {
+    video: 'C:\\v.mp4',
+    folder: 'C:\\',
+    quality: 'fast',
+    name: 'Set 1',
+    maxBytes: null,
+    mode: 'fast',
+    shortSide: null,
+  } as const;
   await createDesktop(api).prepareVideo('a', zip, options);
   expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1', null, 'fast', null);
+});
+
+it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async () => {
+  const prepare = vi.spyOn(api, 'prepare_video');
+  const options = {
+    video: 'C:\\v.mp4',
+    folder: 'C:\\',
+    quality: 'fast',
+    name: null,
+    maxBytes: 2_000_000_000,
+    mode: 'slow',
+    shortSide: 1080,
+  } as const;
+  await createDesktop(api).prepareVideo('a', new Blob([]), options);
+  expect(prepare).toHaveBeenCalledWith('a', '', 'C:\\v.mp4', 'C:\\', 'fast', null, 2_000_000_000, 'slow', 1080);
+});
+
+it('estimar el peso máximo pasa el vídeo, el peso, el modo y la presentación', async () => {
+  const estimate = vi.spyOn(api, 'estimate_limit');
+  await createDesktop(api).estimateLimit('C:\\v.mp4', 2_000_000_000, 'slow', 18_000);
+  expect(estimate).toHaveBeenCalledWith('C:\\v.mp4', 2_000_000_000, 'slow', 18_000);
 });

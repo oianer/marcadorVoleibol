@@ -34,7 +34,15 @@ beforeEach(() => {
       chooseVideo: async () => chosen,
     },
     {
-      get: (id) => ({ video: paths[id] ?? null, folder: null, quality: 'balanced', name: null }),
+      get: (id) => ({
+        video: paths[id] ?? null,
+        folder: null,
+        quality: 'balanced',
+        name: null,
+        maxBytes: null,
+        unit: 'GB',
+        mode: 'fast',
+      }),
       set: async (id, change) => void (paths[id] = change.video ?? null),
     },
     media as unknown as HTMLVideoElement,

@@ -81,3 +81,55 @@
 .video-view .error {
   white-space: pre-line;
 }
+
+/* Peso máximo: el número y su unidad, a la derecha, como el nombre del vídeo. */
+.video-limit {
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.video-view .video-limit input {
+  flex: 1 1 4rem;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  text-align: right;
+}
+
+.video-view .video-limit select {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 var(--space-1);
+  background-color: transparent;
+}
+
+.limit-details {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+/* Lo que se va a notar es lo importante: con el texto normal y, si empeora, en el color de los avisos. */
+.limit-details p {
+  margin: 0;
+}
+
+.limit-info--poor > p:first-child {
+  color: var(--status-warning);
+}
+
+.limit-details > .button {
+  justify-self: start;
+}
+
+.limit-details .actions {
+  justify-content: flex-start;
+}
+
+.limit-error {
+  padding: 0 var(--space-4);
+  font-size: var(--font-note);
+}
