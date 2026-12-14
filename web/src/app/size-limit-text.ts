@@ -3,10 +3,7 @@
 import { formatSize } from '../domain/size-limit';
 import type { LimitMode, LossLevel, SizeLimitEstimate, SizeLimitOption } from '../services/desktop';
 
-export const MODE_LABELS: Record<LimitMode, readonly [label: string, description: string]> = {
-  fast: ['Rápido', 'Tarda lo de siempre. Puede pasarse un poco del máximo; si ocurre, se avisa al terminar.'],
-  slow: ['Lento', 'Tarda más o menos el doble, pero se acerca mucho al máximo sin pasarse.'],
-};
+export const MODE_LABELS: Record<LimitMode, string> = { fast: 'Rápido', slow: 'Lento' };
 
 const LEVELS: Record<LossLevel, string> = {
   good: 'sin pérdida apreciable',

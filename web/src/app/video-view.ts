@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { element } from '../components/element';
-import { groupFooter, listGroup, row, segmented, segmentedRow } from '../components/field';
+import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { presentationWarnings, shownScreens } from '../domain/presentation';
@@ -130,11 +130,10 @@ function createGenerator(
   const mode = segmented(
     'Modo',
     'limit-mode',
-    LIMIT_MODES.map((value) => [value, MODE_LABELS[value][0]] as const),
+    LIMIT_MODES.map((value) => [value, MODE_LABELS[value]] as const),
     saved.mode,
   );
   const modeRow = segmentedRow('Modo', mode);
-  const modeNote = element('p', { className: 'ios-group__footer' });
   const limitError = alert();
   limitError.className = 'error limit-error';
   const limitInfo = element('div', { className: 'limit-info' });
@@ -300,11 +299,9 @@ function createGenerator(
     const limited = typed.kind === 'valid';
     // El campo no se toca mientras se escribe en él.
     quality.node.disabled = limited;
-    qualityNote.textContent = limited
-      ? 'Con peso máximo, la calidad la decide el programa.'
-      : QUALITY_LABELS[quality.value][1];
+    // Con peso máximo la calidad no se usa: no se describe.
+    show(qualityNote, limited ? '' : QUALITY_LABELS[quality.value][1]);
     modeRow.hidden = !limited;
-    show(modeNote, limited ? MODE_LABELS[mode.value][1] : '');
     show(limitError, limitProblem());
     maxText.ariaInvalid = typed.kind === 'invalid' || limitProblem() ? 'true' : null;
 
@@ -509,7 +506,6 @@ function createGenerator(
         modeRow,
       ),
       qualityNote,
-      groupFooter(modeNote),
       limitError,
       limitDetails,
     ),

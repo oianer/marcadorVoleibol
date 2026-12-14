@@ -649,11 +649,11 @@ Genera el MP4 con el marcador.
 
 Para que el vídeo no pase de un peso dado (por ejemplo, el límite de una plataforma o de un correo). El programa ajusta la compresión, descuenta el audio y deja un margen del 5 %; no hace falta saber de formatos. El campo admite coma o punto (`1,5`), la unidad se elige a su derecha y vacío significa «sin peso máximo»; el programa recuerda lo escrito, la unidad y el modo para ese proyecto en ese equipo, y no entra en la copia de seguridad ni en el ZIP.
 
-Al escribir un peso aparecen estos elementos y la **Calidad** queda apartada («Con peso máximo, la calidad la decide el programa»):
+Al escribir un peso aparecen estos elementos y la **Calidad** queda apartada, sin descripción:
 
 | Elemento | Notas |
 |---|---|
-| **Modo** | **Rápido** (de partida): tarda lo de siempre y puede pasarse un poco del máximo; si ocurre, se avisa al terminar. **Lento**: tarda más o menos el doble, porque analiza antes todo el vídeo, y se acerca mucho al máximo sin pasarse. Cada uno con su explicación debajo |
+| **Modo** | **Rápido** (de partida) o **Lento**, sin más texto. En **Rápido** se genera en un solo paso, como sin máximo, y puede pasarse un poco; si ocurre, se avisa al terminar. **Lento** analiza antes todo el vídeo, tarda más o menos el doble y se acerca mucho al máximo sin pasarse |
 | **Aviso de cuánto se notará** | Con el peso estimado: «Sin pérdida apreciable», «Se nota algo» o «Se verá bastante peor». Se calcula con la resolución, las imágenes por segundo, la duración y el audio del vídeo, no con su contenido: nunca promete que sea igual al original. Se actualiza solo, un instante después de dejar de escribir; mientras tanto dice «Calculando…» |
 | **Propuesta de resolución** | Solo si se verá bastante peor y una resolución menor lo mejora (por ejemplo, Full HD en vez de 4K): se dice cómo quedaría y se puede **Usar esa resolución** o **Dejar como está**. Después se puede cambiar de idea con **Usar la resolución del vídeo** o **Ver la propuesta**. No se recuerda: se decide cada vez. Cambia solo el tamaño; la velocidad, los fotogramas y la duración se conservan, y el marcador mantiene su posición y proporción |
 
