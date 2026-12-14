@@ -11,7 +11,7 @@ from typing import Protocol
 
 from .build_info import app_info
 from .storage import Storage, write_safely
-from .video_job import VideoJobs, check_video
+from .video_job import VideoJobs, check_limit, check_video
 
 
 class Host(Protocol):
@@ -91,14 +91,25 @@ class Bridge:
     def check_video(self, path):
         return check_video(_path(path))
 
-    def prepare_video(self, project_id, content, video, folder, quality, name):
-        """`content`: the ZIP of the project, in base64. `name`: of the result, or `None`."""
+    def estimate_limit(self, video, max_bytes, mode, intro_ms=0):
+        """How much a size limit will show, how much it will weigh and what smaller size is proposed."""
+        return check_limit(_path(video), max_bytes, mode, intro_ms)
+
+    def prepare_video(
+        self, project_id, content, video, folder, quality, name, max_bytes=None, mode="fast", short_side=None
+    ):
+        """`content`: the ZIP of the project, in base64. `name`: of the result, or `None`. `max_bytes`: the
+        size limit, or `None`; `short_side`: the smaller size accepted, or `None`."""
         if not isinstance(project_id, str):
             raise ValueError("Invalid project identifier")
         if name is not None and not isinstance(name, str):
             raise ValueError("Invalid name")
+        if short_side is not None and (isinstance(short_side, bool) or not isinstance(short_side, int)):
+            raise ValueError("Invalid short side")
         package = base64.b64decode(content, validate=True)
-        return self._jobs.prepare(project_id, package, _path(video), _path(folder), quality, name)
+        return self._jobs.prepare(
+            project_id, package, _path(video), _path(folder), quality, name, max_bytes, mode, short_side
+        )
 
     def start_video(self, prepared_id):
         self._jobs.start(prepared_id)

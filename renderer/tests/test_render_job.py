@@ -457,7 +457,7 @@ def test_estimated_size(make_video, make_job, quality):
 
 def test_ffmpeg_fails(make_video, make_job, folder, temporary, monkeypatch, caplog):
     job = make_job(make_video("a.mp4", size=SIZE))
-    monkeypatch.setattr(render_job, "mp4_args", lambda *args: ["-i", "missing.mp4", "out.mp4"])
+    monkeypatch.setattr(render_job, "mp4_args", lambda *args, **kwargs: ["-i", "missing.mp4", "out.mp4"])
     with pytest.raises(RendererError, match="FFmpeg ha fallado"):
         render(job)
     assert "missing.mp4" in caplog.text

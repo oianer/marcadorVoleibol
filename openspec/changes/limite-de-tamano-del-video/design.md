@@ -44,6 +44,8 @@ Primera pasada: se ejecuta la misma composición (vídeo, marcador, presentació
 
 - Para no inflar cuando sobra peso, la tasa de la segunda pasada se limita a la de «Alta» (la misma cifra que usa la estimación de peso); si el máximo es mayor, el vídeo pesa menos y se dice.
 - El audio no se procesa en la primera pasada.
+- La segunda pasada lleva además un techo de 1,5 veces la tasa media (`-maxrate`, con `-bufsize` el doble de la media). Sin él, con una imagen muy difícil de comprimir (ruido fuerte), x264 llegó a duplicar el peso pedido; con él acierta también en ese caso.
+- El análisis de x264 ocupa unos 4 bytes por bloque de 16x16 píxeles y fotograma: un set de 30 minutos en 4K a 50 imágenes por segundo necesita unos 12 GB libres en la carpeta temporal mientras dura. El aviso de espacio lo cuenta: en el disco de destino si es el mismo, o como aviso aparte si no.
 - La cancelación mata la pasada en curso y borra todo; el resultado no se publica hasta que acaba la segunda.
 - Progreso: dos fases con su nombre («Analizando el vídeo», «Generando el vídeo»). El tiempo restante de la primera suma una estimación de la segunda igual a lo que lleva la primera, y se corrige al empezar la segunda.
 

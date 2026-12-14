@@ -45,6 +45,8 @@ class VideoInfo:
     interlaced: bool
     # Codec of each audio stream; empty if there is no audio.
     audio_codecs: tuple[str, ...]
+    # Bits per second of each audio stream, in the same order; `None` if the file does not say it.
+    audio_bitrates: tuple[int | None, ...] = ()
 
 
 def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
@@ -84,6 +86,7 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
     if rotation % 180 == 90:
         width, height = height, width
     side_data = [item.get("side_data_type", "") for item in stream.get("side_data_list", [])]
+    audios = [item for item in streams if item.get("codec_type") == "audio"]
     return VideoInfo(
         path=path,
         stream_index=index,
@@ -100,9 +103,8 @@ def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
         # "0:1" and no value mean unknown.
         square_pixels=_fraction(stream.get("sample_aspect_ratio")) in (None, 1),
         interlaced=stream.get("field_order") in _INTERLACED_ORDERS,
-        audio_codecs=tuple(
-            item.get("codec_name", "") for item in streams if item.get("codec_type") == "audio"
-        ),
+        audio_codecs=tuple(item.get("codec_name", "") for item in audios),
+        audio_bitrates=tuple(_bitrate(item) for item in audios),
     )
 
 
@@ -131,6 +133,14 @@ def _check_decodes(path: Path, index: int, tools: FFmpegTools) -> None:
     frames = [line for line in result.stdout.splitlines() if line and not line.startswith("#")]
     if result.returncode != 0 or not frames:
         raise _unreadable()
+
+
+def _bitrate(stream: dict) -> int | None:
+    try:
+        value = int(stream.get("bit_rate", ""))
+    except ValueError:
+        return None
+    return value if value > 0 else None
 
 
 def _rotation(stream: dict) -> int:
