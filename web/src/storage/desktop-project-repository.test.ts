@@ -41,6 +41,7 @@ beforeEach(() => {
     choose_folder: async () => null,
     check_video: async () => Promise.reject(new Error()),
     play_video: async () => null,
+    estimate_limit: async () => ({ errors: [], limit: null }),
     prepare_video: async () => ({ id: '1', errors: [], warnings: [] }),
     start_video: async () => {},
     video_status: async () => ({ state: 'idle' }),
@@ -280,5 +281,5 @@ it('para generar se pasa el ZIP en base64', async () => {
   const zip = new Blob([new Uint8Array([0, 255, 128])]);
   const options = { video: 'C:\\v.mp4', folder: 'C:\\', quality: 'fast', name: 'Set 1' } as const;
   await createDesktop(api).prepareVideo('a', zip, options);
-  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1');
+  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1', null, 'fast', null);
 });

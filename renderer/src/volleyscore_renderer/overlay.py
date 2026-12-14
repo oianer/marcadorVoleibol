@@ -67,14 +67,27 @@ def _list(changes: list[tuple[int, str]], video_ms: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def composition_filter(video: VideoInfo, overlay: Overlay, intro: IntroImages | None = None) -> str:
+def composition_filter(
+    video: VideoInfo,
+    overlay: Overlay,
+    intro: IntroImages | None = None,
+    *,
+    size: tuple[int, int] | None = None,
+) -> str:
     """With the video as input 0, the overlay as input 1 and the intro, if any, as input 2. The result is
-    `[out]`, in yuv420p."""
+    `[out]`, in yuv420p.
+
+    With `size`, the video is resized first, and the overlay and the intro have to be prepared for it: the
+    scoreboard is drawn sharp, not resized (D6 of `limite-de-tamano-del-video`).
+    """
     place = overlay.placement
     base = [f"[0:{video.stream_index}]settb=1/90000"]
     if video.color_matrix is None and _is_hd(video):
         # FFmpeg would take it for SD, players do not, and the scoreboard would change its colors.
         base.append("setparams=colorspace=bt709")
+    if size and size != (video.width, video.height):
+        # The sizes keep the aspect, rounded to even numbers: the pixels stay square.
+        base.append(f"scale={size[0]}:{size[1]},setsar=1")
     # `overlay` only places at even positions, because the color has half the resolution.
     odd_x, odd_y = place.x % 2, place.y % 2
     scoreboard = ["[1:v]format=rgba"]

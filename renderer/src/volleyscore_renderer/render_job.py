@@ -13,10 +13,15 @@ from threading import Event
 from .composition import (
     BALANCED,
     Quality,
+    SizeLimit,
+    analysis_bytes,
     audio_notices,
     audio_stream_count,
+    encoding_for,
     estimate_mp4_bytes,
+    format_size,
     mp4_args,
+    resized,
 )
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
@@ -31,6 +36,8 @@ _RETRIES = 10
 _RETRY_SECONDS = 0.2
 
 PREPARING = "Preparando el marcador"
+# The first of two passes (D3 of `limite-de-tamano-del-video`).
+ANALYZING = "Analizando el vídeo"
 GENERATING = "Generando el vídeo"
 CHECKING = "Comprobando el resultado"
 
@@ -44,6 +51,15 @@ class RenderJob:
     # Of the file, without extension.
     name: str
     quality: Quality = BALANCED
+    # If there is one, the quality is not used.
+    size_limit: SizeLimit | None = None
+    # Of the result, if the user has accepted a smaller size than that of the video.
+    short_side: int | None = None
+
+    @property
+    def output_video(self) -> VideoInfo:
+        """The video with the size of the result."""
+        return resized(self.video, self.short_side)
 
     @property
     def output(self) -> Path:
@@ -67,25 +83,56 @@ class RenderResult:
 
 
 def space_warning(job: RenderJob) -> str | None:
-    """To be shown before starting."""
+    """To be shown before starting. With a size limit, that is the size of the result; the analysis of two
+    passes goes in the temporary folder, maybe on the same disk."""
+    intro_ms = job.package.intro.duration_ms
+    limit = job.size_limit
     try:
-        needed = estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms)
-        free = shutil.disk_usage(job.folder).free
+        needed = limit.max_bytes if limit else estimate_mp4_bytes(job.video, job.quality, intro_ms)
+        analysis = analysis_bytes(job.output_video, intro_ms) if limit and limit.slow else 0
+        disk = shutil.disk_usage(job.folder)
+        temporary = Path(tempfile.gettempdir())
+        same_disk = analysis and _same_disk(job.folder, temporary)
+        free_temporary = disk.free if same_disk else shutil.disk_usage(temporary).free if analysis else 0
     except OSError:
         # `render` will explain it.
         return None
-    if needed <= free:
+    if same_disk:
+        needed += analysis
+    if needed > disk.free:
+        return (
+            f"Puede faltar espacio en el disco: el resultado puede ocupar {format_size(needed)} y quedan "
+            f"{format_size(disk.free)} libres."
+        )
+    if analysis and not same_disk and analysis > free_temporary:
+        return (
+            f"Puede faltar espacio en el disco de los archivos temporales: el análisis del vídeo puede "
+            f"ocupar {format_size(analysis)} y quedan {format_size(free_temporary)} libres."
+        )
+    return None
+
+
+def _same_disk(first: Path, second: Path) -> bool:
+    return first.absolute().anchor.lower() == second.absolute().anchor.lower()
+
+
+def size_notice(job: RenderJob, file: Path) -> str | None:
+    """How the size of the result compares with the limit, if it is worth saying."""
+    limit = job.size_limit
+    if limit is None:
         return None
-    return (
-        f"Puede faltar espacio en el disco: el resultado puede ocupar {_format_size(needed)} y quedan "
-        f"{_format_size(free)} libres."
-    )
-
-
-def _format_size(size: int) -> str:
-    """In the units of Windows."""
-    unit, name = (1024**3, "GB") if size >= 1024**3 else (1024**2, "MB")
-    return f"{size / unit:.1f} {name}".replace(".", ",")
+    size = file.stat().st_size
+    if size > limit.max_bytes:
+        return (
+            f"El vídeo pesa {format_size(size)}, algo más que el máximo de {format_size(limit.max_bytes)}. "
+            "Con «Lento» se ajusta mejor."
+        )
+    if size < limit.max_bytes * 0.8:
+        return (
+            f"El vídeo pesa {format_size(size)}: no ha hecho falta llegar al máximo de "
+            f"{format_size(limit.max_bytes)}."
+        )
+    return None
 
 
 def render(
@@ -104,8 +151,9 @@ def render(
     try:
         with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as folder:
             on_progress(Progress(PREPARING))
-            overlay = prepare_overlay(job.package, job.video, Path(folder))
-            intro = prepare_intro(job.package.intro, job.video, Path(folder))
+            # At the size of the result, so that they are sharp.
+            overlay = prepare_overlay(job.package, job.output_video, Path(folder))
+            intro = prepare_intro(job.package.intro, job.output_video, Path(folder))
             _stop_if(cancel)
             partial = _create_partial(job.output)
             _make(job, overlay, intro, partial, on_progress, cancel)
@@ -114,7 +162,10 @@ def render(
     finally:
         if partial:
             _remove(partial)
-    return RenderResult(file, tuple(audio_notices(job.video, job.package.intro.duration_ms)))
+    notices = audio_notices(job.video, job.package.intro.duration_ms)
+    if size := size_notice(job, file):
+        notices.append(size)
+    return RenderResult(file, tuple(notices))
 
 
 def _stop_if(cancel: Event) -> None:
@@ -144,28 +195,42 @@ def _make(
     on_progress: Callable[[Progress], None],
     cancel: Event,
 ) -> None:
-    video, tools = job.video, job.tools
-    args = mp4_args(video, overlay, job.quality, partial, intro)
+    video, tools, output = job.video, job.tools, job.output_video
     # The recording starts after the intro.
     intro_ms = intro.duration_ms if intro else 0
     end_ms = intro_ms + original_end_ms(video, tools)
-    on_time = _phase_progress(intro_ms + video.duration_ms, on_progress)
+    encoding = encoding_for(job.quality, job.size_limit, output, intro_ms)
+    size = (output.width, output.height) if job.short_side else None
+    duration_ms = intro_ms + video.duration_ms
+    if encoding.passes == 2:
+        # It only writes the analysis, in the temporary folder: if it is cancelled, it goes with it.
+        args = mp4_args(video, overlay, encoding, partial, intro, size=size, pass_number=1)
+        on_time = _phase_progress(duration_ms, on_progress, ANALYZING, another_pass=True)
+        run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
+        _stop_if(cancel)
+    args = mp4_args(video, overlay, encoding, partial, intro, size=size, pass_number=encoding.passes)
+    on_time = _phase_progress(duration_ms, on_progress, GENERATING)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)
     on_progress(Progress(CHECKING))
-    check_result(partial, video, tools, end_ms=end_ms, audio_streams=audio_stream_count(video))
+    check_result(partial, output, tools, end_ms=end_ms, audio_streams=audio_stream_count(video))
 
 
-def _phase_progress(duration_ms: int, on_progress: Callable[[Progress], None]) -> Callable[[int], None]:
+def _phase_progress(
+    duration_ms: int, on_progress: Callable[[Progress], None], phase: str, *, another_pass: bool = False
+) -> Callable[[int], None]:
+    """With `another_pass`, the time left includes the next one, taken as long as this one."""
     start = time.monotonic()
     best = 0.0
-    on_progress(Progress(GENERATING, 0.0))
+    on_progress(Progress(phase, 0.0))
 
     def on_time(ms: int) -> None:
         nonlocal best
         best = max(best, min(1.0, ms / duration_ms))
         if best > 0:
-            on_progress(Progress(GENERATING, best, (time.monotonic() - start) * (1 - best) / best))
+            elapsed = time.monotonic() - start
+            remaining = elapsed * (1 - best) / best + (elapsed / best if another_pass else 0)
+            on_progress(Progress(phase, best, remaining))
 
     return on_time
 

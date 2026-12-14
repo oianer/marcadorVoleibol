@@ -11,16 +11,26 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
-from .composition import QUALITIES
+from .composition import (
+    QUALITIES,
+    LimitEstimate,
+    Option,
+    SizeLimit,
+    estimate_limit,
+    format_size,
+    smaller_short_sides,
+)
 from .errors import JobCancelled, RendererError
 from .preflight import check_inputs
 from .render_job import Progress, RenderJob, render, space_warning
+from .video_info import VideoInfo
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
 _MAX_NAME = 100
 # Windows takes them as devices, even with an extension.
 _RESERVED = re.compile(r"(CON|PRN|AUX|NUL|(COM|LPT)[1-9¹²³]) *(\.|$)", re.IGNORECASE)
+MODES = ("fast", "slow")
 
 
 @dataclass(frozen=True)
@@ -48,23 +58,39 @@ class VideoJobs:
         folder: Path,
         quality: str,
         name: str | None = None,
+        max_bytes: int | None = None,
+        mode: str = "fast",
+        short_side: int | None = None,
     ) -> dict:
         """`package` is the ZIP of the project, as exported: from now on, the project can change.
-        `name` is the one chosen for the result, or `None` for that of the match.
+        `name` is the one chosen for the result, or `None` for that of the match. `max_bytes`, the size limit,
+        if any, with its `mode`; `short_side`, the smaller size proposed for it, if the user accepts it.
 
-        Returns an `id` for `start`, or `None` if there are `errors`.
+        Returns an `id` for `start`, or `None` if there are `errors`; with a size limit, also what will
+        happen with it, as `estimate_limit`, in `limit`.
         """
         chosen = next((item for item in QUALITIES if item.name == quality), None)
         if chosen is None:
             raise ValueError("Unknown quality")
+        limit = _size_limit(max_bytes, mode)
+        if short_side is not None and limit is None:
+            raise ValueError("A smaller size needs a size limit")
         with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as temporary:
             path = Path(temporary) / "project.zip"
             path.write_bytes(package)
             checks = check_inputs(path, video)
         errors, warnings = list(checks.errors), list(checks.warnings)
-        prepared = None
+        prepared = estimate = None
         if not folder.is_dir():
             errors.append("No se encuentra la carpeta de destino. Elige otra.")
+        if limit and checks.video and checks.package:
+            if short_side is not None and short_side not in smaller_short_sides(checks.video):
+                raise ValueError("Not a size that can be proposed for this video")
+            estimate = estimate_limit(
+                checks.video, limit.max_bytes, checks.package.intro.duration_ms, short_side
+            )
+            if not estimate.fits:
+                errors.append(too_small(estimate))
         if not errors:
             job = RenderJob(
                 package=checks.package,
@@ -73,6 +99,8 @@ class VideoJobs:
                 folder=folder,
                 name=output_name(name, checks.package.name),
                 quality=chosen,
+                size_limit=limit,
+                short_side=short_side,
             )
             prepared = _Prepared(uuid4().hex, project_id, job)
             if space := space_warning(job):
@@ -81,7 +109,10 @@ class VideoJobs:
             _log.warning("%s (video: %s, folder: %s)", error, video, folder)
         with self._lock:
             self._prepared = prepared
-        return {"id": prepared.id if prepared else None, "errors": errors, "warnings": warnings}
+        result = {"id": prepared.id if prepared else None, "errors": errors, "warnings": warnings}
+        if limit:
+            result["limit"] = _limit_details(estimate) if estimate else None
+        return result
 
     def start(self, prepared_id: str) -> None:
         with self._lock:
@@ -136,7 +167,10 @@ class VideoJobs:
         return self._status["state"] == "running"
 
     def _run(self, job: RenderJob, cancel: Event) -> None:
-        _log.info("Generating %s with quality %s from %s", job.output, job.quality.name, job.video)
+        _log.info(
+            "Generating %s with quality %s, limit %s and short side %s from %s",
+            job.output, job.quality.name, job.size_limit, job.short_side, job.video,
+        )  # fmt: skip
         try:
             result = render(job, self._progressed, cancel)
         except JobCancelled:
@@ -184,6 +218,84 @@ def check_video(path: Path) -> dict:
         "durationMs": video.duration_ms if video else None,
         "errors": list(checks.errors),
         "warnings": list(checks.warnings),
+    }
+
+
+def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0) -> dict:
+    """What will happen with a size limit, to be shown while it is typed (D7): `errors` if the video cannot
+    be read; `limit` otherwise."""
+    _size_limit(max_bytes, mode)
+    if isinstance(intro_ms, bool) or not isinstance(intro_ms, int) or intro_ms < 0:
+        raise ValueError("Invalid intro duration")
+    try:
+        video = _probe_cached(path)
+    except RendererError as error:
+        return {"errors": [str(error)], "limit": None}
+    estimate = estimate_limit(video, max_bytes, intro_ms)
+    errors = [] if estimate.fits else [too_small(estimate)]
+    return {"errors": errors, "limit": _limit_details(estimate)}
+
+
+def too_small(estimate: LimitEstimate) -> str:
+    return (
+        "El peso máximo es demasiado pequeño para este vídeo: como mínimo, "
+        f"{format_size(estimate.minimum_bytes, up=True)}."
+    )
+
+
+def _size_limit(max_bytes: int | None, mode: str) -> SizeLimit | None:
+    if mode not in MODES:
+        raise ValueError("Unknown mode")
+    if max_bytes is None:
+        return None
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("Invalid size limit")
+    return SizeLimit(max_bytes, slow=mode == "slow")
+
+
+_probed: dict[tuple, VideoInfo] = {}
+_probed_lock = Lock()
+
+
+def _probe_cached(path: Path) -> VideoInfo:
+    """Reading a video takes a while and the limit changes as it is typed. Raises `RendererError`."""
+    try:
+        stat = path.stat()
+    except OSError as error:
+        raise RendererError("No se encuentra el archivo de vídeo.") from error
+    key = (str(path), stat.st_size, stat.st_mtime_ns)
+    with _probed_lock:
+        if key in _probed:
+            return _probed[key]
+    checks = check_inputs(None, path)
+    if checks.video is None:
+        raise RendererError(checks.errors[0] if checks.errors else "No se puede leer el vídeo.")
+    with _probed_lock:
+        # Only the last one: it is the one being chosen.
+        _probed.clear()
+        _probed[key] = checks.video
+    return checks.video
+
+
+def _limit_details(estimate: LimitEstimate) -> dict:
+    return {
+        **_option_details(estimate.current),
+        "fits": estimate.fits,
+        "minimumBytes": estimate.minimum_bytes,
+        "unneeded": estimate.unneeded,
+        "approximate": estimate.approximate,
+        "proposal": _option_details(estimate.proposal) if estimate.proposal else None,
+        "neededBytes": estimate.needed_bytes,
+    }
+
+
+def _option_details(option: Option) -> dict:
+    return {
+        "width": option.width,
+        "height": option.height,
+        "shortSide": option.short_side,
+        "level": option.level,
+        "estimatedBytes": option.estimated_bytes,
     }
 
 

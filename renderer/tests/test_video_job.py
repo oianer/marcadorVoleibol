@@ -326,3 +326,83 @@ def test_playing_a_video(api, host, tmp_path):
     assert api.play_video(str(tmp_path)) is None
     with pytest.raises(ValueError):
         api.play_video("Peñón.mp4")
+
+
+# --- Size limit (limite-de-tamano-del-video) ---
+
+MB = 1024**2
+
+
+def test_estimate_limit(api, make_video):
+    video = str(make_video("a.mp4", "-preset", "ultrafast", seconds=2, size="1280x720"))
+    estimate = api.estimate_limit(video, 10 * MB, "fast")
+    assert estimate["errors"] == []
+    limit = estimate["limit"]
+    assert (limit["width"], limit["height"], limit["shortSide"]) == (1280, 720, None)
+    assert limit["level"] in ("good", "some", "poor") and limit["fits"]
+    assert limit["proposal"] is None and limit["estimatedBytes"] <= 10 * MB
+    # The same, whatever the mode; the intro counts.
+    assert api.estimate_limit(video, 10 * MB, "slow") == estimate
+    with_intro = api.estimate_limit(video, 10 * MB, "fast", 60_000)["limit"]
+    assert with_intro["minimumBytes"] > limit["minimumBytes"]
+    small = api.estimate_limit(video, 1000, "fast")
+    assert not small["limit"]["fits"] and "como mínimo" in small["errors"][0]
+
+
+def test_estimate_limit_proposes_a_smaller_size(api, make_video):
+    video = str(make_video("a.mp4", "-preset", "ultrafast", seconds=2, size="1920x1080"))
+    limit = api.estimate_limit(video, 400 * 1024, "fast")["limit"]
+    assert limit["level"] == "poor"
+    assert limit["proposal"] == limit["proposal"] | {"width": 1280, "height": 720, "shortSide": 720}
+
+
+def test_estimate_limit_of_a_missing_video(api, tmp_path):
+    estimate = api.estimate_limit(str(tmp_path / "no.mp4"), 10 * MB, "fast")
+    assert estimate["limit"] is None and estimate["errors"]
+
+
+@pytest.mark.parametrize("args", [
+    ("a.mp4", MB, "fast"), (None, MB, "fast"), ("PATH", 0, "fast"), ("PATH", -1, "fast"),
+    ("PATH", 1.5, "fast"), ("PATH", True, "fast"), ("PATH", "1", "fast"),
+    ("PATH", MB, "quick"), ("PATH", MB, "fast", -1),
+])  # fmt: skip
+def test_estimate_limit_invalid_arguments(api, tmp_path, args):
+    args = [str(tmp_path / "a.mp4") if value == "PATH" else value for value in args]
+    with pytest.raises(ValueError):
+        api.estimate_limit(*args)
+
+
+def test_prepare_without_limit_is_as_before(api, ready):
+    assert "limit" not in api.prepare_video(*ready())
+
+
+def test_prepare_with_limit(api, ready):
+    prepared = api.prepare_video(*ready(), 10 * MB, "slow")
+    assert prepared["id"] and prepared["limit"]["fits"]
+
+
+def test_prepare_with_a_limit_too_small(api, ready):
+    prepared = api.prepare_video(*ready(), 1000, "fast")
+    assert prepared["id"] is None and "como mínimo" in prepared["errors"][0]
+
+
+@pytest.mark.parametrize(
+    "extra", [(MB, "quick"), (0, "fast"), (None, "fast", 720), (MB, "fast", 1080), (MB, "fast", "720")]
+)
+def test_prepare_with_invalid_limit(api, ready, extra):
+    with pytest.raises(ValueError):
+        api.prepare_video(*ready(**LONG), *extra)
+
+
+def test_generate_slow_and_smaller(api, ready, folder, temporary):
+    args = ready(seconds=2, size="1920x1080")
+    prepared = api.prepare_video(*args, 2 * MB, "slow", 720)
+    assert prepared["limit"]["shortSide"] == 720 and prepared["limit"]["width"] == 1280
+    api.start_video(prepared["id"])
+    phases = set()
+    wait(lambda: phases.add(api.video_status().get("phase")) or api.video_status()["state"] != "running")
+    status = api.video_status()
+    assert status["state"] == "done", status
+    assert render_job.ANALYZING in phases
+    assert (folder / status["name"]).stat().st_size <= 2 * MB
+    assert list(temporary.iterdir()) == []

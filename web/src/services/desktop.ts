@@ -29,6 +29,41 @@ export interface PreparedVideo {
   readonly id: string | null;
   readonly errors: readonly string[];
   readonly warnings: readonly string[];
+  /** Solo con peso máximo; `null` si no se ha podido leer el vídeo. */
+  readonly limit?: SizeLimitEstimate | null;
+}
+
+/** Cuánto se notará: `good`, sin pérdida apreciable; `some`, se nota algo; `poor`, se verá bastante peor. */
+export type LossLevel = 'good' | 'some' | 'poor';
+
+/** Una resolución del resultado con un peso máximo. */
+export interface SizeLimitOption {
+  readonly width: number;
+  readonly height: number;
+  /** `null` para la del vídeo. */
+  readonly shortSide: number | null;
+  readonly level: LossLevel;
+  readonly estimatedBytes: number;
+}
+
+/** Lo que pasará con un peso máximo, calculado en Python. */
+export interface SizeLimitEstimate extends SizeLimitOption {
+  /** Cabe al menos el audio; si no, el mínimo es `minimumBytes`. */
+  readonly fits: boolean;
+  readonly minimumBytes: number;
+  /** Es más de lo que necesita la calidad Alta: pesará menos. */
+  readonly unneeded: boolean;
+  /** No se sabe cuánto ocupa el audio: la estimación es aproximada. */
+  readonly approximate: boolean;
+  /** Resolución menor propuesta cuando se vería bastante peor. */
+  readonly proposal: SizeLimitOption | null;
+  /** Si se vería bastante peor y no hay propuesta: lo que haría falta para que solo se note algo. */
+  readonly neededBytes: number | null;
+}
+
+export interface SizeLimitCheck {
+  readonly errors: readonly string[];
+  readonly limit: SizeLimitEstimate | null;
 }
 
 interface VideoJob {
@@ -120,6 +155,12 @@ export interface PythonApi {
   choose_folder(current: string | null): Promise<string | null>;
   check_video(path: string): Promise<VideoCheck>;
   play_video(path: string): Promise<string | null>;
+  estimate_limit(
+    video: string,
+    max_bytes: number,
+    mode: 'fast' | 'slow',
+    intro_ms: number,
+  ): Promise<SizeLimitCheck>;
   prepare_video(
     id: string,
     base64: string,
@@ -127,6 +168,9 @@ export interface PythonApi {
     folder: string,
     quality: string,
     name: string | null,
+    max_bytes: number | null,
+    mode: 'fast' | 'slow',
+    short_side: number | null,
   ): Promise<PreparedVideo>;
   start_video(id: string): Promise<void>;
   video_status(): Promise<VideoStatus>;
@@ -168,7 +212,7 @@ export function createDesktop(api: PythonApi): Desktop {
     checkVideo: (path) => api.check_video(path),
     playVideo: (path) => api.play_video(path),
     prepareVideo: async (projectId, zip, { video, folder, quality, name }) =>
-      api.prepare_video(projectId, await encode(zip), video, folder, quality, name),
+      api.prepare_video(projectId, await encode(zip), video, folder, quality, name, null, 'fast', null),
     startVideo: (id) => api.start_video(id),
     videoStatus: () => api.video_status(),
     cancelVideo: () => api.cancel_video(),

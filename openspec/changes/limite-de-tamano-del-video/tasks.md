@@ -4,15 +4,15 @@ Cada grupo es una incidencia y un PR. El grupo 2 depende del 1. Todo PR que camb
 
 ## 1. Motor del renderer: peso máximo, resolución y dos modos
 
-- [ ] 1.1 Leer la tasa de bits del audio del original en `VideoInfo` y usarla en el cálculo del audio (copiado u otra); 256 kbps si no se sabe (D1)
-- [ ] 1.2 Tabla de niveles y función de estimación en `composition.py`: tasa disponible, bits por píxel y fotograma, nivel, peso estimado y peso mínimo posible (D1, D4); pruebas con los ejemplos de la especificación
-- [ ] 1.3 Propuesta de resolución menor: escalera de lado corto, medidas pares, sin propuesta si ya es 1280x720 o menos, y peso necesario cuando nada basta (D5)
-- [ ] 1.4 Escalado al principio del filtro y marcador, presentación y colocación calculados con la resolución de salida; `check_result` con las medidas de salida (D6); prueba de que el marcador conserva posición y proporción en 4K → Full HD
-- [ ] 1.5 Modo «Rápido»: una pasada con calidad constante y techo de tasa; aviso de peso real si se pasa (D2)
-- [ ] 1.6 Modo «Lento»: primera pasada con análisis en la carpeta temporal, segunda con tasa media limitada a la de «Alta»; las dos fases con su progreso y el tiempo restante, y cancelación en cualquiera de las dos sin archivos sueltos (D3)
-- [ ] 1.7 `RenderJob`, `video_job.prepare` y el puente: recibir peso máximo, modo y resolución aceptada; método `estimate_limit`; avisos de espacio con el peso máximo (D7)
-- [ ] 1.8 Verificar con grabaciones reales (4K a 50 imágenes por segundo y una de móvil): pesos de «Rápido» y «Lento» frente al máximo, tiempos de ambos, que el resultado se ve bien y que los umbrales de los niveles encajan; ajustarlos si no (D4)
-- [ ] 1.9 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
+- [x] 1.1 Leer la tasa de bits del audio del original en `VideoInfo` y usarla en el cálculo del audio (copiado u otra); 256 kbps si no se sabe (D1)
+- [x] 1.2 Tabla de niveles y función de estimación en `composition.py`: tasa disponible, bits por píxel y fotograma, nivel, peso estimado y peso mínimo posible (D1, D4); pruebas con los ejemplos de la especificación
+- [x] 1.3 Propuesta de resolución menor: escalera de lado corto, medidas pares, sin propuesta si ya es 1280x720 o menos, y peso necesario cuando nada basta (D5)
+- [x] 1.4 Escalado al principio del filtro y marcador, presentación y colocación calculados con la resolución de salida; `check_result` con las medidas de salida (D6); prueba de que el marcador conserva posición y proporción en 4K → Full HD
+- [x] 1.5 Modo «Rápido»: una pasada con calidad constante y techo de tasa; aviso de peso real si se pasa (D2)
+- [x] 1.6 Modo «Lento»: primera pasada con análisis en la carpeta temporal, segunda con tasa media limitada a la de «Alta»; las dos fases con su progreso y el tiempo restante, y cancelación en cualquiera de las dos sin archivos sueltos (D3)
+- [x] 1.7 `RenderJob`, `video_job.prepare` y el puente: recibir peso máximo, modo y resolución aceptada; método `estimate_limit`; avisos de espacio con el peso máximo (D7)
+- [x] 1.8 Verificar con grabaciones reales (4K a 50 imágenes por segundo y una de móvil): pesos de «Rápido» y «Lento» frente al máximo, tiempos de ambos, que el resultado se ve bien y que los umbrales de los niveles encajan; ajustarlos si no (D4)
+- [x] 1.9 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
 
 ## 2. Pantalla «Vídeo» y documentación
 
