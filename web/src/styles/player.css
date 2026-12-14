@@ -91,11 +91,14 @@
   }
 }
 
-/* El vídeo y, encima, el marcador, en la misma caja. */
+/*
+ * El vídeo y, encima, el marcador, en la misma caja. `--height` lo pone «Marcador» con el alto que deja
+ * la ventana; si no, un tercio (D7 de `retoques-del-estudio`).
+ */
 .player-screen {
   position: relative;
   justify-self: center;
-  width: min(100%, 34vh * var(--ratio, 1.7778));
+  width: min(100%, var(--height, 34vh) * var(--ratio, 1.7778));
   background: #000;
   cursor: pointer;
 }
@@ -110,6 +113,16 @@
 
 .player-scoreboard {
   pointer-events: none;
+}
+
+.player-dock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Los controles de la vista solo flotan en el modo ampliado. */
+.player-float {
+  display: none;
 }
 
 .player-controls,
@@ -147,7 +160,111 @@
 }
 
 /* Con la importación desplegada, el vídeo no se queda fijo encima de ella. */
-.player:has(+ .player-import:not([hidden])) {
+.player:not(.player--expanded):has(+ .player-import:not([hidden])) {
   position: static;
 }
 
+
+/* ── Modo ampliado ───────────────────────────────────────────────────────────────────────────── */
+
+/* El vídeo a toda la ventana, por encima de la cabecera y de la barra de estado. */
+.player.player--expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+
+:root.player-expanded {
+  overflow: hidden;
+}
+
+.player--expanded > :not(.stage, .player-dock) {
+  display: none;
+}
+
+.player--expanded .stage {
+  height: 100%;
+  align-content: center;
+  padding: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.player--expanded .player-screen {
+  width: min(100%, 100dvh * var(--ratio, 1.7778));
+}
+
+.player--expanded .player-screen video {
+  object-fit: contain;
+}
+
+/* La barra flotante, al pie: el marcador del vídeo suele ir arriba. */
+.player--expanded .player-dock {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  left: var(--space-4);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--separator);
+  border-radius: var(--radius-card);
+  background: var(--bg-glass);
+  color: var(--text-primary);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transition: opacity var(--ease-out);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .player--expanded .player-dock {
+    background: var(--bg-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .player--expanded .player-dock {
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Sin mover el ratón, se oculta; el puntero también. */
+.player--expanded.player--idle .player-dock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player--expanded.player--idle .player-screen {
+  cursor: none;
+}
+
+.player--expanded .player-float {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.player-float__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.player-float .point {
+  flex: 1 1 10rem;
+  white-space: nowrap;
+}
+
+.player .player-float .button--filled {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.player-float .error {
+  text-align: center;
+}
