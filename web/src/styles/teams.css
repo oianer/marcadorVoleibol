@@ -122,8 +122,36 @@
   gap: var(--space-4);
 }
 
-.sets-options > section > .ios-list:first-child {
-  margin-bottom: var(--space-5);
+/* Cada opción es un solo recuadro: la casilla y, debajo, lo que despliega. */
+.sets-options > section > .ios-list {
+  margin-bottom: var(--space-2);
+}
+
+/* Cada set de «Sets anteriores»: la etiqueta y los puntos de los dos equipos en la misma fila. */
+.score-pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.score-pair > input {
+  width: calc(5ch + var(--space-4));
+  background-color: transparent;
+  text-align: center;
+}
+
+/* Los nombres de los equipos, sobre las columnas de puntos. */
+.score-caption {
+  min-height: 0;
+  padding-block: var(--space-2) 0;
+  justify-content: flex-end;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
+.sets-options .ios-list > .error > span {
+  display: block;
 }
 
 @media (min-width: 48rem) {

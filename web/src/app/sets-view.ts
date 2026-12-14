@@ -2,7 +2,6 @@ import { element } from '../components/element';
 import {
   choice,
   groupFooter,
-  listGroup,
   numberInput,
   readNumber,
   row,
@@ -11,8 +10,9 @@ import {
 } from '../components/field';
 import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
-import { MAX_TIMEOUTS, previousSetsWon, validateInitialState } from '../domain/volleyball-rules';
+import { MAX_TIMEOUTS, previousSetsWon } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
+import { checkSets, ruleKey, scoreKey, type Problems } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -31,6 +31,13 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     maxTimeouts: numberInput(set.maxTimeouts, 0, MAX_TIMEOUTS),
     number: index + 1,
   }));
+  // Cada campo con su clave, para marcar los que fallan.
+  const fields = new Map<string, HTMLInputElement>();
+  ruleInputs.forEach((set, index) => {
+    fields.set(ruleKey(index, 'targetPoints'), set.targetPoints);
+    fields.set(ruleKey(index, 'minLead'), set.minLead);
+    fields.set(ruleKey(index, 'maxTimeouts'), set.maxTimeouts);
+  });
 
   // Las oficiales se dan por buenas; las casillas de cada set solo se ven si no valen.
   const official = defaultSetRules(bestOf);
@@ -54,18 +61,12 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       inputs.maxTimeouts.value = String(set.maxTimeouts);
     });
   });
-  const ruleFields = element(
-    'div',
-    { className: 'rule-fields' },
-    ...ruleInputs.map((set) =>
-      listGroup(
-        `Set ${set.number}`,
-        row('Puntos', set.targetPoints),
-        row('Diferencia', set.minLead),
-        row('Tiempos muertos', set.maxTimeouts),
-      ),
-    ),
-  );
+  const ruleRows = ruleInputs.flatMap((set) => [
+    heading(`Set ${set.number}`),
+    row('Puntos', set.targetPoints),
+    row('Diferencia', set.minLead),
+    row('Tiempos muertos', set.maxTimeouts),
+  ]);
 
   const setNumber = segmented(
     'Empieza en el set',
@@ -83,24 +84,26 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     ],
     previousSets.kind,
   );
+  // Una fila por set, con los puntos de los dos equipos juntos.
   const results = Array.from({ length: bestOf - 1 }, (_, index) => {
     const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
-    return scoreInputs(`Resultado del set ${index + 1}`, score);
+    return scorePair(`Set ${index + 1}`, `results.${index}`, score);
   });
-  const won = scoreInputs(
-    'Sets ganados',
-    previousSets.kind === 'won' ? previousSets.won : undefined,
-  );
-  const previous = element(
-    'div',
-    {},
-    listGroup('Sets anteriores', segmentedRow('Cómo se indican', previousKind)),
+  const won = scorePair('Sets ganados', 'won', previousSets.kind === 'won' ? previousSets.won : undefined);
+  const previousRows = [
+    heading('Sets anteriores'),
+    segmentedRow('Cómo se indican', previousKind),
+    element(
+      'div',
+      { className: 'ios-row score-caption', ariaHidden: 'true' },
+      `${teams.A.name} – ${teams.B.name}`,
+    ),
     ...results.map((result) => result.node),
     won.node,
-  );
+  ];
 
-  const score = scoreInputs('Marcador inicial', initialState.score);
-  const timeouts = scoreInputs('Tiempos muertos ya pedidos', initialState.timeouts);
+  const score = scoreInputs('Marcador inicial', 'score', initialState.score);
+  const timeouts = scoreInputs('Tiempos muertos ya pedidos', 'timeouts', initialState.timeouts);
   const serving = segmented(
     'Saca',
     'serving',
@@ -120,14 +123,17 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     timeouts.clear();
   });
 
-  const errors = element('div', { className: 'error', role: 'alert' });
+  // El aviso de cada opción, al pie de su recuadro.
+  const rulesErrors = element('p', { id: 'sets-rules-error', className: 'error', role: 'alert' });
+  const startErrors = element('p', { id: 'sets-start-error', className: 'error', role: 'alert' });
   const summary = element('p', { className: 'muted', role: 'status' });
 
   const showVisibleFields = () => {
-    ruleFields.hidden = !custom.checked;
-    stateBox.hidden = !midMatch.checked;
+    ruleRows.forEach((node) => (node.hidden = !custom.checked));
+    stateRows.forEach((node) => (node.hidden = !midMatch.checked));
+    summary.hidden = !midMatch.checked;
     const played = Number(setNumber.value) - 1;
-    previous.hidden = played === 0;
+    previousRows.forEach((node) => (node.hidden = !midMatch.checked || played === 0));
     const asResults = previousKind.value === 'results';
     results.forEach((result, index) => (result.node.hidden = !asResults || index >= played));
     won.node.hidden = asResults;
@@ -166,39 +172,50 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       `${initial.score.A}-${initial.score.B} en puntos y saque de ${teams[initial.serving].name}.`;
   };
 
-  const showErrors = (reasons: string[]) => {
-    errors.replaceChildren(
-      ...(reasons.length
-        ? [
-            element('p', {}, 'Los cambios no se guardan hasta corregir esto:'),
-            element('ul', {}, ...reasons.map((reason) => element('li', {}, reason))),
-          ]
-        : []),
-    );
-    summary.hidden = reasons.length > 0;
+  const showErrors = (problems: { rules: Problems; start: Problems }) => {
+    const show = (node: HTMLElement, { messages }: Problems) =>
+      node.replaceChildren(
+        ...(messages.length
+          ? [
+              element('span', {}, 'Los cambios no se guardan hasta corregir esto:'),
+              ...messages.map((message) => element('span', {}, message)),
+            ]
+          : []),
+      );
+    show(rulesErrors, problems.rules);
+    show(startErrors, problems.start);
+    // Los campos que fallan, marcados y unidos al aviso de su opción.
+    const failing = new Map<string, string>([
+      ...problems.rules.fields.map((key) => [key, rulesErrors.id] as const),
+      ...problems.start.fields.map((key) => [key, startErrors.id] as const),
+    ]);
+    for (const [key, input] of fields) {
+      const errorId = failing.get(key);
+      input.ariaInvalid = errorId ? 'true' : null;
+      if (errorId) input.setAttribute('aria-describedby', errorId);
+      else input.removeAttribute('aria-describedby');
+    }
+    summary.hidden = !midMatch.checked || problems.rules.messages.length + problems.start.messages.length > 0;
   };
 
   const apply = () => {
     showVisibleFields();
     const setup = read();
-    const reasons = hasEmptyField(setup)
-      ? ['Completa con números todos los campos.']
-      : validateInitialState(setup.rules, setup.initialState);
-    showErrors(reasons);
-    if (reasons.length > 0) return;
+    const problems = checkSets(setup);
+    showErrors(problems);
+    if (problems.rules.messages.length + problems.start.messages.length > 0) return;
     showSummary(setup);
     store.update((project) => ({ ...project, ...setup }));
   };
 
-  const stateBox = element(
-    'div',
-    {},
-    listGroup('Estado inicial', segmentedRow('Empieza en el set', setNumber), segmentedRow('Saca', serving)),
-    score.node,
-    timeouts.node,
-    previous,
-    groupFooter(summary),
-  );
+  const stateRows = [
+    heading('Estado inicial'),
+    segmentedRow('Empieza en el set', setNumber),
+    segmentedRow('Saca', serving),
+    ...score.nodes,
+    ...timeouts.nodes,
+    ...previousRows,
+  ];
 
   const intro = [
     ...(events.length > 0
@@ -222,8 +239,13 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       element(
         'section',
         { ariaLabel: 'Reglas' },
-        element('div', { className: 'ios-list' }, choice(custom, 'Este partido usa otras reglas')),
-        ruleFields,
+        element(
+          'div',
+          { className: 'ios-list' },
+          choice(custom, 'Este partido usa otras reglas'),
+          ...ruleRows,
+          rulesErrors,
+        ),
       ),
       element(
         'section',
@@ -232,11 +254,12 @@ export function createSetsView(store: ProjectStore): HTMLElement {
           'div',
           { className: 'ios-list' },
           choice(midMatch, 'El vídeo no empieza al principio del partido'),
+          ...stateRows,
+          startErrors,
         ),
-        stateBox,
+        groupFooter(summary),
       ),
     ),
-    errors,
   );
 
   form.addEventListener('submit', (event) => event.preventDefault());
@@ -244,16 +267,40 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   showVisibleFields();
   const saved = { rules, initialState };
   showSummary(saved);
-  showErrors(validateInitialState(rules, initialState));
+  showErrors(checkSets(saved));
   return form;
 
-  /** Dos campos, uno por equipo. */
-  function scoreInputs(label: string, value: Score | undefined) {
+  /** Título de un bloque de filas dentro del recuadro de una opción. */
+  function heading(title: string): HTMLElement {
+    return element('div', { className: 'ios-list__heading' }, title);
+  }
+
+  /** Bajo un título, una fila por equipo. */
+  function scoreInputs(title: string, group: string, value: Score | undefined) {
     const inputs = { A: numberInput(value?.A, 0), B: numberInput(value?.B, 0) };
+    for (const team of TEAMS) fields.set(scoreKey(group, team), inputs[team]);
     return {
-      node: listGroup(label, ...TEAMS.map((team) => row(teams[team].name, inputs[team]))),
+      nodes: [heading(title), ...TEAMS.map((team) => row(teams[team].name, inputs[team]))],
       read: (): Score => ({ A: readNumber(inputs.A), B: readNumber(inputs.B) }),
       clear: () => TEAMS.forEach((team) => (inputs[team].value = '0')),
+    };
+  }
+
+  /** Una sola fila: la etiqueta y, a su derecha, los puntos de los dos equipos. */
+  function scorePair(label: string, group: string, value: Score | undefined) {
+    const inputs = { A: numberInput(value?.A, 0), B: numberInput(value?.B, 0) };
+    for (const team of TEAMS) {
+      fields.set(scoreKey(group, team), inputs[team]);
+      inputs[team].ariaLabel = `${label}, ${teams[team].name}`;
+    }
+    return {
+      node: element(
+        'div',
+        { className: 'ios-row' },
+        element('span', { className: 'ios-row__label' }, label),
+        element('span', { className: 'score-pair' }, inputs.A, element('span', { ariaHidden: 'true' }, '–'), inputs.B),
+      ),
+      read: (): Score => ({ A: readNumber(inputs.A), B: readNumber(inputs.B) }),
     };
   }
 }
@@ -262,17 +309,4 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 function startsAtBeginning({ setNumber, score, timeouts }: InitialState): boolean {
   const zero = ({ A, B }: Score) => A === 0 && B === 0;
   return setNumber === 1 && zero(score) && zero(timeouts);
-}
-
-function hasEmptyField({ rules, initialState }: { rules: MatchRules; initialState: InitialState }) {
-  const { previousSets, score, timeouts } = initialState;
-  const scores = [
-    score,
-    timeouts,
-    ...(previousSets.kind === 'won' ? [previousSets.won] : previousSets.results),
-  ];
-  return [
-    ...rules.sets.flatMap((set) => [set.targetPoints, set.minLead, set.maxTimeouts]),
-    ...scores.flatMap(({ A, B }) => [A, B]),
-  ].some(Number.isNaN);
 }

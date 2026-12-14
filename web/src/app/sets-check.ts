@@ -1,0 +1,65 @@
+import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
+import { validateInitialState, validateSetRules } from '../domain/volleyball-rules';
+
+export const EMPTY_FIELDS = 'Completa con números todos los campos.';
+
+const TEAMS: readonly TeamId[] = ['A', 'B'];
+const RULE_FIELDS = ['targetPoints', 'minLead', 'maxTimeouts'] as const;
+
+/** Qué falla en una opción de «Sets»: los avisos y los campos que los causan. */
+export interface Problems {
+  messages: string[];
+  /** Claves de campo (`ruleKey`, `scoreKey`) que hay que marcar. */
+  fields: string[];
+}
+
+export interface SetsProblems {
+  /** «Este partido usa otras reglas». */
+  rules: Problems;
+  /** «El vídeo no empieza al principio del partido». */
+  start: Problems;
+}
+
+export const ruleKey = (set: number, field: (typeof RULE_FIELDS)[number]) => `rules.${set}.${field}`;
+export const scoreKey = (group: string, team: TeamId) => `${group}.${team}`;
+
+/**
+ * Lo que impide guardar lo escrito, repartido entre las dos opciones. Un campo vacío es `NaN`.
+ * Si las reglas no valen, el estado inicial no se comprueba: depende de ellas.
+ */
+export function checkSets(setup: { rules: MatchRules; initialState: InitialState }): SetsProblems {
+  const { rules, initialState } = setup;
+
+  const emptyRules = rules.sets.flatMap((set, index) =>
+    RULE_FIELDS.filter((field) => Number.isNaN(set[field])).map((field) => ruleKey(index, field)),
+  );
+  const ruleErrors = rules.sets.flatMap((set, index) =>
+    validateSetRules(set).map((message) => ({ index, message: `Set ${index + 1}: ${message}` })),
+  );
+  const rulesProblems: Problems =
+    emptyRules.length > 0
+      ? { messages: [EMPTY_FIELDS], fields: emptyRules }
+      : {
+          messages: ruleErrors.map(({ message }) => message),
+          fields: [...new Set(ruleErrors.flatMap(({ index }) => RULE_FIELDS.map((f) => ruleKey(index, f))))],
+        };
+
+  const { previousSets } = initialState;
+  const scores: [string, Score][] = [
+    ['score', initialState.score],
+    ['timeouts', initialState.timeouts],
+    ...(previousSets.kind === 'won'
+      ? [['won', previousSets.won] as [string, Score]]
+      : previousSets.results.map((result, index) => [`results.${index}`, result] as [string, Score])),
+  ];
+  const emptyStart = scores.flatMap(([group, score]) =>
+    TEAMS.filter((team) => Number.isNaN(score[team])).map((team) => scoreKey(group, team)),
+  );
+
+  if (emptyStart.length > 0) {
+    return { rules: rulesProblems, start: { messages: [EMPTY_FIELDS], fields: emptyStart } };
+  }
+  const startMessages =
+    rulesProblems.messages.length > 0 ? [] : validateInitialState(rules, initialState);
+  return { rules: rulesProblems, start: { messages: startMessages, fields: [] } };
+}
