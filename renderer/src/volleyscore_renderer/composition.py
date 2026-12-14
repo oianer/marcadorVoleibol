@@ -40,9 +40,10 @@ QUALITIES = (FAST, BALANCED, HIGH)
 _MARGIN = 0.95
 # Below it there is hardly a picture.
 _MIN_VIDEO_BPS = 100_000
-# Bits per pixel and frame from which each level starts (D4). To be calibrated with real recordings.
+# Bits per pixel and frame from which each level starts (D4), calibrated with recordings of a camera in 4K and
+# of a phone: 0.08 to 0.095 in Full HD looks good.
 GOOD, SOME, POOR = "good", "some", "poor"
-_LEVELS = ((GOOD, 0.12), (SOME, 0.06))
+_LEVELS = ((GOOD, 0.08), (SOME, 0.04))
 # Short sides that can be proposed, from the largest (D5).
 SHORT_SIDES = (2160, 1440, 1080, 720)
 # What x264 writes in the analysis, measured and rounded up: some statistics per frame and a few bytes per
@@ -288,7 +289,8 @@ class LimitEstimate:
     unneeded: bool
     # The audio rate was not known.
     approximate: bool
-    # A smaller size with which it would not show as much, if the current one is poor.
+    # A smaller size with which it would not show as much, if the current one is poor: the largest without
+    # loss or, if none, the largest where it shows a little.
     proposal: Option | None
     # If it is poor and no smaller size helps: what it would take to show only a little.
     needed_bytes: int | None
@@ -303,8 +305,11 @@ def estimate_limit(
     current = _option(video, max_bytes, intro_ms, short_side)
     proposal = needed = None
     if current.level == POOR and short_side is None:
-        options = (_option(video, max_bytes, intro_ms, side) for side in smaller_short_sides(video))
-        proposal = next((option for option in options if option.level != POOR), None)
+        options = [_option(video, max_bytes, intro_ms, side) for side in smaller_short_sides(video)]
+        # The largest without loss, or else the largest where it only shows a little.
+        proposal = next(
+            (option for level in (GOOD, SOME) for option in options if option.level == level), None
+        )
         if proposal is None:
             pixels = video.width * video.height * float(video.frame_rate)
             needed = _bytes_for(video, _LEVELS[-1][1] * pixels, intro_ms)

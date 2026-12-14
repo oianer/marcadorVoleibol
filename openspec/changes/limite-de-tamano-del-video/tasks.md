@@ -11,8 +11,8 @@ Cada grupo es una incidencia y un PR. El grupo 2 depende del 1. Todo PR que camb
 - [x] 1.5 Modo «Rápido»: una pasada con calidad constante y techo de tasa; aviso de peso real si se pasa (D2)
 - [x] 1.6 Modo «Lento»: primera pasada con análisis en la carpeta temporal, segunda con tasa media limitada a la de «Alta»; las dos fases con su progreso y el tiempo restante, y cancelación en cualquiera de las dos sin archivos sueltos (D3)
 - [x] 1.7 `RenderJob`, `video_job.prepare` y el puente: recibir peso máximo, modo y resolución aceptada; método `estimate_limit`; avisos de espacio con el peso máximo (D7)
-- [ ] 1.8 Verificar con grabaciones reales (4K a 50 imágenes por segundo y una de móvil): pesos de «Rápido» y «Lento» frente al máximo, tiempos de ambos, que el resultado se ve bien y que los umbrales de los niveles encajan; ajustarlos si no (D4)
-- [ ] 1.9 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
+- [x] 1.8 Verificar con grabaciones reales (4K a 50 imágenes por segundo y una de móvil): pesos de «Rápido» y «Lento» frente al máximo, tiempos de ambos, que el resultado se ve bien y que los umbrales de los niveles encajan; ajustarlos si no (D4)
+- [x] 1.9 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
 
 ## 2. Pantalla «Vídeo» y documentación
 

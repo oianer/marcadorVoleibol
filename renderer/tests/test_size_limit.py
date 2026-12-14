@@ -74,10 +74,15 @@ def test_without_loss():
 
 
 def test_it_shows_a_little():
-    estimate = estimate_limit(info(), 2 * GB)
+    estimate = estimate_limit(info(), int(1.5 * GB))
     assert estimate.current.level == SOME
-    assert estimate.current.bits_per_pixel == pytest.approx(0.085, abs=0.005)
+    assert estimate.current.bits_per_pixel == pytest.approx(0.063, abs=0.005)
     assert estimate.proposal is None and estimate.needed_bytes is None
+
+
+def test_two_gb_in_full_hd_looks_good():
+    # Like a phone that was compressed with good results: 0.081.
+    assert estimate_limit(info(), 2 * GB).current.level == GOOD
 
 
 def test_much_worse_proposes_full_hd():
@@ -85,20 +90,28 @@ def test_much_worse_proposes_full_hd():
     assert estimate.current.level == POOR
     assert estimate.current.bits_per_pixel == pytest.approx(0.021, abs=0.002)
     proposal = estimate.proposal
-    # 1440 would still be much worse.
+    # In 1440 it would only show a little; in Full HD, nothing.
     assert (proposal.width, proposal.height, proposal.short_side) == (1920, 1080, 1080)
-    assert proposal.level == SOME and proposal.estimated_bytes <= 2 * GB
+    assert proposal.level == GOOD and proposal.estimated_bytes <= 2 * GB
     assert estimate.needed_bytes is None
 
 
-def test_the_largest_size_that_is_enough_is_proposed():
-    assert estimate_limit(info(3840, 2160), 4 * GB).proposal.short_side == 1440
+def test_the_largest_size_without_loss_is_proposed():
+    estimate = estimate_limit(info(3840, 2160), int(3.6 * GB))
+    assert estimate.current.level == POOR
+    assert (estimate.proposal.short_side, estimate.proposal.level) == (1440, GOOD)
+
+
+def test_if_none_is_without_loss_the_largest_that_shows_a_little():
+    estimate = estimate_limit(info(3840, 2160), 700 * MB)
+    # Full HD would still be much worse.
+    assert (estimate.proposal.short_side, estimate.proposal.level) == (720, SOME)
 
 
 def test_accepted_size_is_the_current_one():
     estimate = estimate_limit(info(3840, 2160), 2 * GB, short_side=1080)
     assert (estimate.current.width, estimate.current.height) == (1920, 1080)
-    assert estimate.current.level == SOME and estimate.proposal is None
+    assert estimate.current.level == GOOD and estimate.proposal is None
 
 
 @pytest.mark.parametrize("width, height", [(1280, 720), (720, 1280), (960, 540)])

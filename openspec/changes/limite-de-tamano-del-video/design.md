@@ -57,19 +57,19 @@ Alternativa descartada: una pasada «más lenta» con un preset mejor. Mejora po
 
 | Nivel | Bits por píxel y fotograma |
 |---|---|
-| Sin pérdida apreciable | 0,12 o más |
-| Se nota algo | de 0,06 a menos de 0,12 |
-| Se verá bastante peor | menos de 0,06 |
+| Sin pérdida apreciable | 0,08 o más |
+| Se nota algo | de 0,04 a menos de 0,08 |
+| Se verá bastante peor | menos de 0,04 |
 
-Los valores salen de las reglas habituales y de los 0,18 a 0,28 que ya usa la estimación de las calidades. Se dejan juntos en una tabla en `composition.py` y se calibran con vídeos reales (grupo de verificación): la especificación habla de niveles, no de cifras.
+Los valores de partida (0,12 y 0,06) salían de las reglas habituales; se han calibrado con grabaciones reales (tarea 1.8): un fragmento de móvil en Full HD comprimido a 0,081 y uno de la cámara en 4K pasado a Full HD a 0,095 se ven bien, y con los valores de partida habrían salido como «se nota algo». Se dejan juntos en una tabla en `composition.py`: la especificación habla de niveles, no de cifras.
 
-Ejemplos con un set de 30 minutos a 50 imágenes por segundo: 6 GB en Full HD, 0,26: sin pérdida apreciable. 2 GB en 4K, 0,02: bastante peor. 2 GB en Full HD, 0,08: se nota algo.
+Ejemplos con un set de 30 minutos a 50 imágenes por segundo: 6 GB en Full HD, 0,26: sin pérdida apreciable. 2 GB en 4K, 0,02: bastante peor. 2 GB en Full HD, 0,085: sin pérdida apreciable. 1,5 GB en Full HD, 0,063: se nota algo.
 
 La estimación no mira el contenido: una escena muy sencilla se verá mejor y una muy movida, peor. Por eso el mensaje nunca promete que sea igual al original.
 
 ### D5. Proponer una resolución menor
 
-Si el nivel es «bastante peor», se recorre una escalera de lado corto (2160, 1440, 1080, 720; solo valores menores que el original) y se propone la **mayor** con la que el nivel sube a «se nota algo» o mejor. Si ninguna lo consigue, no se propone nada: se avisa y se dice cuánto peso haría falta en la resolución original para llegar a «se nota algo».
+Si el nivel es «bastante peor», se recorre una escalera de lado corto (2160, 1440, 1080, 720; solo valores menores que el original) y se propone la **mayor** sin pérdida apreciable; si ninguna lo es, la mayor con la que solo se nota algo. Si ninguna lo consigue, no se propone nada: se avisa y se dice cuánto peso haría falta en la resolución original para llegar a «se nota algo». Con los umbrales calibrados, quedarse en la mayor que «se nota algo» proponía 2560x1440 (0,048) para 2 GB en 4K, cuando Full HD (0,085) se ve sin pérdida apreciable.
 
 Se cambia solo el tamaño; la velocidad, el número de fotogramas y la duración no se tocan. La relación de aspecto se conserva y las medidas se redondean a números pares (lo exige el formato). Al ser una propuesta, se aplica solo si la persona la acepta (`short_side` en `prepare_video`).
 
@@ -103,4 +103,18 @@ Sin cambios de formato ni de datos: los ajustes nuevos son opcionales y, si falt
 
 ## Open Questions
 
-- Valores exactos de los umbrales (D4), a calibrar con grabaciones reales; no cambian la especificación.
+- Ninguna. Los umbrales de D4 ya están calibrados con grabaciones reales.
+
+## Medidas con grabaciones reales
+
+Fragmentos de 3 minutos (tarea 1.8):
+
+| Vídeo | Máximo | Modo | Peso | Tiempo |
+|---|---|---|---|---|
+| Cámara 4K 50 fps (HEVC), sin bajar | 230 MB | Rápido | 219,6 MB | 23 min |
+| Cámara 4K 50 fps, a Full HD | 230 MB | Lento | 218,9 MB | 28 min |
+| Móvil Full HD 30 fps (H.264) | 115 MB | Rápido | 109,7 MB | 2 min 14 s |
+| Móvil Full HD 30 fps | 115 MB | Lento | 109,4 MB | 3 min 35 s |
+| Móvil Full HD 30 fps | — (Equilibrada) | — | 149,6 MB | 2 min 32 s |
+
+En 4K casi todo el tiempo se va en descomprimir el HEVC de la cámara: un set de 25 minutos tarda de 3 a 4 horas. «Lento» tarda unas 1,6 veces lo que «Rápido» y «Rápido» no tarda más que sin máximo.
