@@ -857,7 +857,7 @@ main.live-main {
 
 /*
  * Los nombres llevan una línea fina del color del foco para que se vea dónde escribir. Los dos campos
- * miden lo mismo: junto a la etiqueta si cabe un nombre de unos 20 caracteres al lado de la más larga
+ * miden lo mismo: junto a la etiqueta si cabe un nombre de unos 25 caracteres al lado de la más larga
  * («Nombre del equipo visitante»), y si no, los dos en la línea de abajo a todo el ancho. Lo decide
  * el ancho de la tarjeta, así que los dos cambian a la vez.
  */
@@ -886,9 +886,9 @@ main.live-main {
   content: none;
 }
 
-@container (min-width: 30.5rem) {
+@container (min-width: 33.5rem) {
   .ios-row--field > input.live-start__name {
-    flex: 0 0 calc(18ch + 2 * var(--space-2));
+    flex: 0 0 calc(23ch + 2 * var(--space-2));
     margin-left: auto;
   }
 }

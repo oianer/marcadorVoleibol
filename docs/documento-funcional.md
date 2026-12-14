@@ -96,7 +96,7 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 
 | Campo | Valores | Por defecto |
 |---|---|---|
-| **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir. Los dos miden lo mismo: junto a su etiqueta si cabe un nombre de unos 20 caracteres y, si no (en el móvil), los dos debajo | «Local» / «Visitante» |
+| **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir. Los dos miden lo mismo: junto a su etiqueta si cabe un nombre de unos 25 caracteres y, si no (en el móvil), los dos debajo | «Local» / «Visitante» |
 | **Color del local / visitante** | Selector de color, junto al nombre de su equipo: solo una raya separa el bloque del local del del visitante | Azul / rojo |
 | **Se juega** | Control segmentado: al mejor de 5 o de 3 sets | 5 |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
@@ -286,7 +286,7 @@ Los tres ofrecen **Volver al inicio**.
 | Elemento | Función |
 |---|---|
 | **Marcador** (logotipo), a la izquierda | Vuelve al inicio |
-| Nombre del partido y **lápiz**, a la derecha | Cambia el nombre allí mismo: Intro guarda, Esc cancela; un nombre vacío no se admite |
+| Nombre del partido y **lápiz**, a la derecha | Cambia el nombre allí mismo, en un campo como los demás (fondo, línea fina azul y anillo al escribir, de unos 16 caracteres como mínimo): Intro guarda, Esc cancela; un nombre vacío no se admite |
 | **‹ Volver** | Vuelve al inicio |
 | Secciones | **Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo**, como un control segmentado bajo el nombre, con la actual resaltada. Se puede pasar de una a otra en cualquier orden. Si la ventana es estrecha, se desplaza en horizontal hasta la sección actual |
 
@@ -372,7 +372,7 @@ Un proyecto dañado, o de una versión posterior, se señala sin borrarlo; los d
 
 ### 4.3 Partido
 
-Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila por dato, con la etiqueta a la izquierda y el campo a la derecha (debajo, si no caben).
+Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila por dato, con la etiqueta a la izquierda y el campo a la derecha (debajo, si no caben). Todo campo en el que se escribe lleva una línea fina azul en reposo (el color del foco), para que se vea dónde escribir; los desplegables, interruptores, casillas, colores y archivos no la llevan, ni los campos desactivados. Los títulos de cada grupo y las etiquetas sobre un campo van en un gris más oscuro que el de los textos de nota.
 
 | Proyecto nuevo | Completo, con portada |
 |---|---|
@@ -380,8 +380,8 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 
 | Campo | Notas |
 |---|---|
-| **Nombre del partido** | Obligatorio. Da nombre al vídeo |
-| **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada |
+| **Nombre del partido** | Obligatorio. Da nombre al vídeo. Va en su propia línea, debajo de la etiqueta y a todo el ancho del grupo |
+| **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada. Los campos de fecha y de hora miden lo mismo, lo justo para una fecha (`dd/mm/aaaa`) y el icono del selector. **Lugar, Competición** y **Categoría** también miden lo mismo (lo que deja libre la etiqueta más larga, «Competición») |
 | **Texto libre para la portada** | Opcional, una línea |
 | **Formato** | Control segmentado, **Se juega al**: mejor de 3 o de 5 sets (5 al crear). Si no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
 
@@ -391,7 +391,7 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 |---|---|
 | **Portada en el vídeo** | Escudos, nombres y datos del partido. Desactivada al crear; 8 s |
 | **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
-| Duración | De 3 a 30 segundos cada pantalla |
+| Duración | De 3 a 30 segundos cada pantalla. El campo va a la derecha, en la misma línea que su etiqueta, con el ancho justo para dos cifras y el mismo en la portada y en la alineación |
 | **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
 
 La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
@@ -408,8 +408,8 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 
 | Campo | Notas |
 |---|---|
-| **Nombre** y **Abreviatura** | Obligatorios |
-| **Nombre corto para el marcador** | Opcional |
+| **Nombre** y **Abreviatura** | Obligatorios. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
+| **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
 | **Colores** | Principal, secundario y texto |
 | **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa y **Quitar escudo** |
 | **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |

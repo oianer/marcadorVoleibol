@@ -4,15 +4,15 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1, porque us
 
 ## 1. Campos, títulos y filas de «Partido» y «Equipos»
 
-- [ ] 1.1 Línea fina en reposo para los campos editables en la regla común de `components.css`, también dentro de `.ios-row--field`; sin línea en desplegables, interruptores, casillas, colores, archivos y campos desactivados (D1)
-- [ ] 1.2 Campo del nombre en la cabecera (`project-title.ts`, `shell.css`) con el estilo común (D1)
-- [ ] 1.3 Token `--text-label` en claro y oscuro para los títulos de grupo y las etiquetas encima de un campo; la portada web lo reutiliza (D2)
-- [ ] 1.4 «Partido»: nombre del partido en su propia línea; duraciones de portada y alineación en la misma línea, con el mismo campo estrecho (D3)
-- [ ] 1.5 «Equipos»: «Nombre corto para marcador (opc.)» con 3 caracteres como máximo y en la misma línea; «Nombre» y «Abreviatura» del mismo ancho; nombre corto antiguo más largo conservado (D3)
-- [ ] 1.6 Revisar que «Anotar», «Seguir» y la portada web se ven igual que antes
+- [x] 1.1 Línea fina en reposo para los campos editables en la regla común de `components.css`, también dentro de `.ios-row--field`; sin línea en desplegables, interruptores, casillas, colores, archivos y campos desactivados (D1)
+- [x] 1.2 Campo del nombre en la cabecera (`project-title.ts`, `shell.css`) con el estilo común (D1)
+- [x] 1.3 Token `--text-label` en claro y oscuro para los títulos de grupo y las etiquetas encima de un campo; la portada web lo reutiliza (D2)
+- [x] 1.4 «Partido»: nombre del partido en su propia línea; duraciones de portada y alineación en la misma línea, con el mismo campo estrecho (D3)
+- [x] 1.5 «Equipos»: «Nombre corto para marcador (opc.)» con 3 caracteres como máximo y en la misma línea; «Nombre» y «Abreviatura» del mismo ancho; nombre corto antiguo más largo conservado (D3)
+- [x] 1.6 Revisar que «Anotar», «Seguir» y la portada web se ven igual que antes
 - [ ] 1.7 Verificar en el `.exe`, en claro y en oscuro, todas las secciones y diálogos con campos
 - [ ] 1.8 Documentación y capturas: `exe-04` a `exe-09`
-- [ ] 1.9 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.9 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. «Sets» enmarcado
 
