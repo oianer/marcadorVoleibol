@@ -25,12 +25,12 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1, porque us
 
 ## 3. «Diseño» y valores por defecto
 
-- [ ] 3.1 Colores generales anidados bajo «Usar los colores de cada equipo»: cuatro desactivado, «Fondo» y «Texto» activado (D5)
-- [ ] 3.2 Quitar los pies de «Apariencia» y «Posición y escala»; en «Cuándo se ve», solo el aviso de que no llegará a verse (D5)
-- [ ] 3.3 Proyecto nuevo con portada activada y marcador al comenzar el vídeo; pruebas de que los proyectos y ZIP anteriores no cambian (D6)
+- [x] 3.1 Colores generales anidados bajo «Usar los colores de cada equipo»: cuatro desactivado, «Fondo» y «Texto» activado (D5)
+- [x] 3.2 Quitar los pies de «Apariencia» y «Posición y escala»; en «Cuándo se ve», solo el aviso de que no llegará a verse (D5)
+- [x] 3.3 Proyecto nuevo con portada activada y marcador al comenzar el vídeo; pruebas de que los proyectos y ZIP anteriores no cambian (D6)
 - [ ] 3.4 Verificar en el `.exe` con un proyecto nuevo y uno existente
 - [ ] 3.5 Documentación y capturas: `exe-04`, `exe-05`, `exe-25` a `exe-27`
-- [ ] 3.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 4. Reproductor más grande y modo «Ampliar»
 

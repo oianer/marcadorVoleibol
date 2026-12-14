@@ -8,6 +8,10 @@ describe('createProject', () => {
     expect(project.designs.map((design) => design.id)).toEqual([project.activeDesignId]);
   });
 
+  it('el marcador aparece al comenzar el vídeo', () => {
+    expect(createProject({ name: 'Final' }).overlay).toEqual({ start: 'video_start', endMs: null });
+  });
+
   it('rechaza un nombre vacío', () => {
     expect(() => createProject({ name: '   ' })).toThrow('obligatorio');
   });

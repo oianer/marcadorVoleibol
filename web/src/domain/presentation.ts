@@ -7,10 +7,16 @@ export const MAX_PLAYER_NUMBER = 99;
 export const MIN_SCREEN_MS: Milliseconds = 3000;
 export const MAX_SCREEN_MS: Milliseconds = 30_000;
 
-/** Las dos desactivadas; la portada va primero. */
+/** Las dos desactivadas; la portada va primero. Es lo que se asume al leer un proyecto sin este dato. */
 export const DEFAULT_PRESENTATION: Presentation = {
   cover: { enabled: false, durationMs: 8000 },
   lineup: { enabled: false, durationMs: 10_000 },
+};
+
+/** Lo que lleva un proyecto nuevo: portada activada y alineación desactivada. */
+export const NEW_PROJECT_PRESENTATION: Presentation = {
+  ...DEFAULT_PRESENTATION,
+  cover: { ...DEFAULT_PRESENTATION.cover, enabled: true },
 };
 
 export type PresentationScreenKind = keyof Presentation;

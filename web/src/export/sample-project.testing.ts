@@ -1,5 +1,6 @@
 // Proyectos para las pruebas de exportación e importación y para los paquetes de `fixtures/`.
 import { createDesign, createProject } from '../domain/create-project';
+import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { withPresentation } from '../domain/presentation.testing';
 import type { MatchEvent, Project, TeamId, TeamLogo } from '../domain/project';
 import { placeScoreboard, positionOf } from '../domain/scoreboard-placement';
@@ -135,6 +136,8 @@ export function sampleProject(): Project {
       },
     ],
     activeDesignId: uuid(0xd2),
+    // Como los paquetes de muestra anteriores a que un proyecto nuevo llevara portada.
+    presentation: DEFAULT_PRESENTATION,
   };
 }
 

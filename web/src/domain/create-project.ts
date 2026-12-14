@@ -8,7 +8,7 @@ import type {
   Team,
   TeamColors,
 } from './project';
-import { DEFAULT_PRESENTATION } from './presentation';
+import { NEW_PROJECT_PRESENTATION } from './presentation';
 
 export type NewProject = Pick<MatchInfo, 'name'> &
   Partial<Pick<MatchInfo, 'date' | 'competition' | 'category' | 'time' | 'venue' | 'note'>>;
@@ -53,10 +53,10 @@ export function createProject(input: NewProject, now = new Date()): Project {
       timeouts: { A: 0, B: 0 },
     },
     events: [],
-    overlay: { start: 'first_set_start', endMs: null },
+    overlay: { start: 'video_start', endMs: null },
     designs: [design],
     activeDesignId: design.id,
-    presentation: DEFAULT_PRESENTATION,
+    presentation: NEW_PROJECT_PRESENTATION,
   };
 }
 

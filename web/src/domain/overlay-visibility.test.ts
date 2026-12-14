@@ -4,7 +4,9 @@ import { createProject } from './create-project';
 import { overlayStartMs } from './overlay-visibility';
 import type { MatchEvent } from './project';
 
-const project = createProject({ name: 'Final' });
+const created = createProject({ name: 'Final' });
+/** Con el primer inicio de set, como los proyectos anteriores a que el nuevo empezara con el vídeo. */
+const project = { ...created, overlay: { start: 'first_set_start', endMs: null } } as typeof created;
 
 function setStart(videoTimeMs: number | null, setNumber = 1): MatchEvent {
   return {
@@ -23,7 +25,7 @@ function setStart(videoTimeMs: number | null, setNumber = 1): MatchEvent {
 }
 
 describe('inicio del marcador', () => {
-  it('por defecto aparece con el primer inicio de set', () => {
+  it('con el primer inicio de set, aparece con el primero', () => {
     const events = [setStart(130_000), setStart(900_000, 2)];
 
     expect(overlayStartMs({ ...project, events })).toBe(130_000);

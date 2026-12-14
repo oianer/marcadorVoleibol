@@ -1,4 +1,5 @@
-// Cuándo aparece y desaparece el marcador. Es del proyecto: vale para todos sus diseños.
+// Cuándo aparece y desaparece el marcador. Es del proyecto: vale para todos sus diseños. Solo se avisa
+// cuando no llegará a verse.
 import { overlayStartMs } from '../domain/overlay-visibility';
 import type { OverlayVisibility } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
@@ -21,15 +22,10 @@ export function createOverlayVisibility(store: ProjectStore): HTMLElement {
     const project = store.state.project!;
     const start = overlayStartMs(project);
     const { endMs } = project.overlay;
-    const from =
-      start === null
-        ? 'con el primer inicio de set, que todavía no está registrado con su tiempo'
-        : `en ${formatTime(start)}`;
-    const until = endMs === null ? 'permanece hasta el final del vídeo' : `desaparece en ${formatTime(endMs)}`;
     const never = start !== null && endMs !== null && endMs <= start;
     summary.textContent = never
       ? `⚠ El marcador no llegará a verse: desaparece (${formatTime(endMs)}) antes de aparecer (${formatTime(start)}).`
-      : `El marcador aparece ${from} y ${until}.`;
+      : '';
   };
 
   const save = (change: Partial<OverlayVisibility>) => {

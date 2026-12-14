@@ -83,6 +83,24 @@ export function createDesignControls(
     return row(label, input);
   };
 
+  /**
+   * Los colores generales van bajo «Usar los colores de cada equipo». Con él activado solo se ven
+   * «Fondo» y «Texto», que siguen usándose en la caja y en la presentación; ocultar no cambia el valor.
+   */
+  const generalColors = COLORS.map(({ key, label }) => {
+    const node = color(label, design.colors[key], (value) =>
+      change(({ colors }) => ({ colors: { ...colors, [key]: value } })),
+    );
+    node.classList.add('ios-row--nested');
+    return { key, node };
+  });
+  const showGeneralColors = (useTeamColors: boolean) => {
+    for (const { key, node } of generalColors) {
+      node.hidden = useTeamColors && (key === 'primary' || key === 'secondary');
+    }
+  };
+  showGeneralColors(design.useTeamColors);
+
   const number = (
     key: string,
     label: string,
@@ -191,7 +209,6 @@ export function createDesignControls(
   const offsetX = offset('offsetX', 'Horizontal');
   const offsetY = offset('offsetY', 'Vertical');
 
-  const footer = (text: string) => groupFooter(element('p', {}, text));
   const section = (...children: HTMLElement[]) =>
     element('form', { noValidate: true, onsubmit: (event) => event.preventDefault() }, ...children);
 
@@ -220,19 +237,13 @@ export function createDesignControls(
     section(
       listGroup(
         'Apariencia',
-        check('Usar los colores de cada equipo', design.useTeamColors, (useTeamColors) =>
-          change(() => ({ useTeamColors })),
-        ),
-        ...COLORS.map(({ key, label }) =>
-          color(label, design.colors[key], (value) =>
-            change(({ colors }) => ({ colors: { ...colors, [key]: value } })),
-          ),
-        ),
+        check('Usar los colores de cada equipo', design.useTeamColors, (useTeamColors) => {
+          showGeneralColors(useTeamColors);
+          change(() => ({ useTeamColors }));
+        }),
+        ...generalColors.map(({ node }) => node),
         row('Tipografía', font),
         segmentedRow('Acabado', finish),
-      ),
-      footer(
-        'Si está activo, las zonas de cada equipo usan sus colores principal, secundario y de texto. El acabado televisivo añade brillo y un filete a las placas y pone los nombres en mayúsculas.',
       ),
     ),
     section(
@@ -282,7 +293,6 @@ export function createDesignControls(
           change(() => ({ scale: value / 100 })),
         ),
       ),
-      footer('También puedes arrastrar el marcador en la vista previa o moverlo con las flechas.'),
     ),
   ];
 
