@@ -67,7 +67,7 @@ Se sustituyen los eventos, el estado de partida y las reglas; los datos del part
 
 ### Portada y alineación (opcionales)
 
-En **Partido**, junto a los datos, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). Están desactivadas de partida; activa **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado.
+En **Partido**, junto a los datos, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
 - **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
@@ -141,6 +141,7 @@ La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en q
 - **Se muestra**: activa solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
 - **Resultado de los sets anteriores**, también en **Se muestra**, está desactivado de partida. Añade los puntos de cada set ya terminado, con los del ganador en un recuadro: en columnas en el apilado y en una franja inferior en el horizontal. Un set se añade al empezar el siguiente y el último, al terminar el partido. Si el vídeo empieza en el 2.º set o más tarde, escribe en **Sets** cómo quedaron los anteriores, con **Con sus resultados**; si solo indicas cuántos ganó cada equipo, no pueden salir.
 - **Acabado**, en **Apariencia**: **Televisivo**, el de partida, da a las placas un brillo arriba y un filete fino, y pone los nombres en mayúsculas; **Plano** las deja lisas. Los diseños creados antes de existir este ajuste son planos.
+- Los colores generales van bajo **Usar los colores de cada equipo**: si está activado solo ves **Fondo** y **Texto**; si lo desactivas, aparecen también **Principal** y **Secundario**.
 - También puedes cambiar colores, tipografía, tamaños, la caja (opacidad, esquinas, separación y borde) y **Escala**.
 
 Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y la **Distancia al borde**. Al soltarlo cerca del centro, queda centrado.
@@ -149,7 +150,7 @@ Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Ti
 
 Al **terminar el partido**, con el punto que lo decide, el marcador muestra los sets ganados, aunque los tengas ocultos, y el letrero «FIN DEL PARTIDO» con los colores del ganador, hasta que desaparece. Si se ve el **Resultado de los sets anteriores**, el del último pasa a verse como los demás y la puntuación en grande se oculta. Para verlo, elige ese punto en **Momento**. Si el vídeo es solo el del último set, elige en **Sets** el set en que empieza y rellena los **Sets anteriores** (basta con **Solo cuántos ganó cada equipo**): sin ellos, el programa no sabe que el partido ha terminado.
 
-En **Cuándo se ve** se decide si el marcador aparece con el primer set o desde el principio del vídeo, y si desaparece antes de que acabe.
+En **Cuándo se ve** se decide si el marcador aparece al comenzar el vídeo (lo normal en un proyecto nuevo) o con el primer set, y si desaparece antes de que acabe. Si desaparece antes de aparecer, un aviso con ⚠ te dice que no llegará a verse.
 
 ## 5. Generar el vídeo en **Vídeo**
 

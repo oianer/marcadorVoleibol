@@ -12,7 +12,9 @@ import {
   type TimelineSource,
 } from './timeline';
 
-const base = createProject({ name: 'Prueba' });
+const created = createProject({ name: 'Prueba' });
+/** Con el primer inicio de set, que es lo que muchas pruebas dan por hecho. */
+const base = { ...created, overlay: { start: 'first_set_start', endMs: null } } as typeof created;
 const source = (
   events: MatchEvent[],
   overlay: Partial<OverlayVisibility> = {},

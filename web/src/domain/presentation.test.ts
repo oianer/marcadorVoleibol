@@ -3,6 +3,7 @@ import { createProject } from './create-project';
 import { presentationSample } from './presentation.testing';
 import {
   DEFAULT_PRESENTATION,
+  NEW_PROJECT_PRESENTATION,
   playerProblems,
   presentationWarnings,
   screenDurationProblem,
@@ -47,14 +48,26 @@ it.each([
 });
 
 describe('pantallas', () => {
-  it('desactivadas por defecto, con 8 y 10 segundos', () => {
+  it('proyecto nuevo: portada activada y alineación no, con 8 y 10 segundos', () => {
     const { presentation } = createProject({ name: 'Nuevo' });
-    expect(presentation).toEqual(DEFAULT_PRESENTATION);
+    expect(presentation).toEqual(NEW_PROJECT_PRESENTATION);
     expect(presentation).toEqual({
+      cover: { enabled: true, durationMs: 8000 },
+      lineup: { enabled: false, durationMs: 10_000 },
+    });
+    expect(shownScreens({ ...presentationSample(), presentation })).toEqual([
+      { kind: 'cover', durationMs: 8000 },
+    ]);
+  });
+
+  it('lo que se asume al leer un proyecto sin este dato sigue sin presentación', () => {
+    expect(DEFAULT_PRESENTATION).toEqual({
       cover: { enabled: false, durationMs: 8000 },
       lineup: { enabled: false, durationMs: 10_000 },
     });
-    expect(shownScreens({ ...presentationSample(), presentation })).toEqual([]);
+    const { presentation } = createProject({ name: 'Nuevo' });
+    expect(shownScreens({ ...presentationSample(), presentation: DEFAULT_PRESENTATION })).toEqual([]);
+    expect(presentation).not.toEqual(DEFAULT_PRESENTATION);
   });
 
   it('por defecto, las dos suman 18 segundos y la portada va primero', () => {

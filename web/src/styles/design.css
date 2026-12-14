@@ -141,6 +141,15 @@
   height: 1.25rem;
 }
 
+/* Colores generales bajo el interruptor de los de cada equipo. */
+.ios-row--nested {
+  padding-left: calc(var(--space-4) + var(--space-5));
+}
+
+.ios-list > .ios-row--nested::before {
+  left: calc(var(--space-4) + var(--space-5));
+}
+
 .anchor-note {
   color: var(--text-secondary);
   font-size: var(--font-note);

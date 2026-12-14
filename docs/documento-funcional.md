@@ -389,7 +389,7 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 
 | Elemento | Notas |
 |---|---|
-| **Portada en el vídeo** | Escudos, nombres y datos del partido. Desactivada al crear; 8 s |
+| **Portada en el vídeo** | Escudos, nombres y datos del partido. Activada al crear; 8 s. Los proyectos anteriores conservan lo que tenían |
 | **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
 | Duración | De 3 a 30 segundos cada pantalla. El campo va a la derecha, en la misma línea que su etiqueta, con el ancho justo para dos cifras y el mismo en la portada y en la alineación |
 | **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
@@ -617,8 +617,7 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 | Formato | **Formato** | Control segmentado: Horizontal o Apilado |
 | | **Nombre que se muestra** | Control segmentado: completo, corto o abreviatura |
 | Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
-| Apariencia | **Usar los colores de cada equipo** | Interruptor |
-| | Colores generales | Principal, secundario, fondo y texto |
+| Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, los colores generales: desactivado, **Principal**, **Secundario**, **Fondo** y **Texto**; activado, solo **Fondo** y **Texto**, que se siguen usando en la caja y en la presentación. Ocultar un color no cambia su valor |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
 | | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
 | Tamaños | Números, nombres y escudos | 12–200, 8–150 y 8–250 |
@@ -626,10 +625,10 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 | Posición y escala | **Posición** | Nueve anclajes |
 | | **Distancia al borde** | 0–100 % del vídeo, horizontal y vertical |
 | | **Escala** | 10–400 % |
-| Cuándo se ve | **Aparece** | Con el primer inicio de set o al comenzar el vídeo |
+| Cuándo se ve | **Aparece** | Al comenzar el vídeo (al crear el proyecto) o con el primer inicio de set; los proyectos anteriores conservan lo que tenían |
 | | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
 
-«Cuándo se ve» es del proyecto y vale para todos sus diseños.
+«Cuándo se ve» es del proyecto y vale para todos sus diseños. «Apariencia», «Posición y escala» y «Cuándo se ve» no llevan textos explicativos al pie; solo, en «Cuándo se ve», un aviso con ⚠ si el marcador desaparece antes de aparecer y no llegará a verse. Arrastrar el marcador en la vista previa sigue funcionando.
 
 ### 4.9 Vídeo
 
