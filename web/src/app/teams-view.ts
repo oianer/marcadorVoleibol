@@ -11,6 +11,9 @@ import type { Player, Team, TeamColors, TeamId } from '../domain/project';
 import { loadLogo } from '../services/logo-loader';
 import type { ProjectStore } from '../services/project-store';
 
+/** Caracteres del nombre corto del marcador. */
+const MAX_SHORT_NAME = 3;
+
 const COLORS = [
   { key: 'primary', label: 'Principal' },
   { key: 'secondary', label: 'Secundario' },
@@ -55,7 +58,8 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): HTMLEle
     'La abreviatura es obligatoria; se conserva la anterior.',
   );
 
-  const shortName = element('input', { value: team.shortName, autocomplete: 'off' });
+  // Un nombre corto antiguo más largo se conserva entero; al editarlo ya no se puede alargar.
+  const shortName = element('input', { value: team.shortName, autocomplete: 'off', maxLength: MAX_SHORT_NAME });
   shortName.addEventListener('input', () => save(() => ({ shortName: shortName.value.trim() })));
 
   const color = ({ key, label }: { key: keyof TeamColors; label: string }) => {
@@ -72,11 +76,11 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): HTMLEle
     element('h3', { className: 'team-title' }, `Equipo ${id}`),
     listGroup(
       'Nombres',
-      row('Nombre', name.input),
+      row('Nombre', name.input, 'aligned'),
       name.message.node,
-      row('Abreviatura', abbreviation.input),
+      row('Abreviatura', abbreviation.input, 'aligned'),
       abbreviation.message.node,
-      row('Nombre corto para el marcador (opcional)', shortName),
+      row('Nombre corto para marcador (opc.)', shortName, 'short'),
     ),
     listGroup('Colores', ...COLORS.map(color)),
     logoControls(store, id, signal, (logo) => save(() => ({ logo }))),

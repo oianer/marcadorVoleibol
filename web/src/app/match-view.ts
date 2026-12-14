@@ -7,6 +7,7 @@ import {
   row,
   segmented,
   segmentedRow,
+  stackedRow,
 } from '../components/field';
 import { createPresentationPreview } from '../components/presentation-preview';
 import { withBestOf } from '../domain/create-project';
@@ -94,13 +95,13 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     { noValidate: true },
     listGroup(
       'Partido',
-      row('Nombre del partido (obligatorio)', name),
+      stackedRow('Nombre del partido (obligatorio)', name),
       nameError.node,
-      row('Fecha', text('date', 'date')),
-      row('Hora', text('time', 'time')),
-      row('Lugar', text('venue')),
-      row('Competición', text('competition')),
-      row('Categoría', text('category')),
+      row('Fecha', text('date', 'date'), 'date'),
+      row('Hora', text('time', 'time'), 'date'),
+      row('Lugar', text('venue'), 'aligned'),
+      row('Competición', text('competition'), 'aligned'),
+      row('Categoría', text('category'), 'aligned'),
       row('Texto libre para la portada (una línea)', text('note')),
     ),
     listGroup('Formato', segmentedRow('Se juega al', format), formatError.node),
@@ -172,7 +173,7 @@ function presentationCard(
     return listGroup(
       label,
       choice(toggle, `${label} en el vídeo`),
-      row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds),
+      row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds, 'short'),
       error.node,
     );
   });

@@ -72,7 +72,8 @@
 
 .project-bar input {
   flex: 1;
-  min-width: 0;
+  /* Unos 16 caracteres, salvo que ni eso quepa. */
+  min-width: min(16ch, 100%);
   max-width: 30rem;
 }
 
@@ -328,7 +329,7 @@ main[data-section='design'] {
 
 /* Sobre el fondo tintado del panel: etiquetas más oscuras que el gris de nota y campos en blanco. */
 .menu > .panel .form label > span:first-child {
-  color: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  color: var(--text-label);
   font-weight: 600;
 }
 

@@ -75,8 +75,11 @@
 
 /* ── Campos ──────────────────────────────────────────────────────────────────────────────────── */
 
-/* Sin borde: el fondo los distingue y el foco los rodea con un anillo de acento. */
-:where(main, dialog)
+/*
+ * Sin borde: el fondo los distingue, una línea fina del color del foco muestra dónde se escribe y el
+ * foco los rodea con un anillo de acento. La cabecera (`.project-bar`) queda fuera de `main`.
+ */
+:where(main, dialog, .project-bar)
   :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select) {
   width: 100%;
   min-height: var(--tap-min);
@@ -89,16 +92,45 @@
   transition: box-shadow var(--ease-out);
 }
 
-:where(main, dialog) :where(input)::placeholder {
+:where(main, dialog, .project-bar) :where(input)::placeholder {
   color: var(--text-tertiary);
 }
 
-:where(main, dialog) :where(input:not([type='checkbox'], [type='radio'], [type='range']), select):focus-visible {
+/*
+ * La línea de reposo, solo en lo que se escribe: no en desplegables, interruptores, casillas, colores
+ * ni archivos, que ya se reconocen, ni en lo desactivado o de solo lectura. «Anotar», «Seguir» y la
+ * portada web la apagan con `--field-line: none` porque ya tienen su propio aspecto.
+ */
+:where(main, dialog, .project-bar)
+  :where(
+    input:not(
+        [type='checkbox'],
+        [type='radio'],
+        [type='range'],
+        [type='file'],
+        [type='color'],
+        [type='button'],
+        [type='submit'],
+        [type='reset']
+      ):not(:disabled, :read-only),
+    textarea:not(:disabled, :read-only)
+  ) {
+  box-shadow: var(--field-line, 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+
+main.live-main,
+dialog.live-settings,
+.menu {
+  --field-line: none;
+}
+
+:where(main, dialog, .project-bar)
+  :where(input:not([type='checkbox'], [type='radio'], [type='range']), select):focus-visible {
   outline: 0;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-:where(main, dialog) :where(input, select)[aria-invalid='true'] {
+:where(main, dialog, .project-bar) :where(input, select)[aria-invalid='true'] {
   box-shadow: 0 0 0 2px var(--status-live);
 }
 
@@ -172,7 +204,7 @@
 }
 
 :where(main, dialog) :where(.form label:not(.choice, .ios-row, .ios-segmented > label)) > span:first-child {
-  color: var(--text-secondary);
+  color: var(--text-label);
   font-size: var(--font-note);
 }
 
@@ -189,7 +221,7 @@
   float: left;
   width: 100%;
   padding: 0;
-  color: var(--text-secondary);
+  color: var(--text-label);
   font-size: var(--font-note);
 }
 
@@ -371,7 +403,7 @@ fieldset.ios-group {
   display: block;
   margin: 0 0 var(--space-2);
   padding: 0 var(--space-4);
-  color: var(--text-secondary);
+  color: var(--text-label);
   font-size: var(--font-note);
   font-weight: 400;
   font-variant-caps: all-small-caps;
@@ -439,15 +471,6 @@ fieldset.ios-group {
   text-align: right;
 }
 
-/* Un campo dentro de una fila ocupa lo que queda, sin fondo propio. */
-.ios-row > .ios-field {
-  flex: 1;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-  text-align: right;
-}
-
 /* En una lista, un interruptor o una opción es una fila más. */
 .ios-list > .choice {
   gap: var(--space-3);
@@ -473,7 +496,7 @@ fieldset.ios-group {
   flex: 1 1 8rem;
   width: auto;
   min-width: 0;
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-2);
   background-color: transparent;
   text-align: right;
 }
@@ -497,6 +520,53 @@ fieldset.ios-group {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
+}
+
+/* Una etiqueta encima del campo es un título más: el mismo gris que los de grupo. */
+.ios-row--stacked > span:first-child {
+  color: var(--text-label);
+}
+
+/* El campo a todo el ancho, con el texto desde la izquierda y sin fondo, como los demás de una fila. */
+.ios-row--stacked > input:not([type='file']) {
+  background-color: transparent;
+  text-align: left;
+}
+
+/*
+ * Un valor corto (segundos, tres letras): etiqueta y campo en la misma línea. El campo mide lo mismo en
+ * todas las filas; si la etiqueta no cabe, se acorta con puntos suspensivos.
+ */
+.ios-row--short {
+  flex-wrap: nowrap;
+}
+
+.ios-row--short > .ios-row__label,
+.ios-row--date > .ios-row__label {
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ios-row--short > input,
+.ios-row--date > input {
+  flex: none;
+  width: calc(5ch + var(--space-4));
+}
+
+/* Fecha y hora miden lo mismo: lo justo para «dd/mm/aaaa» y el icono del selector. */
+.ios-row--date {
+  flex-wrap: nowrap;
+}
+
+.ios-row--date > input {
+  width: calc(10ch + 3rem);
+}
+
+/* Los campos de dos filas seguidas empiezan en el mismo punto, sea cual sea su etiqueta. */
+.ios-row--aligned > .ios-row__label {
+  flex: 0 0 7rem;
 }
 
 /* Los avisos de un campo van en su propia fila; vacíos, no ocupan ni dibujan divisor. */

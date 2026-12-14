@@ -59,14 +59,23 @@ export function errorMessage(id: string, control: HTMLElement) {
   return Object.assign(show, { node });
 }
 
-/** Fila de una lista agrupada: la etiqueta a la izquierda y su control a la derecha. */
-export function row(label: string, control: HTMLElement): HTMLLabelElement {
+/**
+ * Fila de una lista agrupada: la etiqueta a la izquierda y su control a la derecha. `variant` añade una
+ * clase de `components.css`: `short` (campo estrecho en la misma línea), `date` (fecha u hora, con el ancho justo) o `aligned`
+ * (etiqueta de ancho fijo).
+ */
+export function row(label: string, control: HTMLElement, variant?: 'short' | 'aligned' | 'date'): HTMLLabelElement {
   return element(
     'label',
-    { className: 'ios-row ios-row--field' },
+    { className: variant ? `ios-row ios-row--field ios-row--${variant}` : 'ios-row ios-row--field' },
     element('span', { className: 'ios-row__label' }, label),
     control,
   );
+}
+
+/** Fila con la etiqueta encima y el campo debajo, a todo el ancho. */
+export function stackedRow(label: string, control: HTMLElement): HTMLLabelElement {
+  return element('label', { className: 'ios-row ios-row--stacked' }, element('span', {}, label), control);
 }
 
 /** Tarjeta de filas bajo su título. */
