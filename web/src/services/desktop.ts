@@ -188,9 +188,17 @@ export interface PythonApi {
     mode: LimitMode,
     short_side: number | null,
   ): Promise<PreparedVideo>;
+  /** La cola de vídeos; la interfaz la usará en el grupo 2 de `cola-de-videos`. */
+  enqueue_video(id: string): Promise<number>;
+  video_queue(): Promise<unknown>;
+  /** `null`: el que esté en marcha. */
+  cancel_video(job_id: string | null): Promise<boolean>;
+  move_video(job_id: string, offset: -1 | 1): Promise<boolean>;
+  remove_video(job_id: string): Promise<boolean>;
+  resume_videos(): Promise<void>;
+  open_video_folder(job_id: string): Promise<void>;
   start_video(id: string): Promise<void>;
   video_status(): Promise<VideoStatus>;
-  cancel_video(): Promise<void>;
   open_result_folder(): Promise<void>;
   page_ready(): Promise<void>;
   close_window(): Promise<void>;
@@ -247,7 +255,9 @@ export function createDesktop(api: PythonApi): Desktop {
       ),
     startVideo: (id) => api.start_video(id),
     videoStatus: () => api.video_status(),
-    cancelVideo: () => api.cancel_video(),
+    cancelVideo: async () => {
+      await api.cancel_video(null);
+    },
     openResultFolder: () => api.open_result_folder(),
     onClose: (ask) => {
       window.addEventListener('volleyscore-close', ask);

@@ -59,8 +59,8 @@ def opened():
 
 
 @pytest.fixture
-def jobs():
-    jobs = VideoJobs()
+def jobs(tmp_path):
+    jobs = VideoJobs(tmp_path / "data" / "cola")
     yield jobs
     jobs.close()
 
@@ -204,13 +204,14 @@ def test_one_at_a_time(api, ready):
     args = ready(**LONG)
     start(api, args)
     other = api.prepare_video("id-2", *args[1:])
-    with pytest.raises(RuntimeError):
-        api.start_video(other["id"])
+    # It waits for its turn.
+    assert api.enqueue_video(other["id"]) == 2
     assert api.video_status()["projectId"] == "id-1"
+    assert api.cancel_video()
+    wait(lambda: api.video_status()["projectId"] == "id-2")
+    assert api.video_status()["state"] == "running"
     api.cancel_video()
-    finish(api)
-    api.start_video(other["id"])
-    assert api.video_status()["projectId"] == "id-2"
+    assert finish(api)["state"] == "cancelled"
 
 
 def test_each_preparation_is_used_once(api, ready):
@@ -257,19 +258,21 @@ def test_cancel(api, ready, folder, temporary):
 
 
 def test_cancel_without_job(api, ready):
-    api.cancel_video()
+    assert not api.cancel_video()
     start(api, ready())
     assert finish(api)["state"] == "done"
 
 
-def test_closing_cancels(api, jobs, ready, folder, temporary):
+def test_closing_cancels(api, jobs, ready, folder, temporary, tmp_path):
     args = ready(**LONG)
     start(api, args)
     wait(lambda: any(folder.iterdir()))
     jobs.close()
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
     with pytest.raises(RuntimeError):
-        api.start_video(api.prepare_video(*args)["id"])
+        api.prepare_video(*args)
+    # Nor the copies of the projects.
+    assert not any((tmp_path / "data" / "cola").iterdir())
 
 
 @pytest.mark.parametrize("error, message", [

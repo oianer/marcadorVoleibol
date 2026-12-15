@@ -1,20 +1,24 @@
-"""Generates the video of a project in another thread, one at a time (G5, G6).
+"""Generates the videos of the projects in another thread, one after another, in a queue (G5, G6, C1).
 
-First `prepare`, which says what the user has to know; then `start`.
+First `prepare`, which says what the user has to know; then `enqueue`.
 """
 
 import logging
 import re
-import tempfile
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from functools import partial
+from itertools import count
 from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
+from . import keep_awake
 from .composition import (
     QUALITIES,
     LimitEstimate,
     Option,
+    Quality,
     SizeLimit,
     estimate_limit,
     format_size,
@@ -22,33 +26,105 @@ from .composition import (
 )
 from .errors import JobCancelled, RendererError
 from .preflight import check_inputs
-from .render_job import Progress, RenderJob, render, space_warning
+from .render_job import (
+    CHECKING,
+    GENERATING,
+    Progress,
+    RenderJob,
+    RenderResult,
+    no_space,
+    render,
+    space_shortage,
+    space_warning,
+)
+from .storage import write_safely
 from .video_info import VideoInfo
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
+_NO_COPY = "No se ha podido guardar una copia del proyecto para generar el vídeo."
+_VIDEO_MISSING = "No se encuentra el vídeo del partido."
+_VIDEO_CHANGED = "El vídeo ha cambiado desde que se puso en cola."
+_FOLDER_MISSING = "No se encuentra la carpeta de destino."
+SAME_PROJECT = "Ya hay un vídeo de este proyecto en cola."
 _MAX_NAME = 100
+# The oldest ones are forgotten (C1).
+MAX_FINISHED = 20
 # Windows takes them as devices, even with an extension.
 _RESERVED = re.compile(r"(CON|PRN|AUX|NUL|(COM|LPT)[1-9¹²³]) *(\.|$)", re.IGNORECASE)
 MODES = ("fast", "slow")
+WAITING, RUNNING, DONE, FAILED, CANCELLED = "waiting", "running", "done", "failed", "cancelled"
+_ACTIVE = (WAITING, RUNNING)
+_FINISHED = (DONE, FAILED, CANCELLED)
+
+Render = Callable[[RenderJob, Callable[[Progress], None], Event], RenderResult]
 
 
-@dataclass(frozen=True)
-class _Prepared:
+@dataclass(eq=False)
+class _Job:
     id: str
     project_id: str
     job: RenderJob
+    # The copy of the project, in the queue folder (C2).
+    package: Path
+    # Size and modification time of the video when it was queued (C3).
+    video_stamp: tuple[int, int]
+    state: str = WAITING
+    cancel: Event = field(default_factory=Event)
+    progress: Progress | None = None
+    file: Path | None = None
+    notices: tuple[str, ...] = ()
+    error: str | None = None
+    # In which order they finished.
+    ended: int = 0
+
+    def details(self, position: int | None) -> dict:
+        limit = self.job.size_limit
+        progress = self.progress
+        return {
+            "id": self.id,
+            "state": self.state,
+            # From 1, among the ones running or waiting, in the order they will be generated.
+            "position": position,
+            "projectId": self.project_id,
+            "projectName": self.job.package.name,
+            # Of the file; once done, the one it was saved with.
+            "name": self.file.name if self.file else self.job.output.name,
+            "limit": {"maxBytes": limit.max_bytes, "mode": "slow" if limit.slow else "fast"}
+            if limit
+            else None,
+            "cancelling": self.state == RUNNING and self.cancel.is_set(),
+            "phase": progress.phase if progress else None,
+            "fraction": progress.fraction if progress else None,
+            "remainingSeconds": progress.remaining_seconds if progress else None,
+            "path": str(self.file) if self.file else None,
+            "notices": list(self.notices),
+            "error": self.error,
+        }
+
+    def left(self) -> float:
+        """The share of its result still to be written, if it is running."""
+        progress = self.progress
+        if progress and progress.phase == GENERATING and progress.fraction is not None:
+            return 1 - progress.fraction
+        return 0.0 if progress and progress.phase == CHECKING else 1.0
 
 
 class VideoJobs:
-    def __init__(self):
+    """`folder` is where the copies of the projects are kept, `cola` in the data folder (C2)."""
+
+    def __init__(self, folder: Path, render: Render = render):
+        self._folder = folder
+        self._render = render
         self._lock = Lock()
-        self._prepared: _Prepared | None = None
+        self._jobs: list[_Job] = []
+        self._prepared: _Job | None = None
         self._thread: Thread | None = None
-        self._cancel = Event()
+        # Whether `_thread` still takes jobs.
+        self._working = False
+        self._paused = False
         self._closed = False
-        self._result: Path | None = None
-        self._status: dict = {"state": "idle"}
+        self._ended = count(1)
 
     def prepare(
         self,
@@ -66,8 +142,8 @@ class VideoJobs:
         `name` is the one chosen for the result, or `None` for that of the match. `max_bytes`, the size limit,
         if any, with its `mode`; `short_side`, the smaller size proposed for it, if the user accepts it.
 
-        Returns an `id` for `start`, or `None` if there are `errors`; with a size limit, also what will
-        happen with it, as `estimate_limit`, in `limit`.
+        Returns an `id` for `enqueue`, or `None` if there are `errors`; with a size limit, also what will
+        happen with it, as `estimate_limit`, in `limit`. Only the last one prepared can be queued.
         """
         chosen = next((item for item in QUALITIES if item.name == quality), None)
         if chosen is None:
@@ -75,10 +151,35 @@ class VideoJobs:
         limit = _size_limit(max_bytes, mode)
         if short_side is not None and limit is None:
             raise ValueError("A smaller size needs a size limit")
-        with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as temporary:
-            path = Path(temporary) / "project.zip"
-            path.write_bytes(package)
-            checks = check_inputs(path, video)
+        if self._closed:
+            raise RuntimeError("The queue is closed")
+        job_id = uuid4().hex
+        copy = self._folder / f"{job_id}.zip"
+        try:
+            write_safely(copy, package)
+        except OSError:
+            _log.exception("Could not save %s", copy)
+            self._replace_prepared(None)
+            return {"id": None, "errors": [_NO_COPY], "warnings": []} | ({"limit": None} if limit else {})
+        try:
+            return self._prepare(job_id, copy, project_id, video, folder, chosen, name, limit, short_side)
+        except BaseException:
+            _delete(copy)
+            raise
+
+    def _prepare(
+        self,
+        job_id: str,
+        copy: Path,
+        project_id: str,
+        video: Path,
+        folder: Path,
+        chosen: Quality,
+        name: str | None,
+        limit: SizeLimit | None,
+        short_side: int | None,
+    ) -> dict:
+        checks = check_inputs(copy, video)
         errors, warnings = list(checks.errors), list(checks.warnings)
         prepared = estimate = None
         if not folder.is_dir():
@@ -92,6 +193,11 @@ class VideoJobs:
             if not estimate.fits:
                 errors.append(too_small(estimate))
         if not errors:
+            try:
+                stat = video.stat()
+            except OSError:
+                errors.append(_VIDEO_MISSING)
+        if not errors:
             job = RenderJob(
                 package=checks.package,
                 video=checks.video,
@@ -102,105 +208,269 @@ class VideoJobs:
                 size_limit=limit,
                 short_side=short_side,
             )
-            prepared = _Prepared(uuid4().hex, project_id, job)
-            if space := space_warning(job):
-                warnings.append(space)
+            prepared = _Job(job_id, project_id, job, copy, (stat.st_size, stat.st_mtime_ns))
+            warnings += self._queue_warnings(prepared)
         for error in errors:
             _log.warning("%s (video: %s, folder: %s)", error, video, folder)
-        with self._lock:
-            self._prepared = prepared
+        self._replace_prepared(prepared)
+        if prepared is None:
+            _delete(copy)
         result = {"id": prepared.id if prepared else None, "errors": errors, "warnings": warnings}
         if limit:
             result["limit"] = _limit_details(estimate) if estimate else None
         return result
 
-    def start(self, prepared_id: str) -> None:
+    def _queue_warnings(self, prepared: _Job) -> list[str]:
+        """The space with the others in the queue (C5), and whether this project is already in it."""
         with self._lock:
-            if self._closed or self._is_running():
-                raise RuntimeError("Another video is being generated")
+            active = [job for job in self._jobs if job.state in _ACTIVE]
+            waiting = [job.job for job in active if job.state == WAITING]
+            running = next(((job.job, job.left()) for job in active if job.state == RUNNING), None)
+        warnings = []
+        if space := space_warning(prepared.job, waiting, running):
+            warnings.append(space)
+        if any(job.project_id == prepared.project_id for job in active):
+            warnings.append(SAME_PROJECT)
+        return warnings
+
+    def _replace_prepared(self, prepared: _Job | None) -> None:
+        """The previous one can no longer be queued, so its copy goes."""
+        with self._lock:
+            previous, self._prepared = self._prepared, prepared
+        if previous:
+            _delete(previous.package)
+
+    def enqueue(self, prepared_id: str) -> int:
+        """At the end of the queue. Returns its position: 1 if it starts now."""
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("The queue is closed")
             prepared = self._prepared
             if prepared is None or prepared.id != prepared_id:
                 raise ValueError("Not the last prepared job")
             self._prepared = None
-            job = prepared.job
-            self._cancel = Event()
-            self._result = None
-            self._status = {
-                "state": "running",
-                "projectId": prepared.project_id,
-                "name": job.output.name,
-                "cancelling": False,
-                "phase": None,
-                "fraction": None,
-                "remainingSeconds": None,
-            }
-            # Not a daemon: it has to stop FFmpeg and delete its files before the program ends.
-            self._thread = Thread(target=self._run, args=(job, self._cancel))
-            self._thread.start()
+            self._jobs.append(prepared)
+            position = self._positions()[prepared.id]
+            self._wake()
+        _log.info("Queued %s in position %s", prepared.job.output, position)
+        return position
+
+    def queue(self) -> dict:
+        """`paused` and the `jobs`: the one running and those waiting, in order, and then those finished, the
+        last one first."""
+        with self._lock:
+            positions = self._positions()
+            active = [job for job in self._jobs if job.state in _ACTIVE]
+            finished = sorted(
+                (job for job in self._jobs if job.state in _FINISHED), key=lambda job: -job.ended
+            )
+            jobs = [job.details(positions.get(job.id)) for job in (*active, *finished)]
+            return {"paused": self._paused, "jobs": jobs}
+
+    def cancel(self, job_id: str | None = None) -> bool:
+        """Only the one running; without `job_id`, whichever it is. `False` if it is not running."""
+        with self._lock:
+            job = self._running()
+            if job is None or job_id not in (None, job.id):
+                return False
+            job.cancel.set()
+            return True
+
+    def move(self, job_id: str, offset: int) -> bool:
+        """One place up (-1) or down (+1) among those waiting. `False` if it is not waiting, maybe because it
+        has just started, or there is nowhere to go."""
+        if offset not in (-1, 1):
+            raise ValueError("Invalid offset")
+        with self._lock:
+            waiting = [index for index, job in enumerate(self._jobs) if job.state == WAITING]
+            place = next(
+                (place for place, index in enumerate(waiting) if self._jobs[index].id == job_id), None
+            )
+            if place is None or not 0 <= place + offset < len(waiting):
+                return False
+            first, second = waiting[place], waiting[place + offset]
+            self._jobs[first], self._jobs[second] = self._jobs[second], self._jobs[first]
+            return True
+
+    def remove(self, job_id: str) -> bool:
+        """One waiting or finished, with its copy of the project. `False` if not, or if it is running."""
+        with self._lock:
+            job = next((job for job in self._jobs if job.id == job_id and job.state != RUNNING), None)
+            if job is None:
+                return False
+            self._jobs.remove(job)
+        _delete(job.package)
+        return True
+
+    def resume(self) -> None:
+        with self._lock:
+            self._paused = False
+            if not self._closed:
+                self._wake()
+
+    def folder_of(self, job_id: str) -> Path | None:
+        """Where the video of a finished job is."""
+        with self._lock:
+            job = next((job for job in self._jobs if job.id == job_id and job.state == DONE), None)
+            return job.file.parent if job else None
+
+    def close(self) -> None:
+        """Stops whatever is being done, waits for it and deletes the copies of the projects."""
+        with self._lock:
+            self._closed = self._paused = True
+            if job := self._running():
+                job.cancel.set()
+            thread = self._thread
+        if thread:
+            thread.join()
+        # What was done is still known, but nothing else can be generated.
+        with self._lock:
+            jobs = list(self._jobs)
+            prepared, self._prepared = self._prepared, None
+        for job in (*jobs, *([prepared] if prepared else [])):
+            _delete(job.package)
+
+    # --- Until the interface uses the queue ---
+
+    def start(self, prepared_id: str) -> None:
+        self.enqueue(prepared_id)
 
     def status(self) -> dict:
+        """The video being generated, or about to be, or the last one finished."""
         with self._lock:
-            return dict(self._status)
+            job = next((job for job in self._jobs if job.state in _ACTIVE), None)
+            if job is None:
+                job = max(
+                    (job for job in self._jobs if job.state in _FINISHED),
+                    key=lambda job: job.ended,
+                    default=None,
+                )
+            if job is None:
+                return {"state": "idle"}
+            details = job.details(None)
+        state = details["state"]
+        keys = ["projectId", "name"]
+        if state in _ACTIVE:
+            state = RUNNING
+            keys += ["cancelling", "phase", "fraction", "remainingSeconds"]
+        elif state == DONE:
+            keys += ["path", "notices"]
+        elif state == FAILED:
+            keys += ["error"]
+        return {"state": state} | {key: details[key] for key in keys}
 
     @property
     def result(self) -> Path | None:
         """The last video, if it was the last thing done."""
         with self._lock:
-            return self._result
+            last = max(
+                (job for job in self._jobs if job.state in _FINISHED), key=lambda job: job.ended, default=None
+            )
+            return last.file if last and last.state == DONE else None
 
-    def cancel(self) -> None:
+    # --- The thread that generates ---
+
+    def _positions(self) -> dict[str, int]:
+        active = [job for job in self._jobs if job.state in _ACTIVE]
+        return {job.id: position for position, job in enumerate(active, start=1)}
+
+    def _running(self) -> _Job | None:
+        return next((job for job in self._jobs if job.state == RUNNING), None)
+
+    def _wake(self) -> None:
+        """With the lock."""
+        if self._working or self._paused:
+            return
+        self._working = True
+        # Not a daemon: it has to stop FFmpeg and delete its files before the program ends.
+        self._thread = Thread(target=self._work, name="videos")
+        self._thread.start()
+
+    def _work(self) -> None:
+        keep_awake.keep_awake()
+        try:
+            while job := self._next():
+                self._run(job)
+        finally:
+            keep_awake.allow_sleep()
+
+    def _next(self) -> _Job | None:
+        """The first one waiting, already running, with the same lock as `move`: what starts, has started."""
         with self._lock:
-            if self._is_running():
-                self._cancel.set()
-                self._status["cancelling"] = True
+            job = None
+            if not self._paused:
+                job = next((job for job in self._jobs if job.state == WAITING), None)
+            if job is None:
+                self._working = False
+                return None
+            job.state = RUNNING
+            return job
 
-    def close(self) -> None:
-        """Stops whatever is being done, and waits for it."""
-        with self._lock:
-            self._closed = True
-            self._cancel.set()
-            thread = self._thread
-        if thread:
-            thread.join()
-
-    def _is_running(self) -> bool:
-        return self._status["state"] == "running"
-
-    def _run(self, job: RenderJob, cancel: Event) -> None:
+    def _run(self, job: _Job) -> None:
+        task = job.job
+        if problem := _problem(job):
+            _log.warning("%s Not generating %s from %s", problem, task.output, task.video.path)
+            self._finish(job, FAILED, error=problem)
+            return
         _log.info(
             "Generating %s with quality %s, limit %s and short side %s from %s",
-            job.output, job.quality.name, job.size_limit, job.short_side, job.video,
+            task.output, task.quality.name, task.size_limit, task.short_side, task.video.path,
         )  # fmt: skip
         try:
-            result = render(job, self._progressed, cancel)
+            result = self._render(task, partial(self._progressed, job), job.cancel)
         except JobCancelled:
             _log.info("Cancelled")
-            self._finish("cancelled")
+            self._finish(job, CANCELLED)
         except RendererError as error:
             _log.exception("The job failed")
-            self._finish("failed", error=str(error))
+            self._finish(job, FAILED, error=str(error))
         except Exception:
             _log.exception("Unexpected error")
-            self._finish("failed", error=_UNEXPECTED)
+            self._finish(job, FAILED, error=_UNEXPECTED)
         else:
             _log.info("Finished: %s", result.file)
-            file = result.file
             # The name may not be the one it started with.
-            self._finish("done", file, name=file.name, path=str(file), notices=list(result.notices))
+            self._finish(job, DONE, file=result.file, notices=tuple(result.notices))
 
-    def _progressed(self, progress: Progress) -> None:
+    def _progressed(self, job: _Job, progress: Progress) -> None:
         with self._lock:
-            self._status |= {
-                "phase": progress.phase,
-                "fraction": progress.fraction,
-                "remainingSeconds": progress.remaining_seconds,
-            }
+            job.progress = progress
 
-    def _finish(self, state: str, result: Path | None = None, **details) -> None:
+    def _finish(self, job: _Job, state: str, **details) -> None:
         with self._lock:
-            self._result = result
-            common = {key: self._status[key] for key in ("projectId", "name")}
-            self._status = {"state": state} | common | details
+            job.state, job.ended, job.progress = state, next(self._ended), None
+            for key, value in details.items():
+                setattr(job, key, value)
+            finished = sorted(
+                (job for job in self._jobs if job.state in _FINISHED), key=lambda job: job.ended
+            )
+            forgotten = finished[:-MAX_FINISHED]
+            for old in forgotten:
+                self._jobs.remove(old)
+        for old in forgotten:
+            _delete(old.package)
+
+
+def _problem(job: _Job) -> str | None:
+    """Why it cannot start now (C3): the video has to be the same one, and fit."""
+    task = job.job
+    try:
+        stat = task.video.path.stat()
+    except OSError:
+        return _VIDEO_MISSING
+    if (stat.st_size, stat.st_mtime_ns) != job.video_stamp:
+        return _VIDEO_CHANGED
+    if not task.folder.is_dir():
+        return _FOLDER_MISSING
+    shortage = space_shortage(task)
+    return no_space(shortage) if shortage else None
+
+
+def _delete(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        _log.exception("Could not delete %s", path)
 
 
 def check_video(path: Path) -> dict:

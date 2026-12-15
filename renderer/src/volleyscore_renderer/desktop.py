@@ -39,7 +39,7 @@ def interface_folder() -> Path:
 class DesktopWindow:
     def __init__(self, data_folder: Path, hidden: bool = False):
         self.server = LocalServer(interface_folder())
-        self.jobs = VideoJobs()
+        self.jobs = VideoJobs(data_folder / "cola")
         bridge = Bridge(Storage(data_folder), self.jobs, self)
         self._page_ready = False
         self._can_close = False
