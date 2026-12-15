@@ -322,9 +322,12 @@ export function createTimelineView(
     remove.className = 'button button--destructive';
 
     const team = 'team' in event ? ` · ${teams[event.team].name}` : '';
-    const detail = set
-      ? `Set ${set.setNumber} · ${set.score.A}-${set.score.B} · Saca ${teams[set.serving].name}`
-      : '';
+    const detail =
+      event.type === 'match_end'
+        ? describeMatchEnd(step, teams)
+        : set
+          ? `Set ${set.setNumber} · ${set.score.A}-${set.score.B} · Saca ${teams[set.serving].name}`
+          : '';
     return element(
       'li',
       { className: 'timeline__event' },
@@ -437,7 +440,17 @@ function draftsAt(project: Project, index: number): NewEvent[] {
     },
     { type: 'set_start', videoTimeMs, payload: proposeSet(log, setNumber) },
     { type: 'set_end', videoTimeMs, payload: {} },
+    // Solo un amistoso lo termina la persona; en los demás no tendría efecto.
+    ...(bestOf === 'friendly' ? [{ type: 'match_end', videoTimeMs, payload: {} } as const] : []),
   ];
+}
+
+/** «2-1 en sets · gana Leonas» o «2-2 en sets · empate». */
+function describeMatchEnd({ state }: CheckedStep, teams: Project['teams']): string {
+  const { setsWon, finished, matchWinner } = state;
+  const sets = `${setsWon.A}-${setsWon.B} en sets`;
+  if (!finished) return sets;
+  return `${sets} · ${matchWinner ? `gana ${teams[matchWinner].name}` : 'empate'}`;
 }
 
 function describeType(event: MatchEvent): string {

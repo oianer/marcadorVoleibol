@@ -22,9 +22,9 @@ Pulsa **Nuevo proyecto** y escribe el **Nombre del partido** (da nombre al víde
 
 Cada archivo de vídeo necesita su proyecto. Si el partido está grabado en varios, crea uno, usa **Duplicar** en **Abrir proyecto existente** para los demás y ajusta en **Sets** desde qué marcador empieza cada uno.
 
-- **Partido**: elige el **Formato**, al mejor de 3 o de 5 sets. **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
+- **Partido**: elige el **Formato**: al mejor de 3 sets, al mejor de 5 o **Amistoso**, sin número de sets fijo (ver [Amistoso](#amistoso)). **Fecha**, **Hora**, **Lugar**, **Competición**, **Categoría** y el **Texto libre** son opcionales y salen en la portada (ver [Portada y alineación](#portada-y-alineación-opcionales)).
 - **Equipos**: **Nombre**, **Abreviatura**, colores y escudo (PNG, JPEG, WebP o SVG, hasta 10 MB) de cada uno. El **Nombre corto para marcador (opc.)** es opcional y de 3 caracteres como máximo; en **Diseño** eliges cuál de los tres se ve. En **Alineación** se añaden hasta 14 por equipo, cada deportista con **dorsal** (de 0 a 99, sin repetir en el equipo), nombre (puede quedar vacío) y las marcas **Capitán/a** (una por equipo, se ve como «C») y **Líbero** («L»). Se muestran en el orden de la lista: cámbialo con las flechas ↑ y ↓.
-- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, activa **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, activa **El vídeo no empieza al principio del partido** e indica el set, el marcador, los tiempos muertos ya pedidos y quién saca.
+- **Sets**: normalmente no hay que tocar nada, porque se aplican las reglas oficiales: sets a 25 puntos, salvo el último, a 15, con diferencia de 2, y dos tiempos muertos por set y equipo. Si tu competición usa otras, activa **Este partido usa otras reglas** y ajusta cada set. Si el vídeo empieza con el partido ya en marcha, activa **El vídeo no empieza al principio del partido** e indica el set, el marcador, los tiempos muertos ya pedidos y quién saca. En un **Amistoso** todos los sets usan la misma regla (**Todos los sets**) y el set en que empieza se escribe, de 1 a 99.
 
 Todo se guarda solo, según lo escribes.
 
@@ -92,6 +92,16 @@ Cuando un equipo pida un **tiempo muerto**, pulsa **Q** (equipo A) o **W** (equi
 Otras teclas: **Z** deshace, **Y** rehace y **S** cambia el saque. Se pueden cambiar en **Atajos de teclado**. Si ya usabas **Q** o **W** para otra cosa, ese tiempo muerto aparece **Sin tecla** hasta que le asignes una.
 
 Si te equivocas en el marcador, **Corregir el marcador** lo pone como indiques a partir de ese momento.
+
+### Amistoso
+
+Si el partido es un **Amistoso** (**Partido › Formato**), no hay número de sets fijo ni set decisivo: tú indicas cuándo se cierra cada set y cuándo termina el partido.
+
+1. Pulsa **Finalizar set** cuando acabe el set, aunque nadie haya llegado a 25 (por ejemplo, porque se acaba el tiempo). Gana el set quien va por delante. Si van empatados, el programa pide confirmación y el set queda sin ganador, pero cuenta como jugado.
+2. El programa pregunta **¿Partido terminado?**. Con **No** sigues con el siguiente set; con **Sí**, el partido termina en ese momento del vídeo.
+3. Si contestaste **No** y no hay más sets, pulsa **Terminar partido**, entre dos sets, y confírmalo. **Deshacer** quita el fin del partido y vuelve al descanso.
+
+Gana el partido quien tiene más sets; con los mismos, termina en empate. En **Cronología** el fin se ve como **Fin del partido**, y se puede mover o eliminar como los demás eventos.
 
 ### Corregir un error o empezar de nuevo
 

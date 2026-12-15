@@ -58,9 +58,10 @@ Una dirección que no se reconoce lleva a la portada. En la web no se gestionan 
 |---|---|
 | **Equipo A / Equipo B** | Local y visitante |
 | **Proyecto** | Un partido en el programa de Windows: datos, equipos, reglas, eventos, diseños y el vídeo elegido. Un proyecto corresponde a un archivo de vídeo |
-| **Evento** | Algo que ocurre en el partido: *Inicio de set*, *Punto*, *Tiempo muerto*, *Cambio de saque*, *Corrección* y *Final de set*. El marcador se calcula a partir de ellos |
+| **Evento** | Algo que ocurre en el partido: *Inicio de set*, *Punto*, *Tiempo muerto*, *Cambio de saque*, *Corrección*, *Final de set* y, en un amistoso, *Fin del partido*. El marcador se calcula a partir de ellos |
 | **Tiempo del vídeo** | Momento de la grabación en que ocurre un evento |
 | **Reglas oficiales** | Sets a 25 puntos, salvo el último, a 15, con diferencia de 2; dos tiempos muertos por set y equipo; al mejor de 3 o de 5 sets |
+| **Amistoso** | Partido sin número de sets fijo: todos los sets con la misma regla (25 puntos y diferencia de 2 por defecto) y sin set decisivo. Termina cuando la persona lo indica; un set se puede cerrar con cualquier marcador (con empate, queda sin ganador) |
 | **Diseño** | Aspecto y posición del marcador sobre el vídeo. Un proyecto puede tener varios |
 | **Código** | 6 letras y números que identifican un partido en directo (sin 0, O, 1, I ni L) |
 
@@ -383,7 +384,7 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 | **Nombre del partido** | Obligatorio. Da nombre al vídeo. Va en su propia línea, debajo de la etiqueta y a todo el ancho del grupo |
 | **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada. Los campos de fecha y de hora miden lo mismo, lo justo para una fecha (`dd/mm/aaaa`) y el icono del selector. **Lugar, Competición** y **Categoría** también miden lo mismo (lo que deja libre la etiqueta más larga, «Competición») |
 | **Texto libre para la portada** | Opcional, una línea |
-| **Formato** | Control segmentado, **Se juega al**: mejor de 3 o de 5 sets (5 al crear). Si no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
+| **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
 
 **Portada y alineación (opcionales)**: un grupo para cada una, con su interruptor y su duración, y debajo la vista previa.
 
@@ -420,14 +421,14 @@ Mientras la alineación no sea válida se explica el motivo y se conserva la úl
 
 ![Sets con las reglas oficiales](capturas/exe-10-sets.png)
 
-Normalmente no hay que tocar nada. Dos interruptores despliegan lo demás:
+Normalmente no hay que tocar nada. Arriba, un texto resume las reglas: las oficiales, o, en un **Amistoso**, «sets a 25 con 2 de diferencia; el partido termina cuando se indique». Dos interruptores despliegan lo demás:
 
 ![Sets con las dos opciones desplegadas](capturas/exe-11-sets-opciones.png)
 
 | Opción | Qué permite |
 |---|---|
-| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set. Al apagarlo vuelven las oficiales |
-| **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo** |
+| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set; en un amistoso, una sola fila, **Todos los sets**. Al apagarlo vuelven las oficiales |
+| **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo**. En un amistoso, el set en que empieza se escribe (de 1 a 99), los resultados anteriores pueden ser empates y los sets ganados pueden sumar menos que los sets jugados (la diferencia son sets empatados) |
 
 - Cada opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
 - Los cambios no se guardan hasta que el conjunto es válido. Los motivos se listan al pie del recuadro de la opción a la que afectan, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
@@ -480,7 +481,8 @@ Al pie flota una barra con lo básico para anotar sin salir:
 | **Tiempo muerto** de cada equipo, junto a su punto y con el borde y el fondo de su color | Como en la consola |
 | **Deshacer** | Quita el último cambio |
 | **Cambiar saque** | Corrige quién saca |
-| **Finalizar set** | Solo cuando el set está ganado y sin cerrar |
+| **Finalizar set** | Solo cuando el set está ganado y sin cerrar; en un amistoso, con cualquier marcador salvo 0-0 |
+| **Terminar partido** | Solo en un amistoso, entre dos sets |
 | **Reproducir / Pausar**, **−5 s / +5 s**, barra y **Marcador** | Como en el reproductor |
 | **Reducir** (Esc) | Vuelve al tamaño normal, con la consola debajo |
 
@@ -539,6 +541,19 @@ Al ganar un equipo el set, se cierra solo, se avisa y se propone el siguiente:
 
 ![Set terminado](capturas/exe-16-marcador-set-terminado.png)
 
+#### Amistoso: cerrar el set y terminar el partido
+
+En un amistoso, el partido y cada set los cierra la persona:
+
+- **Finalizar set** aparece en cuanto se ha anotado algún punto. Gana el set quien va por delante. Con empate, pide confirmación («Se cerrará en empate, sin ganador.»): el set queda con su marcador, no suma a ningún equipo y cuenta como jugado para numerar el siguiente.
+- Al finalizar un set, pregunta **¿Partido terminado?**, con **No** (también al cerrar con Esc) y **Sí**. **Sí** registra el fin del partido en el mismo momento del vídeo que el final del set.
+
+![¿Partido terminado?](capturas/exe-65-marcador-partido-terminado.png)
+
+- Con **No**, la consola pasa al set siguiente, a 0-0 y con sus tiempos muertos, y el aviso recuerda cómo acabó el anterior («Set 1 para CV Marea (18-15)»). Entre dos sets queda **Terminar partido**, que pide confirmación («El partido terminará con 2-1 en sets.»). **Deshacer** quita el fin y vuelve al descanso.
+- Con el partido terminado no se suman puntos ni empiezan sets. Gana quien tiene más sets; con los mismos, el partido termina en empate y el aviso lo dice.
+- Un set que llega al objetivo con la diferencia se cierra solo, como en los demás formatos; entonces no se pregunta nada y el fin se indica con **Terminar partido**.
+
 #### Corregir el marcador y atajos
 
 ![Corrección y atajos desplegados](capturas/exe-17-marcador-corregir-atajos.png)
@@ -572,7 +587,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 **Acciones generales:** **Deshacer**, **Rehacer**, **Añadir al final**, **Eliminar marcados (N)**.
 
-**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca, y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
+**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca (en **Fin del partido**, los sets ganados y quién gana, o «empate»), y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
 
 | Botón | Acción |
 |---|---|
@@ -585,7 +600,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 #### Avisos
 
-Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**.
+Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**. Un **Fin del partido** que queda en mitad de un set, antes de que se cierre, repetido o en un partido al mejor de 3 o de 5 se señala con su motivo y no tiene efecto.
 
 ![Filas con avisos](capturas/exe-24-cronologia-avisos.png)
 
@@ -598,7 +613,7 @@ Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pen
 | Punto, Tiempo muerto, Cambio de saque | Equipo |
 | Corrección | Marcador del set |
 | Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
-| Final de set | Ninguno más |
+| Final de set, Fin del partido | Ninguno más |
 
 | Editar | Insertar un inicio de set |
 |---|---|

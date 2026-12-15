@@ -16,12 +16,12 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 
 ## 2. Estudio
 
-- [ ] 2.1 «Partido › Formato» con «Amistoso»; cambios de formato validados (D5)
-- [ ] 2.2 «Sets»: texto de las reglas del amistoso, «Todos los sets» con otras reglas y estado inicial libre (D5)
-- [ ] 2.3 «Marcador»: «Finalizar set» con cualquier marcador salvo 0-0 y aviso de cierre en empate; pregunta «¿Partido terminado?»; «Terminar partido» en el descanso con confirmación (D2, D3)
-- [ ] 2.4 «Cronología»: «Fin del partido» con su descripción, editable, eliminable y señalado si queda fuera de sitio
-- [ ] 2.5 Verificar en el `.exe` un amistoso con un set cortado, un set empatado, uno terminado en empate y uno con 3 y 5 que siga igual; vídeo generado con el letrero
-- [ ] 2.6 Documentación (`documento-funcional.md`, `guia-de-uso.md`) y capturas `exe-04`, `exe-10`, `exe-16` y la nueva de la pregunta
+- [x] 2.1 «Partido › Formato» con «Amistoso»; cambios de formato validados (D5)
+- [x] 2.2 «Sets»: texto de las reglas del amistoso, «Todos los sets» con otras reglas y estado inicial libre (D5)
+- [x] 2.3 «Marcador»: «Finalizar set» con cualquier marcador salvo 0-0 y aviso de cierre en empate; pregunta «¿Partido terminado?»; «Terminar partido» en el descanso con confirmación (D2, D3)
+- [x] 2.4 «Cronología»: «Fin del partido» con su descripción, editable, eliminable y señalado si queda fuera de sitio
+- [x] 2.5 Verificar en el `.exe` un amistoso con un set cortado, un set empatado, uno terminado en empate y uno con 3 y 5 que siga igual; vídeo generado con el letrero
+- [x] 2.6 Documentación (`documento-funcional.md`, `guia-de-uso.md`) y capturas `exe-04`, `exe-10`, `exe-16` y la nueva de la pregunta
 - [ ] 2.7 `npm test`, `npm run lint` y `npm run build` en `web/`; regenerar el `.exe` tras fusionar
 
 ## 3. Anotar y seguir
