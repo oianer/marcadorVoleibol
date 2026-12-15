@@ -222,6 +222,18 @@ dialog.queue-panel[open] {
   text-transform: uppercase;
 }
 
+.queue-paused {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.queue-paused p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 .queue-list {
   display: grid;
   gap: var(--space-2);

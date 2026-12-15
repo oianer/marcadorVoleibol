@@ -44,7 +44,7 @@ Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante
 
 Con **Peso máximo**, el modo **Rápido** tarda lo mismo que sin máximo. El **Lento** tarda unas 1,6 veces más (en las pruebas, 3 min 35 s frente a 2 min 14 s para tres minutos de móvil en Full HD), porque primero analiza el vídeo entero («Analizando el vídeo») y luego lo genera («Generando el vídeo»). En 4K de cámara casi todo el tiempo se va en descomprimir el vídeo original: un set de 25 minutos puede tardar de 3 a 4 horas, sea cual sea el modo.
 
-Conviene dejar el ordenador enchufado y sin que entre en suspensión. Se puede seguir usando, aunque irá más lento.
+Conviene dejar el ordenador enchufado. Mientras genera, no se suspende por inactividad (ver [El portátil se suspende al cerrar la tapa](#el-portátil-se-suspende-al-cerrar-la-tapa)). Se puede seguir usando, aunque irá más lento.
 
 ## El vídeo no se ve en **Marcador**
 
@@ -95,6 +95,20 @@ Cada una dura de 3 a 30 segundos. Si escribes otro valor, se avisa y se conserva
 - **Eventos sin tiempo o desordenados**: complétalos en **Cronología** (con el vídeo abierto, **Ponerle este momento**). La sección **Vídeo** dice qué falta.
 - **El vídeo ya no está ahí**: se ha movido, borrado o cambiado de nombre, o está en un disco que no está conectado. Elígelo de nuevo; el proyecto no pierde nada.
 - **Todos los cambios son posteriores al final del vídeo**: seguramente no es el vídeo de ese partido. Si solo lo son algunos, se puede continuar, pero no se verán: suele pasar cuando el vídeo es solo una parte del partido. Cada archivo necesita su proyecto (ver la [guía](guia-de-uso.md#2-crear-el-proyecto)).
+
+## Se cerró con vídeos en cola
+
+No se pierden: al volver a abrir el programa, la portada dice «N vídeos en pausa». Ábrelo, revisa el orden en **Trabajos pendientes** y pulsa **Reanudar**. El vídeo que se estaba generando al cerrar vuelve el primero y empieza de cero.
+
+Si el ordenador se apagó de golpe, al abrir el programa se borra el archivo a medias (`… .partial.mp4`) de la carpeta de destino; no hace falta borrarlo a mano.
+
+## Falta espacio para la cola
+
+Al poner un vídeo en cola, el aviso de espacio suma lo que pueden ocupar los que ya esperan en el mismo disco. Es una estimación: puedes seguir y liberar espacio mientras tanto. Si al llegar su turno no cabe, ese vídeo no empieza, aparece en **Terminados** con lo que necesita y lo que queda, y la cola sigue con el siguiente. Libera espacio o elige otra carpeta y vuelve a pedirlo.
+
+## El portátil se suspende al cerrar la tapa
+
+Mientras genera, el programa impide que Windows suspenda el equipo por inactividad, pero no puede impedir que lo haga al cerrar la tapa o pulsar el botón de encendido. Para dejar la cola trabajando con la tapa cerrada, cambia en Windows qué hace al cerrar la tapa con el portátil enchufado (**Panel de control › Opciones de energía › Elegir el comportamiento del cierre de la tapa › No hacer nada**), o déjala abierta: la pantalla se puede apagar sin problema.
 
 ## Advertencias sobre el vídeo
 

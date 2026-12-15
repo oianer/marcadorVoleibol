@@ -190,7 +190,7 @@ Para ver y cambiar lo que hay pendiente, pulsa el texto de la barra de abajo, **
 - **En cola**: los que esperan, en orden. Con **Subir** y **Bajar** cambias el orden (el que ya se está generando no se mueve) y con **Quitar de la cola** sacas uno sin que pase nada con los demás.
 - **Terminados**: los que ya han acabado, fallado o se han cancelado. **Abrir carpeta** lleva al vídeo y **Quitar** o **Quitar los terminados** limpian la lista.
 
-Deja el ordenador encendido y conectado: con la tapa cerrada puede suspenderse. Si cierras el programa, se cancelan el vídeo en marcha y los que esperaban (te lo pregunta antes).
+Deja el ordenador encendido y conectado: mientras genera no se suspende por inactividad, pero con la tapa cerrada sí. Si cierras el programa (te lo pregunta antes), el vídeo en marcha se para y, con los que esperaban, queda en pausa: al volver a abrirlo, pulsa **Reanudar** en **Trabajos pendientes**. El que se paró empieza de cero.
 
 Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
 

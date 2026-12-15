@@ -195,10 +195,12 @@ def render(
     job: RenderJob,
     on_progress: Callable[[Progress], None] = lambda progress: None,
     cancel: Event | None = None,
+    on_partial: Callable[[Path], None] = lambda path: None,
 ) -> RenderResult:
     """If it raises, with `RendererError` or `JobCancelled`, it leaves no file.
 
-    `on_progress` may be called from another thread.
+    `on_progress` may be called from another thread. `on_partial` receives the unfinished result as soon as
+    it exists: only a power cut would leave it.
     """
     cancel = cancel or Event()
     if not job.folder.is_dir():
@@ -212,6 +214,7 @@ def render(
             intro = prepare_intro(job.package.intro, job.output_video, Path(folder))
             _stop_if(cancel)
             partial = _create_partial(job.output)
+            on_partial(partial)
             _make(job, overlay, intro, partial, on_progress, cancel)
         _stop_if(cancel)
         file = _publish(partial, job.output)

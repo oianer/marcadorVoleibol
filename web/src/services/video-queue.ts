@@ -78,6 +78,22 @@ export class VideoQueueWatcher {
   }
 }
 
+/**
+ * Cuántos vídeos se pararían al cerrar: los que se generan o esperan su turno. Con la cola en pausa y nada en
+ * marcha, ninguno: se cierra sin preguntar y siguen en pausa al volver.
+ */
+export function videosStoppedByClosing(queue: VideoQueue): number {
+  if (queue.paused && !runningJob(queue)) return 0;
+  return queue.jobs.filter(isActive).length;
+}
+
+/** La pregunta al cerrar con vídeos por generar (C6). */
+export function describeClosing(videos: number): string {
+  return videos === 1
+    ? 'Queda 1 vídeo por generar. Si cierras, se parará y podrás reanudarlo al volver a abrir.'
+    : `Quedan ${videos} vídeos por generar. Si cierras, se pararán y podrás reanudarlos al volver a abrir.`;
+}
+
 /** `Puesto en cola: va el 2.º`. */
 export function describeQueued(position: number): string {
   return `Puesto en cola: va el ${position}.º`;
@@ -93,7 +109,7 @@ export function describeQueue(queue: VideoQueue): string {
     const text = /vídeo/i.test(progress) ? progress : `Vídeo · ${progress}`;
     return waiting > 0 ? `${text} · ${waiting} en cola` : text;
   }
-  if (waiting > 0) return `Vídeo · ${waiting} en cola`;
+  if (waiting > 0) return `Vídeo · ${waiting} ${queue.paused ? 'en pausa' : 'en cola'}`;
   switch (lastFinished(queue)?.state) {
     case 'done':
       return 'Vídeo terminado';

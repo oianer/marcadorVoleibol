@@ -1,8 +1,10 @@
 """Generates the videos of the projects in another thread, one after another, in a queue (G5, G6, C1).
 
-First `prepare`, which says what the user has to know; then `enqueue`.
+First `prepare`, which says what the user has to know; then `enqueue`. The queue is kept in `cola.json`, so
+that what was waiting when the program closed can be resumed when it opens again (C6).
 """
 
+import json
 import logging
 import re
 from collections.abc import Callable
@@ -26,6 +28,7 @@ from .composition import (
 )
 from .errors import JobCancelled, RendererError
 from .preflight import check_inputs
+from .project_package import ProjectPackage, read_package
 from .render_job import (
     CHECKING,
     GENERATING,
@@ -46,6 +49,9 @@ _NO_COPY = "No se ha podido guardar una copia del proyecto para generar el víde
 _VIDEO_MISSING = "No se encuentra el vídeo del partido."
 _VIDEO_CHANGED = "El vídeo ha cambiado desde que se puso en cola."
 _FOLDER_MISSING = "No se encuentra la carpeta de destino."
+_NO_SAVED_COPY = "No se ha podido recuperar la copia del proyecto."
+_SAVED = "cola.json"
+_SAVED_VERSION = 1
 SAME_PROJECT = "Ya hay un vídeo de este proyecto en cola."
 _MAX_NAME = 100
 # The oldest ones are forgotten (C1).
@@ -57,18 +63,44 @@ WAITING, RUNNING, DONE, FAILED, CANCELLED = "waiting", "running", "done", "faile
 _ACTIVE = (WAITING, RUNNING)
 _FINISHED = (DONE, FAILED, CANCELLED)
 
-Render = Callable[[RenderJob, Callable[[Progress], None], Event], RenderResult]
+# `on_partial` receives the unfinished file as soon as it exists, to delete it after a power cut (C6).
+Render = Callable[..., RenderResult]
+
+
+@dataclass(frozen=True)
+class _Order:
+    """What was chosen when it was queued: enough to generate it after the program opens again (C6)."""
+
+    # `None` if its copy could not be read again.
+    project: ProjectPackage | None
+    project_name: str
+    video: Path
+    folder: Path
+    # Of the file, without extension.
+    name: str
+    quality: Quality
+    size_limit: SizeLimit | None
+    short_side: int | None
+
+    @staticmethod
+    def of(job: RenderJob) -> "_Order":
+        return _Order(
+            job.package, job.package.name, job.video.path, job.folder, job.name, job.quality, job.size_limit,
+            job.short_side,
+        )  # fmt: skip
 
 
 @dataclass(eq=False)
 class _Job:
     id: str
     project_id: str
-    job: RenderJob
+    order: _Order
     # The copy of the project, in the queue folder (C2).
     package: Path
     # Size and modification time of the video when it was queued (C3).
     video_stamp: tuple[int, int]
+    # Once the video has been read: after opening the program again, only when its turn comes (C6).
+    job: RenderJob | None = None
     state: str = WAITING
     cancel: Event = field(default_factory=Event)
     progress: Progress | None = None
@@ -77,9 +109,11 @@ class _Job:
     error: str | None = None
     # In which order they finished.
     ended: int = 0
+    # The unfinished result, while it is running.
+    partial: Path | None = None
 
     def details(self, position: int | None) -> dict:
-        limit = self.job.size_limit
+        limit = self.order.size_limit
         progress = self.progress
         return {
             "id": self.id,
@@ -87,9 +121,9 @@ class _Job:
             # From 1, among the ones running or waiting, in the order they will be generated.
             "position": position,
             "projectId": self.project_id,
-            "projectName": self.job.package.name,
+            "projectName": self.order.project_name,
             # Of the file; once done, the one it was saved with.
-            "name": self.file.name if self.file else self.job.output.name,
+            "name": self.file.name if self.file else f"{self.order.name}.mp4",
             "limit": {"maxBytes": limit.max_bytes, "mode": "slow" if limit.slow else "fast"}
             if limit
             else None,
@@ -100,6 +134,26 @@ class _Job:
             "path": str(self.file) if self.file else None,
             "notices": list(self.notices),
             "error": self.error,
+        }
+
+    def saved(self) -> dict:
+        """What `cola.json` keeps of it: not the project, which is in its copy."""
+        order, limit = self.order, self.order.size_limit
+        return {
+            "id": self.id,
+            "state": self.state,
+            "projectId": self.project_id,
+            "projectName": order.project_name,
+            "video": str(order.video),
+            "videoSize": self.video_stamp[0],
+            "videoModified": self.video_stamp[1],
+            "folder": str(order.folder),
+            "name": order.name,
+            "quality": order.quality.name,
+            "maxBytes": limit.max_bytes if limit else None,
+            "mode": "slow" if limit and limit.slow else "fast",
+            "shortSide": order.short_side,
+            "partial": str(self.partial) if self.partial else None,
         }
 
     def left(self) -> float:
@@ -117,6 +171,8 @@ class VideoJobs:
         self._folder = folder
         self._render = render
         self._lock = Lock()
+        # Taken before `_lock`, never after: the file is written in the order the changes happen.
+        self._save_lock = Lock()
         self._jobs: list[_Job] = []
         self._prepared: _Job | None = None
         self._thread: Thread | None = None
@@ -125,6 +181,7 @@ class VideoJobs:
         self._paused = False
         self._closed = False
         self._ended = count(1)
+        self._restore()
 
     def prepare(
         self,
@@ -208,7 +265,8 @@ class VideoJobs:
                 size_limit=limit,
                 short_side=short_side,
             )
-            prepared = _Job(job_id, project_id, job, copy, (stat.st_size, stat.st_mtime_ns))
+            stamp = (stat.st_size, stat.st_mtime_ns)
+            prepared = _Job(job_id, project_id, _Order.of(job), copy, stamp, job)
             warnings += self._queue_warnings(prepared)
         for error in errors:
             _log.warning("%s (video: %s, folder: %s)", error, video, folder)
@@ -224,8 +282,11 @@ class VideoJobs:
         """The space with the others in the queue (C5), and whether this project is already in it."""
         with self._lock:
             active = [job for job in self._jobs if job.state in _ACTIVE]
-            waiting = [job.job for job in active if job.state == WAITING]
-            running = next(((job.job, job.left()) for job in active if job.state == RUNNING), None)
+            # Those resumed after opening again, until their turn, have no video read: they do not count.
+            waiting = [job.job for job in active if job.state == WAITING and job.job]
+            running = next(
+                ((job.job, job.left()) for job in active if job.state == RUNNING and job.job), None
+            )
         warnings = []
         if space := space_warning(prepared.job, waiting, running):
             warnings.append(space)
@@ -252,7 +313,8 @@ class VideoJobs:
             self._jobs.append(prepared)
             position = self._positions()[prepared.id]
             self._wake()
-        _log.info("Queued %s in position %s", prepared.job.output, position)
+        self._save()
+        _log.info("Queued %s in position %s (paused: %s)", prepared.order.name, position, self._paused)
         return position
 
     def queue(self) -> dict:
@@ -290,7 +352,8 @@ class VideoJobs:
                 return False
             first, second = waiting[place], waiting[place + offset]
             self._jobs[first], self._jobs[second] = self._jobs[second], self._jobs[first]
-            return True
+        self._save()
+        return True
 
     def remove(self, job_id: str) -> bool:
         """One waiting or finished, with its copy of the project. `False` if not, or if it is running."""
@@ -299,14 +362,20 @@ class VideoJobs:
             if job is None:
                 return False
             self._jobs.remove(job)
+            if not any(job.state in _ACTIVE for job in self._jobs):
+                # Nothing left of what was paused: the next one starts at once.
+                self._paused = False
         _delete(job.package)
+        self._save()
         return True
 
     def resume(self) -> None:
         with self._lock:
+            if self._closed:
+                return
             self._paused = False
-            if not self._closed:
-                self._wake()
+            self._wake()
+        self._save()
 
     def folder_of(self, job_id: str) -> Path | None:
         """Where the video of a finished job is."""
@@ -315,7 +384,9 @@ class VideoJobs:
             return job.file.parent if job else None
 
     def close(self) -> None:
-        """Stops whatever is being done, waits for it and deletes the copies of the projects."""
+        """Stops the one running, waits for it to clean up and puts it back first; then saves the queue,
+        paused, so that it can be resumed when the program opens again (C6). The copies of the projects that
+        are no longer needed go."""
         with self._lock:
             self._closed = self._paused = True
             if job := self._running():
@@ -325,10 +396,90 @@ class VideoJobs:
             thread.join()
         # What was done is still known, but nothing else can be generated.
         with self._lock:
-            jobs = list(self._jobs)
+            finished = [job for job in self._jobs if job.state in _FINISHED]
             prepared, self._prepared = self._prepared, None
-        for job in (*jobs, *([prepared] if prepared else [])):
+        self._save()
+        for job in (*finished, *([prepared] if prepared else [])):
             _delete(job.package)
+
+    # --- Saved queue (C6) ---
+
+    def _save(self) -> None:
+        """Of those running or waiting, in order. Never raises: the queue goes on without it."""
+        with self._save_lock:
+            with self._lock:
+                content = {
+                    "version": _SAVED_VERSION,
+                    "paused": self._paused,
+                    "jobs": [job.saved() for job in self._jobs if job.state in _ACTIVE],
+                }
+            path = self._folder / _SAVED
+            try:
+                if content["jobs"] or path.exists():
+                    write_safely(path, json.dumps(content, ensure_ascii=False, indent=1).encode("utf-8"))
+            except OSError:
+                _log.exception("Could not save %s", path)
+
+    def _restore(self) -> None:
+        """What was left the last time, paused; one that was running, after a power cut, goes first again
+        and its unfinished file goes. Copies of projects that nothing uses also go."""
+        path = self._folder / _SAVED
+        saved = _read_saved(path)
+        for entry in saved:
+            if job := self._restored(entry):
+                self._jobs.append(job)
+        self._paused = any(job.state in _ACTIVE for job in self._jobs)
+        if self._jobs:
+            _log.info("Resumed %s videos from the last time", len(self._jobs))
+        used = {job.package.name for job in self._jobs}
+        try:
+            leftovers = [
+                file
+                for file in self._folder.iterdir()
+                if file.is_file() and file.suffix in (".zip", ".partial") and file.name not in used
+            ]
+        except OSError:
+            leftovers = []
+        for file in leftovers:
+            _delete(file)
+        if saved or path.exists():
+            self._save()
+
+    def _restored(self, entry: dict) -> _Job | None:
+        """`None` if `entry` is not valid; failed if its copy of the project cannot be read."""
+        try:
+            job_id = entry["id"]
+            if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-f]{32}", job_id):
+                raise ValueError("Invalid identifier")
+            quality = next(item for item in QUALITIES if item.name == entry["quality"])
+            limit = _size_limit(entry["maxBytes"], entry["mode"])
+            stamp = (entry["videoSize"], entry["videoModified"])
+            if not all(isinstance(value, int) and not isinstance(value, bool) for value in stamp):
+                raise ValueError("Invalid video stamp")
+            short_side = entry["shortSide"]
+            if short_side is not None and (not isinstance(short_side, int) or limit is None):
+                raise ValueError("Invalid short side")
+            texts = [entry[key] for key in ("projectId", "projectName", "video", "folder", "name")]
+            if not all(isinstance(text, str) for text in texts) or entry["state"] not in _ACTIVE:
+                raise ValueError("Invalid entry")
+            project_id, project_name, video, folder, name = texts
+            partial = entry.get("partial")
+        except (KeyError, StopIteration, TypeError, ValueError):
+            _log.warning("Ignoring a saved video that is not valid: %r", entry)
+            return None
+        if isinstance(partial, str):
+            _delete_partial(Path(partial))
+        copy = self._folder / f"{job_id}.zip"
+        try:
+            project = read_package(copy)
+        except RendererError:
+            _log.exception("Could not read %s", copy)
+            project = None
+        order = _Order(project, project_name, Path(video), Path(folder), name, quality, limit, short_side)
+        job = _Job(job_id, project_id, order, copy, stamp)
+        if project is None:
+            job.state, job.error, job.ended = FAILED, _NO_SAVED_COPY, next(self._ended)
+        return job
 
     # --- The thread that generates ---
 
@@ -366,21 +517,33 @@ class VideoJobs:
                 self._working = False
                 return None
             job.state = RUNNING
-            return job
+        self._save()
+        return job
 
     def _run(self, job: _Job) -> None:
-        task = job.job
-        if problem := _problem(job):
-            _log.warning("%s Not generating %s from %s", problem, task.output, task.video.path)
+        order = job.order
+        try:
+            problem = _problem(job)
+        except Exception:
+            _log.exception("Unexpected error")
+            problem = _UNEXPECTED
+        if problem:
+            _log.warning("%s Not generating %s from %s", problem, order.name, order.video)
             self._finish(job, FAILED, error=problem)
             return
+        task = job.job
+        assert task is not None
         _log.info(
             "Generating %s with quality %s, limit %s and short side %s from %s",
             task.output, task.quality.name, task.size_limit, task.short_side, task.video.path,
         )  # fmt: skip
         try:
-            result = self._render(task, partial(self._progressed, job), job.cancel)
+            result = self._render(
+                task, partial(self._progressed, job), job.cancel, on_partial=partial(self._started, job)
+            )
         except JobCancelled:
+            if self._back_to_queue(job):
+                return
             _log.info("Cancelled")
             self._finish(job, CANCELLED)
         except RendererError as error:
@@ -398,9 +561,24 @@ class VideoJobs:
         with self._lock:
             job.progress = progress
 
+    def _started(self, job: _Job, file: Path) -> None:
+        """Its unfinished file exists: if the power goes, it has to be deleted when the program opens."""
+        with self._lock:
+            job.partial = file
+        self._save()
+
+    def _back_to_queue(self, job: _Job) -> bool:
+        """If the program is closing, the one cancelled waits again, first (C6)."""
+        with self._lock:
+            if not self._closed:
+                return False
+            job.state, job.progress, job.partial, job.cancel = WAITING, None, None, Event()
+        _log.info("Stopped to close; it will be first when resumed")
+        return True
+
     def _finish(self, job: _Job, state: str, **details) -> None:
         with self._lock:
-            job.state, job.ended, job.progress = state, next(self._ended), None
+            job.state, job.ended, job.progress, job.partial = state, next(self._ended), None, None
             for key, value in details.items():
                 setattr(job, key, value)
             finished = sorted(
@@ -411,21 +589,62 @@ class VideoJobs:
                 self._jobs.remove(old)
         for old in forgotten:
             _delete(old.package)
+        self._save()
 
 
 def _problem(job: _Job) -> str | None:
-    """Why it cannot start now (C3): the video has to be the same one, and fit."""
-    task = job.job
+    """Why it cannot start now (C3): the video has to be the same one, and fit. One resumed after opening
+    the program again reads its video here, and keeps it in `job.job`."""
+    order = job.order
     try:
-        stat = task.video.path.stat()
+        stat = order.video.stat()
     except OSError:
         return _VIDEO_MISSING
     if (stat.st_size, stat.st_mtime_ns) != job.video_stamp:
         return _VIDEO_CHANGED
-    if not task.folder.is_dir():
+    if not order.folder.is_dir():
         return _FOLDER_MISSING
-    shortage = space_shortage(task)
+    if job.job is None:
+        if order.project is None:
+            return _NO_SAVED_COPY
+        checks = check_inputs(None, order.video)
+        if checks.video is None or checks.tools is None:
+            return checks.errors[0] if checks.errors else _VIDEO_MISSING
+        job.job = RenderJob(
+            package=order.project,
+            video=checks.video,
+            tools=checks.tools,
+            folder=order.folder,
+            name=order.name,
+            quality=order.quality,
+            size_limit=order.size_limit,
+            short_side=order.short_side,
+        )
+    shortage = space_shortage(job.job)
     return no_space(shortage) if shortage else None
+
+
+def _read_saved(path: Path) -> list:
+    """The saved jobs, in order; none if the file is not there, is damaged or is of another version."""
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeError, ValueError):
+        _log.exception("Could not read %s; the queue starts empty", path)
+        return []
+    if not isinstance(content, dict) or content.get("version") != _SAVED_VERSION:
+        _log.warning("%s is of another version; the queue starts empty", path)
+        return []
+    jobs = content.get("jobs")
+    return [entry for entry in jobs if isinstance(entry, dict)] if isinstance(jobs, list) else []
+
+
+def _delete_partial(path: Path) -> None:
+    """Only an unfinished result, as `render` names it: the path comes from a file anyone could edit."""
+    if path.is_absolute() and path.suffix.lower() == ".mp4" and ".partial" in path.stem:
+        _log.info("Deleting the unfinished %s", path)
+        _delete(path)
 
 
 def _delete(path: Path) -> None:

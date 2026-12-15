@@ -91,8 +91,9 @@ export function waitingPlace(queue: VideoQueue, jobId: string): number | null {
 export function describeHomeQueue(queue: VideoQueue): string {
   const active = queue.jobs.filter(isActive).length;
   if (active === 0) return queue.jobs.length > 0 ? 'Ver los vídeos generados' : '';
-  if (active === 1) return runningJob(queue) ? 'Generando un vídeo' : '1 vídeo en cola';
-  return `${active} vídeos en cola`;
+  const where = queue.paused && !runningJob(queue) ? 'en pausa' : 'en cola';
+  if (active === 1) return runningJob(queue) ? 'Generando un vídeo' : `1 vídeo ${where}`;
+  return `${active} vídeos ${where}`;
 }
 
 /**

@@ -338,7 +338,7 @@ Los tres ofrecen **Volver al inicio**.
 | Elemento | Qué dice |
 |---|---|
 | Guardado | **Guardado**, **Guardando…** o, en un proyecto nuevo que aún no se ha cambiado, **Sin cambios** |
-| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto, y, si hay otros esperando, **· 2 en cola**. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo**, el del último vídeo de la cola. Es un botón: abre el panel [Trabajos pendientes](#trabajos-pendientes) |
+| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto, y, si hay otros esperando, **· 2 en cola**; con la cola en pausa, **Vídeo · 2 en pausa**. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo**, el del último vídeo de la cola. Es un botón: abre el panel [Trabajos pendientes](#trabajos-pendientes) |
 | Versión | A la derecha, con su fecha. En ventanas de menos de 600 px de ancho no se muestra |
 
 ![Edición del nombre en la cabecera](capturas/exe-09-cabecera-editar-nombre.png)
@@ -357,9 +357,11 @@ Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Impo
 
 ![Inicio](capturas/exe-01-inicio.png)
 
-Si hay vídeos generándose o esperando, junto a **Nuevo proyecto** aparece un botón («Generando un vídeo», «3 vídeos en cola») que abre el panel [Trabajos pendientes](#trabajos-pendientes); si solo quedan terminados, dice «Ver los vídeos generados». Sin ningún trabajo, el botón no aparece.
+Si hay vídeos generándose o esperando, junto a **Nuevo proyecto** aparece un botón («Generando un vídeo», «3 vídeos en cola») que abre el panel [Trabajos pendientes](#trabajos-pendientes); si solo quedan terminados, dice «Ver los vídeos generados». Sin ningún trabajo, el botón no aparece. Tras cerrar el programa con vídeos pendientes, al volver a abrirlo dice «3 vídeos en pausa» (ver [Cerrar y reanudar la cola](#cerrar-y-reanudar-la-cola)).
 
-![Inicio con vídeos en cola](capturas/exe-68-inicio-con-cola.png)
+| Con vídeos en cola | Con vídeos en pausa |
+|---|---|
+| ![Inicio con vídeos en cola](capturas/exe-68-inicio-con-cola.png) | ![Inicio con vídeos en pausa](capturas/exe-69-inicio-con-cola-en-pausa.png) |
 
 #### Nuevo proyecto
 
@@ -791,13 +793,28 @@ Un panel que se abre por la derecha (en una ventana estrecha, desde abajo) con *
 | Apartado | Qué muestra | Qué se puede hacer |
 |---|---|---|
 | **En marcha** | El nombre del vídeo y del proyecto, el peso máximo con su modo si lo tiene (por ejemplo, «Peso máximo: 2,0 GB · Lento»), y la fase, el porcentaje y el tiempo restante con su barra | **Cancelar**, con confirmación «¿Cancelar el vídeo?» y las opciones **Seguir generando** y **Cancelar el vídeo**. No deja ningún archivo y empieza el siguiente |
-| **En cola** | Los que esperan, en el orden en que se generarán | **Subir** y **Bajar** cambian su puesto entre los que esperan (el primero no tiene **Subir** y el último no tiene **Bajar**); **Quitar de la cola** lo saca sin afectar a los demás. El que está en marcha no se mueve |
+| **En cola** | Los que esperan, en el orden en que se generarán. Si la cola está en pausa, encima dice **En pausa** con el botón **Reanudar** | **Reanudar** empieza a generarlos, en ese orden. **Subir** y **Bajar** cambian su puesto entre los que esperan (el primero no tiene **Subir** y el último no tiene **Bajar**); **Quitar de la cola** lo saca sin afectar a los demás. El que está en marcha no se mueve |
 | **Terminados** | Cada vídeo ya acabado: **Terminado**, **Cancelado** o **No se ha podido generar** con su motivo | **Abrir carpeta** (solo los terminados), **Quitar** de la lista y **Quitar los terminados** |
 
 - Se guardan hasta 20 terminados; al pasar de ahí se olvidan los más antiguos.
 - Al abrirlo, el foco va al título; al cambiar un puesto, se queda en el trabajo movido; al cerrarlo (**Cerrar** o Escape), vuelve a donde estaba. Se maneja entera con el teclado.
 - Los lectores de pantalla oyen cuándo empieza, termina, falla o se cancela un vídeo, o cuando se cambia un puesto, pero no el porcentaje.
 - El panel se actualiza solo mientras está abierto.
+
+#### Cerrar y reanudar la cola
+
+Cerrar el programa no pierde los vídeos pendientes:
+
+- Si se cierra mientras se genera un vídeo, o con vídeos esperando, se pide confirmación: «Quedan 3 vídeos por generar. Si cierras, se pararán y podrás reanudarlos al volver a abrir.» (con uno, «Queda 1 vídeo por generar…»), con **Seguir** y **Cerrar**. **Seguir** deja la ventana abierta y la cola sigue.
+- Con **Cerrar**, el vídeo en marcha se detiene sin dejar archivos y vuelve a la cola, el primero; los que esperaban se conservan en su orden, también si se había cambiado.
+- Al volver a abrir el programa, la cola está **en pausa**: no empieza sola. La portada dice «3 vídeos en pausa», la barra de estado «Vídeo · 3 en pausa», y en [Trabajos pendientes](#trabajos-pendientes) **Reanudar** los genera en ese orden. También se pueden quitar o cambiar de orden antes. El que se detuvo al cerrar empieza de cero.
+- Si la cola está en pausa y no hay nada en marcha, cerrar no pregunta: se queda igual para la próxima vez.
+- Si se pide un vídeo con la cola en pausa, va al final y se pregunta «Hay vídeos en pausa. ¿Reanudar la cola?», con **Dejar en pausa** y **Reanudar**.
+- Si el ordenador se apaga de golpe mientras se genera (un corte de luz), al volver a abrir se borra el archivo a medias que quedó en la carpeta de destino y ese vídeo vuelve a la cola, el primero, en pausa.
+- Cada vídeo se comprueba al llegar su turno: si su vídeo original ya no está, ha cambiado o falta espacio, ese no se genera, dice por qué y sigue el siguiente. Si la copia del proyecto que se guardó al ponerlo en cola no se puede leer, aparece en **Terminados** como «No se ha podido generar. No se ha podido recuperar la copia del proyecto.».
+- Mientras se genera, el ordenador no se suspende por inactividad (la pantalla sí puede apagarse); al terminar la cola, pausarla o cerrar el programa, vuelve a poder suspenderse según su configuración. Cerrar la tapa del portátil lo suspende igualmente.
+
+![Cerrar mientras se genera](capturas/exe-33-dialogo-cerrar-generando.png)
 
 #### Generación y resultado
 
@@ -813,9 +830,7 @@ Un panel que se abre por la derecha (en una ventana estrecha, desde abajo) con *
 - Con peso máximo, si el vídeo pesa menos que el máximo o, en **Rápido**, algo más, el resultado lo dice con el peso real («El vídeo pesa 35,1 MB: no ha hecho falta llegar al máximo de 100,0 MB»).
 - Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo. El avance sigue a la vista en la barra de estado.
 - Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
-- Cerrar el programa mientras genera pide confirmación; con más de un vídeo pendiente dice «Quedan N vídeos por generar. Si cierras, se cancelarán.»:
-
-![Cerrar mientras se genera](capturas/exe-33-dialogo-cerrar-generando.png)
+- Cerrar el programa mientras genera pide confirmación y el vídeo se puede reanudar al volver a abrir: ver [Cerrar y reanudar la cola](#cerrar-y-reanudar-la-cola).
 
 ---
 

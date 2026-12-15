@@ -116,7 +116,7 @@ Desde el panel MUST poderse cancelar el trabajo en marcha, sin dejar archivos, y
 - **THEN** se abre la carpeta donde se ha guardado su vídeo
 
 ### Requirement: Cerrar con trabajos en cola
-Al cerrar la ventana con trabajos en marcha o esperando, la aplicación MUST pedir confirmación diciendo cuántos quedan. Si se cierra, MUST cancelar el que está en marcha sin dejar archivos y MUST conservar los que esperaban, con el cancelado el primero.
+Al cerrar la ventana con trabajos en marcha o esperando, la aplicación MUST pedir confirmación diciendo cuántos quedan. Si se cierra, MUST cancelar el que está en marcha sin dejar archivos y MUST conservar los que esperaban, con el cancelado el primero. Con la cola en pausa y nada en marcha, cerrar no detiene nada: MUST NOT preguntar.
 
 #### Scenario: Cerrar a mitad
 - **WHEN** se cierra con un vídeo generándose y dos esperando y se confirma
@@ -125,6 +125,10 @@ Al cerrar la ventana con trabajos en marcha o esperando, la aplicación MUST ped
 #### Scenario: No cerrar
 - **WHEN** se cierra con vídeos en cola y se responde que no
 - **THEN** la ventana sigue abierta y la cola continúa
+
+#### Scenario: Cerrar con la cola en pausa
+- **WHEN** se cierra con vídeos en pausa y ninguno generándose
+- **THEN** se cierra sin preguntar y siguen en pausa al volver a abrir
 
 ### Requirement: Reanudar la cola
 Al abrir la aplicación con trabajos pendientes de otra vez, MUST mostrarlos en el panel en pausa, sin empezar solos, con «Reanudar» para seguir y la opción de quitar cualquiera. Si la aplicación se cerró sin poder limpiar (un corte de luz), MUST borrar al abrir los archivos a medias que dejó.

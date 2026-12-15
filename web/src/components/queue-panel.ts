@@ -13,7 +13,7 @@ import { describeProgress } from '../services/video-progress';
 import type { VideoQueueWatcher } from '../services/video-queue';
 import { choiceDialog } from './choice-dialog';
 import { element } from './element';
-import { arrowDownIcon, arrowUpIcon, folderIcon, trashIcon } from './icons';
+import { arrowDownIcon, arrowUpIcon, folderIcon, playIcon, trashIcon } from './icons';
 
 /** El que está abierto: no se abren dos a la vez. */
 let opened: HTMLDialogElement | null = null;
@@ -128,6 +128,19 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
     return node;
   };
 
+  /** Tras volver a abrir, la cola espera a que se pida seguir (C6). */
+  const pausedNote = () => {
+    const resume = element('button', { type: 'button', className: 'button button--filled' }, playIcon(), 'Reanudar');
+    resume.dataset['key'] = 'resume';
+    resume.addEventListener('click', () =>
+      act('No se ha podido reanudar.', async () => {
+        await desktop.resumeVideos();
+        return 'Cola reanudada.';
+      }),
+    );
+    return element('div', { className: 'queue-paused' }, element('p', {}, 'En pausa'), resume);
+  };
+
   /** Nombre del vídeo y del proyecto, y el peso máximo con su modo si lo tiene. */
   const heading = (job: VideoJob): HTMLElement[] => [
     element('strong', { className: 'queue-job__name' }, job.name),
@@ -166,6 +179,7 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
       sections.push(
         section(
           'En cola',
+          ...(queueNow.paused && !running ? [pausedNote()] : []),
           element(
             'ol',
             { className: 'queue-list' },

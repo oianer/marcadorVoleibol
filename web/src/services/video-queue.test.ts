@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { VideoJob, VideoQueue } from './desktop';
-import { describeQueue, describeQueued, lastFinished, runningJob, VideoQueueWatcher, waitingJobs } from './video-queue';
+import {
+  describeClosing,
+  describeQueue,
+  describeQueued,
+  lastFinished,
+  runningJob,
+  VideoQueueWatcher,
+  videosStoppedByClosing,
+  waitingJobs,
+} from './video-queue';
 
 const job = (id: string, state: VideoJob['state'], projectId = 'p'): VideoJob => ({
   id,
@@ -20,6 +29,7 @@ const job = (id: string, state: VideoJob['state'], projectId = 'p'): VideoJob =>
 });
 
 const queue = (...jobs: VideoJob[]): VideoQueue => ({ paused: false, jobs });
+const paused = (...jobs: VideoJob[]): VideoQueue => ({ paused: true, jobs });
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -124,6 +134,23 @@ it.each([
   expect(describeQueue(queue())).toBe('');
 });
 
-it('con la cola en pausa, solo dice cuántos esperan', () => {
+it('sin nada en marcha, solo dice cuántos esperan', () => {
   expect(describeQueue(queue(job('a', 'waiting'), job('b', 'waiting')))).toBe('Vídeo · 2 en cola');
+  expect(describeQueue(paused(job('a', 'waiting'), job('b', 'waiting')))).toBe('Vídeo · 2 en pausa');
+});
+
+it('al cerrar, cuenta los vídeos que se pararían', () => {
+  expect(videosStoppedByClosing(queue(job('a', 'running'), job('b', 'waiting'), job('c', 'done')))).toBe(2);
+  expect(videosStoppedByClosing(queue(job('c', 'done')))).toBe(0);
+  // En pausa no se para nada: siguen en pausa al volver a abrir.
+  expect(videosStoppedByClosing(paused(job('a', 'waiting'), job('b', 'waiting')))).toBe(0);
+});
+
+it('la pregunta al cerrar dice que se podrán reanudar', () => {
+  expect(describeClosing(1)).toBe(
+    'Queda 1 vídeo por generar. Si cierras, se parará y podrás reanudarlo al volver a abrir.',
+  );
+  expect(describeClosing(3)).toBe(
+    'Quedan 3 vídeos por generar. Si cierras, se pararán y podrás reanudarlos al volver a abrir.',
+  );
 });
