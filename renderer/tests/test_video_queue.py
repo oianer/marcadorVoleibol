@@ -894,6 +894,8 @@ def test_bridge(api, jobs, fake, package, video, folder):
     wait(lambda: by_id(jobs, first)["state"] == "done")
     api.open_video_folder(first)
     assert api.opened == [folder]
+    # The next one starts in the queue's thread: it can only be cancelled once it is running.
+    wait(lambda: by_id(jobs, third)["state"] == "running")
     assert api.cancel_video(third)
     idle(jobs)
     api.resume_videos()
