@@ -1,13 +1,17 @@
-"""The scoreboard over time, for FFmpeg: one image per state and the list of when each one is seen (D3)."""
+"""The scoreboard over time, for FFmpeg: one image per state and the list of when each one is seen (D3).
 
+Over it, the full-screen layers, such as the cover over the video (P4 of `portada-personalizable`).
+"""
+
+import math
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
 from .intro import IntroImages, intro_filter
 from .placement import Placement, place_scoreboard
-from .project_package import ProjectPackage
-from .rasterizer import rasterize, transparent
+from .project_package import Layer, ProjectPackage
+from .rasterizer import rasterize, rasterize_screen, transparent
 from .video_info import VideoInfo
 
 _LIST = "overlay.ffconcat"
@@ -20,23 +24,54 @@ KEEP_TIMESTAMPS = (
 )  # fmt: skip
 
 
+# Of the layers: often enough for the fades to look smooth.
+_MIN_LAYER_RATE, _MAX_LAYER_RATE = 25, 120
+_TICKS_PER_MS = 90
+
+
+@dataclass(frozen=True)
+class LayerImage:
+    """A layer, as an image in the folder of the overlay."""
+
+    name: str
+    from_ms: int
+    to_ms: int
+    fade_ms: int
+
+
 @dataclass(frozen=True)
 class Overlay:
     # FFmpeg has to run in it: some characters in the path of an image have a special meaning.
     folder: Path
     placement: Placement
+    layers: tuple[LayerImage, ...] = ()
+    # Frames per second of the layers.
+    layer_rate: int = _MIN_LAYER_RATE
 
     @property
     def input_args(self) -> tuple[str, ...]:
+        """Of the scoreboard. The layers go in other inputs, after those of the intro."""
         # "Safe" lists, which is not needed for ours, cannot have options.
         return ("-protocol_whitelist", "file", "-f", "concat", "-safe", "0", "-i", _LIST)
+
+    @property
+    def layer_args(self) -> tuple[str, ...]:
+        """One input per layer: its image repeated while it lasts."""
+        args: list[str] = []
+        for layer in self.layers:
+            duration = _seconds(layer.to_ms - layer.from_ms)
+            args += ["-loop", "1", "-framerate", str(self.layer_rate), "-t", duration, "-i", layer.name]
+        return tuple(args)
 
 
 def prepare_overlay(package: ProjectPackage, video: VideoInfo, folder: Path) -> Overlay:
     """Writes the images and the list in an existing folder."""
     placement = place_scoreboard(package, video.width, video.height)
     size = (placement.width, placement.height)
-    changes = [(state.from_ms, _image_name(state.frame)) for state in package.states]
+    changes = [
+        (state.from_ms, _BLANK if state.frame is None else _image_name(state.frame))
+        for state in package.states
+    ]
     if changes[0][0] > 0:
         changes.insert(0, (0, _BLANK))
     if package.end_ms is not None:
@@ -46,9 +81,20 @@ def prepare_overlay(package: ProjectPackage, video: VideoInfo, folder: Path) -> 
         for name, svg in package.frames.items():
             (folder / _image_name(name)).write_bytes(rasterize(svg, *size))
         (folder / _LIST).write_text(_list(changes, video.duration_ms), encoding="utf-8", newline="\n")
+        layers = tuple(
+            _write_layer(layer, number, video, folder) for number, layer in enumerate(package.layers, 1)
+        )
     except OSError as error:
         raise RendererError("No se han podido guardar las imágenes del marcador.") from error
-    return Overlay(folder, placement)
+    rate = min(_MAX_LAYER_RATE, max(_MIN_LAYER_RATE, math.ceil(video.frame_rate)))
+    return Overlay(folder, placement, layers, rate)
+
+
+def _write_layer(layer: Layer, number: int, video: VideoInfo, folder: Path) -> LayerImage:
+    """Fitted and centered like the screens, but transparent around: the recording is seen (P4)."""
+    name = f"layer-{number:04}.png"
+    (folder / name).write_bytes(rasterize_screen(layer.frame, video.width, video.height, None))
+    return LayerImage(name, layer.from_ms, layer.to_ms, layer.fade_ms)
 
 
 def _image_name(frame: str) -> str:
@@ -74,8 +120,8 @@ def composition_filter(
     *,
     size: tuple[int, int] | None = None,
 ) -> str:
-    """With the video as input 0, the overlay as input 1 and the intro, if any, as input 2. The result is
-    `[out]`, in yuv420p.
+    """With the video as input 0, the overlay as input 1, the intro, if any, as input 2, and then the layers
+    of the overlay. The result is `[out]`, in yuv420p.
 
     With `size`, the video is resized first, and the overlay and the intro have to be prepared for it: the
     scoreboard is drawn sharp, not resized (D6 of `limite-de-tamano-del-video`).
@@ -97,14 +143,50 @@ def composition_filter(
         base.append("split[base][first]")
     else:
         base[-1] += "[base]"
+    recording = "[recording]" if intro else "[out]"
+    scored = "[scored]" if overlay.layers else recording
     graph = (
         f"{','.join(base)};{','.join(scoreboard)}[scoreboard];"
         f"[base][scoreboard]overlay={place.x - odd_x}:{place.y - odd_y}:"
-        f"format=yuv420:shortest=1:eof_action=repeat{'[recording]' if intro else '[out]'}"
+        f"format=yuv420:shortest=1:eof_action=repeat{scored}"
     )
+    if overlay.layers:
+        # Their inputs go after that of the intro.
+        graph += ";" + _layers_filter(overlay.layers, 3 if intro else 2, scored, recording)
     if intro:
         graph += ";" + intro_filter(intro, "[first]", "[recording]", "[2:v]", "[out]")
     return graph
+
+
+def _layers_filter(layers: tuple[LayerImage, ...], first_input: int, source: str, output: str) -> str:
+    """Each layer over the recording, after the scoreboard, in times of the recording: with an intro, before
+    `concat`, so they move with it. Fading in and out and never outside its interval."""
+    parts, current = [], source
+    for number, layer in enumerate(layers):
+        start, end, fade = _seconds(layer.from_ms), _seconds(layer.to_ms), _seconds(layer.fade_ms)
+        fade_out = _seconds(layer.to_ms - layer.fade_ms)
+        label = f"[layer{number}]"
+        fades = (
+            f",fade=t=in:st={start}:d={fade}:alpha=1,fade=t=out:st={fade_out}:d={fade}:alpha=1"
+            if layer.fade_ms
+            else ""
+        )
+        parts.append(
+            f"[{first_input + number}:v]format=rgba,settb=1/90000,"
+            f"setpts=PTS-STARTPTS+{layer.from_ms * _TICKS_PER_MS}{fades}{label}"
+        )
+        target = output if number == len(layers) - 1 else f"[layered{number}]"
+        parts.append(
+            f"{current}{label}overlay=0:0:format=yuv420:eof_action=pass:"
+            f"enable='gte(t,{start})*lt(t,{end})'{target}"
+        )
+        current = target
+    return ";".join(parts)
+
+
+def _seconds(ms: int) -> str:
+    """Exact, for FFmpeg."""
+    return f"{ms // 1000}.{ms % 1000:03}"
 
 
 def _is_hd(video: VideoInfo) -> bool:

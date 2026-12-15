@@ -3,6 +3,7 @@ import { EVENT_LABELS } from './event-labels';
 import { checkEvents, type CheckedStep, type EventIssue } from './event-issues';
 import { initialMatchState, replay, type MatchStep } from './match-state';
 import { overlayStartMs } from './overlay-visibility';
+import { coverOver, type TimeInterval } from './presentation';
 import type { Milliseconds, Project, TeamId } from './project';
 import { scoreboardState, type ScoreboardState } from './scoreboard-svg';
 import { formatTime } from './video-time';
@@ -10,14 +11,17 @@ import { formatTime } from './video-time';
 export type TimelineSource = Pick<
   Project,
   'rules' | 'initialState' | 'events' | 'overlay' | 'match'
->;
+> &
+  /** Sin ella, como si la portada no fuera encima del vídeo. */
+  Partial<Pick<Project, 'presentation'>>;
 
 /** Lo que dura el letrero de un tiempo muerto si el juego no se reanuda antes. */
 export const TIMEOUT_NOTICE_MS: Milliseconds = 30_000;
 
 export interface ScoreboardChange {
   readonly fromMs: Milliseconds;
-  readonly state: ScoreboardState;
+  /** `null`: no se ve, porque la portada está encima (P4). */
+  readonly state: ScoreboardState | null;
 }
 
 /** Los avisos de tiempo que impiden generar el vídeo. */
@@ -65,6 +69,8 @@ export function timelineProblems(project: TimelineSource): string[] {
   }
   if (start !== null && endMs !== null && endMs <= start) {
     problems.push('El marcador no llega a verse: desaparece antes de aparecer.');
+  } else if (problems.length === 0 && !scoreboardChanges(project).some(({ state }) => state)) {
+    problems.push('El marcador no llega a verse: solo aparece mientras está la portada encima.');
   }
   return problems;
 }
@@ -85,8 +91,8 @@ function listEvents(names: readonly string[]): string {
 
 /**
  * Los cambios del marcador, en orden de tiempo, mientras es visible. De los simultáneos queda el
- * último de la lista. El final del letrero de un tiempo muerto es un cambio sin evento (E2). Solo
- * tiene sentido si no hay `timelineProblems`.
+ * último de la lista. El final del letrero de un tiempo muerto es un cambio sin evento (E2). Mientras
+ * la portada está encima del vídeo, no se ve. Solo tiene sentido si no hay `timelineProblems`.
  */
 export function scoreboardChanges(
   project: TimelineSource,
@@ -127,7 +133,32 @@ export function scoreboardChanges(
     add(event.videoTimeMs);
   }
   expireNotice(Infinity);
-  return changes.filter(({ fromMs }) => endMs === null || fromMs < endMs);
+  const visible = changes.filter(({ fromMs }) => endMs === null || fromMs < endMs);
+  const { presentation } = project;
+  return hideUnderCover(visible, presentation ? coverOver({ presentation }) : null, endMs);
+}
+
+/**
+ * Deja un hueco en `changes` mientras dura `cover` (P4): el marcador desaparece al empezar y vuelve al
+ * terminar con el estado de ese momento. Sin estados vacíos que no hagan falta: ni al principio ni
+ * cuando ya ha desaparecido.
+ */
+export function hideUnderCover(
+  changes: readonly ScoreboardChange[],
+  cover: TimeInterval | null,
+  endMs: Milliseconds | null,
+): ScoreboardChange[] {
+  if (!cover) return [...changes];
+  const before = changes.filter(({ fromMs }) => fromMs < cover.fromMs);
+  const result = [...before];
+  if (before.length > 0 && (endMs === null || cover.fromMs < endMs)) {
+    result.push({ fromMs: cover.fromMs, state: null });
+  }
+  const atEnd = changes.filter(({ fromMs }) => fromMs <= cover.toMs).at(-1);
+  if (atEnd && (endMs === null || cover.toMs < endMs)) {
+    result.push({ fromMs: cover.toMs, state: atEnd.state });
+  }
+  return [...result, ...changes.filter(({ fromMs }) => fromMs > cover.toMs)];
 }
 
 /**

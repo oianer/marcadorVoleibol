@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_VERSION } from '../domain/app-info';
 import { createProject } from '../domain/create-project';
 import type { ProjectFile, TimelineFile, VersionFile } from '../domain/package-format';
-import type { Project } from '../domain/project';
+import type { CoverBackground, Project } from '../domain/project';
 import { exportFileName, packageFiles } from './export-project';
 import { activeDesign } from '../domain/designs';
 import { drawCover, drawLineup, INTRO_LOGO_SIZE } from '../domain/presentation-svg';
@@ -20,7 +20,8 @@ import {
 async function pack(project: Project, options = SAMPLE_OPTIONS) {
   const list = await packageFiles(project, options);
   const files = new Map(list.map(({ name, bytes }) => [name, bytes]));
-  const text = (name: string) => new TextDecoder().decode(files.get(name));
+  /** De un estado vacío, nada. */
+  const text = (name: string | null) => (name === null ? '' : new TextDecoder().decode(files.get(name)));
   const json = <T>(name: string) => JSON.parse(text(name)) as T;
   const timeline = json<TimelineFile>('overlay/timeline.json');
   return { names: [...files.keys()], files, text, json, timeline };
@@ -276,6 +277,67 @@ describe('presentación', () => {
     const source = { match: project.match, teams: project.teams, design: activeDesign(project), cover: design };
     expect(text('overlay/intro/0001.svg')).toBe(drawCover(source, SAMPLE_OPTIONS.measure));
     expect(text('overlay/intro/0001.svg')).toContain('Jornada 12');
+  });
+
+  describe('portada encima del vídeo (P4)', () => {
+    const over = (startMs: number, background?: CoverBackground) => {
+      const project = customCoverProject();
+      const { cover } = project.presentation;
+      const design = { ...cover.design!, placement: { kind: 'over', startMs } as const };
+      return {
+        ...project,
+        presentation: {
+          ...project.presentation,
+          cover: { ...cover, design: background ? { ...design, background } : design },
+        },
+      };
+    };
+
+    it('va en una capa, no antes de la grabación', async () => {
+      const project = over(20_000);
+      const { names, text, timeline } = await pack(project);
+      expect(timeline.intro.screens).toEqual([{ frame: 'overlay/intro/0001.svg', durationMs: 4000 }]);
+      expect(text('overlay/intro/0001.svg')).toContain('>Sara<');
+      expect(timeline.layers).toEqual([
+        { frame: 'overlay/layers/0001.svg', fromMs: 20_000, toMs: 23_000, fadeMs: 500 },
+      ]);
+      expect(names.at(-1)).toBe('overlay/layers/0001.svg');
+      const design = project.presentation.cover.design;
+      const source = { match: project.match, teams: project.teams, design: activeDesign(project), cover: design };
+      expect(text('overlay/layers/0001.svg')).toBe(drawCover(source, SAMPLE_OPTIONS.measure));
+    });
+
+    it('el marcador no se ve mientras está y vuelve con el estado de ese momento', async () => {
+      const visible = (await pack(customCoverProject())).timeline.states;
+      const { states } = (await pack(over(20_000))).timeline;
+      const at = (list: typeof states, timeMs: number) =>
+        list.filter(({ fromMs }) => fromMs <= timeMs).at(-1)?.frame;
+      expect(at(states, 20_000)).toBeNull();
+      expect(at(states, 22_999)).toBeNull();
+      expect(at(visible, 19_999)).toMatch(/^overlay\/frames\//);
+      expect(at(states, 19_999)).toBe(at(visible, 19_999));
+      expect(at(states, 23_000)).toBe(at(visible, 23_000));
+      expect(states.filter(({ fromMs }) => fromMs > 23_000)).toEqual(
+        visible.filter(({ fromMs }) => fromMs > 23_000),
+      );
+    });
+
+    it('sin capas si no va encima o no es apto para vídeo', async () => {
+      expect((await pack(customCoverProject())).timeline).not.toHaveProperty('layers');
+      const incomplete = { ...over(0), events: incompleteProject().events };
+      expect((await pack(incomplete)).timeline).not.toHaveProperty('layers');
+    });
+
+    it('antes de la grabación, una portada sin fondo deja ver el primer fotograma', async () => {
+      const project = over(0, { kind: 'transparent' });
+      const cover = { ...project.presentation.cover, design: { ...project.presentation.cover.design!, placement: { kind: 'before' } as const } };
+      const { timeline } = await pack({ ...project, presentation: { ...project.presentation, cover } });
+      expect(timeline.intro.screens).toEqual([
+        { frame: 'overlay/intro/0001.svg', durationMs: 3000, transparent: true },
+        { frame: 'overlay/intro/0002.svg', durationMs: 4000 },
+      ]);
+      expect((await pack(customCoverProject())).timeline.intro.screens[0]).not.toHaveProperty('transparent');
+    });
   });
 
   it('sin portada personalizada, ni diseño ni imágenes', async () => {

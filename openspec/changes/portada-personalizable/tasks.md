@@ -13,10 +13,10 @@ Cada grupo es una incidencia y un PR, y depende del anterior. Todo PR que cambie
 
 ## 2. [OPUS] Portada antes y encima del vídeo en el renderer
 
-- [ ] 2.1 `layers` en `TimelineFile` y hueco del marcador mientras la portada está encima (P4). Pruebas en la web de la línea de tiempo: el marcador desaparece y vuelve con el estado de ese momento
-- [ ] 2.2 Renderer: leer la versión 5, `layers` y `assets/cover/`; rasterizar capas encajadas sin relleno; pantallas transparentes antes de la grabación sin tapar el primer fotograma (P3). Pruebas en `test_project_package.py` y `test_intro.py`
-- [ ] 2.3 Filtro de composición con capas: `loop`, `fade` de alfa y `enable` tras el marcador; desplazadas si hay alineación antes. Pruebas en `test_overlay.py` y `test_end_to_end.py`: duración y fotogramas iguales al original con solo portada encima, audio copiado sin recodificar, portada visible de 00:40 a 00:48 y a 25, 29,97 y frecuencia variable
-- [ ] 2.4 Aviso antes de generar si la portada encima pasa del final de la grabación. Prueba en la web
+- [x] 2.1 `layers` en `TimelineFile` y hueco del marcador mientras la portada está encima (P4). Pruebas en la web de la línea de tiempo: el marcador desaparece y vuelve con el estado de ese momento
+- [x] 2.2 Renderer: leer la versión 5, `layers` y `assets/cover/`; rasterizar capas encajadas sin relleno; pantallas transparentes antes de la grabación sin tapar el primer fotograma (P3). Pruebas en `test_project_package.py` y `test_intro.py`
+- [x] 2.3 Filtro de composición con capas: `loop`, `fade` de alfa y `enable` tras el marcador; desplazadas si hay alineación antes. Pruebas en `test_overlay.py` y `test_end_to_end.py`: duración y fotogramas iguales al original con solo portada encima, audio copiado sin recodificar, portada visible de 00:40 a 00:48 y a 25, 29,97 y frecuencia variable
+- [x] 2.4 Aviso antes de generar si la portada encima pasa del final de la grabación. Prueba en la web
 - [ ] 2.5 `pytest`, `ruff`, `npm test`, `npm run lint` y `npm run build`; verificar con el `.exe` de desarrollo un vídeo corto con portada encima y otro con alineación más portada encima
 
 ## 3. [SONNET] Editor de la portada

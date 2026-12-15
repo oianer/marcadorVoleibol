@@ -1,5 +1,6 @@
 // Portada y alineación antes de la grabación: reglas de los datos (F3). Función pura.
 import type { Milliseconds, Player, Presentation, Project, TeamId } from './project';
+import { formatTime } from './video-time';
 
 /** Por equipo. */
 export const MAX_PLAYERS = 14;
@@ -65,11 +66,16 @@ export function lineupTeams({ teams }: Pick<Project, 'teams'>): TeamId[] {
   return (['A', 'B'] as const).filter((team) => teams[team].players.length > 0);
 }
 
-/** Las pantallas que van en el vídeo, en orden. Una alineación vacía no se incluye. */
+/**
+ * Las pantallas que van antes de la grabación, en orden. Una alineación vacía no se incluye, ni la
+ * portada si va encima del vídeo (`coverOver`).
+ */
 export function shownScreens(project: Pick<Project, 'presentation' | 'teams'>): ShownScreen[] {
   const { cover, lineup } = project.presentation;
   const screens: ShownScreen[] = [];
-  if (cover.enabled) screens.push({ kind: 'cover', durationMs: cover.durationMs });
+  if (cover.enabled && !coverOver(project)) {
+    screens.push({ kind: 'cover', durationMs: cover.durationMs });
+  }
   if (lineup.enabled && lineupTeams(project).length > 0) {
     screens.push({ kind: 'lineup', durationMs: lineup.durationMs });
   }
@@ -81,4 +87,31 @@ export function presentationWarnings(project: Pick<Project, 'presentation' | 'te
   return project.presentation.lineup.enabled && lineupTeams(project).length === 0
     ? ['La alineación está activada, pero ningún equipo la ha rellenado: no se incluirá en el vídeo.']
     : [];
+}
+
+/** Lo que tarda la portada encima del vídeo en aparecer y en desaparecer. */
+export const COVER_FADE_MS: Milliseconds = 500;
+
+/** Un intervalo de la grabación: desde `fromMs` hasta `toMs`, sin incluirlo. */
+export interface TimeInterval {
+  readonly fromMs: Milliseconds;
+  readonly toMs: Milliseconds;
+}
+
+/** Cuándo se ve la portada encima de la grabación, en tiempos de ella; `null` si no va encima (P4). */
+export function coverOver({ presentation }: Pick<Project, 'presentation'>): TimeInterval | null {
+  const { cover } = presentation;
+  const placement = cover.design?.placement;
+  if (!cover.enabled || placement?.kind !== 'over') return null;
+  return { fromMs: placement.startMs, toMs: placement.startMs + cover.durationMs };
+}
+
+/** Si la portada encima del vídeo pasa del final de la grabación, que dura `videoMs`; impide generarlo. */
+export function coverOverProblem(
+  project: Pick<Project, 'presentation'>,
+  videoMs: Milliseconds,
+): string | null {
+  const over = coverOver(project);
+  if (!over || over.toMs <= videoMs) return null;
+  return `La portada encima del vídeo termina en ${formatTime(over.toMs)}, después del final de la grabación (${formatTime(videoMs)}): adelanta su inicio o acórtala.`;
 }

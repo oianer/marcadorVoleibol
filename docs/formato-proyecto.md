@@ -117,15 +117,17 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 | `overlay/timeline.json` | `TimelineFile` | Derivado: qué imagen se ve desde cada milisegundo |
 | `overlay/frames/0001.svg`… | SVG | Derivado: una imagen por estado distinto |
 | `overlay/intro/0001.svg`… | SVG | Derivado: una imagen por pantalla de la presentación, de 1920 × 1080 |
+| `overlay/layers/0001.svg`… | SVG | Derivado: una imagen por capa encima de la grabación, de 1920 × 1080 |
 | `metadata/version.json` | `VersionFile` | `schema_version`, aplicación, versión y fecha |
 
 `project.json` y `design/scoreboard.json` son la fuente de verdad. `overlay/` se genera a partir de ellos y es lo que usa el renderer, sin aplicar reglas de voleibol:
 
 - `renderable` y `problems`: si el paquete sirve para generar vídeo y, si no, por qué, en frases para el usuario. No sirve si no hay eventos, si alguno tiene el tiempo ausente, negativo o anterior al del evento previo, o si el marcador no llega a verse. Entonces `states` está vacío y no hay imágenes.
-- `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. No todos los estados vienen de un evento: el letrero de un tiempo muerto termina a los 30 segundos, o antes con un punto o con el inicio o el final de un set. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo.
+- `states`: lista de `{ fromMs, frame }` en orden de tiempo estricto: de los eventos simultáneos solo queda el último. No todos los estados vienen de un evento: el letrero de un tiempo muerto termina a los 30 segundos, o antes con un punto o con el inicio o el final de un set. Antes del primero no se ve el marcador. Un estado puede repetir una imagen anterior, pero no la del inmediatamente anterior. Puede haber tiempos posteriores al final del vídeo. Un estado con `frame: null` no muestra el marcador: es el hueco mientras la portada está encima de la grabación, tras el que vuelve con el estado de ese momento; nunca es el primero.
 - `endMs`: cuándo desaparece; `null`, al final del vídeo.
 - `size`, en unidades de diseño, `position` y `scale`: tamaño y colocación, como en el diseño. Todas las imágenes miden igual: si el diseño muestra el letrero de tiempo muerto, `size` incluye su franja, transparente cuando no se ve; y si muestra los sets anteriores, el sitio de todos los que llegan a verse.
-- `intro`: la presentación, `{ background, screens: [{ frame, durationMs }] }`, con las pantallas en orden; sin ninguna si no hay presentación o si el paquete no sirve para generar vídeo. El motor encaja cada pantalla en el vídeo conservando sus proporciones y rellena el resto con `background`. La grabación empieza tras la suma de las duraciones, pero los tiempos de `states` y `endMs` siguen siendo los del vídeo original.
+- `intro`: la presentación, `{ background, screens: [{ frame, durationMs }] }`, con las pantallas en orden; sin ninguna si no hay presentación o si el paquete no sirve para generar vídeo. El motor encaja cada pantalla en el vídeo conservando sus proporciones y rellena el resto con `background`, salvo en las que llevan `transparent: true` (la portada sin fondo), que dejan ver el primer fotograma de la grabación detrás y alrededor. La grabación empieza tras la suma de las duraciones, pero los tiempos de `states` y `endMs` siguen siendo los del vídeo original. La portada encima del vídeo no está aquí, sino en `layers`.
+- `layers`: solo si hay alguna; hoy, la portada encima del vídeo. Lista de `{ frame, fromMs, toMs, fadeMs }`: se ve de `fromMs` a `toMs` (sin incluirlo), en tiempos de la grabación, encima de ella y del marcador, y entra y sale con un fundido de `fadeMs`. El motor la encaja como las pantallas, pero sin rellenar alrededor, y no alarga el vídeo. Con pantallas antes de la grabación se desplaza con ella.
 - `sources`: SHA-256 de los dos archivos de origen, para detectar paquetes editados a mano.
 
 ```json
@@ -142,11 +144,9 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
   "endMs": null,
   "intro": {
     "background": "#0f172a",
-    "screens": [
-      { "frame": "overlay/intro/0001.svg", "durationMs": 8000 },
-      { "frame": "overlay/intro/0002.svg", "durationMs": 10000 }
-    ]
+    "screens": [{ "frame": "overlay/intro/0001.svg", "durationMs": 10000 }]
   },
+  "layers": [{ "frame": "overlay/layers/0001.svg", "fromMs": 0, "toMs": 8000, "fadeMs": 500 }],
   "sources": { "project.json": "9f86d0…", "design/scoreboard.json": "60303a…" }
 }
 ```
@@ -163,7 +163,7 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ### Al generar el vídeo
 
-- Solo se admiten las versiones 3 y 4: el renderer lee la línea de tiempo y no necesita entender el amistoso. La 5 llegará con la portada encima del vídeo. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Solo se admiten las versiones de la 3 a la 5: el renderer lee la línea de tiempo y no necesita entender el amistoso ni el diseño de la portada. De la 5 usa los estados vacíos, las pantallas transparentes y `layers`; las imágenes de `assets/cover/` no las lee, porque van incrustadas en los SVG. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
 - Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1920 píxeles de lado. La única referencia admitida es el relleno de un rectángulo con un degradado lineal del mismo dibujo, `fill="url(#id)"`, para el fondo de la portada. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 
@@ -179,5 +179,6 @@ Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web c
 | `last-set.zip` | Apto para vídeo: el último set, con tiempos muertos, sets anteriores, fin del partido y el marcador apilado y arrastrado |
 | `friendly.zip` | Amistoso, con la versión 4: empieza en el set 3 tras uno ganado y otro empatado, el set 3 se corta 15-19 y el partido termina en empate en ese mismo momento, con el letrero en los colores generales |
 | `presentation.zip` | `match.zip` con todos los datos de la portada, alineaciones de 14 y 3 deportistas con líberos, y portada y alineación de 3 y 4 s |
+| `cover-over.zip` | `match.zip` con la versión 5 y la portada encima de la grabación de 00:40 a 00:48, sin fondo y con solo un texto arriba a la derecha: el marcador desaparece mientras está |
 | `match-web.zip` | Exportado por la web publicada, con el esquema 2; no se regenera |
 | `placement.json` | Casos de colocación del marcador |

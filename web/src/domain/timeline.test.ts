@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from './create-project';
 import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
-import type { InitialState, MatchEvent, OverlayVisibility } from './project';
+import type { CoverDesign, InitialState, MatchEvent, OverlayVisibility } from './project';
 import { checkEvents } from './event-issues';
 import {
   hasTimeProblem,
@@ -26,14 +26,35 @@ const source = (
   initialState: { ...base.initialState, ...initial },
 });
 
-/** `[milisegundo, puntos, sets, saque]` */
+/** Con la portada encima de la grabación desde `startMs`, o antes de ella. */
+const withCover = (
+  project: TimelineSource,
+  startMs: number,
+  { durationMs = 8000, enabled = true, before = false } = {},
+): TimelineSource => {
+  const design: CoverDesign = {
+    template: 'classic',
+    placement: before ? { kind: 'before' } : { kind: 'over', startMs },
+    background: { kind: 'transparent' },
+    veil: { color: '#000000', opacity: 0 },
+    elements: [],
+    images: {},
+  };
+  return { ...project, presentation: { ...base.presentation, cover: { enabled, durationMs, design } } };
+};
+
+/** `[milisegundo, puntos, sets, saque]`, u `oculto` bajo la portada. */
 const changes = (project: TimelineSource) =>
-  scoreboardChanges(project).map(({ fromMs, state }) => [
-    fromMs,
-    `${state.score.A}-${state.score.B}`,
-    `${state.setsWon.A}-${state.setsWon.B}`,
-    state.serving,
-  ]);
+  scoreboardChanges(project).map(({ fromMs, state }) =>
+    state
+      ? [
+          fromMs,
+          `${state.score.A}-${state.score.B}`,
+          `${state.setsWon.A}-${state.setsWon.B}`,
+          state.serving,
+        ]
+      : [fromMs, 'oculto'],
+  );
 
 describe('scoreboardChanges', () => {
   it('un punto en 18,5 s se ve desde el milisegundo 18500', () => {
@@ -100,13 +121,72 @@ describe('scoreboardChanges', () => {
   });
 });
 
+describe('portada encima del vídeo', () => {
+  const events = [setStart({}, 0), point('A', 5000), point('B', 12_000)];
+
+  it('el marcador aparece al quitarse, con el estado de ese momento', () => {
+    expect(changes(withCover(source(events, { start: 'video_start' }), 0))).toEqual([
+      [8000, '1-0', '0-0', 'A'],
+      [12_000, '1-1', '0-0', 'B'],
+    ]);
+  });
+
+  it('en medio, deja un hueco', () => {
+    expect(changes(withCover(source(events), 4000, { durationMs: 3000 }))).toEqual([
+      [0, '0-0', '0-0', 'A'],
+      [4000, 'oculto'],
+      [7000, '1-0', '0-0', 'A'],
+      [12_000, '1-1', '0-0', 'B'],
+    ]);
+  });
+
+  it('un cambio justo al quitarse no se repite', () => {
+    expect(changes(withCover(source(events), 4000))).toEqual([
+      [0, '0-0', '0-0', 'A'],
+      [4000, 'oculto'],
+      [12_000, '1-1', '0-0', 'B'],
+    ]);
+  });
+
+  it('si el marcador desaparece antes de que se quite, no vuelve', () => {
+    expect(changes(withCover(source(events, { endMs: 6000 }), 4000))).toEqual([
+      [0, '0-0', '0-0', 'A'],
+      [4000, 'oculto'],
+    ]);
+    expect(changes(withCover(source(events, { endMs: 4000 }), 4000))).toEqual([
+      [0, '0-0', '0-0', 'A'],
+    ]);
+  });
+
+  it('antes de la grabación o desactivada, no cambia nada', () => {
+    const project = source(events);
+    expect(changes(withCover(project, 0, { enabled: false }))).toEqual(changes(project));
+    expect(changes(withCover(project, 0, { before: true }))).toEqual(changes(project));
+  });
+
+  it('impide generar si el marcador solo se vería bajo la portada', () => {
+    expect(timelineProblems(withCover(source(events, { endMs: 7000 }), 0))).toEqual([
+      'El marcador no llega a verse: solo aparece mientras está la portada encima.',
+    ]);
+    expect(timelineProblems(withCover(source(events), 0))).toEqual([]);
+  });
+
+  it('la vista previa tampoco lo muestra', () => {
+    const preview = scoreboardPreview(withCover(source(events), 4000, { durationMs: 3000 }));
+    expect(preview(3999)?.score).toEqual({ A: 0, B: 0 });
+    expect(preview(4000)).toBeNull();
+    expect(preview(6999)).toBeNull();
+    expect(preview(7000)?.score).toEqual({ A: 1, B: 0 });
+  });
+});
+
 describe('letrero de tiempo muerto', () => {
   /** `[milisegundo, equipo del letrero, tiempos pedidos]` */
   const notices = (...args: Parameters<typeof source>) =>
     scoreboardChanges(source(...args)).map(({ fromMs, state }) => [
       fromMs,
-      state.timeoutNotice,
-      `${state.timeouts.A}-${state.timeouts.B}`,
+      state!.timeoutNotice,
+      `${state!.timeouts.A}-${state!.timeouts.B}`,
     ]);
   const start = setStart({ score: s(24, 10) }, 0);
   const ten = 10_000;

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from './create-project';
 import { presentationSample } from './presentation.testing';
 import {
+  coverOver,
+  coverOverProblem,
   DEFAULT_PRESENTATION,
   NEW_PROJECT_PRESENTATION,
   playerProblems,
@@ -9,6 +11,7 @@ import {
   screenDurationProblem,
   shownScreens,
 } from './presentation';
+import type { CoverDesign } from './project';
 import type { Player, Presentation, Project } from './project';
 
 const player = (number: number): Player => ({ number, name: '', libero: false, captain: false });
@@ -103,5 +106,41 @@ describe('pantallas', () => {
     const base = presentationSample();
     const project = { ...base, teams: { ...base.teams, A: { ...base.teams.A, players: [] } } };
     expect(shownScreens(project).map(({ kind }) => kind)).toEqual(['cover', 'lineup']);
+  });
+});
+
+describe('portada encima del vídeo', () => {
+  const design = (startMs: number | null): CoverDesign => ({
+    template: 'classic',
+    placement: startMs === null ? { kind: 'before' } : { kind: 'over', startMs },
+    background: { kind: 'transparent' },
+    veil: { color: '#000000', opacity: 0 },
+    elements: [],
+    images: {},
+  });
+  const withCover = (startMs: number | null, enabled = true) =>
+    withScreens({
+      cover: { enabled, durationMs: 8000, design: design(startMs) },
+      lineup: { enabled: true, durationMs: 10_000 },
+    });
+
+  it('no va antes de la grabación: el vídeo empieza por la alineación', () => {
+    expect(shownScreens(withCover(10_000))).toEqual([{ kind: 'lineup', durationMs: 10_000 }]);
+    expect(shownScreens(withCover(null)).map(({ kind }) => kind)).toEqual(['cover', 'lineup']);
+  });
+
+  it('se ve desde el momento indicado durante lo que dura', () => {
+    expect(coverOver(withCover(40_000))).toEqual({ fromMs: 40_000, toMs: 48_000 });
+    expect(coverOver(withCover(null))).toBeNull();
+    expect(coverOver(withCover(0, false))).toBeNull();
+    expect(coverOver(presentationSample())).toBeNull();
+  });
+
+  it('no se permite si pasa del final de la grabación', () => {
+    expect(coverOverProblem(withCover(40_000), 48_000)).toBeNull();
+    expect(coverOverProblem(withCover(40_000), 47_999)).toBe(
+      'La portada encima del vídeo termina en 00:48.000, después del final de la grabación (00:47.999): adelanta su inicio o acórtala.',
+    );
+    expect(coverOverProblem(withCover(null), 1000)).toBeNull();
   });
 });
