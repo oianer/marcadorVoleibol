@@ -10,7 +10,7 @@ Cada grupo es una incidencia y un PR, y depende del anterior. El grupo 2 depende
 - [x] 1.4 Aviso de espacio de la cola al preparar: suma por disco de los que esperan, lo que le falta al que está en marcha y el mayor análisis de «Lento», una sola vez (C5); aviso «ya hay un vídeo de este proyecto en cola». Pruebas con peso máximo y con calidad, en el mismo disco y en otro
 - [x] 1.5 Módulo para impedir la suspensión con `SetThreadExecutionState` mientras se genera, que no hace nada fuera de Windows (C7). Pruebas de que se pide al empezar y se suelta al vaciarse la cola, al pausar y al cerrar
 - [x] 1.6 Puente: `enqueue_video`, `video_queue`, `cancel_video(job_id)`, `move_video`, `remove_video`, `resume_videos`, `open_video_folder` (C8). Mientras la web no cambie (grupo 2), `start_video`, `video_status`, `cancel_video()` sin argumento y `open_result_folder` siguen funcionando sobre la cola, para no romper la aplicación entre PR
-- [ ] 1.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`; probar a mano, con el `.exe` de desarrollo, que generar un vídeo sigue funcionando igual que hoy
+- [x] 1.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`; probar a mano, con el `.exe` de desarrollo, que generar un vídeo sigue funcionando igual que hoy
 
 ## 2. [SONNET] Poner en cola desde «Vídeo» y la barra de estado
 
