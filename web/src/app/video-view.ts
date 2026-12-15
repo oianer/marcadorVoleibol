@@ -4,7 +4,7 @@ import { element } from '../components/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
-import { presentationWarnings, shownScreens } from '../domain/presentation';
+import { coverOverProblem, presentationWarnings, shownScreens } from '../domain/presentation';
 import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
@@ -286,6 +286,8 @@ function createGenerator(
     if (!videos.get(project.id).video) return [...problems, 'Falta elegir el vídeo del partido.'];
     if (check && !check.found) return [...problems, 'Falta volver a elegir el vídeo del partido.'];
     if (check?.errors.length) return [...problems, 'El vídeo elegido no se puede usar.'];
+    const cover = check?.durationMs == null ? null : coverOverProblem(store.state.project ?? project, check.durationMs);
+    if (cover) return [...problems, cover];
     if (limitProblem()) return [...problems, 'Falta corregir el peso máximo.'];
     return problems;
   };

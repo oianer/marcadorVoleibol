@@ -8,7 +8,7 @@ import pytest
 
 from conftest import FIXTURES
 from volleyscore_renderer.errors import RendererError
-from volleyscore_renderer.project_package import Intro, IntroScreen, read_package
+from volleyscore_renderer.project_package import Intro, IntroScreen, Layer, read_package
 
 FRAME = "overlay/frames/0001.svg"
 PNG = (
@@ -71,6 +71,33 @@ def test_reads_the_presentation():
     assert package.intro.duration_ms == 7000
     assert "Con presentación" in screens[0]
     assert "Lucía &lt;Pérez&gt; &amp; Co." in screens[1]
+
+
+def test_reads_the_cover_over_the_video_with_version_5():
+    with zipfile.ZipFile(FIXTURES / "cover-over.zip") as source:
+        assert json.loads(source.read("metadata/version.json"))["schema_version"] == 5
+        layer = source.read("overlay/layers/0001.svg").decode()
+        # Its pictures are embedded in the SVG; those of `assets/cover/` are only for the web.
+        assert "PORTADA" in layer
+    package = read_package(FIXTURES / "cover-over.zip")
+    assert package.intro == Intro("#0f172a", ())
+    assert package.layers == (Layer(layer, 40_000, 48_000, 500),)
+    # The scoreboard is hidden while the cover is over the video.
+    hidden = [(state.from_ms, state.frame) for state in package.states][-4:]
+    assert hidden == [(35000, "overlay/frames/0007.svg"), (40000, None), (48000, "overlay/frames/0008.svg"),
+                      (50000, "overlay/frames/0009.svg")]  # fmt: skip
+    assert None not in package.frames
+
+
+def test_without_layers():
+    assert read_package(FIXTURES / "presentation.zip").layers == ()
+
+
+def test_transparent_screen(make_package):
+    intro = INTRO | {"screens": [{"frame": SCREEN, "durationMs": 3000, "transparent": True}]}
+    package = read_package(make_package(timeline={"intro": intro}, base="presentation.zip"))
+    assert package.intro.screens[0].transparent
+    assert not read_package(FIXTURES / "presentation.zip").intro.screens[0].transparent
 
 
 def test_package_of_version_1():
@@ -141,7 +168,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (5, "Actualiza el programa"),
+    (6, "Actualiza el programa"),
     (2, "Vuelve a intentarlo"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),
@@ -215,6 +242,41 @@ INTRO = {"background": "#000000", "screens": [{"frame": SCREEN, "durationMs": 30
 def test_invalid_intro(make_package, intro):
     path = make_package(timeline={"intro": intro}, base="presentation.zip")
     assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+LAYER_NAME = "overlay/layers/0001.svg"
+LAYER = {"frame": LAYER_NAME, "fromMs": 40000, "toMs": 48000, "fadeMs": 500}
+
+
+@pytest.mark.parametrize("layers", [
+    None,
+    {},
+    [LAYER | {"frame": "overlay/intro/0001.svg"}],
+    [LAYER | {"frame": "overlay/layers/../../project.json"}],
+    [LAYER] * 2,
+    [LAYER | {"fromMs": -1}],
+    [LAYER | {"toMs": 40000}],
+    [LAYER | {"toMs": 70001}],
+    [LAYER | {"fadeMs": 4001}],
+    [LAYER | {"fadeMs": None}],
+])  # fmt: skip
+def test_invalid_layers(make_package, layers):
+    path = make_package(timeline={"layers": layers}, base="cover-over.zip")
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+@pytest.mark.parametrize("transparent", [None, "true", 1])
+def test_invalid_transparent_screen(make_package, transparent):
+    intro = INTRO | {"screens": [{"frame": SCREEN, "durationMs": 3000, "transparent": transparent}]}
+    path = make_package(timeline={"intro": intro}, base="presentation.zip")
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+def test_missing_or_unsafe_layer(make_package):
+    missing = make_package({LAYER_NAME: None}, base="cover-over.zip")
+    assert f"falta el archivo {LAYER_NAME}" in error_of(missing)
+    unsafe = make_package({LAYER_NAME: svg()}, base="cover-over.zip")
+    assert f"La imagen {LAYER_NAME}" in error_of(unsafe)
 
 
 def test_missing_screen(make_package):

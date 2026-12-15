@@ -95,6 +95,13 @@ LAST_SET = Case(
 )
 # The same match with a cover of 3 seconds and the line-up, of 4: the recording starts at 7 seconds.
 PRESENTATION = MATCH._replace(file="presentation.zip", intro=(3000, 4000))
+# The same match with the cover over the recording from 00:40 to 00:48: meanwhile there is no scoreboard,
+# and then it shows what it would have shown at 00:48.
+COVER_OVER = MATCH._replace(
+    file="cover-over.zip", timeline=[*MATCH.timeline[:8], (40_000, None), *MATCH.timeline[10:]]
+)
+# Where the cover over the recording draws, away from the scoreboard and the picture that moves.
+COVER_AREA = (352, 18, 256, 72)
 # Of the luminance, out of 255.
 TOLERANCE = 3
 
@@ -116,7 +123,9 @@ def meaning(svg):
     return *numbers, svg.index(ball) < start_b, timeouts, notice
 
 
-@pytest.fixture(scope="module", params=[MATCH, LAST_SET, PRESENTATION], ids=lambda case: case.file)
+@pytest.fixture(
+    scope="module", params=[MATCH, LAST_SET, PRESENTATION, COVER_OVER], ids=lambda case: case.file
+)
 def result(request, tools, tmp_path_factory):
     case = request.param
     folder = tmp_path_factory.mktemp("partido")
@@ -226,6 +235,43 @@ def test_times_of_the_mp4(result, pictures, tools):
     found = seen(tools, screens, (0, 0, WIDTH, HEIGHT), ("-i", result.mp4), video)
     assert found == [screen_at(case, time) for time in instants(result.mp4, tools)[:skipped]]
     assert found[0] == 1 and found[-1] == len(case.intro)
+
+
+def test_cover_over_the_recording(result, tools):
+    """Seen from 00:40 to 00:48 of the recording, fading in and out, without moving anything."""
+    if not result.package.layers:
+        pytest.skip("Without a cover over the recording.")
+    (layer,) = result.package.layers
+    assert (layer.from_ms, layer.to_ms, layer.fade_ms) == (40_000, 48_000, 500)
+    x, y, width, height = COVER_AREA
+    cover = Image.open(io.BytesIO(rasterize_screen(layer.frame, WIDTH, HEIGHT, None))).convert("RGBA")
+    cover = luminance(cover.crop((x, y, x + width, y + height)))
+    background = luminance(Image.new("RGBA", (width, height)))
+    # The text is there.
+    assert difference(cover, background) > 20
+    crop = f"extractplanes=y,crop={width}:{height}:{x}:{y}"
+    raw = subprocess.run(
+        [tools.ffmpeg, "-v", "error", "-i", result.mp4, "-vf", crop,
+         "-fps_mode", "passthrough", "-f", "rawvideo", "-"],
+        check=True, capture_output=True, timeout=300,
+    ).stdout  # fmt: skip
+    size = width * height
+    frames = [Image.frombytes("L", (width, height), raw[at : at + size]) for at in range(0, len(raw), size)]
+    times = instants(result.mp4, tools)
+    assert len(frames) == len(times) == 1799
+    fading = []
+    for time, frame in zip(times, frames, strict=True):
+        if time < 40 or time >= 48:
+            assert difference(frame, background) < TOLERANCE, time
+        elif Fraction(81, 2) <= time < Fraction(95, 2):
+            assert difference(frame, cover) < TOLERANCE, time
+        elif time < Fraction(81, 2):
+            fading.append(difference(frame, background))
+    # It appears little by little.
+    assert len(fading) == 15
+    assert (
+        fading == sorted(fading) and fading[0] < TOLERANCE and fading[-1] > difference(cover, background) / 2
+    )
 
 
 def test_position(result, tools):

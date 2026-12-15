@@ -36,7 +36,9 @@ def prepare_intro(intro: Intro, video: VideoInfo, folder: Path) -> IntroImages |
     try:
         for number, screen in enumerate(intro.screens, 1):
             name = f"intro-{number:04}.png"
-            png = rasterize_screen(screen.frame, video.width, video.height, intro.background)
+            # A transparent one lets the first frame be seen (P3).
+            background = None if screen.transparent else intro.background
+            png = rasterize_screen(screen.frame, video.width, video.height, background)
             (folder / name).write_bytes(png)
             # Otherwise the times are rounded to 40 ms.
             lines += [f"file {name}", "option framerate 1000", f"duration {screen.duration_ms}ms"]
@@ -53,7 +55,7 @@ def intro_filter(intro: IntroImages, first: str, recording: str, screens: str, o
     """The intro and then the recording, as `output`.
 
     `first` gives the first frame of the video, in a time base of 1/90000: the intro keeps its size, aspect
-    and colors, which `concat` needs equal. The images of `screens` cover it completely.
+    and colors, which `concat` needs equal. The images of `screens` cover it, except the transparent ones.
     """
     ticks = intro.duration_ms * _TICKS_PER_MS
     count = intro.frame_count

@@ -17,8 +17,9 @@ from .errors import RendererError
 from .safe_svg import check_svg
 
 # Version 4 only adds friendly matches, which the renderer does not need to understand: it reads
-# the timeline. The web exports everything else with version 3.
-SCHEMA_VERSION = 4
+# the timeline. Version 5 adds the custom cover: hidden states, transparent screens and layers (P4 of
+# `portada-personalizable`); its pictures are embedded in the SVG. The web exports the lowest that fits.
+SCHEMA_VERSION = 5
 MIN_SCHEMA_VERSION = 3
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024
@@ -27,6 +28,7 @@ _SOURCES = ("project.json", "design/scoreboard.json")
 _TIMELINE = "overlay/timeline.json"
 _FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
 _SCREEN_NAME = re.compile(r"overlay/intro/[0-9]{4}\.svg")
+_LAYER_NAME = re.compile(r"overlay/layers/[0-9]{4}\.svg")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # Of each intro screen, as the interface allows.
 _MAX_SCREEN_MS = 30_000
@@ -38,7 +40,8 @@ _TRY_AGAIN = "Vuelve a intentarlo."
 @dataclass(frozen=True)
 class OverlayState:
     from_ms: int
-    frame: str
+    # `None`: the scoreboard is not shown, because the cover is over the video.
+    frame: str | None
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,21 @@ class IntroScreen:
     # SVG of SCREEN_WIDTH x SCREEN_HEIGHT, already checked to be safe.
     frame: str
     duration_ms: int
+    # Without a background: the first frame of the recording is seen behind and around it (P3).
+    transparent: bool = False
+
+
+@dataclass(frozen=True)
+class Layer:
+    """A full-screen picture over the recording and the scoreboard, such as the cover (P4)."""
+
+    # SVG of SCREEN_WIDTH x SCREEN_HEIGHT, already checked to be safe.
+    frame: str
+    # In times of the recording; `to_ms` not included.
+    from_ms: int
+    to_ms: int
+    # Of the fade in and of the fade out.
+    fade_ms: int
 
 
 @dataclass(frozen=True)
@@ -83,6 +101,7 @@ class ProjectPackage:
     # SVG of each frame, already checked to be safe.
     frames: Mapping[str, str]
     intro: Intro = Intro()
+    layers: tuple[Layer, ...] = ()
 
 
 def read_package(path: Path, max_bytes: int = MAX_PACKAGE_BYTES) -> ProjectPackage:
@@ -113,9 +132,7 @@ class _Entries:
     def read(self, name: str) -> bytes:
         info = self._infos.get(name)
         if info is None:
-            raise RendererError(
-                f"No es un proyecto de Marcador o está incompleto: falta el archivo {name}."
-            )
+            raise RendererError(f"No es un proyecto de Marcador o está incompleto: falta el archivo {name}.")
         if info.flag_bits & 1:
             raise RendererError("El archivo del proyecto está protegido con contraseña.")
         damaged = RendererError(f"El archivo {name} del proyecto está dañado. {_TRY_AGAIN}")
@@ -174,9 +191,7 @@ def _read(entries: _Entries) -> ProjectPackage:
     fingerprints = timeline.child("sources")
     for source, content in sources.items():
         if fingerprints.text(source) != hashlib.sha256(content).hexdigest():
-            raise RendererError(
-                f"El marcador no corresponde al proyecto. {_TRY_AGAIN}"
-            )
+            raise RendererError(f"El marcador no corresponde al proyecto. {_TRY_AGAIN}")
 
     if not timeline.flag("renderable"):
         reasons = timeline.texts("problems") or ["El proyecto está incompleto."]
@@ -210,6 +225,7 @@ def _read(entries: _Entries) -> ProjectPackage:
         end_ms=end_ms,
         frames=_read_frames(entries, states, width, height),
         intro=_read_intro(entries, timeline.child("intro")),
+        layers=_read_layers(entries, timeline.objects("layers") if timeline.has("layers") else []),
     )
 
 
@@ -229,9 +245,10 @@ def _check_version(content: object) -> None:
 def _read_states(timeline: "_Object") -> tuple[OverlayState, ...]:
     states: list[OverlayState] = []
     for item in timeline.objects("states"):
-        state = OverlayState(item.integer("fromMs", 0), item.text("frame"))
+        frame = None if item.value("frame") is None else item.text("frame")
+        state = OverlayState(item.integer("fromMs", 0), frame)
         in_order = not states or states[-1].from_ms < state.from_ms
-        if not in_order or not _FRAME_NAME.fullmatch(state.frame):
+        if not in_order or (frame is not None and not _FRAME_NAME.fullmatch(frame)):
             raise _invalid(_TIMELINE)
         states.append(state)
     if not states:
@@ -243,7 +260,7 @@ def _read_frames(
     entries: _Entries, states: tuple[OverlayState, ...], width: int, height: int
 ) -> dict[str, str]:
     frames = {}
-    for name in dict.fromkeys(state.frame for state in states):
+    for name in dict.fromkeys(state.frame for state in states if state.frame is not None):
         frames[name] = entries.text(name)
         try:
             check_svg(frames[name], width, height)
@@ -261,23 +278,47 @@ def _read_intro(entries: _Entries, intro: "_Object") -> Intro:
         frame = item.text("frame")
         if not _SCREEN_NAME.fullmatch(frame) or any(screen.frame == frame for screen in screens):
             raise _invalid(_TIMELINE)
-        screens.append(_Screen(frame, item.integer("durationMs", 1, _MAX_SCREEN_MS)))
-    return Intro(background, tuple(_read_screen(entries, screen) for screen in screens))
+        transparent = item.has("transparent") and item.flag("transparent")
+        screens.append(_Screen(frame, item.integer("durationMs", 1, _MAX_SCREEN_MS), transparent))
+    return Intro(
+        background,
+        tuple(
+            IntroScreen(_read_screen(entries, screen.frame), screen.duration_ms, screen.transparent)
+            for screen in screens
+        ),
+    )
 
 
 @dataclass(frozen=True)
 class _Screen:
     frame: str
     duration_ms: int
+    transparent: bool
 
 
-def _read_screen(entries: _Entries, screen: _Screen) -> IntroScreen:
-    svg = entries.text(screen.frame)
+def _read_layers(entries: _Entries, items: list["_Object"]) -> tuple[Layer, ...]:
+    layers: list[Layer] = []
+    for item in items:
+        frame = item.text("frame")
+        from_ms = item.integer("fromMs", 0)
+        to_ms = item.integer("toMs", from_ms + 1, from_ms + _MAX_SCREEN_MS)
+        fade_ms = item.integer("fadeMs", 0, (to_ms - from_ms) // 2)
+        if not _LAYER_NAME.fullmatch(frame) or any(layer.frame == frame for layer in layers):
+            raise _invalid(_TIMELINE)
+        layers.append(Layer(frame, from_ms, to_ms, fade_ms))
+    return tuple(
+        Layer(_read_screen(entries, layer.frame), layer.from_ms, layer.to_ms, layer.fade_ms)
+        for layer in layers
+    )
+
+
+def _read_screen(entries: _Entries, name: str) -> str:
+    svg = entries.text(name)
     try:
         check_svg(svg, SCREEN_WIDTH, SCREEN_HEIGHT)
     except RendererError as error:
-        raise RendererError(f"La imagen {screen.frame} del proyecto {error}. {_TRY_AGAIN}") from error
-    return IntroScreen(svg, screen.duration_ms)
+        raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
+    return svg
 
 
 class _Object:
@@ -288,6 +329,9 @@ class _Object:
         if not isinstance(content, dict):
             raise _invalid(file)
         self._content = content
+
+    def has(self, key: str) -> bool:
+        return key in self._content
 
     def value(self, key: str) -> object:
         if key not in self._content:

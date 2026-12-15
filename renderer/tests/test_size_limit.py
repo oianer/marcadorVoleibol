@@ -227,7 +227,10 @@ def test_scoreboard_keeps_its_place_and_proportion():
 def test_without_limit_nothing_changes(tmp_path):
     video = info()
     overlay = SimpleNamespace(
-        input_args=("-i", "overlay"), placement=place_scoreboard(make_project([0]), 1920, 1080)
+        input_args=("-i", "overlay"),
+        placement=place_scoreboard(make_project([0]), 1920, 1080),
+        layers=(),
+        layer_args=(),
     )
     encoding = encoding_for(BALANCED, None, video)
     before = mp4_args(video, overlay, BALANCED, tmp_path / "a.mp4")

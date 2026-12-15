@@ -758,7 +758,7 @@ Si el peso máximo es mayor del que necesita la calidad Alta, se dice que sobra 
 
 #### Qué impide generar
 
-No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, que todos los cambios sean posteriores al final del vídeo, o un peso máximo que no es un número («El peso máximo tiene que ser un número…») o que no da ni para el audio («como mínimo, 1,8 MB»); en esos casos encima del botón dice «Falta corregir el peso máximo» y el campo se marca en rojo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
+No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, que todos los cambios sean posteriores al final del vídeo, que el marcador solo aparezca mientras la portada está encima, que la portada encima del vídeo pase del final de la grabación («La portada encima del vídeo termina en 25:08.000, después del final de la grabación (25:00.000): adelanta su inicio o acórtala.»), o un peso máximo que no es un número («El peso máximo tiene que ser un número…») o que no da ni para el audio («como mínimo, 1,8 MB»); en esos casos encima del botón dice «Falta corregir el peso máximo» y el campo se marca en rojo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
 
 | Eventos sin tiempo o desordenados | Partido recién importado | Vídeo no encontrado |
 |---|---|---|
@@ -871,6 +871,8 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | ![Portada](capturas/video-01-portada.png) | ![Alineación](capturas/video-02-alineacion.png) | ![Marcador sobre la grabación](capturas/video-03-marcador.png) |
 
 - El vídeo dura lo mismo que la grabación más las pantallas previas.
+- Si la portada va encima de la grabación, no la alarga: se ve encima desde el momento indicado durante su duración, entera y centrada, con la grabación alrededor y, si no tiene fondo, también detrás. Entra y sale con un fundido de medio segundo, y mientras está no se ve el marcador, que vuelve con el resultado de ese momento. Con alineación, el vídeo empieza por ella y la portada se ve sobre la grabación, que va después. Sin pantallas previas, el audio se copia tal cual.
+- Una portada sin fondo antes de la grabación deja ver detrás el primer fotograma.
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
 - Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».
 

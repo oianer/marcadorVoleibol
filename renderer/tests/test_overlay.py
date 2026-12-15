@@ -2,15 +2,24 @@ import json
 import random
 import subprocess
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from conftest import FIXTURES
-from overlay_samples import HEIGHT, HIDDEN, WIDTH, make_project, read_state, svg
+from overlay_samples import HEIGHT, HIDDEN, WIDTH, make_project, read_state, screen_part, svg
 from volleyscore_renderer.errors import RendererError
-from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
-from volleyscore_renderer.project_package import OverlayState, read_package
+from volleyscore_renderer.overlay import (
+    KEEP_TIMESTAMPS,
+    LayerImage,
+    Overlay,
+    _layers_filter,
+    composition_filter,
+    prepare_overlay,
+)
+from volleyscore_renderer.placement import Placement
+from volleyscore_renderer.project_package import Layer, OverlayState, read_package
 from volleyscore_renderer.video_info import probe_video
 
 # Short side, so that a project scaled by 1080 / SIDE is drawn at 1:1.
@@ -47,7 +56,8 @@ def compose(tools, run, tmp_path):
         video = probe_video(path, tools)
         overlay = prepare_overlay(package, video, folder)
         output = tmp_path / "composed.mp4"
-        run("-i", video.path, *overlay.input_args, "-filter_complex", composition_filter(video, overlay),
+        run("-i", video.path, *overlay.input_args, *overlay.layer_args,
+            "-filter_complex", composition_filter(video, overlay),
             "-map", "[out]", *KEEP_TIMESTAMPS, "-c:v", "libx264", "-qp", "0", *options, output,
             cwd=folder)  # fmt: skip
         return output
@@ -160,6 +170,90 @@ def test_folder_with_special_characters(make_video, compose, tmp_path, run):
     folder.mkdir()
     composed = compose(make_project([1000], scale=SCALE), make_video("a.mp4", *GRAY, size=SIZE), folder)
     assert states_seen(composed, run, WIDTH) == [HIDDEN] * 25 + [0] * 25
+
+
+def test_hidden_while_the_cover_is_over_the_video(make_video, compose, folder, run):
+    # The scoreboard disappears at 1 s and comes back at 1.6 s.
+    states = (OverlayState(0, "overlay/frames/0001.svg"), OverlayState(1000, None),
+              OverlayState(1600, "overlay/frames/0002.svg"))  # fmt: skip
+    package = make_project([0, 1600], scale=SCALE, states=states)
+    composed = compose(package, make_video("a.mp4", *GRAY, size=SIZE), folder)
+    assert states_seen(composed, run, WIDTH) == [0] * 25 + [HIDDEN] * 15 + [1] * 10
+
+
+# --- Layers over the recording (P4 of `portada-personalizable`) ---
+
+# Not at the instant of a frame at any of the rates.
+LAYER_FROM, LAYER_TO, FADE = 3001, 7001, 500
+# The bottom half of the screen: away from the scoreboard, at the top.
+LAYER = Layer(screen_part("#ffffff", top=540), LAYER_FROM, LAYER_TO, FADE)
+
+
+def layer_seen(path, run):
+    """Luminance in full range in the middle of the bottom half of each frame."""
+    point = f"crop=1:1:{WIDTH // 2}:{SIDE * 3 // 4}"
+    return list(run("-i", path, "-vf", f"scale=out_range=pc,format=gray,{point}", "-fps_mode", "passthrough",
+                    "-f", "rawvideo", "-"))  # fmt: skip
+
+
+def check_layer(original, composed, tools, run):
+    check_layer_seen(instants(original, tools), layer_seen(composed, run))
+
+
+def check_layer_seen(times, seen):
+    """`times`, of the recording; `seen`, what `layer_seen` reads in each of its frames."""
+    assert len(seen) == len(times)
+    fade_in = []
+    for instant, value in zip(times, seen, strict=True):
+        ms = instant * 1000
+        if ms < LAYER_FROM or ms >= LAYER_TO:
+            assert 100 < value < 156, instant
+        elif LAYER_FROM + FADE <= ms < LAYER_TO - FADE:
+            assert value > 245, instant
+        elif ms < LAYER_FROM + FADE:
+            fade_in.append(value)
+    assert fade_in == sorted(fade_in) and len(fade_in) >= 10
+
+
+@pytest.mark.parametrize("rate", ["25", "30000/1001", "50"])
+def test_layer_at_constant_rate(make_video, compose, folder, tools, run, rate):
+    original = make_video("a.mp4", *GRAY, rate=rate, seconds=SECONDS, size=SIZE)
+    package = project_for(instants(original, tools), layers=(LAYER,))
+    composed = compose(package, original, folder)
+    check_synchronized(original, composed, package, tools, run)
+    check_layer(original, composed, tools, run)
+
+
+@pytest.mark.parametrize("rate", ["30", "60000/1001"])
+def test_layer_at_variable_rate(make_video, compose, folder, tools, run, rate):
+    original = make_video("a.mkv", *VFR, rate=rate, seconds=SECONDS, size=SIZE)
+    assert probe_video(original, tools).variable_frame_rate
+    package = project_for(instants(original, tools), layers=(LAYER,))
+    composed = compose(package, original, folder)
+    check_synchronized(original, composed, package, tools, run)
+    check_layer(original, composed, tools, run)
+
+
+def test_layer_times_are_exact_in_a_long_video():
+    # More than six significant digits.
+    layer = LayerImage("layer-0001.png", 1_500_123, 1_508_123, 500)
+    graph = _layers_filter((layer,), 2, "[scored]", "[out]")
+    assert "setpts=PTS-STARTPTS+135011070," in graph
+    assert "fade=t=in:st=1500.123:d=0.500:alpha=1,fade=t=out:st=1507.623:d=0.500:alpha=1" in graph
+    assert "enable='gte(t,1500.123)*lt(t,1508.123)'[out]" in graph
+    overlay = Overlay(Path(), Placement(0, 0, 2, 2), (layer,), 30)
+    assert overlay.layer_args == ("-loop", "1", "-framerate", "30", "-t", "8.000", "-i", "layer-0001.png")
+
+
+def test_layer_fitted_and_transparent_around(make_video, compose, folder, run):
+    # Square: the layer is fitted in the middle and the video is seen above and below.
+    original = make_video("a.mp4", *GRAY, size="64x64")
+    layer = Layer(screen_part("#ffffff", top=0), 0, 1000, 0)
+    composed = compose(make_project([5000], layers=(layer,)), original, folder)
+    first = run("-i", composed, "-vf", "scale=out_range=pc,format=gray", "-frames:v", "1",
+                "-f", "rawvideo", "-")  # fmt: skip
+    assert first[32 * 64 + 32] > 245
+    assert 100 < first[2 * 64 + 32] < 156
 
 
 def test_images_depend_on_the_states_and_not_on_the_duration(make_video, tools, folder):

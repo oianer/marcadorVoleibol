@@ -150,6 +150,7 @@ def mp4_args(
     ]  # fmt: skip
     return [
         *LOCAL_ONLY, "-i", str(video.path), *overlay.input_args, *(intro.input_args if intro else ()),
+        *overlay.layer_args,
         "-filter_complex", graph, "-map", "[out]",
         "-c:v", "libx264", *encoding.args(pass_number), "-pix_fmt", "yuv420p", *KEEP_TIMESTAMPS, *target,
     ]  # fmt: skip

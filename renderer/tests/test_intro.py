@@ -4,8 +4,21 @@ from fractions import Fraction
 
 import pytest
 
-from overlay_samples import HEIGHT, WIDTH, make_project, read_state, screen
-from test_overlay import GRAY, SCALE, SIZE, VFR, folder, instants, project_for, run, state_at  # noqa: F401
+from overlay_samples import HEIGHT, WIDTH, make_project, read_state, screen, screen_part
+from test_overlay import (  # noqa: F401
+    GRAY,
+    LAYER,
+    SCALE,
+    SIZE,
+    VFR,
+    check_layer_seen,
+    folder,
+    instants,
+    layer_seen,
+    project_for,
+    run,
+    state_at,
+)
 from volleyscore_renderer.composition import BALANCED, mp4_args
 from volleyscore_renderer.intro import prepare_intro
 from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
@@ -33,7 +46,7 @@ def compose(tools, run, tmp_path):  # noqa: F811
         overlay = prepare_overlay(package, video, folder)
         intro = prepare_intro(package.intro, video, folder)
         output = tmp_path / "composed.mp4"
-        run("-i", video.path, *overlay.input_args, *(intro.input_args if intro else ()),
+        run("-i", video.path, *overlay.input_args, *(intro.input_args if intro else ()), *overlay.layer_args,
             "-filter_complex", composition_filter(video, overlay, intro), "-map", "[out]",
             *KEEP_TIMESTAMPS, "-c:v", "libx264", "-qp", "0", output, cwd=folder)  # fmt: skip
         return output, intro
@@ -119,6 +132,31 @@ def test_one_screen(make_video, compose, folder, tools, run):  # noqa: F811
     composed, intro = compose(package, original, folder)
     assert intro.frame_count == 75
     assert instants(composed, tools)[75] == 3
+
+
+@pytest.mark.parametrize("rate", ["25", "30000/1001"])
+def test_layer_moves_with_the_recording(make_video, compose, folder, tools, run, rate):  # noqa: F811
+    # As the cover over the video after the line-up.
+    original = make_video("a.mp4", *GRAY, rate=rate, seconds=SECONDS, size=SIZE)
+    package = project_for(instants(original, tools), intro=INTRO, layers=(LAYER,))
+    composed, intro = compose(package, original, folder)
+    check_intro_and_recording(original, composed, intro, package, tools, run)
+    seen = layer_seen(composed, run)
+    # Not over the screens, which are white and then black.
+    assert set(seen[: intro.frame_count]) <= {WHITE, BLACK}
+    check_layer_seen(instants(original, tools), seen[intro.frame_count :])
+
+
+def test_transparent_screen_shows_the_first_frame(make_video, compose, folder, run):  # noqa: F811
+    original = make_video("a.mp4", *GRAY, seconds=1, size=SIZE)
+    # White only in the bottom half, over a black background that is not used.
+    intro = Intro("#000000", (IntroScreen(screen_part("#ffffff", top=540), 1000, transparent=True),))
+    composed, _ = compose(make_project([0], intro=intro), original, folder)
+    first = frames(composed, run, WIDTH, 64)[0]
+    assert first[48 * WIDTH + WIDTH // 2] == WHITE
+    # Above it and at the sides, the first frame of the recording.
+    assert 120 < first[20 * WIDTH + WIDTH // 2] < 136
+    assert 120 < first[48 * WIDTH + 1] < 136
 
 
 def test_nothing_without_screens(make_video, tools, folder):  # noqa: F811

@@ -6,7 +6,7 @@ import {
   INTRO_LOGO_SIZE,
   drawPresentationScreen,
 } from '../domain/presentation-svg';
-import { shownScreens } from '../domain/presentation';
+import { COVER_FADE_MS, coverOver, shownScreens } from '../domain/presentation';
 import {
   coverImageFile,
   LOGO_FILES,
@@ -16,6 +16,7 @@ import {
   type ScoreboardFile,
   type TeamFile,
   type IntroFile,
+  type LayerFile,
   type TimelineFile,
   type TimelineState,
   type VersionFile,
@@ -88,6 +89,8 @@ export async function packageFiles(
     states,
     endMs: project.overlay.endMs,
     intro: intro.file,
+    // Solo si hay: los paquetes sin portada encima no cambian.
+    ...(intro.layers.length > 0 && { layers: intro.layers }),
     sources: {
       'project.json': await sha256(projectFile.bytes),
       'design/scoreboard.json': await sha256(scoreboardFile.bytes),
@@ -103,6 +106,7 @@ export async function packageFiles(
     json('overlay/timeline.json', timeline),
     ...frames,
     ...intro.screens,
+    ...intro.layerFrames,
   ];
 }
 
@@ -185,6 +189,10 @@ function drawOverlay(
   const names = new Map<string, string>();
   const states: TimelineState[] = [];
   for (const { fromMs, state } of renderable ? scoreboardChanges(project) : []) {
+    if (!state) {
+      states.push({ fromMs, frame: null });
+      continue;
+    }
     const { svg } = drawScoreboard(design, teams, state, measure, slots);
     const number = String(names.size + 1).padStart(4, '0');
     const frame = names.get(svg) ?? `overlay/frames/${number}.svg`;
@@ -195,13 +203,16 @@ function drawOverlay(
   return { size: { width, height }, states, frames };
 }
 
-/** Las pantallas de la presentación que se ven. Si no es apto para vídeo, ninguna, como el marcador. */
+/**
+ * Las pantallas de la presentación que se ven: antes de la grabación o, la portada, encima (P4). Si no
+ * es apto para vídeo, ninguna, como el marcador.
+ */
 function drawIntro(
   project: Project,
   teams: PerTeam<Team>,
   renderable: boolean,
   measure: TextMeasurer,
-): { file: IntroFile; screens: ZipFile[] } {
+): { file: IntroFile; screens: ZipFile[]; layers: LayerFile[]; layerFrames: ZipFile[] } {
   const design = activeDesign(project);
   const cover = project.presentation.cover.design;
   const source = { match: project.match, teams, design, ...(cover && { cover }) };
@@ -210,12 +221,26 @@ function drawIntro(
     name: `overlay/intro/${String(index + 1).padStart(4, '0')}.svg`,
     bytes: encode(drawPresentationScreen(kind, source, measure)),
   }));
+  const over = renderable ? coverOver(project) : null;
+  const layerFrames = over
+    ? [{ name: 'overlay/layers/0001.svg', bytes: encode(drawPresentationScreen('cover', source, measure)) }]
+    : [];
+  const transparent = cover?.background.kind === 'transparent';
   return {
     file: {
       background: design.colors.background,
-      screens: shown.map(({ durationMs }, index) => ({ frame: screens[index]!.name, durationMs })),
+      screens: shown.map(({ kind, durationMs }, index) => ({
+        frame: screens[index]!.name,
+        durationMs,
+        // Sin fondo: deja ver el primer fotograma (P3).
+        ...(kind === 'cover' && transparent && { transparent: true as const }),
+      })),
     },
     screens,
+    layers: over
+      ? [{ frame: layerFrames[0]!.name, fromMs: over.fromMs, toMs: over.toMs, fadeMs: COVER_FADE_MS }]
+      : [],
+    layerFrames,
   };
 }
 

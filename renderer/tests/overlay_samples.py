@@ -42,6 +42,13 @@ def screen(color: str) -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" {size}><rect x="0" y="0" {size} fill="{color}"/></svg>'
 
 
+def screen_part(color: str, top: int) -> str:
+    """An intro screen that only paints from `top` down: transparent above."""
+    size = f'width="{SCREEN_WIDTH}" height="{SCREEN_HEIGHT}"'
+    rect = f'<rect x="0" y="{top}" width="{SCREEN_WIDTH}" height="{SCREEN_HEIGHT - top}" fill="{color}"/>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" {size}>{rect}</svg>'
+
+
 def make_intro(*durations_ms: int, color: str = "#000000", background: str = "#000000") -> Intro:
     return Intro(background, tuple(IntroScreen(screen(color), duration) for duration in durations_ms))
 

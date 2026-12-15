@@ -99,6 +99,8 @@ export interface TimelineFile {
   readonly endMs: Milliseconds | null;
   /** Pantallas antes de la grabación (F1); sin ninguna si no hay presentación. */
   readonly intro: IntroFile;
+  /** Imágenes a pantalla completa encima de la grabación, como la portada (P4). Falta si no hay. */
+  readonly layers?: readonly LayerFile[];
   /** SHA-256 en hexadecimal de los archivos de los que deriva. */
   readonly sources: {
     readonly 'project.json': string;
@@ -117,6 +119,18 @@ export interface IntroScreenFile {
   /** Ruta en el ZIP, p. ej. `overlay/intro/0001.svg`. */
   readonly frame: string;
   readonly durationMs: Milliseconds;
+  /** Sin fondo: detrás y alrededor se ve el primer fotograma de la grabación (P3). Falta si no. */
+  readonly transparent?: true;
+}
+
+/** Encima de la grabación y del marcador, en tiempos de la grabación, con fundido de entrada y salida. */
+export interface LayerFile {
+  /** Ruta en el ZIP, p. ej. `overlay/layers/0001.svg`, de `INTRO_SIZE`. */
+  readonly frame: string;
+  readonly fromMs: Milliseconds;
+  /** Sin incluirlo. */
+  readonly toMs: Milliseconds;
+  readonly fadeMs: Milliseconds;
 }
 
 /** De todas las pantallas de la presentación, en unidades de diseño. */
@@ -124,8 +138,8 @@ export const INTRO_SIZE = { width: 1920, height: 1080 } as const;
 
 export interface TimelineState {
   readonly fromMs: Milliseconds;
-  /** Ruta en el ZIP, p. ej. `overlay/frames/0001.svg`. */
-  readonly frame: string;
+  /** Ruta en el ZIP, p. ej. `overlay/frames/0001.svg`; `null`: no se ve, porque la portada está encima. */
+  readonly frame: string | null;
 }
 
 /** `metadata/version.json` */

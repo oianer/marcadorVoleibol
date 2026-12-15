@@ -182,6 +182,35 @@ export function customCoverProject(): Project {
   };
 }
 
+/**
+ * El partido con la portada encima de la grabación de 00:40 a 00:48, sin fondo, y de ella solo un
+ * texto arriba a la derecha, lejos del marcador y de lo que se mueve en el vídeo de las pruebas.
+ */
+export function coverOverProject(): Project {
+  const project = { ...sampleProject(), id: uuid(0xa4) };
+  const base = materializeCover(project);
+  const box = { x: 55, y: 5, width: 40, height: 20 };
+  return {
+    ...project,
+    presentation: {
+      cover: {
+        enabled: true,
+        durationMs: 8000,
+        design: {
+          ...base,
+          placement: { kind: 'over', startMs: 40_000 },
+          background: { kind: 'transparent' },
+          elements: [
+            ...base.elements.map((element) => ({ ...element, visible: false })),
+            { id: 'portada', kind: 'text', visible: true, box, style: { color: '#ffcc00' }, text: 'PORTADA' },
+          ],
+        },
+      },
+      lineup: DEFAULT_PRESENTATION.lineup,
+    },
+  };
+}
+
 /** El mismo, con un tiempo pendiente, uno negativo y uno desordenado, y sin escudos. */
 export function incompleteProject(): Project {
   const project = sampleProject();
