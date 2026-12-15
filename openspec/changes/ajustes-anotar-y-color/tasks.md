@@ -18,8 +18,8 @@ Cada grupo es una incidencia y un PR. Todo PR actualiza `docs/documento-funciona
 
 ## 3. Selector de color propio
 
-- [ ] 3.1 Conversión hex ⇄ HSV y lectura de `#RGB`/`#RRGGBB` con pruebas de Vitest
-- [ ] 3.2 `components/color-picker.ts`: hoja principal, ventana personalizada y botones (D6); icono de paleta en `icons.ts`
-- [ ] 3.3 Usarlo en `live-start-view.ts` y `live-settings.ts`
-- [ ] 3.4 Verificar los escenarios de «Elegir el color de un equipo» en Android, iPhone y ordenador (ratón y teclado), en claro y oscuro
-- [ ] 3.5 Documentación; `npm test`, `npm run lint` y `npm run build`
+- [x] 3.1 Conversión hex ⇄ HSV y lectura de `#RGB`/`#RRGGBB` con pruebas de Vitest
+- [x] 3.2 `components/color-picker.ts`: hoja principal, ventana personalizada y botones (D6); icono de paleta en `icons.ts`
+- [x] 3.3 Usarlo en `live-start-view.ts` y `live-settings.ts`
+- [x] 3.4 Verificar los escenarios de «Elegir el color de un equipo» en Android, iPhone y ordenador (ratón y teclado), en claro y oscuro
+- [x] 3.5 Documentación; `npm test`, `npm run lint` y `npm run build`

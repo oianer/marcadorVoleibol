@@ -1,3 +1,4 @@
+import { colorButton } from '../components/color-picker';
 import { element } from '../components/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
@@ -18,8 +19,10 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
       placeholder: DEFAULT_TEAM_NAMES[team],
       className: 'live-start__name',
     });
-    const color = element('input', { name: `color-${team}`, type: 'color', value: DEFAULT_COLORS[team] });
-    const colorRow = row(`Color del ${label}`, color);
+    // Muestra que abre el selector propio; el campo oculto lleva el valor en el formulario.
+    const color = colorButton(DEFAULT_COLORS[team], `Color del ${label}`, signal, `color-${team}`);
+    const colorRow = row(`Color del ${label}`, color.button);
+    colorRow.append(color.input);
     // Sin divisor entre el nombre y el color: la raya separa un equipo del otro.
     colorRow.classList.add('live-start__team-end');
     const fields = [row(`Nombre del equipo ${label}`, name), colorRow];
@@ -67,8 +70,8 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
 
   const read = (): NewLiveMatch => ({
     teams: {
-      A: { name: local.name.value, color: local.color.value },
-      B: { name: visitor.name.value, color: visitor.color.value },
+      A: { name: local.name.value, color: local.color.value() },
+      B: { name: visitor.name.value, color: visitor.color.value() },
     },
     bestOf: parseBestOf(bestOf.value),
     firstServe: firstServe.value,

@@ -16,6 +16,7 @@ import {
 import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import { choiceDialog } from './choice-dialog';
+import { colorButton } from './color-picker';
 import { element } from './element';
 import { listGroup, numberInput, readNumber, segmented } from './field';
 
@@ -96,9 +97,9 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
       ariaLabel: `Nombre del equipo ${side}`,
       autocomplete: 'off',
     });
-    const color = element('input', { type: 'color', value: match.teams[team].color, ariaLabel: `Color del ${side}` });
-    const read = () => ({ name: name.value, color: color.value });
-    return { node: element('div', { className: 'ios-row live-settings__team' }, name, color), read };
+    const color = colorButton(match.teams[team].color, `Color del ${side}`, signal);
+    const read = () => ({ name: name.value, color: color.value() });
+    return { node: element('div', { className: 'ios-row live-settings__team' }, name, color.button), read };
   };
   const teams = { A: teamFields('A'), B: teamFields('B') };
 

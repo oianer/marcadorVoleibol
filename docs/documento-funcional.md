@@ -98,13 +98,33 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 | Campo | Valores | Por defecto |
 |---|---|---|
 | **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir. Los dos miden lo mismo: junto a su etiqueta si cabe un nombre de unos 25 caracteres y, si no (en el móvil), los dos debajo | «Local» / «Visitante» |
-| **Color del local / visitante** | Selector de color, junto al nombre de su equipo: solo una raya separa el bloque del local del del visitante | Azul / rojo |
+| **Color del local / visitante** | Muestra redonda del color, junto al nombre de su equipo, que abre el [selector de color](#elegir-el-color-de-un-equipo): solo una raya separa el bloque del local del del visitante | Azul / rojo |
 | **Se juega** | Control segmentado: al mejor de 5 sets, al mejor de 3 o **Amistoso**, sin número de sets fijo (ver [Amistoso al anotar](#amistoso-al-anotar)) | 5 |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
 
 En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya.
 
 La cabecera del formulario tiene el mismo botón de **luna** o **sol** que la portada, y el formulario se ve en el tema elegido.
+
+#### Elegir el color de un equipo
+
+La muestra de color del formulario y la de **Ajustes del partido** abren el mismo selector de la web, igual en Android, iPhone y ordenador, en una hoja con el tema de la pantalla:
+
+| Parte | Contenido |
+|---|---|
+| Título | **Color del local** o **Color del visitante** |
+| Muestras | Doce círculos en dos filas: blanco, negro, amarillo, rojo, azul, verde, naranja, morado, rosa, granate, azul marino y gris. La elegida lleva un aro. Con el teclado, las flechas pasan de una a otra |
+| **Personalizar** | Botón azul claro, centrado, con un icono de paleta y el texto en una línea. Abre la ventana de color personalizado |
+| **Color personalizado** | Tras una raya, la fila con su muestra: el último color personalizado, con el aro si es el del equipo. Tocarla también abre la ventana |
+| Botones | **Cancelar**, a la izquierda, en rojo sobre fondo rojo suave; **Establecer**, a la derecha, azul relleno y con sombra |
+
+**Establecer** pone el color elegido al equipo; **Cancelar** o Escape lo dejan como estaba.
+
+La **ventana de color personalizado** se abre encima, con los mismos botones:
+
+- Un recuadro de saturación (de izquierda a derecha) y brillo (de abajo arriba) y, debajo, una barra de tono. Se mueven con el dedo, con el ratón o con las flechas del teclado (con Mayúsculas, a saltos más grandes).
+- La muestra del resultado y el campo **Hex**, que admite `#1E90FF`, `1E90FF` o `#18F`. Al escribir un valor válido se mueven el recuadro y la barra; uno no válido marca el campo en rojo y apaga **Establecer**.
+- **Establecer** pone ese color al equipo y cierra las dos hojas; al volver a abrir el selector, aparece como **Color personalizado**. **Cancelar** (o Escape) vuelve a la hoja de las muestras.
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
@@ -165,7 +185,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 
 | Grupo | Contenido |
 |---|---|
-| **Equipos** | Nombre y color de cada equipo |
+| **Equipos** | Nombre de cada equipo y la muestra de su color, que abre el [selector de color](#elegir-el-color-de-un-equipo) |
 | **Partido** | Solo el selector, sin recuadro ni título de fila: al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado |
 | **Sets** | Plegado, como **Pausas**: se abre al tocar su título y siempre empieza cerrado. Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian. En un amistoso, una sola fila, **Todos los sets**, que vale para el set en curso y los siguientes |
 | **Pausas** | Plegado: se abre al tocar su título y siempre empieza cerrado. **Tiempo muerto**, en segundos (de 10 a 300, 30 por defecto), y **Descanso**, en minutos (de 1 a 15, 3 por defecto): lo que duran las cuentas atrás |
