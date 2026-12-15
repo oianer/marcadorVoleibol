@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createCloseGuard } from './close-guard';
 
-function setup(unsaved: boolean, savedByFlush: boolean, answer = false, generating = false) {
+function setup(unsaved: boolean, savedByFlush: boolean, answer = false, videos = 0) {
   const store = {
     state: { project: null, unsaved, saveFailed: false },
     flush: vi.fn(async () => {
@@ -9,11 +9,11 @@ function setup(unsaved: boolean, savedByFlush: boolean, answer = false, generati
     }),
   };
   const confirm = vi.fn(async () => answer);
-  const isGenerating = vi.fn(async () => generating);
+  const pendingVideos = vi.fn(async () => videos);
   const confirmCancel = vi.fn(async () => answer);
   const close = vi.fn(async () => {});
-  const guard = createCloseGuard(store, confirm, isGenerating, confirmCancel, close);
-  return { store, confirm, isGenerating, confirmCancel, close, guard };
+  const guard = createCloseGuard(store, confirm, pendingVideos, confirmCancel, close);
+  return { store, confirm, pendingVideos, confirmCancel, close, guard };
 }
 
 it('sin cambios pendientes, cierra', async () => {
@@ -58,15 +58,15 @@ it('si guardar no termina, pregunta', async () => {
 });
 
 it.each([true, false])('si se está generando el vídeo, pregunta (%s)', async (answer) => {
-  const { guard, confirmCancel, close } = setup(false, false, answer, true);
+  const { guard, confirmCancel, close } = setup(false, false, answer, 3);
   await guard();
-  expect(confirmCancel).toHaveBeenCalledOnce();
+  expect(confirmCancel).toHaveBeenCalledWith(3);
   expect(close).toHaveBeenCalledTimes(answer ? 1 : 0);
 });
 
 it('si no se sabe si se está generando, cierra', async () => {
-  const { guard, isGenerating, close } = setup(false, false);
-  isGenerating.mockRejectedValue(new Error());
+  const { guard, pendingVideos, close } = setup(false, false);
+  pendingVideos.mockRejectedValue(new Error());
   await guard();
   expect(close).toHaveBeenCalledOnce();
 });

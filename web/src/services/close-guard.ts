@@ -7,8 +7,9 @@ const MAX_WAIT_MS = 5000;
 export function createCloseGuard(
   store: Pick<ProjectStore, 'state' | 'flush'>,
   confirmLoss: () => Promise<boolean>,
-  isGenerating: () => Promise<boolean>,
-  confirmCancel: () => Promise<boolean>,
+  /** Cuántos vídeos se están generando o esperan. */
+  pendingVideos: () => Promise<number>,
+  confirmCancel: (videos: number) => Promise<boolean>,
   close: () => Promise<void>,
 ): () => Promise<void> {
   let asking = false;
@@ -20,8 +21,8 @@ export function createCloseGuard(
       if (store.state.unsaved) await Promise.race([store.flush(), timeout]);
       if (store.state.unsaved && !(await confirmLoss())) return;
       // Si no se sabe, que al menos se pueda cerrar.
-      const generating = await isGenerating().catch(() => false);
-      if (generating && !(await confirmCancel())) return;
+      const videos = await pendingVideos().catch(() => 0);
+      if (videos > 0 && !(await confirmCancel(videos))) return;
       await close();
     } finally {
       asking = false;

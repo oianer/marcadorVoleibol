@@ -1,19 +1,19 @@
 import { APP_VERSION, versionLabel } from '../domain/app-info';
-import type { Desktop, VideoStatus } from '../services/desktop';
+import type { Desktop } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
-import { describeProgress } from '../services/video-progress';
+import { describeQueue, runningJob, type VideoQueueWatcher } from '../services/video-queue';
 import { element } from './element';
-
-/** Mientras se genera, para que el porcentaje avance; si no, solo para enterarse de que empieza. */
-const RUNNING_POLL_MS = 1000;
-const IDLE_POLL_MS = 3000;
 
 /**
  * Barra discreta al pie de las pantallas de un proyecto (D7): si está guardado y, en el programa, el
  * vídeo que se esté generando, desde cualquier sección, y la versión. Solo usa lo que ya se sabe:
- * el estado del guardado y `videoStatus()`.
+ * el estado del guardado y la cola de vídeos, que comparte con «Vídeo».
  */
-export function createStatusBar(store: ProjectStore, desktop: Desktop | null) {
+export function createStatusBar(
+  store: ProjectStore,
+  desktop: Desktop | null,
+  queue: VideoQueueWatcher | null,
+) {
   const saveText = element('span');
   const retry = element('button', { type: 'button', className: 'button button--plain' }, 'Reintentar');
   retry.addEventListener('click', () => void store.flush());
@@ -64,7 +64,9 @@ export function createStatusBar(store: ProjectStore, desktop: Desktop | null) {
       },
       (error) => console.error('No se ha podido leer la versión', error),
     );
-    followVideo(desktop, (text) => {
+  }
+  if (queue) {
+    followVideo(queue, (text) => {
       video.hidden = text === '';
       video.textContent = text;
     });
@@ -79,37 +81,11 @@ export function createStatusBar(store: ProjectStore, desktop: Desktop | null) {
   };
 }
 
-/** Consulta el vídeo sin parar; tras uno que se haya visto en marcha, dice cómo ha acabado. */
-function followVideo(desktop: Desktop, show: (text: string) => void): void {
+/** Sigue la cola; tras un vídeo que se haya visto en marcha, dice cómo ha acabado el último. */
+function followVideo(queue: VideoQueueWatcher, show: (text: string) => void): void {
   let seenRunning = false;
-  const poll = async () => {
-    let status: VideoStatus | null = null;
-    try {
-      status = await desktop.videoStatus();
-    } catch (error) {
-      console.error('No se ha podido consultar el vídeo', error);
-    }
-    if (status?.state === 'running') seenRunning = true;
-    show(status && seenRunning ? describeVideo(status) : '');
-    setTimeout(() => void poll(), status?.state === 'running' ? RUNNING_POLL_MS : IDLE_POLL_MS);
-  };
-  void poll();
-}
-
-function describeVideo(status: VideoStatus): string {
-  switch (status.state) {
-    case 'running': {
-      // «Generando el vídeo: 42 %» ya dice de qué se trata; «Preparando el marcador», no.
-      const progress = describeProgress(status);
-      return /vídeo/i.test(progress) ? progress : `Vídeo · ${progress}`;
-    }
-    case 'done':
-      return 'Vídeo terminado';
-    case 'failed':
-      return 'No se ha podido generar el vídeo';
-    case 'cancelled':
-      return 'Vídeo cancelado';
-    case 'idle':
-      return '';
-  }
+  queue.subscribe((current) => {
+    if (runningJob(current)) seenRunning = true;
+    show(seenRunning ? describeQueue(current) : '');
+  });
 }

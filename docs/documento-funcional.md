@@ -338,7 +338,7 @@ Los tres ofrecen **Volver al inicio**.
 | Elemento | Qué dice |
 |---|---|
 | Guardado | **Guardado**, **Guardando…** o, en un proyecto nuevo que aún no se ha cambiado, **Sin cambios** |
-| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo** |
+| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto, y, si hay otros esperando, **· 2 en cola**. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo**, el del último vídeo de la cola |
 | Versión | A la derecha, con su fecha. En ventanas de menos de 600 px de ancho no se muestra |
 
 ![Edición del nombre en la cabecera](capturas/exe-09-cabecera-editar-nombre.png)
@@ -725,7 +725,7 @@ Genera el MP4 con el marcador.
 | **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
 | **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida. Se aparta mientras hay un peso máximo |
 | **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo) |
-| **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué |
+| **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué. Si ya se está generando otro vídeo (de este proyecto o de otro), el botón dice **Poner en cola**: ver [Varios vídeos seguidos](#varios-vídeos-seguidos) |
 
 #### Peso máximo
 
@@ -765,6 +765,18 @@ Con peso máximo, si el aviso es «Se verá bastante peor» y no se ha aceptado 
 
 La alineación activada pero vacía solo se avisa encima del botón, sin pedir confirmación.
 
+#### Varios vídeos seguidos
+
+Mientras se genera un vídeo se puede pedir otro, de este proyecto o de otro: el botón **Generar vídeo** pasa a decir **Poner en cola**. Los vídeos se generan de uno en uno, en el orden en que se pidieron, y cada uno empieza en cuanto acaba el anterior, aunque falle o se cancele; así se pueden dejar todos los sets pedidos y no hay que volver al acabar cada uno.
+
+- Al pulsar **Poner en cola** se hacen las mismas comprobaciones, avisos y confirmaciones que al generar, con el título «Antes de poner en cola:» en lugar de «Antes de empezar:». Se decide entonces, no al llegar su turno. Los avisos de espacio suman lo que ocuparán los vídeos que ya esperan en el mismo disco, y si el proyecto ya tiene un vídeo en marcha o esperando, se avisa de que ya hay uno en cola.
+- Al ponerlo en cola, un aviso breve dice **Puesto en cola: va el 2.º** (el puesto, contando el que está generándose). Si no había nada en marcha, empieza en el momento y no hay aviso.
+- Cada vídeo se genera con el proyecto y lo elegido tal como estaban al pulsar **Poner en cola**: lo que se edite o se cambie después no entra en él.
+- La barra de estado dice el avance del que se genera y cuántos esperan; **Cancelar** cancela el que está en marcha y, sin más, empieza el siguiente.
+- El resultado que se ve en **Vídeo** es el del último vídeo terminado, fallido o cancelado de ese proyecto.
+
+![Poner en cola con un vídeo generándose](capturas/exe-66-video-poner-en-cola.png)
+
 #### Generación y resultado
 
 | Generando | Terminado |
@@ -779,7 +791,7 @@ La alineación activada pero vacía solo se avisa encima del botón, sin pedir c
 - Con peso máximo, si el vídeo pesa menos que el máximo o, en **Rápido**, algo más, el resultado lo dice con el peso real («El vídeo pesa 35,1 MB: no ha hecho falta llegar al máximo de 100,0 MB»).
 - Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo. El avance sigue a la vista en la barra de estado.
 - Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
-- Cerrar el programa mientras genera pide confirmación:
+- Cerrar el programa mientras genera pide confirmación; con más de un vídeo pendiente dice «Quedan N vídeos por generar. Si cierras, se cancelarán.»:
 
 ![Cerrar mientras se genera](capturas/exe-33-dialogo-cerrar-generando.png)
 

@@ -1,7 +1,10 @@
-import type { RunningVideo } from './desktop';
+import type { VideoJob } from './desktop';
+
+/** Lo que hace falta de un trabajo para decir cómo va. */
+export type Progress = Pick<VideoJob, 'cancelling' | 'phase' | 'fraction' | 'remainingSeconds'>;
 
 /** `Generando el vídeo: 40 % · quedan unos 12 min`. */
-export function describeProgress(status: RunningVideo): string {
+export function describeProgress(status: Progress): string {
   const { cancelling, phase, fraction, remainingSeconds } = status;
   if (cancelling) return 'Cancelando…';
   if (phase === null) return 'Empezando…';

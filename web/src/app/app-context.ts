@@ -1,5 +1,6 @@
 import type { Desktop } from '../services/desktop';
 import type { VideoPlayer } from '../services/video-player';
+import type { VideoQueueWatcher } from '../services/video-queue';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import type { ShortcutStorage } from '../storage/shortcut-storage';
 import type { VideoSettings } from '../storage/video-settings';
@@ -13,6 +14,8 @@ export interface AppContext {
   readonly videos: VideoSettings | null;
   /** `null` en un navegador. */
   readonly player: VideoPlayer | null;
+  /** La cola de vídeos, consultada una sola vez para toda la interfaz. `null` en un navegador. */
+  readonly queue: VideoQueueWatcher | null;
   /** Partidos anotados en directo en este dispositivo. `null` en el ejecutable: ahí no se anota. */
   readonly live: LiveMatchRepository | null;
 }

@@ -267,11 +267,11 @@ class VideoJobs:
             jobs = [job.details(positions.get(job.id)) for job in (*active, *finished)]
             return {"paused": self._paused, "jobs": jobs}
 
-    def cancel(self, job_id: str | None = None) -> bool:
-        """Only the one running; without `job_id`, whichever it is. `False` if it is not running."""
+    def cancel(self, job_id: str) -> bool:
+        """Only the one running. `False` if it is not running."""
         with self._lock:
             job = self._running()
-            if job is None or job_id not in (None, job.id):
+            if job is None or job_id != job.id:
                 return False
             job.cancel.set()
             return True
@@ -329,44 +329,6 @@ class VideoJobs:
             prepared, self._prepared = self._prepared, None
         for job in (*jobs, *([prepared] if prepared else [])):
             _delete(job.package)
-
-    # --- Until the interface uses the queue ---
-
-    def start(self, prepared_id: str) -> None:
-        self.enqueue(prepared_id)
-
-    def status(self) -> dict:
-        """The video being generated, or about to be, or the last one finished."""
-        with self._lock:
-            job = next((job for job in self._jobs if job.state in _ACTIVE), None)
-            if job is None:
-                job = max(
-                    (job for job in self._jobs if job.state in _FINISHED),
-                    key=lambda job: job.ended,
-                    default=None,
-                )
-            if job is None:
-                return {"state": "idle"}
-            details = job.details(None)
-        state = details["state"]
-        keys = ["projectId", "name"]
-        if state in _ACTIVE:
-            state = RUNNING
-            keys += ["cancelling", "phase", "fraction", "remainingSeconds"]
-        elif state == DONE:
-            keys += ["path", "notices"]
-        elif state == FAILED:
-            keys += ["error"]
-        return {"state": state} | {key: details[key] for key in keys}
-
-    @property
-    def result(self) -> Path | None:
-        """The last video, if it was the last thing done."""
-        with self._lock:
-            last = max(
-                (job for job in self._jobs if job.state in _FINISHED), key=lambda job: job.ended, default=None
-            )
-            return last.file if last and last.state == DONE else None
 
     # --- The thread that generates ---
 

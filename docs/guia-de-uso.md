@@ -174,6 +174,18 @@ En **Cuándo se ve** se decide si el marcador aparece al comenzar el vídeo (lo 
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto, y el avance sigue a la vista en la barra de abajo; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
 
+### Generar varios sets seguidos
+
+Si el partido tiene varios sets, o varios vídeos, no hace falta esperar a que acabe uno para pedir el siguiente:
+
+1. Pide el primero con **Generar vídeo**.
+2. Sin esperar, abre el otro proyecto, comprueba su vídeo y pulsa **Poner en cola** (es el mismo botón: cambia de nombre mientras hay un vídeo en marcha). Si hay algo que debas saber, como que falta espacio, te lo pregunta ahora, no cuando le llegue el turno.
+3. Aparece **Puesto en cola: va el 2.º**. Repite con los demás.
+
+Se generan uno detrás de otro, en el orden en que los pediste, sin que tengas que hacer nada. Si uno falla, el siguiente empieza igualmente. La barra de abajo dice cómo va el que se genera y cuántos esperan. Cada vídeo sale con el proyecto tal como estaba al ponerlo en cola: si después corriges un punto, no aparecerá en él.
+
+Deja el ordenador encendido y conectado: con la tapa cerrada puede suspenderse. Si cierras el programa, se cancelan el vídeo en marcha y los que esperaban (te lo pregunta antes).
+
 Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.
 
 ### Cuándo usar el peso máximo

@@ -371,7 +371,6 @@ def test_no_copy_is_left(jobs, prepare, fake, package, video, folder, cola):
         jobs.enqueue("anything")
     # What was done is still known: the self-test of the program checks the result after closing.
     assert [job["state"] for job in jobs.queue()["jobs"]] == ["cancelled", "done"]
-    assert jobs.result is None and jobs.status()["state"] == "cancelled"
 
 
 # --- Before each video (1.3) ---
@@ -646,29 +645,3 @@ def test_bridge(api, jobs, fake, package, video, folder):
 def test_bridge_invalid_arguments(api, call, args):
     with pytest.raises(ValueError):
         getattr(api, call)(*args)
-
-
-def test_bridge_until_the_interface_changes(api, jobs, fake, package, video, folder):
-    """`start_video`, `video_status`, `cancel_video()` and `open_result_folder`, as before."""
-    content = base64.b64encode(package).decode()
-    assert api.video_status() == {"state": "idle"}
-    prepared = api.prepare_video("id-1", content, str(video), str(folder), "fast", "Set 1")
-    api.start_video(prepared["id"])
-    # Running at once, even before the thread takes it: the interface stops asking otherwise.
-    assert api.video_status()["state"] == "running"
-    wait(lambda: api.video_status()["phase"] == GENERATING)
-    fake.end("Set 1")
-    wait(lambda: api.video_status()["state"] == "done")
-    assert api.video_status() == {
-        "state": "done", "projectId": "id-1", "name": "Set 1.mp4", "path": str(folder / "Set 1.mp4"),
-        "notices": ["Aviso"],
-    }  # fmt: skip
-    api.open_result_folder()
-    assert api.opened == [folder]
-    prepared = api.prepare_video("id-1", content, str(video), str(folder), "fast", "Set 2")
-    api.start_video(prepared["id"])
-    wait(lambda: fake.started == ["Set 1", "Set 2"])
-    assert api.cancel_video()
-    wait(lambda: api.video_status()["state"] == "cancelled")
-    with pytest.raises(ValueError):
-        api.open_result_folder()

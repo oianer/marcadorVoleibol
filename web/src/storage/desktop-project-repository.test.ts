@@ -43,8 +43,6 @@ beforeEach(() => {
     play_video: async () => null,
     estimate_limit: async () => ({ errors: [], limit: null }),
     prepare_video: async () => ({ id: '1', errors: [], warnings: [] }),
-    start_video: async () => {},
-    video_status: async () => ({ state: 'idle' }),
     enqueue_video: async () => 1,
     video_queue: async () => ({ paused: false, jobs: [] }),
     cancel_video: async () => false,
@@ -52,7 +50,6 @@ beforeEach(() => {
     remove_video: async () => false,
     resume_videos: async () => {},
     open_video_folder: async () => {},
-    open_result_folder: async () => {},
     page_ready: async () => {},
     close_window: async () => {},
   };

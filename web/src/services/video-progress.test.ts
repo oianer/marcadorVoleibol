@@ -1,18 +1,14 @@
 import { expect, it } from 'vitest';
-import type { RunningVideo } from './desktop';
-import { describeProgress, formatRemaining } from './video-progress';
+import { describeProgress, formatRemaining, type Progress } from './video-progress';
 
-const RUNNING: RunningVideo = {
-  state: 'running',
-  projectId: 'a',
-  name: 'a.mp4',
+const RUNNING: Progress = {
   cancelling: false,
   phase: 'Generando el vídeo',
   fraction: 0.409,
   remainingSeconds: 200,
 };
 
-it.each<[Partial<RunningVideo>, string]>([
+it.each<[Partial<Progress>, string]>([
   [{}, 'Generando el vídeo: 40 % · quedan unos 3 min'],
   [{ remainingSeconds: null }, 'Generando el vídeo: 40 %'],
   [{ fraction: null, remainingSeconds: null }, 'Generando el vídeo…'],

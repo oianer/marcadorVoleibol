@@ -90,16 +90,47 @@ def ready(make_package, make_video, folder):
     return make
 
 
+def status(api):
+    """The video being generated, or else the last one finished, as the interface sees it in the queue."""
+    jobs = api.video_queue()["jobs"]
+    job = next((job for job in jobs if job["state"] in ("running", "waiting")), jobs[0] if jobs else None)
+    if job is None:
+        return {"state": "idle"}
+    keys = {
+        "running": ["cancelling", "phase", "fraction", "remainingSeconds"],
+        "waiting": ["cancelling", "phase", "fraction", "remainingSeconds"],
+        "done": ["path", "notices"],
+        "failed": ["error"],
+        "cancelled": [],
+    }[job["state"]]
+    return {"state": "running" if job["state"] == "waiting" else job["state"]} | {
+        key: job[key] for key in ["projectId", "name", *keys]
+    }
+
+
+def cancel(api):
+    """The one running, whichever it is."""
+    running = next((job for job in api.video_queue()["jobs"] if job["state"] == "running"), None)
+    return running is not None and api.cancel_video(running["id"])
+
+
+def open_result_folder(api):
+    done = next((job for job in api.video_queue()["jobs"] if job["state"] == "done"), None)
+    if done is None:
+        raise ValueError("There is no result")
+    api.open_video_folder(done["id"])
+
+
 def start(api, args):
     prepared = api.prepare_video(*args)
     assert prepared["errors"] == []
-    api.start_video(prepared["id"])
+    api.enqueue_video(prepared["id"])
     return prepared
 
 
 def finish(api):
-    wait(lambda: api.video_status()["state"] != "running")
-    return api.video_status()
+    wait(lambda: status(api)["state"] != "running")
+    return status(api)
 
 
 # --- Choosing ---
@@ -144,7 +175,7 @@ def test_file_that_is_not_a_video(api, tmp_path):
 def test_nothing_is_wrong(api, ready, folder, temporary):
     prepared = api.prepare_video(*ready())
     assert prepared["id"] and prepared["warnings"] == []
-    assert api.video_status() == {"state": "idle"}
+    assert status(api) == {"state": "idle"}
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
 
 
@@ -187,16 +218,16 @@ def test_generate(api, ready, folder, temporary, opened):
     }  # fmt: skip
     assert file.name == "Final.mp4"
     assert list(temporary.iterdir()) == []
-    api.open_result_folder()
+    open_result_folder(api)
     assert opened == [folder]
 
 
 def test_progress(api, ready):
     start(api, ready(**LONG))
-    wait(lambda: api.video_status().get("fraction"))
-    status = api.video_status()
-    assert status["phase"] == render_job.GENERATING and status["remainingSeconds"] > 0
-    api.cancel_video()
+    wait(lambda: status(api).get("fraction"))
+    current = status(api)
+    assert current["phase"] == render_job.GENERATING and current["remainingSeconds"] > 0
+    cancel(api)
     finish(api)
 
 
@@ -206,11 +237,11 @@ def test_one_at_a_time(api, ready):
     other = api.prepare_video("id-2", *args[1:])
     # It waits for its turn.
     assert api.enqueue_video(other["id"]) == 2
-    assert api.video_status()["projectId"] == "id-1"
-    assert api.cancel_video()
-    wait(lambda: api.video_status()["projectId"] == "id-2")
-    assert api.video_status()["state"] == "running"
-    api.cancel_video()
+    assert status(api)["projectId"] == "id-1"
+    assert cancel(api)
+    wait(lambda: status(api)["projectId"] == "id-2")
+    assert status(api)["state"] == "running"
+    cancel(api)
     assert finish(api)["state"] == "cancelled"
 
 
@@ -221,7 +252,7 @@ def test_each_preparation_is_used_once(api, ready):
     finish(api)
     for prepared in (old, last):
         with pytest.raises(ValueError):
-            api.start_video(prepared["id"])
+            api.enqueue_video(prepared["id"])
 
 
 @pytest.mark.parametrize("name, expected", [
@@ -248,17 +279,17 @@ def test_cancel(api, ready, folder, temporary):
     other = folder / "otro.txt"
     other.write_text("mío", encoding="utf-8")
     start(api, ready(**LONG))
-    wait(lambda: api.video_status().get("fraction"))
-    api.cancel_video()
+    wait(lambda: status(api).get("fraction"))
+    cancel(api)
     assert finish(api)["state"] == "cancelled"
     assert list(folder.iterdir()) == [other]
     assert list(temporary.iterdir()) == []
     with pytest.raises(ValueError):
-        api.open_result_folder()
+        open_result_folder(api)
 
 
 def test_cancel_without_job(api, ready):
-    assert not api.cancel_video()
+    assert not cancel(api)
     start(api, ready())
     assert finish(api)["state"] == "done"
 
@@ -401,11 +432,11 @@ def test_generate_slow_and_smaller(api, ready, folder, temporary):
     args = ready(seconds=2, size="1920x1080")
     prepared = api.prepare_video(*args, 2 * MB, "slow", 720)
     assert prepared["limit"]["shortSide"] == 720 and prepared["limit"]["width"] == 1280
-    api.start_video(prepared["id"])
+    api.enqueue_video(prepared["id"])
     phases = set()
-    wait(lambda: phases.add(api.video_status().get("phase")) or api.video_status()["state"] != "running")
-    status = api.video_status()
-    assert status["state"] == "done", status
+    wait(lambda: phases.add(status(api).get("phase")) or status(api)["state"] != "running")
+    last = status(api)
+    assert last["state"] == "done", last
     assert render_job.ANALYZING in phases
-    assert (folder / status["name"]).stat().st_size <= 2 * MB
+    assert (folder / last["name"]).stat().st_size <= 2 * MB
     assert list(temporary.iterdir()) == []
