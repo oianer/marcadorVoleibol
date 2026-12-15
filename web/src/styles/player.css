@@ -262,6 +262,12 @@
   white-space: nowrap;
 }
 
+.player .player-float .timeout {
+  border: 2px solid var(--team);
+  background: color-mix(in srgb, var(--team) 22%, transparent);
+  color: var(--text-primary);
+}
+
 .player .player-float .button--filled {
   background: var(--accent);
   color: var(--accent-contrast);

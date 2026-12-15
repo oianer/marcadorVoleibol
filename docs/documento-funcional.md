@@ -477,7 +477,7 @@ Al pie flota una barra con lo básico para anotar sin salir:
 | Elemento | Función |
 |---|---|
 | **Punto** de cada equipo, con su color | Como en la consola. Sin set en juego, el primer punto lo empieza |
-| **Tiempo muerto** de cada equipo, junto a su punto | Como en la consola |
+| **Tiempo muerto** de cada equipo, junto a su punto y con el borde y el fondo de su color | Como en la consola |
 | **Deshacer** | Quita el último cambio |
 | **Cambiar saque** | Corrige quién saca |
 | **Finalizar set** | Solo cuando el set está ganado y sin cerrar |

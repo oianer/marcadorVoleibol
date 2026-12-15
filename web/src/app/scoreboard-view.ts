@@ -141,7 +141,7 @@ export function createScoreboardView(
 
   // Los mismos, en la barra flotante del vídeo ampliado.
   const floatPoints = { A: floatPoint('A'), B: floatPoint('B') };
-  const floatTimeouts = { A: button('', askTimeout('A')), B: button('', askTimeout('B')) };
+  const floatTimeouts = { A: floatTimeout('A'), B: floatTimeout('B') };
   const floatUndoLabel = element('span');
   const floatUndo = button('', moveInHistory(() => store.undo()));
   floatUndo.append(undoIcon(), floatUndoLabel);
@@ -161,6 +161,13 @@ export function createScoreboardView(
     ),
     floatingProblem,
   );
+
+  /** Sin el nombre del equipo a la vista, su color dice de quién es. */
+  function floatTimeout(team: TeamId) {
+    const timeout = button('', askTimeout(team), 'button--tinted timeout');
+    timeout.style.setProperty('--team', teams[team].colors.primary);
+    return timeout;
+  }
 
   function floatPoint(team: TeamId) {
     const { colors } = teams[team];
