@@ -3,7 +3,7 @@
 // guardar, también eventos por completar.
 import { defaultSetRules } from '../domain/create-project';
 import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
-import type { LiveTeam } from '../domain/live-match';
+import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
 import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from '../domain/package-format';
 import {
   FONT_FAMILIES,
@@ -56,14 +56,19 @@ export function parseScoreboardFile(value: unknown, activeDesignId: string): Sco
  * con nombre y color, reglas y cronología con la hora real, sin tiempos de vídeo.
  */
 export function parseCloudMatch(value: unknown): CloudMatch {
-  const { rules, ...match } = cloudMatch(value, 'partido');
+  const { rules, pauses, ...match } = cloudMatch(value, 'partido');
   if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
   if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
   // Los partidos guardados antes de poder cambiar las reglas no las traen: las de su formato (D2).
   if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== ruleCount(match.bestOf))) {
     throw invalid('partido → rules');
   }
-  return { ...match, rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) } };
+  return {
+    ...match,
+    rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
+    // Los partidos anteriores no las traen: sin ellas se leen igual que hoy (P2).
+    ...(pauses && { pauses }),
+  };
 }
 
 // --- Piezas ---
@@ -308,7 +313,12 @@ const projectFile = object<ProjectFile>({
 /** Más de lo que cabe en un marcador; evita guardar textos enormes en la nube. */
 const MAX_LIVE_NAME_LENGTH = 100;
 
-const cloudMatch = object<Omit<CloudMatch, 'rules'> & { readonly rules: MatchRules | undefined }>({
+const cloudMatch = object<
+  Omit<CloudMatch, 'rules' | 'pauses'> & {
+    readonly rules: MatchRules | undefined;
+    readonly pauses: LivePauses | undefined;
+  }
+>({
   createdAt: timestamp,
   updatedAt: timestamp,
   teams: perTeam(
@@ -319,6 +329,13 @@ const cloudMatch = object<Omit<CloudMatch, 'rules'> & { readonly rules: MatchRul
   ),
   bestOf,
   rules: optional<MatchRules | undefined>(matchRules, undefined),
+  pauses: optional<LivePauses | undefined>(
+    object<LivePauses>({
+      timeoutMs: integer(PAUSE_LIMITS.timeoutMs.min, PAUSE_LIMITS.timeoutMs.max),
+      setBreakMs: integer(PAUSE_LIMITS.setBreakMs.min, PAUSE_LIMITS.setBreakMs.max),
+    }),
+    undefined,
+  ),
   firstServe: teamId,
   events: listById(event),
   revision: integer(0),

@@ -264,6 +264,44 @@ describe('reglas', () => {
   });
 });
 
+describe('pausas', () => {
+  const withPauses = (timeoutMs: number, setBreakMs: number): LiveMatch => ({
+    ...newMatch(),
+    pauses: { timeoutMs, setBreakMs },
+  });
+
+  it('guarda las pausas cambiadas y las devuelve al tomar el control', async () => {
+    const match = withPauses(60_000, 300_000);
+    const code = await created(match, newEditKey());
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.pauses).toEqual({ timeoutMs: 60_000, setBreakMs: 300_000 });
+  });
+
+  it('un partido sin pausas se guarda y se lee igual que antes', async () => {
+    const code = await created(newMatch(), newEditKey());
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match).not.toHaveProperty('pauses');
+  });
+
+  it('rechaza pausas fuera de rango o que no son números enteros', async () => {
+    const key = newEditKey();
+    const status = async (pauses: unknown) =>
+      (
+        await api.createMatch(
+          request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: { ...newMatch(), pauses } } }),
+        )
+      ).status;
+    expect(await status({ timeoutMs: 9_999, setBreakMs: 180_000 })).toBe(400);
+    expect(await status({ timeoutMs: 300_001, setBreakMs: 180_000 })).toBe(400);
+    expect(await status({ timeoutMs: 30_000, setBreakMs: 59_999 })).toBe(400);
+    expect(await status({ timeoutMs: 30_000, setBreakMs: 900_001 })).toBe(400);
+    expect(await status({ timeoutMs: 30_000.5, setBreakMs: 180_000 })).toBe(400);
+    expect(await status({ timeoutMs: 30_000 })).toBe(400);
+    expect(await status('30')).toBe(400);
+    expect(store.entries.size).toBe(0);
+  });
+});
+
 describe('enviar', () => {
   it('guarda el registro y renueva la caducidad de 30 días en cada envío', async () => {
     let match = newMatch();

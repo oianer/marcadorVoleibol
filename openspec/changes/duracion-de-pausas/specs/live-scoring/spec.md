@@ -36,7 +36,11 @@ Los ajustes del partido MUST incluir un apartado plegado «Pausas», cerrado al 
 
 #### Scenario: Valor no válido
 - **WHEN** se pone el tiempo muerto a 5 segundos o el descanso a 0 minutos y se guarda
-- **THEN** se explica qué valor no es válido y no se guarda nada
+- **THEN** se explica qué valor no es válido y no se guarda nada, y «Pausas» se abre si estaba cerrado
+
+#### Scenario: Sets plegado
+- **WHEN** se abren los ajustes de un partido
+- **THEN** «Sets» también está plegado, para que «Pausas» no quede fuera de la vista, y se abre si tiene un valor no válido al guardar
 
 #### Scenario: Tomar el control
 - **WHEN** el partido tiene descansos de 5 minutos y otro dispositivo toma el control
