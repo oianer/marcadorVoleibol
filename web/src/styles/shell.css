@@ -190,8 +190,21 @@ main[data-section='design'] {
   flex: 0 1 auto;
 }
 
+/* Es un botón que abre el panel de la cola, con el aspecto del resto de la barra. */
 .status-bar__video {
-  flex: 1 1 0;
+  flex: 0 1 auto;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.status-bar__video:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .status-bar--warning {

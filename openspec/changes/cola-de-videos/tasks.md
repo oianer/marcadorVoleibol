@@ -24,13 +24,13 @@ Cada grupo es una incidencia y un PR, y depende del anterior. El grupo 2 depende
 
 ## 3. [SONNET] Panel «Trabajos pendientes»
 
-- [ ] 3.1 Componente del panel: apartados «En marcha» (fase, porcentaje y tiempo restante), «En cola» (en orden) y «Terminados» (terminado, fallido con motivo o cancelado); nombre del vídeo y del proyecto, y peso máximo con su modo si lo tiene (C8). Pruebas de lo que muestra en cada estado
-- [ ] 3.2 Acciones: «Cancelar» en el que está en marcha, con confirmación; «Subir», «Bajar» y «Quitar de la cola» en los que esperan, sin «Subir» en el primero ni «Bajar» en el último y con el foco en el trabajo movido; «Abrir carpeta» y «Quitar» en los terminados; «Quitar los terminados»
-- [ ] 3.3 Accesos: la barra de estado y «Vídeo» («Ver la cola») abren el panel; en la portada, una línea con los vídeos en cola que lo abre; nada si no hay trabajos
-- [ ] 3.4 Accesibilidad: foco al abrir y al cerrar, región viva solo para cambios de estado (no para el porcentaje), teclado; claro y oscuro, vertical y horizontal
-- [ ] 3.5 Verificar en el `.exe` de desarrollo con tres trabajos: cambiar el orden de los que esperan y ver que se generan así, cancelar el que está en marcha, quitar uno mientras espera y abrir la carpeta del que termina
-- [ ] 3.6 Documentación: el panel en `documento-funcional.md` y `guia-de-uso.md`; capturas nuevas del panel con trabajos en los tres apartados
-- [ ] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.1 Componente del panel: apartados «En marcha» (fase, porcentaje y tiempo restante), «En cola» (en orden) y «Terminados» (terminado, fallido con motivo o cancelado); nombre del vídeo y del proyecto, y peso máximo con su modo si lo tiene (C8). Pruebas de lo que muestra en cada estado
+- [x] 3.2 Acciones: «Cancelar» en el que está en marcha, con confirmación; «Subir», «Bajar» y «Quitar de la cola» en los que esperan, sin «Subir» en el primero ni «Bajar» en el último y con el foco en el trabajo movido; «Abrir carpeta» y «Quitar» en los terminados; «Quitar los terminados»
+- [x] 3.3 Accesos: la barra de estado y «Vídeo» («Ver la cola») abren el panel; en la portada, una línea con los vídeos en cola que lo abre; nada si no hay trabajos
+- [x] 3.4 Accesibilidad: foco al abrir y al cerrar, región viva solo para cambios de estado (no para el porcentaje), teclado; claro y oscuro, vertical y horizontal
+- [x] 3.5 Verificar en el `.exe` de desarrollo con tres trabajos: cambiar el orden de los que esperan y ver que se generan así, cancelar el que está en marcha, quitar uno mientras espera y abrir la carpeta del que termina
+- [x] 3.6 Documentación: el panel en `documento-funcional.md` y `guia-de-uso.md`; capturas nuevas del panel con trabajos en los tres apartados
+- [x] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 4. [OPUS] Cerrar y reanudar la cola
 

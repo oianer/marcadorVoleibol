@@ -2,6 +2,7 @@ import { APP_VERSION, versionLabel } from '../domain/app-info';
 import type { Desktop } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
 import { describeQueue, runningJob, type VideoQueueWatcher } from '../services/video-queue';
+import { openQueuePanel } from './queue-panel';
 import { element } from './element';
 
 /**
@@ -25,8 +26,14 @@ export function createStatusBar(
     saveText,
     failure,
   );
-  // Sin región viva: el porcentaje cambia cada segundo y ya lo anuncia «Vídeo».
-  const video = element('span', { className: 'status-bar__item status-bar__video numeric', hidden: true });
+  // Sin región viva: el porcentaje cambia cada segundo y ya lo anuncia «Vídeo». Abre el panel de la cola.
+  const video = element('button', {
+    type: 'button',
+    className: 'status-bar__item status-bar__video numeric',
+    title: 'Ver la cola',
+    hidden: true,
+  });
+  video.setAttribute('aria-haspopup', 'dialog');
   const version = element('span', { className: 'status-bar__item' }, versionLabel(APP_VERSION, undefined));
   const bar = element(
     'footer',
@@ -65,7 +72,8 @@ export function createStatusBar(
       (error) => console.error('No se ha podido leer la versión', error),
     );
   }
-  if (queue) {
+  if (queue && desktop) {
+    video.addEventListener('click', () => openQueuePanel(desktop, queue));
     followVideo(queue, (text) => {
       video.hidden = text === '';
       video.textContent = text;

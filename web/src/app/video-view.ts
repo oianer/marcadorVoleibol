@@ -1,4 +1,5 @@
 import { choiceDialog } from '../components/choice-dialog';
+import { openQueuePanel } from '../components/queue-panel';
 import { element } from '../components/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
@@ -206,6 +207,10 @@ function createGenerator(
   const generate = button('Generar vídeo', 'button--filled');
   const cancel = button('Cancelar', 'button--destructive');
   const openFolder = button('Abrir carpeta');
+  const viewQueue = button('Ver la cola');
+  viewQueue.hidden = true;
+  viewQueue.setAttribute('aria-haspopup', 'dialog');
+  viewQueue.addEventListener('click', () => openQueuePanel(desktop, queue));
   /** El trabajo cuya carpeta abre «Abrir carpeta». */
   let finishedJob: VideoJob | null = null;
   result.append(progressText, progressBar, outcome, notices);
@@ -382,6 +387,8 @@ function createGenerator(
     result.hidden = runningJob(jobs) === undefined && !preparing && !ended;
     showItems(notices, ended?.state === 'done' ? ended.notices : []);
     openFolder.hidden = ended?.state !== 'done';
+    // Mientras haya algún trabajo, de cualquier proyecto.
+    viewQueue.hidden = jobs.jobs.length === 0;
   };
 
   const render = () => {
@@ -541,7 +548,7 @@ function createGenerator(
       result,
       error,
       queued,
-      element('div', { className: 'actions' }, generate, cancel, openFolder),
+      element('div', { className: 'actions' }, generate, cancel, openFolder, viewQueue),
     ),
   );
 }

@@ -4,6 +4,7 @@ import { element } from '../components/element';
 import { disclosureGroup } from '../components/disclosure';
 import { createImportForm, importAsProject } from '../components/import-form';
 import { createLiveImportForm, importAsProjects } from '../components/live-import-form';
+import { openQueuePanel } from '../components/queue-panel';
 import { createVersionLine } from '../components/version-line';
 import { createProject, UNTITLED_NAME } from '../domain/create-project';
 import { PUBLISHED_WEB_URL } from '../domain/app-info';
@@ -14,13 +15,14 @@ import { LiveCloudClient } from '../services/live-cloud-client';
 import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
+import { describeHomeQueue } from './queue-panel-text';
 import { projectHash } from './routes';
 
 /** Partidos ya disputados: crear un proyecto, importarlo o abrir uno guardado. Portada del ejecutable. */
 export function createDisputedView(
   store: ProjectStore,
   signal: AbortSignal,
-  { desktop, videos }: AppContext,
+  { desktop, videos, queue }: AppContext,
 ): HTMLElement {
   const list = element('section', { ariaLabel: 'Proyectos guardados' });
   const status = element('p', { className: 'error', role: 'alert' });
@@ -121,6 +123,20 @@ export function createDisputedView(
     location.hash = projectHash(project.id);
   });
 
+  // Los vídeos que se generan o esperan, o ya terminados; nada si no hay trabajos.
+  const videoQueue = element('button', { type: 'button', className: 'button button--tinted', hidden: true });
+  if (desktop && queue) {
+    videoQueue.addEventListener('click', () => openQueuePanel(desktop, queue));
+    signal.addEventListener(
+      'abort',
+      queue.subscribe((next) => {
+        const text = describeHomeQueue(next);
+        videoQueue.hidden = text === '';
+        if (videoQueue.textContent !== text) videoQueue.textContent = text;
+      }),
+    );
+  }
+
   const disclosure = disclosureGroup();
   const imports = disclosure('Importar proyecto', [
     createImportForm('Importar un proyecto (archivo ZIP)', importAsProject(store, signal)),
@@ -141,7 +157,7 @@ export function createDisputedView(
   return element(
     'div',
     { className: 'disputed-view' },
-    element('div', { className: 'menu' }, create, ...imports.nodes, ...existing.nodes),
+    element('div', { className: 'menu' }, create, videoQueue, ...imports.nodes, ...existing.nodes),
     createVersionLine(desktop),
   );
 }
