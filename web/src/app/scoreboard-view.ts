@@ -13,7 +13,6 @@ import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import {
   hasTimeoutsLeft,
   isValidScore,
-  nextSetNumber,
   proposeSet,
   validateSetStart,
   type SetStart,
@@ -344,8 +343,10 @@ export function createScoreboardView(
 
   // --- Estado del partido ---
 
-  const howToContinue = ({ matchWinner, setWinner, closed }: MatchState): string => {
-    if (matchWinner) return `El partido ha terminado: gana ${teams[matchWinner].name}.`;
+  const howToContinue = ({ finished, matchWinner, setWinner, closed }: MatchState): string => {
+    if (finished) {
+      return matchWinner ? `El partido ha terminado: gana ${teams[matchWinner].name}.` : 'El partido ha terminado en empate.';
+    }
     if (setWinner && !closed) {
       return 'El set está ganado: finalízalo, o suma un punto para empezar el siguiente.';
     }
@@ -361,10 +362,9 @@ export function createScoreboardView(
     shown = project;
 
     const current = state();
-    const { set, inPlay, setWinner, setsWon, matchWinner, closed } = current;
+    const { set, inPlay, setWinner, setsWon, closed, finished, nextSet } = current;
     const { score, timeouts, maxTimeouts } = scoreboardState(project, current);
-    const setNumber = nextSetNumber(setsWon, project.rules.bestOf);
-    const next = inPlay || matchWinner || !setNumber ? null : proposeSet(project, setNumber);
+    const next = inPlay || finished || !nextSet ? null : proposeSet(project, nextSet);
 
     heading.textContent = set
       ? `Set ${set.setNumber} · a ${set.rules.targetPoints} puntos, diferencia de ${set.rules.minLead}`

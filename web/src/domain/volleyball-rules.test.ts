@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, defaultSetRules } from './create-project';
+import { initialMatchState } from './match-state';
 import type { BestOf, InitialState, MatchRules, Score, TeamId } from './project';
 import {
   addPoint,
   addSetResult,
   changeServe,
   matchWinner,
-  nextSetNumber,
   previousSetsWon,
   proposeSet,
   setWinner,
@@ -49,7 +49,13 @@ describe('formato de partido', () => {
     [5, s(2, 3), 'B', null],
   ] as const)('al mejor de %i con sets %o: gana %s, siguiente set %s', (bestOf, sets, winner, next) => {
     expect(matchWinner(sets, bestOf)).toBe(winner);
-    expect(nextSetNumber(sets, bestOf)).toBe(next);
+    const setNumber = sets.A + sets.B + 1;
+    const state = initialMatchState({
+      rules: match(bestOf),
+      initialState: initial({ setNumber, previousSets: won(sets.A, sets.B) }),
+      events: [],
+    });
+    expect(state.nextSet).toBe(next);
   });
 });
 
@@ -136,8 +142,8 @@ describe('final de set', () => {
   });
 
   it('solo un set ganado aumenta el contador, y el del ganador', () => {
-    expect(addSetResult(s(1, 0), s(23, 25), STANDARD)).toEqual(s(1, 1));
-    expect(addSetResult(s(1, 0), s(24, 25), STANDARD)).toEqual(s(1, 0));
+    expect(addSetResult(s(1, 0), setWinner(s(23, 25), STANDARD))).toEqual(s(1, 1));
+    expect(addSetResult(s(1, 0), setWinner(s(24, 25), STANDARD))).toEqual(s(1, 0));
   });
 });
 

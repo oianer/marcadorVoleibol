@@ -9,7 +9,7 @@ import {
 import { shownScreens } from '../domain/presentation';
 import {
   LOGO_FILES,
-  SCHEMA_VERSION,
+  packageVersion,
   type ProjectFile,
   type ScoreboardFile,
   type TeamFile,
@@ -51,7 +51,7 @@ export async function packageFiles(
   const design = activeDesign(project);
   const scoreboard: ScoreboardFile = { designs: project.designs };
   const versionFile: VersionFile = {
-    schema_version: SCHEMA_VERSION,
+    schema_version: packageVersion(project),
     application: APP_NAME,
     version,
     createdAt: now.toISOString(),

@@ -265,3 +265,46 @@ export function lastSetProject(): Project {
 function uuid(number: number): string {
   return `00000000-0000-4000-8000-${number.toString(16).padStart(12, '0')}`;
 }
+
+/**
+ * Amistoso (versión 4 del paquete): empieza en el set 3 tras uno ganado y otro empatado, el set 3 se
+ * corta 15-19 y el partido termina 1-1, en empate, en el mismo momento.
+ */
+export function friendlyProject(): Project {
+  const sample = sampleProject();
+  const common = (id: number, videoTimeMs: number) => ({ id: uuid(id), videoTimeMs, recordedAt: RECORDED_AT });
+  const base = createDesign('Amistoso');
+  const design = { ...base, id: uuid(0xd4), visible: { ...base.visible, previousSets: true } };
+  return {
+    ...sample,
+    id: uuid(0xa3),
+    match: { ...sample.match, name: 'Amistoso' },
+    rules: { bestOf: 'friendly', sets: [{ targetPoints: 25, minLead: 2, maxTimeouts: 2 }] },
+    initialState: {
+      ...sample.initialState,
+      setNumber: 3,
+      previousSets: { kind: 'results', results: [{ A: 25, B: 20 }, { A: 20, B: 20 }] },
+    },
+    events: [
+      {
+        ...common(0xe1, 2000),
+        type: 'set_start',
+        payload: {
+          setNumber: 3,
+          score: { A: 15, B: 18 },
+          serving: 'B',
+          timeouts: { A: 0, B: 0 },
+          targetPoints: 25,
+          minLead: 2,
+          maxTimeouts: 2,
+        },
+      },
+      { ...common(0xe2, 6000), type: 'point', team: 'B', payload: {} },
+      { ...common(0xe3, 10_000), type: 'set_end', payload: {} },
+      { ...common(0xe4, 10_000), type: 'match_end', payload: {} },
+    ],
+    overlay: { start: 'first_set_start', endMs: null },
+    designs: [design],
+    activeDesignId: design.id,
+  };
+}

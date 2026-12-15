@@ -34,8 +34,16 @@ export const correction = (A: number, B: number) =>
   build({ type: 'score_correction', videoTimeMs: 0, payload: { score: s(A, B) } });
 export const setEnd = (videoTimeMs: Time = 0) =>
   build({ type: 'set_end', videoTimeMs, payload: {} });
+export const matchEnd = (videoTimeMs: Time = 0) =>
+  build({ type: 'match_end', videoTimeMs, payload: {} });
 /** Un punto por letra. */
 export const points = (teams: string) => [...teams].map((team) => point(team as TeamId));
+
+/** Amistoso con la regla común por defecto y esos eventos tal cual. */
+export const friendlyLogOf = (events: readonly MatchEvent[], initial: Partial<InitialState> = {}): MatchLog => ({
+  ...logOf(events, initial),
+  rules: { bestOf: 'friendly', sets: defaultSetRules('friendly') },
+});
 
 /** Registro con esos eventos tal cual. */
 export const logOf = (events: readonly MatchEvent[], initial: Partial<InitialState> = {}): MatchLog => ({

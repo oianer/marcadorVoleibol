@@ -14,13 +14,14 @@ export interface LiveSummary {
   /** Del set en juego o del último. */
   readonly score: Score;
   readonly setsWon: Score;
-  /** Sets terminados, en orden. */
+  /** Sets terminados, en orden; sin ganador, los empatados de un amistoso. */
   readonly sets: readonly SetResult[];
   /** Pedidos en el set, sin contar los que superan el límite. */
   readonly timeouts: Score;
   /** Permitidos en el set. Falta en los resúmenes guardados antes: entonces eran 2. */
   readonly maxTimeouts?: number;
   readonly serving: TeamId;
+  /** `null` mientras se juega y, con el partido terminado, si acaba en empate (D4). */
   readonly winner: TeamId | null;
   /** Hora de la última modificación. */
   readonly updatedAt: Timestamp;
@@ -62,13 +63,15 @@ export function isLiveSummary(value: unknown): value is LiveSummary {
     isRecord(value.teams) &&
     isTeam(value.teams.A) &&
     isTeam(value.teams.B) &&
-    (value.bestOf === 3 || value.bestOf === 5) &&
+    (value.bestOf === 3 || value.bestOf === 5 || value.bestOf === 'friendly') &&
     ['playing', 'set_won', 'between_sets', 'finished'].includes(value.phase as string) &&
     Number.isInteger(value.setNumber) &&
     isScore(value.score) &&
     isScore(value.setsWon) &&
     Array.isArray(value.sets) &&
-    value.sets.every((set) => isRecord(set) && isScore(set.score) && isTeamId(set.winner)) &&
+    value.sets.every(
+      (set) => isRecord(set) && isScore(set.score) && (set.winner === null || isTeamId(set.winner)),
+    ) &&
     isScore(value.timeouts) &&
     (value.maxTimeouts === undefined || Number.isInteger(value.maxTimeouts)) &&
     isTeamId(value.serving) &&

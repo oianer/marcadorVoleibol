@@ -105,6 +105,7 @@ function swapEvent(event: MatchEvent): MatchEvent {
     case 'score_correction':
       return { ...event, payload: { score: swap(event.payload.score) } };
     case 'set_end':
+    case 'match_end':
       return event;
   }
 }

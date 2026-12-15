@@ -8,7 +8,9 @@ import {
 } from '../domain/live-cloud';
 import {
   changeRules,
+  closeSet,
   createLiveMatch,
+  endMatch,
   markSent,
   scorePoint,
   toggleSwap,
@@ -102,6 +104,26 @@ describe('credenciales', () => {
     const key = newEditKey();
     expect(key).toMatch(/^[\w-]{22}$/);
     expect(newEditKey()).not.toBe(key);
+  });
+});
+
+describe('amistoso', () => {
+  it('acepta el formato, el set empatado y el fin del partido, y lo publica en empate', async () => {
+    let match = createLiveMatch({ ...newMatch(), bestOf: 'friendly', firstServe: 'A' });
+    match = endMatch(closeSet(scorePoint(scorePoint(match, 'A'), 'B')));
+    const key = newEditKey();
+    const code = await created(match, key);
+    const read = (await (await summary(code)).json()) as LiveSummary;
+    expect(read).toMatchObject({ bestOf: 'friendly', phase: 'finished', winner: null });
+    expect(read.sets).toEqual([{ score: { A: 1, B: 1 }, winner: null }]);
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.events.at(-1)?.type).toBe('match_end');
+  });
+
+  it('rechaza un amistoso con más de una regla', async () => {
+    const match = createLiveMatch({ ...newMatch(), bestOf: 'friendly', firstServe: 'A' });
+    const response = await create({ ...match, rules: { ...match.rules, sets: [...match.rules.sets, ...match.rules.sets] } }, newEditKey());
+    expect(response.status).toBe(400);
   });
 });
 

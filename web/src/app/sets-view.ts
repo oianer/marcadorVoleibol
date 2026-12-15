@@ -85,7 +85,9 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     previousSets.kind,
   );
   // Una fila por set, con los puntos de los dos equipos juntos.
-  const results = Array.from({ length: bestOf - 1 }, (_, index) => {
+  // Las filas del amistoso, con su texto, llegan con la pantalla del grupo 2 de partido-amistoso.
+  const previousCount = bestOf === 'friendly' ? initialState.setNumber - 1 : bestOf - 1;
+  const results = Array.from({ length: previousCount }, (_, index) => {
     const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
     return scorePair(`Set ${index + 1}`, `results.${index}`, score);
   });

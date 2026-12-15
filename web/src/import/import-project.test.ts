@@ -129,7 +129,7 @@ describe('readPackage', () => {
 
   it('versión futura, aunque el resto sea irreconocible', async () => {
     const file = await packWith({
-      'metadata/version.json': '{"schema_version": 4}',
+      'metadata/version.json': '{"schema_version": 5}',
       'project.json': null,
     });
     expect(await errorOf(file)).toContain('aplicación más reciente');

@@ -33,7 +33,7 @@ import { currentState } from '../domain/match-state';
 import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/project';
 import { hasTimeProblem } from '../domain/timeline';
 import { formatTime, parseOffset } from '../domain/video-time';
-import { nextSetNumber, proposeSet } from '../domain/volleyball-rules';
+import { proposeSet } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import type { ProjectRoute } from './routes';
@@ -422,8 +422,9 @@ export function createTimelineView(
 /** Valores propuestos para cada tipo de evento al insertarlo en `index`. */
 function draftsAt(project: Project, index: number): NewEvent[] {
   const log = { ...project, events: project.events.slice(0, index) };
-  const { set, setsWon } = currentState(log);
-  const setNumber = nextSetNumber(setsWon, project.rules.bestOf) ?? project.rules.bestOf;
+  const { set, nextSet, setsPlayedBefore } = currentState(log);
+  const { bestOf } = project.rules;
+  const setNumber = nextSet ?? (bestOf === 'friendly' ? setsPlayedBefore + 2 : bestOf);
   const videoTimeMs = null;
   return [
     { type: 'point', team: 'A', videoTimeMs, payload: {} },

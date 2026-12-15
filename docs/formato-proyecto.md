@@ -1,6 +1,6 @@
 # Formato del proyecto
 
-Versión de esquema: **3**. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
+Versión de esquema: **4**, que solo usan los amistosos: lo demás se escribe con la **3**, porque su contenido es el mismo, y así lo siguen abriendo las versiones anteriores de la aplicación. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
 
 ## Convenciones
 
@@ -23,7 +23,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `createdAt`, `updatedAt` | Creación y última modificación |
 | `match` | Nombre (obligatorio), fecha, competición, categoría, hora (`time`, `HH:MM`), lugar (`venue`), una línea libre para la portada (`note`) y `videoDurationMs` o `null` |
 | `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores, escudo o `null` y alineación (`players`) |
-| `rules` | `bestOf` (3 o 5) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set |
+| `rules` | `bestOf` (3, 5 o `friendly`, amistoso) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set; en un amistoso, una sola regla, común a todos |
 | `initialState` | Desde dónde empieza el proyecto |
 | `events` | Lista ordenada de eventos |
 | `overlay` | Cuándo aparece el marcador (`start`: `video_start` o `first_set_start`) y cuándo desaparece (`endMs`; `null`, al final) |
@@ -62,7 +62,8 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 | `timeout` | Quien lo pide | `{}` | Suma un tiempo muerto, si hay un set en juego y al equipo le quedan; si no, no tiene efecto |
 | `serve_change` | Quien pasa a sacar | `{}` | Cambia el saque |
 | `score_correction` | — | `score` | Fija el marcador, en valor absoluto |
-| `set_end` | — | `{}` | Cierra el set. El ganador se deduce; si el set no está ganado, no tiene efecto |
+| `set_end` | — | `{}` | Cierra el set. El ganador se deduce; si el set no está ganado, no tiene efecto. En un amistoso cierra el set con cualquier marcador salvo 0-0: lo gana quien va por delante y, con empate, nadie, pero cuenta como jugado |
+| `match_end` | — | `{}` | Solo en un amistoso y entre sets: termina el partido. Lo gana quien tiene más sets; con los mismos, empate. En otro formato o con un set en juego no tiene efecto |
 
 ```json
 {
@@ -135,14 +136,15 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ### Al importar en la web
 
-- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada.
+- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; de la 3 a la 4 no cambia nada.
 - La web publicada se quedó en la versión 2: no abre paquetes de la 3.
+- Un amistoso exportado (versión 4) no lo abre una aplicación anterior: avisa de que hace falta una más reciente.
 - Solo se leen los archivos de origen y los escudos, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
 - Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál.
 
 ### Al generar el vídeo
 
-- Solo se admite la versión de esquema conocida. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Solo se admiten las versiones 3 y 4: el renderer lee la línea de tiempo y no necesita entender el amistoso. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
 - Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1024 píxeles de lado. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 
@@ -156,6 +158,7 @@ Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web c
 | `match-v1.zip` | El anterior, exportado con el esquema 1, para probar la migración |
 | `incomplete.zip` | No apto: un tiempo pendiente, uno negativo y uno desordenado; sin escudos |
 | `last-set.zip` | Apto para vídeo: el último set, con tiempos muertos, sets anteriores, fin del partido y el marcador apilado y arrastrado |
+| `friendly.zip` | Amistoso, con la versión 4: empieza en el set 3 tras uno ganado y otro empatado, el set 3 se corta 15-19 y el partido termina en empate en ese mismo momento, con el letrero en los colores generales |
 | `presentation.zip` | `match.zip` con todos los datos de la portada, alineaciones de 14 y 3 deportistas con líberos, y portada y alineación de 3 y 4 s |
 | `match-web.zip` | Exportado por la web publicada, con el esquema 2; no se regenera |
 | `placement.json` | Casos de colocación del marcador |

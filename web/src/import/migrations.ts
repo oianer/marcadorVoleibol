@@ -12,7 +12,7 @@ export interface RawPackage {
 export type Migration = (raw: RawPackage) => RawPackage;
 
 /** La primera lleva de la versión 1 a la 2, y así sucesivamente. */
-const MIGRATIONS: readonly Migration[] = [toVersion2, toVersion3];
+const MIGRATIONS: readonly Migration[] = [toVersion2, toVersion3, toVersion4];
 
 export function migrate(
   raw: RawPackage,
@@ -93,6 +93,11 @@ function toVersion3({ project, scoreboard }: RawPackage): RawPackage {
     })),
     scoreboard,
   };
+}
+
+/** El amistoso y el fin del partido son nuevos: lo de la versión 3 vale tal cual (D6). */
+function toVersion4(raw: RawPackage): RawPackage {
+  return raw;
 }
 
 /** En un vídeo 16:9. Los márgenes se limitaban al 45 % de su lado. */
