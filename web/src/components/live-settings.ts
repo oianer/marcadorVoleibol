@@ -1,7 +1,11 @@
 // Diálogos de la pantalla de anotar (D8): renombrar un equipo y los ajustes del partido.
 import {
   canChangeBestOf,
+  DEFAULT_PAUSES,
   DEFAULT_TEAM_NAMES,
+  matchPauses,
+  PAUSE_LIMITS,
+  pausesProblem,
   rulesForBestOf,
   rulesOvershoot,
   viewLiveMatch,
@@ -169,6 +173,49 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
   });
 
+  // «Pausas», plegado: lo habitual es no tocarlo (P4). El modelo guarda milisegundos.
+  const pausesNow = matchPauses(match);
+  const timeoutInput = numberInput(
+    pausesNow.timeoutMs / 1000,
+    PAUSE_LIMITS.timeoutMs.min / 1000,
+    PAUSE_LIMITS.timeoutMs.max / 1000,
+  );
+  const setBreakInput = numberInput(
+    Math.round(pausesNow.setBreakMs / 60_000),
+    PAUSE_LIMITS.setBreakMs.min / 60_000,
+    PAUSE_LIMITS.setBreakMs.max / 60_000,
+  );
+  timeoutInput.ariaLabel = 'Tiempo muerto, en segundos';
+  setBreakInput.ariaLabel = 'Descanso entre sets, en minutos';
+  const pauseRow = (label: string, input: HTMLInputElement, unit: string) =>
+    element(
+      'label',
+      { className: 'ios-row ios-row--field ios-row--short' },
+      element('span', { className: 'ios-row__label' }, label),
+      input,
+      element('span', { className: 'live-settings__unit', ariaHidden: 'true' }, unit),
+    );
+  const pauses = element(
+    'details',
+    { className: 'ios-group live-settings__pauses' },
+    element('summary', { className: 'ios-group__title' }, 'Pausas'),
+    element(
+      'div',
+      { className: 'ios-list' },
+      pauseRow('Tiempo muerto', timeoutInput, 's'),
+      pauseRow('Descanso', setBreakInput, 'min'),
+    ),
+  );
+  /** Segundos y minutos enteros; lo que no lo es (vacío, 3,5) sale como `NaN` y no pasa la validación. */
+  const wholeNumber = (input: HTMLInputElement) => {
+    const value = readNumber(input);
+    return Number.isInteger(value) ? value : NaN;
+  };
+  const readPauses = () => ({
+    timeoutMs: wholeNumber(timeoutInput) * 1000,
+    setBreakMs: wholeNumber(setBreakInput) * 60_000,
+  });
+
   const problem = element('p', { className: 'error', role: 'alert' });
 
   const save = async (): Promise<SettingsResult | null> => {
@@ -176,6 +223,19 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     const reasons = rules.sets.flatMap((set, index) =>
       validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );
+    // Cada campo se marca por separado; el aviso es el del primero que no vale.
+    const pausesValue = readPauses();
+    const valid = DEFAULT_PAUSES;
+    const timeoutWrong = pausesProblem({ ...valid, timeoutMs: pausesValue.timeoutMs }) !== null;
+    const setBreakWrong = pausesProblem({ ...valid, setBreakMs: pausesValue.setBreakMs }) !== null;
+    timeoutInput.ariaInvalid = timeoutWrong ? 'true' : null;
+    setBreakInput.ariaInvalid = setBreakWrong ? 'true' : null;
+    const pausesError = pausesProblem(pausesValue);
+    if (pausesError) {
+      reasons.push(pausesError);
+      // Cerrado, el campo con el error no se vería.
+      pauses.open = true;
+    }
     problem.textContent = reasons[0] ?? '';
     if (reasons.length > 0) return null;
 
@@ -190,7 +250,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
       if (answer === 'cancel') return null;
       overshoot = answer;
     }
-    return { settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules }, overshoot };
+    return { settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue }, overshoot };
   };
 
   return sheet(
@@ -207,6 +267,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
         element('legend', { className: 'ios-group__title' }, 'Sets'),
         setList,
       ),
+      pauses,
       problem,
     ],
     save,

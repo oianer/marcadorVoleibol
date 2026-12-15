@@ -842,6 +842,34 @@ main.live-main {
   text-align: center;
 }
 
+/* «Pausas»: plegado y cerrado al abrir los ajustes; el título hace de botón. */
+.live-settings__pauses > summary {
+  display: flex;
+  cursor: pointer;
+}
+
+.live-settings__pauses > summary::after {
+  content: '▾';
+  content: '▾' / '';
+  margin-left: var(--space-2);
+}
+
+.live-settings__pauses[open] > summary::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.live-settings__unit {
+  flex: none;
+  /* «s» y «min» ocupan lo mismo: los dos campos terminan en el mismo punto. */
+  width: 3.25ch;
+  color: var(--text-secondary);
+}
+
+.live-settings__pauses input {
+  background: var(--bg-surface);
+}
+
 /* Anotar un partido nuevo, centrado en pantallas anchas. */
 .live-start {
   display: grid;

@@ -32,6 +32,12 @@ export interface LiveTeam {
   readonly color: Color;
 }
 
+/** Duración de las cuentas atrás, en milisegundos (P1). */
+export interface LivePauses {
+  readonly timeoutMs: number;
+  readonly setBreakMs: number;
+}
+
 export interface LiveMatch {
   readonly id: string;
   readonly createdAt: Timestamp;
@@ -42,6 +48,8 @@ export interface LiveMatch {
   readonly bestOf: BestOf;
   /** Reglas de cada set; al empezar un set prevalece su `set_start`. */
   readonly rules: MatchRules;
+  /** Duración de las pausas; si falta, las de por defecto. Solo se guarda si se cambia alguna (P1). */
+  readonly pauses?: LivePauses;
   /** Quién saca en el set 1. */
   readonly firstServe: TeamId;
   /** Con `videoTimeMs: null` y la hora real del toque en `recordedAt`. */
@@ -147,7 +155,7 @@ export function defaultLiveRules(bestOf: BestOf): MatchRules {
 
 /** Lo que hace falta para calcular el marcador; `redo`, solo en el dispositivo que anota. */
 export type ScoredMatch = Pick<LiveMatch, 'rules' | 'firstServe' | 'events'> &
-  Partial<Pick<LiveMatch, 'redo'>>;
+  Partial<Pick<LiveMatch, 'redo' | 'pauses'>>;
 
 /** Reglas, estado inicial y eventos, para calcular el marcador con el dominio. */
 export function liveLog(match: ScoredMatch): MatchLog {
@@ -383,11 +391,12 @@ export function rulesForBestOf(match: LiveMatch, rules: MatchRules, bestOf: Best
 export interface LiveSettings {
   readonly teams: PerTeam<LiveTeam>;
   readonly rules: MatchRules;
+  readonly pauses: LivePauses;
 }
 
 /**
- * Aplica los ajustes en un solo cambio (D8): una sola revisión. Nombres y colores no tocan lo que
- * quedaba por rehacer; las reglas, solo si cambian, sí (`changeRules`).
+ * Aplica los ajustes en un solo cambio (D8): una sola revisión. Nombres, colores y pausas no tocan lo
+ * que quedaba por rehacer; las reglas, solo si cambian, sí (`changeRules`).
  */
 export function applySettings(
   match: LiveMatch,
@@ -401,6 +410,7 @@ export function applySettings(
     next = recolorTeam(renameTeam(next, team, name, now), team, color, now);
   }
   if (!sameRules(next.rules, settings.rules)) next = changeRules(next, settings.rules, overshoot, now);
+  next = changePauses(next, settings.pauses, now);
   return next === match ? match : { ...next, revision: match.revision + 1 };
 }
 
@@ -415,21 +425,46 @@ export interface Countdown {
 export const TIMEOUT_MS = 30_000;
 export const SET_BREAK_MS = 180_000;
 
+/** Límites de las pausas, en milisegundos: tiempo muerto de 10 a 300 s y descanso de 1 a 15 min. */
+export const PAUSE_LIMITS = {
+  timeoutMs: { min: 10_000, max: 300_000 },
+  setBreakMs: { min: 60_000, max: 900_000 },
+} as const;
+
+export const DEFAULT_PAUSES: LivePauses = { timeoutMs: TIMEOUT_MS, setBreakMs: SET_BREAK_MS };
+
+/** Las pausas del partido: las suyas o, si no las cambió nunca, las de por defecto (P1). */
+export function matchPauses({ pauses }: Pick<ScoredMatch, 'pauses'>): LivePauses {
+  return pauses ?? DEFAULT_PAUSES;
+}
+
+/** Motivo por el que unas pausas no valen, o `null` si valen. */
+export function pausesProblem({ timeoutMs, setBreakMs }: LivePauses): string | null {
+  const { timeoutMs: timeout, setBreakMs: rest } = PAUSE_LIMITS;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < timeout.min || timeoutMs > timeout.max) {
+    return `El tiempo muerto debe ser un número entero de segundos, de ${timeout.min / 1000} a ${timeout.max / 1000}.`;
+  }
+  if (!Number.isInteger(setBreakMs) || setBreakMs < rest.min || setBreakMs > rest.max) {
+    return `El descanso debe ser un número entero de minutos, de ${rest.min / 60_000} a ${rest.max / 60_000}.`;
+  }
+  return null;
+}
+
 /** El último tiempo muerto, mientras no se haya reanudado el juego. */
-export function timeoutCountdown({ events }: ScoredMatch): (Countdown & { team: TeamId }) | null {
-  const event = [...events].reverse().find(({ type }) => ['timeout', 'point', 'set_end'].includes(type));
+export function timeoutCountdown(match: ScoredMatch): (Countdown & { team: TeamId }) | null {
+  const event = [...match.events].reverse().find(({ type }) => ['timeout', 'point', 'set_end'].includes(type));
   if (event?.type !== 'timeout') return null;
-  return { ...countdown(event, TIMEOUT_MS), team: event.team };
+  return { ...countdown(event, matchPauses(match).timeoutMs), team: event.team };
 }
 
 /** El descanso tras cerrar un set, hasta que empieza el siguiente. No lo hay al acabar el partido. */
 export function setBreakCountdown(match: ScoredMatch): Countdown | null {
   const last = match.events.at(-1);
   if (last?.type !== 'set_end' || viewLiveMatch(match).phase !== 'between_sets') return null;
-  return countdown(last, SET_BREAK_MS);
+  return countdown(last, matchPauses(match).setBreakMs);
 }
 
-/** `mm:ss` de lo que queda, redondeando hacia arriba: empieza en 00:30 y acaba en 00:00. */
+/** `mm:ss` de lo que queda, redondeando hacia arriba: empieza en la duración de la pausa y acaba en 00:00. */
 export function formatCountdown(remainingMs: number): string {
   const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -517,6 +552,18 @@ function withCurrentSetRules(match: LiveMatch, rules: MatchRules): readonly Matc
     const { targetPoints, minLead, maxTimeouts } = setRules(rules, event.payload.setNumber)!;
     return { ...event, payload: { ...event.payload, targetPoints, minLead, maxTimeouts } };
   });
+}
+
+/** Guarda las pausas solo si difieren de las que ya tiene el partido; las de por defecto, no (P1). */
+function changePauses(match: LiveMatch, pauses: LivePauses, now: Date): LiveMatch {
+  const current = matchPauses(match);
+  if (current.timeoutMs === pauses.timeoutMs && current.setBreakMs === pauses.setBreakMs) return match;
+  const isDefault = pauses.timeoutMs === TIMEOUT_MS && pauses.setBreakMs === SET_BREAK_MS;
+  const changed: LiveMatch = { ...match, pauses, updatedAt: now.toISOString() };
+  if (!isDefault) return changed;
+  // Quedan las de por defecto: el partido queda como si nunca se hubieran tocado.
+  delete (changed as { pauses?: LivePauses }).pauses;
+  return changed;
 }
 
 function sameRules(a: MatchRules, b: MatchRules): boolean {

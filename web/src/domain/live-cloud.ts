@@ -11,8 +11,9 @@ import type { LiveSummary } from './live-summary';
 export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud' | 'redo' | 'swapped'>;
 
 export function toCloudMatch(match: LiveMatch): CloudMatch {
-  const { createdAt, updatedAt, teams, bestOf, rules, firstServe, events, revision } = match;
-  return { createdAt, updatedAt, teams, bestOf, rules, firstServe, events, revision };
+  const { createdAt, updatedAt, teams, bestOf, rules, pauses, firstServe, events, revision } = match;
+  // Sin `pauses` si no se han cambiado: el registro queda como antes de poder cambiarlas (P2).
+  return { createdAt, updatedAt, teams, bestOf, rules, ...(pauses && { pauses }), firstServe, events, revision };
 }
 
 // --- Credenciales ---

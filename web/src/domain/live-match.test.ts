@@ -12,6 +12,8 @@ import {
   fromCloudRecord,
   hasUnsentChanges,
   loseControl,
+  matchPauses,
+  pausesProblem,
   markSent,
   recolorTeam,
   redoLast,
@@ -30,6 +32,7 @@ import {
   viewLiveMatch,
   withReadCode,
   type LiveMatch,
+  type LivePauses,
   type NewLiveMatch,
 } from './live-match';
 import { isEditKey, toCloudMatch } from './live-cloud';
@@ -330,6 +333,16 @@ describe('nube y relevo', () => {
     expect(score(scorePoint(match, 'B'))).toEqual({ A: 2, B: 2 });
     expect(hasUnsentChanges(scorePoint(match, 'B'))).toBe(true);
   });
+
+  it('al tomar el control se conservan las pausas del partido', () => {
+    const pauses = { timeoutMs: 60_000, setBreakMs: 300_000 };
+    const cloudMatch = { ...start(), pauses };
+    const match = fromCloudRecord(cloudMatch.id, cloudMatch.cloud.editKey, {
+      code: 'K7M2QX',
+      match: toCloudMatch(cloudMatch),
+    });
+    expect(matchPauses(match)).toEqual(pauses);
+  });
 });
 
 describe('primer punto del siguiente set', () => {
@@ -386,6 +399,42 @@ describe('cuentas atrás', () => {
     match = closeSet(winSet(startNextSet(match, 'B'), 'A'));
     expect(view(match).phase).toBe('finished');
     expect(setBreakCountdown(match)).toBeNull();
+  });
+
+  it('un partido sin pausas usa 30 segundos y 3 minutos', () => {
+    expect(start()).not.toHaveProperty('pauses');
+    expect(matchPauses(start())).toEqual({ timeoutMs: 30_000, setBreakMs: 180_000 });
+  });
+
+  it('usa las duraciones del partido', () => {
+    const pauses = { timeoutMs: 60_000, setBreakMs: 300_000 };
+    const timeout = addTimeout({ ...start(), pauses }, 'B', at('18:10:00.000'));
+    expect(timeoutCountdown(timeout)).toMatchObject({ durationMs: 60_000, endsAt: at('18:11:00.000').getTime() });
+    const closed = closeSet(winSet({ ...start(), pauses }, 'A'), at('18:20:00.000'));
+    expect(setBreakCountdown(closed)).toMatchObject({ durationMs: 300_000, endsAt: at('18:25:00.000').getTime() });
+  });
+
+  it('cambiar la duración con una cuenta en marcha la acorta o la alarga', () => {
+    const match = addTimeout(start(), 'A', at('18:10:00.000'));
+    const changed = applySettings(match, {
+      teams: match.teams,
+      rules: match.rules,
+      pauses: { timeoutMs: 60_000, setBreakMs: 180_000 },
+    });
+    // Diez segundos después de pedirlo: con 30 s quedaban 20 y con 60 s quedan 50.
+    const now = at('18:10:10.000').getTime();
+    expect(timeoutCountdown(match)!.endsAt - now).toBe(20_000);
+    expect(timeoutCountdown(changed)!.endsAt - now).toBe(50_000);
+  });
+
+  it('valida los límites de las pausas', () => {
+    expect(pausesProblem({ timeoutMs: 10_000, setBreakMs: 60_000 })).toBeNull();
+    expect(pausesProblem({ timeoutMs: 300_000, setBreakMs: 900_000 })).toBeNull();
+    expect(pausesProblem({ timeoutMs: 5_000, setBreakMs: 180_000 })).toMatch(/tiempo muerto/);
+    expect(pausesProblem({ timeoutMs: 300_001, setBreakMs: 180_000 })).toMatch(/tiempo muerto/);
+    expect(pausesProblem({ timeoutMs: 30_000, setBreakMs: 0 })).toMatch(/descanso/);
+    expect(pausesProblem({ timeoutMs: 30_000, setBreakMs: 960_000 })).toMatch(/descanso/);
+    expect(pausesProblem({ timeoutMs: NaN, setBreakMs: 180_000 })).toMatch(/tiempo muerto/);
   });
 
   it('se escribe como mm:ss', () => {
@@ -648,12 +697,16 @@ describe('ajustes del partido', () => {
 });
 
 describe('ajustes del partido', () => {
-  const settings = (match: LiveMatch, over: { name?: string; color?: string; rules?: MatchRules } = {}) => ({
+  const settings = (
+    match: LiveMatch,
+    over: { name?: string; color?: string; rules?: MatchRules; pauses?: LivePauses } = {},
+  ) => ({
     teams: {
       A: match.teams.A,
       B: { name: over.name ?? match.teams.B.name, color: over.color ?? match.teams.B.color },
     },
     rules: over.rules ?? { bestOf: match.rules.bestOf, sets: match.rules.sets.map((set) => ({ ...set })) },
+    pauses: over.pauses ?? matchPauses(match),
   });
 
   it('al subir la meta vuelve a contar un punto que no contaba, sin preguntar', () => {
@@ -691,6 +744,25 @@ describe('ajustes del partido', () => {
     expect(view(applySettings(match, settings(match, { name: '' }))).canRedo).toBe(true);
     const sets = match.rules.sets.map((set) => ({ ...set, maxTimeouts: 3 }));
     expect(view(applySettings(match, settings(match, { rules: { bestOf: 5, sets } }))).canRedo).toBe(false);
+  });
+
+  it('las pausas suben una sola revisión y no vacían lo que queda por rehacer', () => {
+    const match = undoLast(play(start(), 'A'));
+    const pauses = { timeoutMs: 60_000, setBreakMs: 300_000 };
+    const changed = applySettings(match, settings(match, { pauses }));
+    expect(changed.pauses).toEqual(pauses);
+    expect(changed.revision).toBe(match.revision + 1);
+    expect(view(changed).canRedo).toBe(true);
+    expect(changed.events).toEqual(match.events);
+  });
+
+  it('no guarda las pausas si son las de por defecto', () => {
+    const match = start();
+    expect(applySettings(match, settings(match, { pauses: { timeoutMs: 30_000, setBreakMs: 180_000 } }))).toBe(match);
+    const changed = applySettings(match, settings(match, { pauses: { timeoutMs: 60_000, setBreakMs: 180_000 } }));
+    const restored = applySettings(changed, settings(changed, { pauses: { timeoutMs: 30_000, setBreakMs: 180_000 } }));
+    expect(restored).not.toHaveProperty('pauses');
+    expect(restored.revision).toBe(changed.revision + 1);
   });
 
   it('al cambiar de formato, los sets cerrados conservan sus reglas', () => {
