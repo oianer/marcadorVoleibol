@@ -323,8 +323,9 @@ class VideoJobs:
             thread = self._thread
         if thread:
             thread.join()
+        # What was done is still known, but nothing else can be generated.
         with self._lock:
-            jobs, self._jobs = self._jobs, []
+            jobs = list(self._jobs)
             prepared, self._prepared = self._prepared, None
         for job in (*jobs, *([prepared] if prepared else [])):
             _delete(job.package)

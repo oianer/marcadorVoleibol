@@ -363,10 +363,15 @@ def test_no_copy_is_left(jobs, prepare, fake, package, video, folder, cola):
     prepare("Set 1")
     prepare("Set 2")
     jobs.prepare("id-3", package, video, folder, "fast")
+    fake.end("Set 1")
+    wait(lambda: fake.started == ["Set 1", "Set 2"])
     jobs.close()
     assert zips(cola) == []
     with pytest.raises(RuntimeError):
         jobs.enqueue("anything")
+    # What was done is still known: the self-test of the program checks the result after closing.
+    assert [job["state"] for job in jobs.queue()["jobs"]] == ["cancelled", "done"]
+    assert jobs.result is None and jobs.status()["state"] == "cancelled"
 
 
 # --- Before each video (1.3) ---
