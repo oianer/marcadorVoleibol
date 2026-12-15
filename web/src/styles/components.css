@@ -120,6 +120,7 @@
 
 main.live-main,
 dialog.live-settings,
+dialog.color-picker,
 .menu {
   --field-line: none;
 }
@@ -948,4 +949,234 @@ dialog .actions > :first-child:not(:only-child) {
   right: 0;
   left: var(--space-4);
   border-top: var(--hairline) solid var(--separator);
+}
+
+/* ── Selector de color (D6 de `ajustes-anotar-y-color`) ──────────────────────────────────────── */
+
+/* Muestra redonda de un color: `--swatch` es el color; el filete la separa de un fondo igual. */
+.color-picker__chip {
+  display: block;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+/* El botón que abre el selector: solo la muestra, con el tamaño mínimo para tocarla. */
+.color-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transition: transform var(--ease-out);
+}
+
+.color-button:active {
+  transform: scale(var(--press-scale));
+}
+
+.color-button:focus-visible,
+.color-picker__custom:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ios-row--field > .color-button {
+  margin-left: auto;
+}
+
+/* Seis columnas: a 360 px de ancho cada muestra sigue midiendo lo mínimo para tocarla. */
+.color-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.color-picker__swatch {
+  position: relative;
+  width: 100%;
+  max-width: 3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent);
+  transition: transform var(--ease-out);
+}
+
+.color-picker__swatch:active {
+  transform: scale(var(--press-scale));
+}
+
+/* La opción es la muestra entera; el círculo de radio no se dibuja. */
+.color-picker__swatch > input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.color-picker__swatch > input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
+/* La elegida, con un aro del color del texto separado por el fondo de la hoja. */
+.color-picker__swatch:has(input:checked),
+.color-picker__custom[aria-pressed='true'] > .color-picker__chip {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent),
+    0 0 0 3px var(--bg-surface),
+    0 0 0 5px var(--text-primary);
+}
+
+/* Centrado y en una línea, también a 360 px. */
+.color-picker__customize {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-5) auto 0;
+  white-space: nowrap;
+}
+
+/* El mismo filete que separa las filas de una lista. */
+.color-picker__rule {
+  margin: var(--space-4) 0 0;
+  border: 0;
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.color-picker__custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+/* Relleno y con sombra, como los botones principales de iOS. */
+.color-picker__set {
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.color-picker__set:disabled {
+  box-shadow: none;
+}
+
+/* Saturación de izquierda a derecha y brillo de abajo arriba, sobre el tono elegido. */
+.color-picker__area {
+  position: relative;
+  height: 11rem;
+  border-radius: var(--radius-control);
+  background:
+    linear-gradient(to top, #000000, transparent),
+    linear-gradient(to right, #ffffff, var(--hue));
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.color-picker__area:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.color-picker__thumb {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.color-picker__hue {
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  margin: var(--space-4) 0 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: none;
+}
+
+.color-picker__hue::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.color-picker__hue::-moz-range-thumb {
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.color-picker__hue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.color-picker__value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.color-picker__preview {
+  width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.color-picker__hex-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.color-picker__hex-label > span {
+  color: var(--text-label);
+}
+
+input.color-picker__hex {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
 }
