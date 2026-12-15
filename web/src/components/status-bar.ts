@@ -1,7 +1,7 @@
 import { APP_VERSION, versionLabel } from '../domain/app-info';
 import type { Desktop } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
-import { describeQueue, runningJob, type VideoQueueWatcher } from '../services/video-queue';
+import { describeQueue, isActive, runningJob, type VideoQueueWatcher } from '../services/video-queue';
 import { openQueuePanel } from './queue-panel';
 import { element } from './element';
 
@@ -89,11 +89,14 @@ export function createStatusBar(
   };
 }
 
-/** Sigue la cola; tras un vídeo que se haya visto en marcha, dice cómo ha acabado el último. */
+/**
+ * Sigue la cola: lo que se genera o espera, también en pausa al volver a abrir; tras un vídeo que se haya visto
+ * en marcha, cómo ha acabado el último.
+ */
 function followVideo(queue: VideoQueueWatcher, show: (text: string) => void): void {
   let seenRunning = false;
   queue.subscribe((current) => {
     if (runningJob(current)) seenRunning = true;
-    show(seenRunning ? describeQueue(current) : '');
+    show(seenRunning || current.jobs.some(isActive) ? describeQueue(current) : '');
   });
 }

@@ -239,9 +239,13 @@ def test_one_at_a_time(api, ready):
     assert api.enqueue_video(other["id"]) == 2
     assert status(api)["projectId"] == "id-1"
     assert cancel(api)
-    wait(lambda: status(api)["projectId"] == "id-2")
-    assert status(api)["state"] == "running"
-    cancel(api)
+    # Really running: `status` shows one waiting as running.
+    wait(
+        lambda: any(
+            job["projectId"] == "id-2" and job["state"] == "running" for job in api.video_queue()["jobs"]
+        )
+    )
+    assert cancel(api)
     assert finish(api)["state"] == "cancelled"
 
 
@@ -302,8 +306,10 @@ def test_closing_cancels(api, jobs, ready, folder, temporary, tmp_path):
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
     with pytest.raises(RuntimeError):
         api.prepare_video(*args)
-    # Nor the copies of the projects.
-    assert not any((tmp_path / "data" / "cola").iterdir())
+    # It is kept to be resumed: its copy of the project and the queue, paused (C6).
+    cola = tmp_path / "data" / "cola"
+    assert sorted(path.suffix for path in cola.iterdir()) == [".json", ".zip"]
+    assert jobs.queue()["paused"]
 
 
 @pytest.mark.parametrize("error, message", [

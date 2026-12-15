@@ -450,7 +450,10 @@ function createGenerator(
       const message = `Antes de ${queuing() ? 'poner en cola' : 'empezar'}:\n\n${prepared.warnings.join('\n\n')}`;
       if (!(await askToContinue(message))) return null;
     }
-    return desktop.enqueueVideo(prepared.id);
+    const position = await desktop.enqueueVideo(prepared.id);
+    // Tras volver a abrir, la cola espera: el nuevo va al final y se pregunta si seguir (C6).
+    if ((await desktop.videoQueue()).paused && (await askToResume())) await desktop.resumeVideos();
+    return position;
   };
 
   generate.addEventListener('click', async () => {
@@ -584,6 +587,12 @@ function describeOutcome(status: VideoJob): string {
     case 'failed':
       return `No se ha podido generar el vídeo. ${status.error ?? ''}`;
   }
+}
+
+async function askToResume(): Promise<boolean> {
+  const choices = [{ value: 'resume', label: 'Reanudar', className: 'button--filled' }] as const;
+  const message = 'Hay vídeos en pausa. ¿Reanudar la cola?';
+  return (await choiceDialog(message, choices, { cancelLabel: 'Dejar en pausa' })) === 'resume';
 }
 
 async function askToContinue(message: string): Promise<boolean> {

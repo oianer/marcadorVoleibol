@@ -1,6 +1,7 @@
 """The queue of videos (`cola-de-videos`), with a `render` that only does what each test says."""
 
 import base64
+import json
 import os
 import shutil
 import threading
@@ -42,13 +43,19 @@ class FakeRender:
         self.instant = False
         # Until `end`, though it is cancelled.
         self.slow_to_stop = False
+        # Leaves an unfinished file, as `render`, and does not delete it: as after a power cut.
+        self.partial = False
 
-    def __call__(self, job, on_progress, cancel):
+    def __call__(self, job, on_progress, cancel, on_partial=lambda path: None):
         gate = Event()
         with self._lock:
             self.started.append(job.name)
             self.packages.append(len(job.package.states))
             self._gates[job.name] = gate
+        if self.partial:
+            file = job.folder / f"{job.name}.partial.mp4"
+            file.touch()
+            on_partial(file)
         on_progress(Progress(GENERATING, 0.5, 10.0))
         while not self.instant and not gate.wait(0.005):
             if cancel.is_set() and not self.slow_to_stop:
@@ -361,16 +368,17 @@ def test_changing_the_project_later(jobs, prepare, fake, make_package, package, 
 
 def test_no_copy_is_left(jobs, prepare, fake, package, video, folder, cola):
     prepare("Set 1")
-    prepare("Set 2")
+    second = prepare("Set 2")
     jobs.prepare("id-3", package, video, folder, "fast")
     fake.end("Set 1")
     wait(lambda: fake.started == ["Set 1", "Set 2"])
     jobs.close()
-    assert zips(cola) == []
+    # Only that of the one stopped to close, which will be resumed (C6).
+    assert zips(cola) == [f"{second}.zip"]
     with pytest.raises(RuntimeError):
         jobs.enqueue("anything")
     # What was done is still known: the self-test of the program checks the result after closing.
-    assert [job["state"] for job in jobs.queue()["jobs"]] == ["cancelled", "done"]
+    assert [job["state"] for job in jobs.queue()["jobs"]] == ["waiting", "done"]
 
 
 # --- Before each video (1.3) ---
@@ -419,7 +427,7 @@ def test_folder_removed(jobs, prepare, fake, folder, tmp_path):
 def test_disk_full(jobs, prepare, fake, monkeypatch):
     prepare("Set 1")
     second = prepare("Set 2", max_bytes=2 * MB)
-    third = prepare("Set 3")
+    prepare("Set 3")
     wait(lambda: fake.started)
     real = shutil.disk_usage
     monkeypatch.setattr(
@@ -429,7 +437,7 @@ def test_disk_full(jobs, prepare, fake, monkeypatch):
     )
     fake.end("Set 1")
     monkeypatch.setattr(fake, "instant", True)
-    wait(lambda: by_id(jobs, third)["state"] != "waiting")
+    wait(lambda: "Set 3" in fake.started)
     assert by_id(jobs, second)["state"] == "failed"
     assert by_id(jobs, second)["error"] == (
         "No hay espacio suficiente en el disco: el vídeo puede ocupar 2,0 MB y quedan 1,0 MB libres."
@@ -596,6 +604,261 @@ def test_nothing_outside_windows(monkeypatch):
     assert keep_awake._set(keep_awake._ES_CONTINUOUS) is False
     keep_awake.keep_awake()
     keep_awake.allow_sleep()
+
+
+# --- Closing and resuming (4.1, 4.2, 4.3) ---
+
+
+def saved(cola):
+    return json.loads((cola / "cola.json").read_text(encoding="utf-8"))
+
+
+def saved_names(cola):
+    return [(job["name"], job["state"]) for job in saved(cola)["jobs"]]
+
+
+def reopen(cola, render=None):
+    """The program opened again on the same data folder, with a `render` that generates at once."""
+    if render is None:
+        render = FakeRender()
+        render.instant = True
+    return VideoJobs(cola, render), render
+
+
+def test_saved_on_each_change(jobs, prepare, fake, cola):
+    first = prepare("Set 1")
+    second, third = prepare("Set 2"), prepare("Set 3")
+    wait(lambda: saved_names(cola) == [("Set 1", "running"), ("Set 2", "waiting"), ("Set 3", "waiting")])
+    assert not saved(cola)["paused"]
+    jobs.move(third, -1)
+    assert saved_names(cola) == [("Set 1", "running"), ("Set 3", "waiting"), ("Set 2", "waiting")]
+    jobs.remove(second)
+    assert saved_names(cola) == [("Set 1", "running"), ("Set 3", "waiting")]
+    fake.end("Set 1")
+    fake.end("Set 3")
+    idle(jobs)
+    # The finished ones are not resumed.
+    wait(lambda: saved(cola)["jobs"] == [])
+    entry = by_id(jobs, first)
+    assert entry["state"] == "done"
+
+
+def test_close_and_resume(jobs, prepare, fake, cola, make_package, folder):
+    prepare(
+        "Set 1", content=make_package(timeline=TIMELINE | {"states": TIMELINE["states"][:1]}).read_bytes()
+    )
+    prepare("Set 2", project="id-2", quality="high")
+    prepare("Set 3", max_bytes=50 * MB, mode="slow")
+    wait(lambda: fake.started == ["Set 1"])
+    jobs.close()
+    # The one running goes back first, and everything waits, paused.
+    assert saved(cola)["paused"]
+    assert saved_names(cola) == [("Set 1", "waiting"), ("Set 2", "waiting"), ("Set 3", "waiting")]
+
+    again, render = reopen(cola)
+    try:
+        queue = again.queue()
+        assert queue["paused"]
+        assert states(again) == [
+            ("Set 1.mp4", "waiting", 1), ("Set 2.mp4", "waiting", 2), ("Set 3.mp4", "waiting", 3),
+        ]  # fmt: skip
+        third = queue["jobs"][2]
+        assert third["limit"] == {"maxBytes": 50 * MB, "mode": "slow"} and third["projectName"]
+        assert queue["jobs"][1]["projectId"] == "id-2"
+        # It does not start on its own.
+        time.sleep(0.1)
+        assert render.started == []
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 2", "Set 3"]
+        # Each one with its own copy of the project.
+        assert render.packages == [1, 2, 2]
+        assert [job["state"] for job in again.queue()["jobs"]] == ["done"] * 3
+    finally:
+        again.close()
+
+
+def test_the_changed_order_is_kept(jobs, prepare, fake, cola):
+    prepare("Set 1")
+    prepare("Set 2")
+    third = prepare("Set 3")
+    wait(lambda: fake.started)
+    jobs.move(third, -1)
+    jobs.close()
+    again, render = reopen(cola)
+    try:
+        assert [name for name, *_ in states(again)] == ["Set 1.mp4", "Set 3.mp4", "Set 2.mp4"]
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 3", "Set 2"]
+    finally:
+        again.close()
+
+
+def test_power_cut(jobs, prepare, fake, cola, folder, tmp_path):
+    fake.partial = True
+    prepare("Set 1")
+    prepare("Set 2")
+    wait(lambda: saved(cola)["jobs"][0]["partial"])
+    # The disk as it was when the power went.
+    after_cut = tmp_path / "cola-tras-el-corte"
+    shutil.copytree(cola, after_cut)
+    (after_cut / "abandonado.zip").write_bytes(b"PK")
+    (after_cut / "otro.zip.partial").write_bytes(b"PK")
+    partial = folder / "Set 1.partial.mp4"
+    assert partial.exists()
+
+    again, render = reopen(after_cut)
+    try:
+        # The unfinished file goes, and the one that was running is first again, paused.
+        assert not partial.exists()
+        assert again.queue()["paused"]
+        assert states(again) == [("Set 1.mp4", "waiting", 1), ("Set 2.mp4", "waiting", 2)]
+        assert len(zips(after_cut)) == 2 and not list(after_cut.glob("*.partial"))
+        assert saved_names(after_cut) == [("Set 1", "waiting"), ("Set 2", "waiting")]
+        assert all(job["partial"] is None for job in saved(after_cut)["jobs"])
+    finally:
+        again.close()
+
+
+def test_only_unfinished_files_are_deleted(cola, video, folder):
+    """The path comes from a file anyone could edit: never one that does not look like an unfinished one."""
+    cola.mkdir(parents=True)
+    mine = folder / "Mi vídeo.mp4"
+    mine.write_bytes(b"importante")
+    entry = {
+        "id": "0" * 32, "state": "running", "projectId": "id-1", "projectName": "Partido",
+        "video": str(video), "videoSize": 1, "videoModified": 1, "folder": str(folder), "name": "Set 1",
+        "quality": "fast", "maxBytes": None, "mode": "fast", "shortSide": None, "partial": str(mine),
+    }  # fmt: skip
+    (cola / "cola.json").write_text(json.dumps({"version": 1, "paused": False, "jobs": [entry]}), "utf-8")
+    again, _ = reopen(cola)
+    try:
+        assert mine.read_bytes() == b"importante"
+        # Its copy of the project is not there: it cannot be generated, and says so.
+        (job,) = again.queue()["jobs"]
+        assert job["state"] == "failed" and "copia del proyecto" in job["error"]
+        assert not again.queue()["paused"]
+        assert again.remove(job["id"])
+    finally:
+        again.close()
+
+
+@pytest.mark.parametrize("content", [
+    "{no es JSON",
+    json.dumps({"version": 99, "paused": True, "jobs": []}),
+    json.dumps({"version": 1, "paused": True, "jobs": [{"id": "../../fuera"}, "otro"]}),
+    json.dumps(["lista"]),
+])  # fmt: skip
+def test_damaged_file(cola, content):
+    cola.mkdir(parents=True)
+    (cola / "cola.json").write_text(content, encoding="utf-8")
+    (cola / "huerfano.zip").write_bytes(b"PK")
+    again, _ = reopen(cola)
+    try:
+        assert again.queue() == {"paused": False, "jobs": []}
+        assert zips(cola) == []
+    finally:
+        again.close()
+
+
+def test_video_checked_when_its_turn_comes(jobs, prepare, fake, cola, video):
+    """A video on a disk that is not connected when the program opens is not a problem until its turn."""
+    prepare("Set 1")
+    prepare("Set 2")
+    wait(lambda: fake.started)
+    jobs.close()
+    hidden = video.with_name("escondido.mp4")
+    video.rename(hidden)
+    again, render = reopen(cola)
+    try:
+        assert [state for _, state, _ in states(again)] == ["waiting", "waiting"]
+        hidden.rename(video)
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 2"]
+    finally:
+        again.close()
+
+
+def test_video_missing_when_its_turn_comes(jobs, prepare, fake, cola, video):
+    prepare("Set 1")
+    wait(lambda: fake.started)
+    jobs.close()
+    video.unlink()
+    again, render = reopen(cola)
+    try:
+        again.resume()
+        idle(again)
+        (job,) = again.queue()["jobs"]
+        assert job["state"] == "failed" and job["error"] == "No se encuentra el vídeo del partido."
+        assert render.started == []
+    finally:
+        again.close()
+
+
+def test_queueing_while_paused(jobs, prepare, fake, cola, package, video, folder):
+    prepare("Set 1")
+    wait(lambda: fake.started)
+    jobs.close()
+    again, render = reopen(cola)
+    try:
+        prepared = again.prepare("id-2", package, video, folder, "fast", name="Set 2")
+        # At the end, and still paused: the interface asks whether to resume.
+        assert again.enqueue(prepared["id"]) == 2
+        time.sleep(0.1)
+        assert again.queue()["paused"] and render.started == []
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 2"]
+    finally:
+        again.close()
+
+
+def test_nothing_paused_once_removed(jobs, prepare, fake, cola, package, video, folder):
+    prepare("Set 1")
+    wait(lambda: fake.started)
+    jobs.close()
+    again, render = reopen(cola)
+    try:
+        (job,) = again.queue()["jobs"]
+        again.remove(job["id"])
+        assert not again.queue()["paused"]
+        assert not (cola / "cola.json").exists() or saved(cola) == {"version": 1, "paused": False, "jobs": []}
+        prepared = again.prepare("id-2", package, video, folder, "fast", name="Set 2")
+        assert again.enqueue(prepared["id"]) == 1
+        idle(again)
+        assert render.started == ["Set 2"]
+    finally:
+        again.close()
+
+
+def test_resume_cleans_after_a_real_render(cola, package, video, folder, monkeypatch):
+    """With the real `render`: the unfinished file is saved as soon as it exists."""
+    seen = []
+
+    def slow(job, on_progress, cancel, on_partial):
+        def noted(path):
+            seen.append((path, saved(cola)["jobs"][0]["partial"]))
+            on_partial(path)
+            seen.append((path, saved(cola)["jobs"][0]["partial"]))
+            raise JobCancelled
+
+        return render_job.render(job, on_progress, cancel, on_partial=noted)
+
+    jobs = VideoJobs(cola, slow)
+    try:
+        prepared = jobs.prepare("id-1", package, video, folder, "fast", name="Set 1")
+        jobs.enqueue(prepared["id"])
+        idle(jobs)
+        (path, before), (_, after) = seen
+        assert path.name == "Set 1.partial.mp4" and before is None and after == str(path)
+        # `render` deletes it if it stops.
+        assert not path.exists()
+        # Saved just after the state changes.
+        wait(lambda: saved(cola)["jobs"] == [])
+    finally:
+        jobs.close()
 
 
 # --- The bridge (1.6) ---

@@ -15,12 +15,13 @@ import './styles/match-end.css';
 import './styles/stats.css';
 import './styles/share.css';
 import { startApp } from './app/app';
+import { choiceDialog } from './components/choice-dialog';
 import { confirmDialog } from './components/confirm-dialog';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
 import { VideoPlayer } from './services/video-player';
-import { isActive, VideoQueueWatcher } from './services/video-queue';
+import { describeClosing, VideoQueueWatcher, videosStoppedByClosing } from './services/video-queue';
 import { DesktopProjectRepository } from './storage/desktop-project-repository';
 import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbLiveMatchRepository } from './storage/live-match-repository';
@@ -45,14 +46,11 @@ async function start(): Promise<void> {
     const guard = createCloseGuard(
       store,
       () => confirmDialog('Hay cambios sin guardar. Si cierras, se perderán.', 'Cerrar sin guardar'),
-      async () => (await desktop.videoQueue()).jobs.filter(isActive).length,
-      (videos) =>
-        confirmDialog(
-          videos === 1
-            ? 'Se está generando el vídeo. Si cierras, se cancelará.'
-            : `Quedan ${videos} vídeos por generar. Si cierras, se cancelarán.`,
-          'Cerrar y cancelar',
-        ),
+      async () => videosStoppedByClosing(await desktop.videoQueue()),
+      async (videos) => {
+        const choices = [{ value: 'close', label: 'Cerrar', className: 'button--filled' }] as const;
+        return (await choiceDialog(describeClosing(videos), choices, { cancelLabel: 'Seguir' })) === 'close';
+      },
       () => desktop.closeWindow(),
     );
     await desktop.onClose(() => void guard());

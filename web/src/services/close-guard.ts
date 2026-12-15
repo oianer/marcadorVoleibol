@@ -7,8 +7,9 @@ const MAX_WAIT_MS = 5000;
 export function createCloseGuard(
   store: Pick<ProjectStore, 'state' | 'flush'>,
   confirmLoss: () => Promise<boolean>,
-  /** Cuántos vídeos se están generando o esperan. */
+  /** Cuántos vídeos se pararían al cerrar. */
   pendingVideos: () => Promise<number>,
+  /** Si se cierra, se paran y se reanudan al volver a abrir (C6). */
   confirmCancel: (videos: number) => Promise<boolean>,
   close: () => Promise<void>,
 ): () => Promise<void> {

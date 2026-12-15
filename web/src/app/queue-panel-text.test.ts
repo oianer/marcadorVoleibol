@@ -122,6 +122,9 @@ it('la línea de la portada cuenta los que se generan o esperan, y calla sin tra
   expect(describeHomeQueue(queue(job('a', 'waiting')))).toBe('1 vídeo en cola');
   expect(describeHomeQueue(three)).toBe('3 vídeos en cola');
   expect(describeHomeQueue(queue(job('a', 'done')))).toBe('Ver los vídeos generados');
+  const paused = { paused: true, jobs: [job('a', 'waiting'), job('b', 'waiting'), job('c', 'waiting')] };
+  expect(describeHomeQueue(paused)).toBe('3 vídeos en pausa');
+  expect(describeHomeQueue({ paused: true, jobs: [job('a', 'waiting')] })).toBe('1 vídeo en pausa');
 });
 
 it('la clave de estructura ignora el avance pero no el estado ni el orden', () => {
