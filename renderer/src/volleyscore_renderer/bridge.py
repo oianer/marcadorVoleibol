@@ -111,14 +111,47 @@ class Bridge:
             project_id, package, _path(video), _path(folder), quality, name, max_bytes, mode, short_side
         )
 
+    # --- Queue of videos (C8) ---
+
+    def enqueue_video(self, prepared_id):
+        """At the end of the queue. Returns its position: 1 if it starts now."""
+        return self._jobs.enqueue(_text(prepared_id))
+
+    def video_queue(self):
+        """`{paused, jobs}`: the one running and those waiting, in order, then those finished."""
+        return self._jobs.queue()
+
+    def cancel_video(self, job_id=None):
+        """Only the one running. Without `job_id`, whichever it is, until the interface uses the queue.
+        `False` if that one is not running."""
+        return self._jobs.cancel(None if job_id is None else _text(job_id))
+
+    def move_video(self, job_id, offset):
+        """One place up (-1) or down (+1) among those waiting. `False` if it cannot be moved."""
+        if offset not in (-1, 1) or isinstance(offset, bool):
+            raise ValueError("Invalid offset")
+        return self._jobs.move(_text(job_id), offset)
+
+    def remove_video(self, job_id):
+        """One waiting or finished. `False` if it is running or no longer there."""
+        return self._jobs.remove(_text(job_id))
+
+    def resume_videos(self):
+        self._jobs.resume()
+
+    def open_video_folder(self, job_id):
+        folder = self._jobs.folder_of(_text(job_id))
+        if folder is None:
+            raise ValueError("Not a finished job")
+        self._open_path(folder)
+
+    # Until the interface uses the queue (group 2 of `cola-de-videos`).
+
     def start_video(self, prepared_id):
-        self._jobs.start(prepared_id)
+        self._jobs.enqueue(_text(prepared_id))
 
     def video_status(self):
         return self._jobs.status()
-
-    def cancel_video(self):
-        self._jobs.cancel()
 
     def open_result_folder(self):
         result = self._jobs.result
@@ -134,6 +167,12 @@ class Bridge:
 
     def close_window(self):
         self._host.close()
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("Invalid identifier")
+    return value
 
 
 def _path(value: object) -> Path:

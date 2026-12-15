@@ -4,7 +4,7 @@ import logging
 import shutil
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -82,15 +82,45 @@ class RenderResult:
     notices: tuple[str, ...]
 
 
-def space_warning(job: RenderJob) -> str | None:
-    """To be shown before starting. With a size limit, that is the size of the result; the analysis of two
-    passes goes in the temporary folder, maybe on the same disk."""
-    intro_ms = job.package.intro.duration_ms
+@dataclass(frozen=True)
+class Shortage:
+    needed: int
+    free: int
+    # On the disk of the temporary files, which only the analysis uses; otherwise, on that of the result.
+    temporary: bool = False
+    # Counting other videos of the queue.
+    queued: bool = False
+
+
+def output_bytes(job: RenderJob) -> int:
+    """With a size limit, that is the size of the result; otherwise, an estimate."""
     limit = job.size_limit
+    return (
+        limit.max_bytes
+        if limit
+        else estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms)
+    )
+
+
+def _analysis_bytes(job: RenderJob) -> int:
+    limit = job.size_limit
+    return analysis_bytes(job.output_video, job.package.intro.duration_ms) if limit and limit.slow else 0
+
+
+def space_shortage(
+    job: RenderJob, waiting: Sequence[RenderJob] = (), running: tuple[RenderJob, float] | None = None
+) -> Shortage | None:
+    """If `job` may not fit, with the other videos of the queue: those `waiting`, and what is left of the one
+    `running`, as a share of its result (C5). Only those that go to the same disk count. The analysis of two
+    passes goes in the temporary folder, maybe on the same disk, and is deleted at the end of each video:
+    only the biggest one counts."""
     try:
-        needed = limit.max_bytes if limit else estimate_mp4_bytes(job.video, job.quality, intro_ms)
-        analysis = analysis_bytes(job.output_video, intro_ms) if limit and limit.slow else 0
         disk = shutil.disk_usage(job.folder)
+        others = sum(output_bytes(other) for other in waiting if _same_disk(other.folder, job.folder))
+        if running and _same_disk(running[0].folder, job.folder):
+            others += round(output_bytes(running[0]) * running[1])
+        needed = output_bytes(job) + others
+        analysis = max(_analysis_bytes(other) for other in (*waiting, job))
         temporary = Path(tempfile.gettempdir())
         same_disk = analysis and _same_disk(job.folder, temporary)
         free_temporary = disk.free if same_disk else shutil.disk_usage(temporary).free if analysis else 0
@@ -100,16 +130,42 @@ def space_warning(job: RenderJob) -> str | None:
     if same_disk:
         needed += analysis
     if needed > disk.free:
-        return (
-            f"Puede faltar espacio en el disco: el resultado puede ocupar {format_size(needed)} y quedan "
-            f"{format_size(disk.free)} libres."
-        )
+        return Shortage(needed, disk.free, queued=others > 0)
     if analysis and not same_disk and analysis > free_temporary:
-        return (
-            f"Puede faltar espacio en el disco de los archivos temporales: el análisis del vídeo puede "
-            f"ocupar {format_size(analysis)} y quedan {format_size(free_temporary)} libres."
-        )
+        return Shortage(analysis, free_temporary, temporary=True)
     return None
+
+
+def space_warning(
+    job: RenderJob, waiting: Sequence[RenderJob] = (), running: tuple[RenderJob, float] | None = None
+) -> str | None:
+    """To be shown before starting or queueing, as `space_shortage`."""
+    shortage = space_shortage(job, waiting, running)
+    if shortage is None:
+        return None
+    needed, free = format_size(shortage.needed), format_size(shortage.free)
+    if shortage.temporary:
+        return (
+            "Puede faltar espacio en el disco de los archivos temporales: el análisis del vídeo puede "
+            f"ocupar {needed} y quedan {free} libres."
+        )
+    if shortage.queued:
+        return (
+            f"Puede faltar espacio en el disco: con los vídeos en cola, pueden ocupar {needed} y quedan "
+            f"{free} libres."
+        )
+    return f"Puede faltar espacio en el disco: el resultado puede ocupar {needed} y quedan {free} libres."
+
+
+def no_space(shortage: Shortage) -> str:
+    """Why a video of the queue does not start (C3)."""
+    needed, free = format_size(shortage.needed), format_size(shortage.free)
+    if shortage.temporary:
+        return (
+            "No hay espacio suficiente en el disco de los archivos temporales: el análisis del vídeo puede "
+            f"ocupar {needed} y quedan {free} libres."
+        )
+    return f"No hay espacio suficiente en el disco: el vídeo puede ocupar {needed} y quedan {free} libres."
 
 
 def _same_disk(first: Path, second: Path) -> bool:
