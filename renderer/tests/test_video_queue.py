@@ -638,7 +638,7 @@ def test_saved_on_each_change(jobs, prepare, fake, cola):
     fake.end("Set 3")
     idle(jobs)
     # The finished ones are not resumed.
-    assert saved(cola)["jobs"] == []
+    wait(lambda: saved(cola)["jobs"] == [])
     entry = by_id(jobs, first)
     assert entry["state"] == "done"
 
@@ -855,7 +855,8 @@ def test_resume_cleans_after_a_real_render(cola, package, video, folder, monkeyp
         assert path.name == "Set 1.partial.mp4" and before is None and after == str(path)
         # `render` deletes it if it stops.
         assert not path.exists()
-        assert saved(cola)["jobs"] == []
+        # Saved just after the state changes.
+        wait(lambda: saved(cola)["jobs"] == [])
     finally:
         jobs.close()
 
