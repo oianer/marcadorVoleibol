@@ -13,8 +13,10 @@ export interface LiveSet {
   readonly setNumber: number;
   /** Marcador al acabar o, si está en juego, el último. */
   readonly score: Score;
-  /** `null` si no ha terminado. */
+  /** `null` si no ha terminado o, en un amistoso, si se cerró en empate. */
   readonly winner: TeamId | null;
+  /** El set está cerrado: con `winner: null`, empatado. */
+  readonly closed: boolean;
 }
 
 /** Lo que se muestra antes de importar. */
@@ -42,6 +44,7 @@ export function overviewLiveMatch({ match }: CloudMatchRecord): LiveMatchOvervie
         setNumber: start.payload.setNumber,
         score: last.set!.score,
         winner: last.closed ? last.setWinner : null,
+        closed: last.closed,
       };
     }),
     inProgress: phase !== 'finished',

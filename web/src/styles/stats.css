@@ -75,6 +75,11 @@
   font-weight: 500;
 }
 
+.stats-meta .stats-draw {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
 .stats-icon-text {
   display: inline-flex;
   align-items: center;

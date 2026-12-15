@@ -85,8 +85,8 @@ function screen(match: StatsSource, code: string | null, backHref: string, signa
   const share = matchShare(match);
   document.title = matchTitle(match.teams);
   void preloadShareAssets();
-  const onShare = () => openShareMenu({ teams: match.teams, source: async () => share, code, signal });
-  return matchStatsScreen(share.stats, match.teams, share.setsWon, backHref, onShare);
+  const onShare = () => openShareMenu({ teams: match.teams, source: async () => share, code, signal, draw: share.draw });
+  return matchStatsScreen(share.stats, match.teams, share.setsWon, backHref, onShare, share.draw);
 }
 
 function loading(): HTMLElement {

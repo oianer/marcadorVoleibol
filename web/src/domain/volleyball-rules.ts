@@ -83,6 +83,11 @@ export function isFriendly(bestOf: BestOf): bestOf is 'friendly' {
   return bestOf === 'friendly';
 }
 
+/** El formato que representa el valor de un control (`'3'`, `'5'` o `'friendly'`). */
+export function parseBestOf(value: string): BestOf {
+  return value === 'friendly' ? 'friendly' : (Number(value) as 3 | 5);
+}
+
 /** Las reglas propuestas para el set `setNumber`; en un amistoso, la común. */
 export function setRules(rules: MatchRules, setNumber: number): SetRules | undefined {
   return isFriendly(rules.bestOf) ? rules.sets[0] : rules.sets[setNumber - 1];

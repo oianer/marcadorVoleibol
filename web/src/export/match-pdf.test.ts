@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTimeout, closeSet, createLiveMatch, scorePoint, type LiveMatch } from '../domain/live-match';
+import { addTimeout, closeSet, createLiveMatch, endMatch, scorePoint, type LiveMatch } from '../domain/live-match';
 import { matchShare } from '../domain/match-share';
 import type { TeamId } from '../domain/project';
 import { COLUMNS_PER_BLOCK, matchPdf } from './match-pdf';
@@ -92,6 +92,22 @@ describe('PDF del partido', () => {
     // El resto del texto se ve: cada texto fija su modo.
     const texts = pages[0]!.split('\n').filter((op) => op.startsWith('BT '));
     expect(texts.filter((op) => !/^BT [03] Tr /.test(op))).toEqual([]);
+  });
+
+  it('dice «Empate» si un amistoso termina con los mismos sets', () => {
+    let match = createLiveMatch(
+      {
+        teams: { A: { name: 'Local', color: '#1d4ed8' }, B: { name: 'Visitante', color: '#b91c1c' } },
+        bestOf: 'friendly',
+        firstServe: 'A',
+      },
+      at(0),
+    );
+    match = endMatch(closeSet(play(match, 'AB'), at((clock += 60))), at((clock += 5)));
+    const share = matchShare(match);
+    expect(share.draw).toBe(true);
+    expect(pageContents(text(matchPdf(share, null)))[0]).toContain('Empate');
+    expect(pageContents(shortPdf)[0]).not.toContain('Empate');
   });
 
   it('incluye el logotipo como JPEG en el pie de cada página', () => {

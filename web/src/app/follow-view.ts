@@ -8,6 +8,7 @@ import { timeoutMarks } from '../components/timeout-marks';
 import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
+import { isDraw } from '../domain/match-end';
 import { matchShare, type MatchShare } from '../domain/match-share';
 import type { TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
@@ -53,7 +54,7 @@ export function createFollowView(
     return log;
   };
   const share = (summary: LiveSummary) => () =>
-    openShareMenu({ teams: summary.teams, source: finishedLog, code, signal });
+    openShareMenu({ teams: summary.teams, source: finishedLog, code, signal, draw: summaryDraw(summary) });
 
   const render = () => {
     const state = follower.state;
@@ -118,7 +119,16 @@ export function createFollowView(
       element('p', { className: 'follow-connection', role: 'alert' }),
       // Terminado, el enlace sirve de historial: la ventana de fin de partido, no el marcador.
       ...(finished
-        ? [matchEnd(summary.teams, summary.sets, summary.setsWon, followStatsHash(code), share(summary))]
+        ? [
+            matchEnd(
+              summary.teams,
+              summary.sets,
+              summary.setsWon,
+              followStatsHash(code),
+              share(summary),
+              summaryDraw(summary),
+            ),
+          ]
         : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
     ];
   };
@@ -144,6 +154,11 @@ function connectionNotice(state: Extract<FollowState, { kind: 'live' }>): string
   }
   if (state.connection === 'unavailable') return 'No se puede actualizar ahora. Se reintentará solo.';
   return '';
+}
+
+/** El partido terminado sin ganador. */
+function summaryDraw({ phase, winner }: LiveSummary): boolean {
+  return isDraw(phase === 'finished', winner);
 }
 
 function headline({ phase, setNumber }: LiveSummary): string {

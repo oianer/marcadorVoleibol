@@ -1,5 +1,5 @@
 import type { LiveTeam } from '../domain/live-match';
-import { matchEndResult } from '../domain/match-end';
+import { matchEndResult, matchEndTitle } from '../domain/match-end';
 import type { PerTeam, Score } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { element } from './element';
@@ -7,7 +7,7 @@ import { barChartIcon, shareUpIcon } from './icons';
 
 /**
  * Ventana de fin de partido, al anotar y al seguir: el título, el resultado en grande, los parciales
- * y, debajo, «Estadísticas» y «Compartir».
+ * y, debajo, «Estadísticas» y «Compartir». Con `draw`, el título es «Empate».
  */
 export function matchEnd(
   teams: PerTeam<LiveTeam>,
@@ -15,6 +15,7 @@ export function matchEnd(
   setsWon: PerTeam<number>,
   statsHref: string,
   onShare: () => void,
+  draw = false,
 ): HTMLElement {
   const { order, partials } = matchEndResult(setsWon, sets);
   const boxes = order.map((team) => {
@@ -47,7 +48,7 @@ export function matchEnd(
   return element(
     'section',
     { className: 'match-end', ariaLabel: 'Resultado final' },
-    element('h1', { className: 'match-end__title' }, 'Partido terminado'),
+    element('h1', { className: 'match-end__title' }, matchEndTitle(draw)),
     card,
     element(
       'div',

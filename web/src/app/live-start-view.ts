@@ -1,14 +1,15 @@
 import { element } from '../components/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
-import type { BestOf, TeamId } from '../domain/project';
+import type { TeamId } from '../domain/project';
+import { parseBestOf } from '../domain/volleyball-rules';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
 import { createLiveMatchList } from './live-match-list';
 import { HOME_HASH, liveHash } from './routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
-/** Datos para empezar a anotar: nombres (opcionales), colores, 3 o 5 sets y quién saca (L1). */
+/** Datos para empezar a anotar: nombres (opcionales), colores, al mejor de 3, de 5 o amistoso, y quién saca (L1). */
 export function createLiveStartView(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
   const teamControls = (team: TeamId, label: string) => {
     const name = element('input', {
@@ -34,6 +35,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     [
       ['5', 'Al mejor de 5 sets'],
       ['3', 'Al mejor de 3 sets'],
+      ['friendly', 'Amistoso'],
     ],
     '5',
   );
@@ -68,7 +70,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
       A: { name: local.name.value, color: local.color.value },
       B: { name: visitor.name.value, color: visitor.color.value },
     },
-    bestOf: Number(bestOf.value) as BestOf,
+    bestOf: parseBestOf(bestOf.value),
     firstServe: firstServe.value,
   });
 

@@ -221,8 +221,9 @@ export function importAsProjects(
   };
 }
 
-function setLabel({ setNumber, score, winner }: LiveSet): string {
-  return `Set ${setNumber}: ${score.A}-${score.B}${winner ? '' : ' (en juego)'}`;
+function setLabel({ setNumber, score, closed, winner }: LiveSet): string {
+  const state = !closed ? ' (en juego)' : winner ? '' : ' (empate)';
+  return `Set ${setNumber}: ${score.A}-${score.B}${state}`;
 }
 
 function askConflict(existing: readonly Project[]): Promise<ConflictChoice> {

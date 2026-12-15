@@ -113,7 +113,7 @@ export async function matchImage(share: MatchShare, logo: CanvasImageSource | nu
 /** A la izquierda, fecha, hora y duración; en el centro, `Local [3] - [1] Visitante`. */
 function header(
   context: CanvasRenderingContext2D,
-  { teams, setsWon, stats }: MatchShare,
+  { teams, setsWon, stats, draw }: MatchShare,
   width: number,
   palette: Palette,
 ): void {
@@ -156,6 +156,12 @@ function header(
   context.fillText(nameA, center - 30 - 64 - 24, middle + 2);
   context.textAlign = 'left';
   context.fillText(nameB, center + 30 + 64 + 24, middle + 2);
+  if (draw) {
+    context.font = `700 30px ${FONT}`;
+    context.fillStyle = palette.secondary;
+    context.textAlign = 'center';
+    context.fillText('Empate', center, middle + 56);
+  }
 }
 
 function setBlock(
