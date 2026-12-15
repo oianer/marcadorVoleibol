@@ -34,10 +34,10 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1, porque us
 
 ## 4. Reproductor más grande y modo «Ampliar»
 
-- [ ] 4.1 Alto del vídeo según la ventana, con un mínimo de un tercio (D7)
-- [ ] 4.2 Botón «Ampliar» y modo a toda la ventana, por encima de cabecera y barra de estado (D7)
-- [ ] 4.3 Barra flotante con punto, tiempo muerto, «Deshacer», «Finalizar set», reproducir/pausa, barra de tiempo y «Reducir»; se oculta sin movimiento y vuelve con ratón o teclado (D7)
-- [ ] 4.4 Atajos iguales; salir con `Escape`, «Reducir» o al cambiar de sección; foco y accesibilidad de la barra
+- [x] 4.1 Alto del vídeo según la ventana, con un mínimo de un tercio (D7)
+- [x] 4.2 Botón «Ampliar» y modo a toda la ventana, por encima de cabecera y barra de estado (D7)
+- [x] 4.3 Barra flotante con punto, tiempo muerto, «Deshacer», «Finalizar set», reproducir/pausa, barra de tiempo y «Reducir»; se oculta sin movimiento y vuelve con ratón o teclado (D7)
+- [x] 4.4 Atajos iguales; salir con `Escape`, «Reducir» o al cambiar de sección; foco y accesibilidad de la barra
 - [ ] 4.5 Verificar en el `.exe` con un vídeo real, ventana normal y maximizada
 - [ ] 4.6 Documentación (`documento-funcional.md`, `guia-de-uso.md`) y capturas `exe-12` a `exe-17` y las nuevas del modo ampliado
 - [ ] 4.7 `npm test`, `npm run lint` y `npm run build` en `web/`; regenerar el `.exe` al terminar el bloque

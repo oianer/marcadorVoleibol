@@ -81,6 +81,7 @@ Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa
 - **Espacio** reproduce o pausa y las flechas **←** y **→** retroceden o avanzan 5 segundos. También están los botones y la barra para ir a cualquier momento.
 - Encima del vídeo se ve el marcador como saldrá en ese instante. Apaga **Marcador** si te tapa algo.
 - Todo lo que anotes toma el momento en que está el vídeo, en marcha o en pausa.
+- El vídeo crece con la ventana: maximízala para verlo más grande. **Ampliar** lo muestra a toda la ventana, con una barra abajo para anotar los puntos, los tiempos muertos, deshacer, cambiar el saque y finalizar el set sin salir. La barra se oculta si no mueves el ratón y vuelve al moverlo. **Reducir** o **Esc** te devuelven a la consola.
 
 1. Busca el comienzo del primer set, elige quién saca y pulsa **Empezar el set 1 desde 0-0**, o pulsa directamente el punto de quien lo consiga: el set empieza en ese momento y el punto cuenta. Si el vídeo empieza con el set ya en marcha y lo has indicado en **Sets**, aparece además **Empezar el set 1 desde** ese marcador. Para indicar o corregir aquí el marcador y los tiempos muertos ya pedidos, pulsa **Modificar los puntos de partida**; lo del primer set queda anotado en **Sets**.
 2. Por cada punto, pulsa **A** o **B** (o el botón **Punto** del equipo). El saque cambia solo.

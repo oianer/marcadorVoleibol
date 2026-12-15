@@ -12,13 +12,15 @@ import type { ProjectStore } from '../services/project-store';
 import type { PlayerStatus, VideoPlayer } from '../services/video-player';
 import { describeEvent } from './describe-event';
 import { element } from './element';
-import { filmIcon, paletteIcon } from './icons';
+import { expandIcon, filmIcon, paletteIcon, shrinkIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
 import { createScoreboardImport } from './scoreboard-import';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 import { createStage } from './stage';
 
 const SKIP_MS = 5000;
+/** Lo que tarda en ocultarse la barra del modo ampliado sin mover el ratón. */
+const IDLE_MS = 3000;
 const SVG = 'http://www.w3.org/2000/svg';
 
 const MESSAGES: Record<PlayerStatus, string> = {
@@ -33,10 +35,21 @@ const MESSAGES: Record<PlayerStatus, string> = {
 /** Para todas las vistas, hasta cerrar la aplicación. */
 let showScoreboard = true;
 
+export interface PlayerOptions {
+  /**
+   * Alto que hay que dejar libre debajo del reproductor. Con él, el vídeo crece con la ventana (D7
+   * de `retoques-del-estudio`); sin él, ocupa un tercio del alto.
+   */
+  readonly reserve?: () => number;
+  /** Controles de la vista que flotan sobre el vídeo en el modo ampliado, encima de los suyos. */
+  readonly floating?: HTMLElement;
+}
+
 export function createPlayerPanel(
   store: ProjectStore,
   signal: AbortSignal,
   player: VideoPlayer,
+  options: PlayerOptions = {},
 ): HTMLElement[] {
   const { id: projectId, teams, liveSource } = store.state.project!;
   const project = () => store.state.project!;
@@ -127,6 +140,7 @@ export function createPlayerPanel(
     showScoreboard = visible.checked;
     draw();
   });
+  const sizeButton = button('', () => setExpanded(!expanded));
   const controls = element(
     'div',
     { className: 'player-controls' },
@@ -136,7 +150,10 @@ export function createPlayerPanel(
     slider,
     clock,
     element('label', {}, visible, 'Marcador'),
+    sizeButton,
   );
+  // En el modo ampliado, la barra que flota al pie del vídeo.
+  const dock = element('div', { className: 'player-dock' }, ...(options.floating ? [options.floating] : []), controls);
 
   const showMoment = () => {
     const timeMs = player.timeMs ?? 0;
@@ -211,7 +228,8 @@ export function createPlayerPanel(
     message.textContent = MESSAGES[status];
     choose.replaceChildren(filmIcon(), status === 'none' ? 'Elegir vídeo…' : 'Elegir otro vídeo…');
     stage.node.hidden = !ready;
-    controls.hidden = !ready;
+    dock.hidden = !ready;
+    if (!ready) setExpanded(false);
     if (ready) {
       screen.style.aspectRatio = `${media.videoWidth} / ${media.videoHeight}`;
       screen.style.setProperty('--ratio', String(media.videoWidth / media.videoHeight));
@@ -220,6 +238,7 @@ export function createPlayerPanel(
     }
     showEvents(project());
     showMoment();
+    fit();
   };
 
   /** La duración del proyecto es la de su vídeo. */
@@ -229,12 +248,72 @@ export function createPlayerPanel(
     store.update((current) => ({ ...current, match: { ...current.match, videoDurationMs } }));
   };
 
+  // --- Tamaño ---
+
+  /** En tamaño normal, el alto que deja la ventana, con un mínimo de un tercio. */
+  const fit = () => {
+    const { reserve } = options;
+    if (!reserve || expanded || player.status !== 'ready' || !node.isConnected) return;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const header = parseFloat(rootStyle.getPropertyValue('--header-height')) || 0;
+    const statusBar = document.querySelector<HTMLElement>('.status-bar:not([hidden])')?.offsetHeight ?? 0;
+    // Lo que ocupa el reproductor además del vídeo, más los márgenes de la página y de la consola.
+    const around = node.offsetHeight - screen.offsetHeight + 2 * parseFloat(rootStyle.fontSize);
+    const room = innerHeight - header - statusBar - around - reserve();
+    const height = `${Math.round(Math.max(innerHeight * 0.34, room))}px`;
+    if (screen.style.getPropertyValue('--height') !== height) screen.style.setProperty('--height', height);
+  };
+  const resizes = new ResizeObserver(() => fit());
+  addEventListener('resize', fit, { signal });
+
+  // --- Modo ampliado ---
+
+  let expanded = false;
+  let idleTimer = 0;
+  let restoreInert: (() => void) | null = null;
+
+  /** Muestra la barra flotante y la vuelve a ocultar si no se mueve el ratón. */
+  const wake = () => {
+    clearTimeout(idleTimer);
+    node.classList.remove('player--idle');
+    if (!expanded) return;
+    idleTimer = window.setTimeout(() => {
+      // Con el ratón encima de la barra, se queda.
+      if (dock.matches(':hover')) wake();
+      else node.classList.add('player--idle');
+    }, IDLE_MS);
+  };
+
+  function setExpanded(next: boolean) {
+    if (next === expanded) return;
+    expanded = next;
+    node.classList.toggle('player--expanded', next);
+    document.documentElement.classList.toggle('player-expanded', next);
+    sizeButton.replaceChildren(next ? shrinkIcon() : expandIcon(), next ? 'Reducir' : 'Ampliar');
+    sizeButton.title = next ? 'Escape' : '';
+    // Lo que queda debajo no se alcanza con el tabulador ni con un lector de pantalla.
+    restoreInert?.();
+    restoreInert = next ? makeOthersInert(node) : null;
+    wake();
+    if (!next) fit();
+  }
+
+  for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) {
+    document.addEventListener(type, () => expanded && wake(), { signal, capture: true });
+  }
+
   // --- Teclado ---
 
   document.addEventListener(
     'keydown',
     (event) => {
-      if (player.status !== 'ready' || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape' && expanded) {
+        event.preventDefault();
+        setExpanded(false);
+        return;
+      }
+      if (player.status !== 'ready') return;
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
       const { target, key } = event;
       const action =
@@ -271,6 +350,10 @@ export function createPlayerPanel(
     unsubscribeStore();
     unsubscribePlayer();
     cancelAnimationFrame(frame);
+    resizes.disconnect();
+    // Al cambiar de sección se sale del modo ampliado.
+    setExpanded(false);
+    clearTimeout(idleTimer);
   });
 
   const node = element(
@@ -278,18 +361,36 @@ export function createPlayerPanel(
     { className: 'card player', ariaLabel: 'Vídeo del partido' },
     message,
     stage.node,
-    controls,
+    dock,
     provisional,
     pending,
     error,
     element('div', { className: 'actions' }, choose, toDesign, importing.button),
   );
   keepFocusOnClick(node);
+  sizeButton.replaceChildren(expandIcon(), 'Ampliar');
+  resizes.observe(node);
   // Primero, para que el reproductor ya sea el de este proyecto.
   void player.open(projectId);
   showStatus();
   // El panel va fuera de `.player`, para que lo que se escriba en él no dispare los atajos.
   return [node, importing.panel];
+}
+
+/** Deja inerte todo lo que no es `node` ni lo contiene; devuelve cómo deshacerlo. */
+function makeOthersInert(node: HTMLElement): () => void {
+  const made: HTMLElement[] = [];
+  for (let current: HTMLElement = node; current.parentElement && current !== document.body; ) {
+    const parent: HTMLElement = current.parentElement;
+    for (const sibling of parent.children) {
+      if (sibling === current || !(sibling instanceof HTMLElement) || sibling.inert) continue;
+      if (sibling instanceof HTMLDialogElement || sibling.tagName === 'SCRIPT') continue;
+      sibling.inert = true;
+      made.push(sibling);
+    }
+    current = parent;
+  }
+  return () => made.forEach((sibling) => (sibling.inert = false));
 }
 
 /** Una tecla que se queda quien tiene el foco. */

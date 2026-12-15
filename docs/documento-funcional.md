@@ -460,8 +460,33 @@ Antes de elegir el vídeo se puede anotar igualmente (los eventos quedan sin tie
 | **Reproducir / Pausar** (Espacio) | También pulsando sobre la imagen |
 | **−5 s / +5 s** (← →) y barra | Moverse por el vídeo |
 | **Marcador** (interruptor) | Muestra u oculta el marcador sobre la imagen. Se ve como saldrá en ese instante |
+| **Ampliar** | Muestra el vídeo a toda la ventana (ver [Reproductor ampliado](#reproductor-ampliado)) |
 | **Modificar diseño** | Va a la sección **Diseño** |
 | **Importar marcador** | Despliega, bajo el vídeo, la importación en este proyecto; al volver a pulsarlo se pliega |
+
+En **Marcador**, el vídeo aprovecha el alto de la ventana y deja debajo sitio para los botones de punto y de tiempo muerto; al maximizar la ventana, crece. En una ventana baja ocupa como mínimo un tercio del alto. En **Cronología** ocupa siempre un tercio, para dejar ver la lista.
+
+#### Reproductor ampliado
+
+**Ampliar** muestra el vídeo, con su marcador, a toda la ventana, por encima de la cabecera y de la barra de estado. No es la pantalla completa de Windows: para el tamaño máximo, maximiza la ventana.
+
+![Reproductor ampliado](capturas/exe-63-marcador-ampliado.png)
+
+Al pie flota una barra con lo básico para anotar sin salir:
+
+| Elemento | Función |
+|---|---|
+| **Punto** de cada equipo, con su color | Como en la consola. Sin set en juego, el primer punto lo empieza |
+| **Tiempo muerto** de cada equipo, junto a su punto y con el borde y el fondo de su color | Como en la consola |
+| **Deshacer** | Quita el último cambio |
+| **Cambiar saque** | Corrige quién saca |
+| **Finalizar set** | Solo cuando el set está ganado y sin cerrar |
+| **Reproducir / Pausar**, **−5 s / +5 s**, barra y **Marcador** | Como en el reproductor |
+| **Reducir** (Esc) | Vuelve al tamaño normal, con la consola debajo |
+
+Si algo no se puede anotar (por ejemplo, un tiempo muerto sin disponibles), el aviso aparece en la barra. La barra se oculta, con el puntero, tras 3 segundos sin mover el ratón, y vuelve al moverlo o al pulsar una tecla; con el puntero encima no se oculta. Los atajos de teclado funcionan igual. Al cambiar de sección se vuelve al tamaño normal. En **Cronología** la barra solo tiene los controles del reproductor.
+
+![Barra oculta](capturas/exe-64-marcador-ampliado-sin-barra.png)
 
 #### Importar marcador en el proyecto
 

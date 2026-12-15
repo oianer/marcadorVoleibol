@@ -33,13 +33,27 @@ export function createScoreboardView(
 ): HTMLElement {
   const { id: projectId, teams } = store.state.project!;
   const { player } = context;
+  // Lo que flota sobre el vídeo ampliado: lo básico para anotar sin salir de él.
+  const floating = element('div', { className: 'player-float' });
   // Antes que nada: abre en el reproductor el vídeo de este proyecto.
-  const playerPanel = player && createPlayerPanel(store, signal, player);
+  const playerPanel =
+    player &&
+    createPlayerPanel(store, signal, player, {
+      // Debajo del vídeo tienen que caber los botones de punto y de tiempo muerto.
+      reserve: () => teamsRow.getBoundingClientRect().bottom - desk.getBoundingClientRect().top,
+      floating,
+    });
   let shortcuts = context.shortcuts.load();
 
   // --- Registro ---
 
   const problem = element('p', { className: 'error', role: 'alert' });
+  // Su copia en la barra flotante, que tapa la consola.
+  const floatingProblem = element('p', { className: 'error', role: 'alert' });
+  const report = (text: string) => {
+    problem.textContent = text;
+    floatingProblem.textContent = text;
+  };
 
   /** Un campo con el foco se quedaría las teclas de los atajos. */
   const releaseFocus = () => {
@@ -51,7 +65,7 @@ export function createScoreboardView(
 
   /** Registra los eventos de una vez: «Deshacer» los quita juntos. */
   const append = (videoTimeMs: number | null, ...events: WithoutTime<NewEvent>[]): void => {
-    problem.textContent = '';
+    report('');
     store.updateEvents((project) =>
       events.reduce((log, event) => {
         const timed = { ...event, videoTimeMs } as NewEvent;
@@ -68,7 +82,7 @@ export function createScoreboardView(
   const needsSetInPlay = (action: (current: MatchState) => void) => () => {
     const current = state();
     if (current.inPlay) action(current);
-    else problem.textContent = `No hay ningún set en juego. ${howToContinue(current)}`;
+    else report(`No hay ningún set en juego. ${howToContinue(current)}`);
   };
 
   /** Sin set en juego, el primer punto empieza el que toca y cuenta. */
@@ -76,13 +90,13 @@ export function createScoreboardView(
     const current = state();
     if (current.inPlay) record({ type: 'point', team, payload: {} });
     else if (proposal) void startSet(proposal, team);
-    else problem.textContent = howToContinue(current);
+    else report(howToContinue(current));
   };
 
   const askTimeout = (team: TeamId) =>
     needsSetInPlay(({ set }) => {
       if (hasTimeoutsLeft(set!, team)) record({ type: 'timeout', team, payload: {} });
-      else problem.textContent = `A ${teams[team].name} no le quedan tiempos muertos en este set.`;
+      else report(`A ${teams[team].name} no le quedan tiempos muertos en este set.`);
     });
 
   const changeServe = needsSetInPlay(({ set }) =>
@@ -90,7 +104,7 @@ export function createScoreboardView(
   );
 
   const moveInHistory = (move: () => void) => () => {
-    problem.textContent = '';
+    report('');
     move();
     releaseFocus();
   };
@@ -105,7 +119,7 @@ export function createScoreboardView(
       `Se borrarán ${countEvents(eventCount())} de la cronología. ` +
       'Equipos, sets, diseños, portada y vídeo se conservan. «Deshacer» devuelve los eventos.';
     if (!(await confirmDialog(message, 'Empezar de nuevo'))) return;
-    problem.textContent = '';
+    report('');
     store.updateEvents(clearEvents);
   };
 
@@ -124,6 +138,45 @@ export function createScoreboardView(
   const redoButton = button('', moveInHistory(() => store.redo()));
   redoButton.append(redoIcon(), redoLabel);
   const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
+
+  // Los mismos, en la barra flotante del vídeo ampliado.
+  const floatPoints = { A: floatPoint('A'), B: floatPoint('B') };
+  const floatTimeouts = { A: floatTimeout('A'), B: floatTimeout('B') };
+  const floatUndoLabel = element('span');
+  const floatUndo = button('', moveInHistory(() => store.undo()));
+  floatUndo.append(undoIcon(), floatUndoLabel);
+  const floatServe = button('', changeServe);
+  const floatEndSet = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
+  floating.append(
+    element(
+      'div',
+      { className: 'player-float__row' },
+      floatPoints.A,
+      floatTimeouts.A,
+      floatUndo,
+      floatServe,
+      floatEndSet,
+      floatTimeouts.B,
+      floatPoints.B,
+    ),
+    floatingProblem,
+  );
+
+  /** Sin el nombre del equipo a la vista, su color dice de quién es. */
+  function floatTimeout(team: TeamId) {
+    const timeout = button('', askTimeout(team), 'button--tinted timeout');
+    timeout.style.setProperty('--team', teams[team].colors.primary);
+    return timeout;
+  }
+
+  function floatPoint(team: TeamId) {
+    const { colors } = teams[team];
+    const point = element('button', { type: 'button', className: 'button point' });
+    point.style.background = colors.primary;
+    point.style.color = colors.text;
+    point.addEventListener('click', addPoint(team));
+    return point;
+  }
 
   function teamPanel(team: TeamId) {
     const { name, colors } = teams[team];
@@ -325,6 +378,8 @@ export function createScoreboardView(
       const left = Math.max(0, maxTimeouts - timeouts[team]);
       panel.timeouts.textContent = `Tiempos muertos disponibles: ${left}`;
       panel.timeout.disabled = !inPlay || left === 0;
+      floatPoints[team].disabled = panel.point.disabled;
+      floatTimeouts[team].disabled = panel.timeout.disabled;
     }
     const ended = set && setWinner ? `Set ${set.setNumber} para ${teams[setWinner].name}. ` : '';
     notice.textContent = inPlay ? '' : `${ended}${howToContinue(current)}`;
@@ -333,6 +388,9 @@ export function createScoreboardView(
     undoButton.disabled = !store.canUndo;
     redoButton.disabled = !store.canRedo;
     endSetButton.hidden = !setWinner || closed;
+    floatUndo.disabled = undoButton.disabled;
+    floatServe.disabled = serveButton.disabled;
+    floatEndSet.hidden = endSetButton.hidden;
     startOverButton.disabled = project.events.length === 0;
 
     const scoreText = `${score.A}-${score.B}`;
@@ -353,9 +411,15 @@ export function createScoreboardView(
       setShortcutLabel(panels[team].point, `Punto ${teams[team].name}`, key);
       const timeoutKey = shortcuts[`timeout${team}`];
       setShortcutLabel(panels[team].timeout, `Tiempo muerto ${teams[team].name}`, timeoutKey);
+      setShortcutLabel(floatPoints[team], `Punto ${teams[team].name}`, key);
+      // Junto al punto de su equipo: el nombre, solo para los lectores de pantalla.
+      setShortcutLabel(floatTimeouts[team], 'Tiempo muerto', timeoutKey);
+      floatTimeouts[team].ariaLabel = panels[team].timeout.textContent;
     }
     setShortcutLabel(serveButton, 'Cambiar saque', shortcuts.serve);
+    setShortcutLabel(floatServe, 'Cambiar saque', shortcuts.serve);
     setShortcutLabel(undoLabel, 'Deshacer', shortcuts.undo);
+    setShortcutLabel(floatUndoLabel, 'Deshacer', shortcuts.undo);
     setShortcutLabel(redoLabel, 'Rehacer', shortcuts.redo);
   };
 
@@ -398,11 +462,12 @@ export function createScoreboardView(
   showMatch();
   showShortcuts();
   // La consola, bajo el vídeo: los dos equipos y, debajo, lo que corrige.
+  const teamsRow = element('div', { className: 'teams' }, panels.A.node, panels.B.node);
   const desk = element(
     'section',
     { className: 'console', ariaLabel: 'Consola del marcador' },
     heading,
-    element('div', { className: 'teams' }, panels.A.node, panels.B.node),
+    teamsRow,
     notice,
     element(
       'div',
