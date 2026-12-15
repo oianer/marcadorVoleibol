@@ -3,6 +3,7 @@
 import { INTRO_SIZE } from './package-format';
 import { lineupTeams, type PresentationScreenKind } from './presentation';
 import {
+  defaultElementColor,
   elementText,
   hasContent,
   LINE,
@@ -128,7 +129,7 @@ function drawElement(
     case 'image':
       return image(images[element.image!]!);
     case 'band':
-      return tag('rect', { x, y, width, height, fill: style.color ?? design.colors.primary, ...opacity });
+      return tag('rect', { x, y, width, height, fill: style.color ?? defaultElementColor('band', design), ...opacity });
     case 'team-A':
     case 'team-B': {
       // El nombre y, con los colores de los equipos, una raya de su color debajo.
@@ -136,7 +137,7 @@ function drawElement(
       const nominal = height / (LINE + TEAM_BAR);
       const size = fit(nominal, width, measure(text, fontFamily));
       const center = y + (nominal * LINE) / 2;
-      const color = style.color ?? design.colors.text;
+      const color = style.color ?? defaultElementColor(element.kind, design);
       const name = label(text, anchorX, center, size, fontFamily, color, align, style.opacity);
       if (!design.useTeamColors) return name;
       const textWidth = measure(text, fontFamily) * size;
@@ -155,8 +156,7 @@ function drawElement(
     }
     default: {
       const text = elementText(element, source);
-      const secondary = element.kind === 'competition' || element.kind === 'versus';
-      const color = style.color ?? (secondary ? design.colors.secondary : design.colors.text);
+      const color = style.color ?? defaultElementColor(element.kind, design);
       const size = fit(height / LINE, width, measure(text, fontFamily));
       return label(text, anchorX, y + height / 2, size, fontFamily, color, align, style.opacity);
     }

@@ -7,6 +7,7 @@ import './styles/scoreboard.css';
 import './styles/teams.css';
 import './styles/timeline.css';
 import './styles/design.css';
+import './styles/cover.css';
 import './styles/video.css';
 import './styles/player.css';
 import './styles/live.css';

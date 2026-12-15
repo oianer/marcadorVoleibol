@@ -71,8 +71,21 @@ En **Partido**, junto a los datos, puedes poner delante de la grabación una **p
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
 - **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
-- El vídeo final dura lo mismo que la grabación más lo que duren las pantallas. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin portada ni alineación.
+- **Dónde va la portada**: **Antes del vídeo** (como pantalla aparte) o **Encima del vídeo**, desde el momento que escribas en **Empieza en**; encima no alarga el vídeo y el marcador no se ve mientras está. Si el momento más la duración pasa del final de la grabación, se avisa y no se genera hasta corregirlo.
+- El vídeo final dura lo mismo que la grabación más lo que duren las pantallas antes de la grabación. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin portada ni alineación.
 - Si activas la alineación y ningún equipo la ha rellenado, se avisa en **Partido** y en **Vídeo**, y esa pantalla no se incluye.
+
+#### Personalizar la portada
+
+Con **Vista previa** en **Portada**, la propia vista previa es el editor:
+
+1. Pulsa un elemento (o llega a él con el tabulador) y arrástralo, o muévelo con las flechas: 0,5 % cada vez, 5 % con `Mayús`. Cerca del centro se imanta y se ve una guía. El cuadrito de su esquina cambia el tamaño.
+2. En **Plantilla** elige **Clásica**, **Cara a cara** o **Franja inferior**; **Restablecer** vuelve a la plantilla sin quitar lo que hayas añadido.
+3. En **Fondo** elige color, degradado, una imagen (con un velo, si quieres que se lean los textos) o **Primer fotograma**, para que se vea la grabación detrás.
+4. En **Mostrar** oculta lo que no quieras; en **Elemento seleccionado** cambia tamaño, alineación, color, opacidad y tipografía, y ponlo delante o detrás de otros.
+5. En **Añadir**, un texto libre (por ejemplo, «Jornada 12») o una imagen (el cartel del torneo).
+
+Si el proyecto tiene vídeo y el fondo es el primer fotograma o la portada va encima, verás la portada sobre un fotograma de la grabación. Un proyecto con la portada personalizada se exporta con una versión de paquete más nueva, que las aplicaciones anteriores no abren.
 
 ## 3. Anotar el partido en **Marcador**
 

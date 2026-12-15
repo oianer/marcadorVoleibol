@@ -86,6 +86,14 @@ La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equi
 
 Mientras la lista no sea válida, el programa explica el motivo bajo ella y conserva la última lista válida, así que no sigas editando sin leerlo. Los motivos son un dorsal repetido en el mismo equipo, un dorsal fuera del 0 al 99 o vacío, o más de 14 personas en un equipo.
 
+## No se ve la grabación detrás de la portada
+
+La vista previa de la portada solo la muestra si el proyecto tiene vídeo abierto en el programa y el fondo es **Primer fotograma** o la portada va **Encima del vídeo**. Sin vídeo, o en un navegador, se usa el color de fondo del diseño y un aviso lo dice; en el vídeo generado, en cambio, sí se ve la grabación. Elige el vídeo en **Marcador** si falta.
+
+## No me deja añadir una imagen a la portada
+
+Se admiten PNG, JPEG, WebP y SVG de hasta 10 MB. Si el archivo es de otro tipo, está dañado o pesa más, el motivo sale bajo **Añadir imagen…** (o bajo **Elegir imagen…** en **Fondo**) y no se cambia nada.
+
 ## Las pantallas de la presentación no duran lo que he puesto
 
 Cada una dura de 3 a 30 segundos. Si escribes otro valor, se avisa y se conserva el anterior; al salir del campo vuelve a verse el que está guardado.

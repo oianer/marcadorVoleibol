@@ -18,6 +18,7 @@ import {
 } from '../domain/scoreboard-svg';
 import { formatTime } from '../domain/video-time';
 import type { VideoPlayer } from '../services/video-player';
+import { makeMovable } from './drag';
 import { element } from './element';
 import { row } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
@@ -32,15 +33,6 @@ const RESOLUTIONS = [
 const SVG = 'http://www.w3.org/2000/svg';
 /** Valor de «Resolución» para ver el marcador sobre el vídeo. */
 const FRAME = 'video';
-
-const ARROWS: Readonly<Record<string, readonly [x: number, y: number]>> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
-/** Píxeles de pantalla a partir de los que pulsar es arrastrar. */
-const DRAG_THRESHOLD = 3;
 
 type Position = ScoreboardDesign['position'];
 
@@ -166,76 +158,43 @@ export function createDesignPreview(
     render();
   };
 
-  let drag: {
-    readonly pointerId: number;
-    readonly from: { readonly x: number; readonly y: number };
+  makeMovable<{
     readonly origin: Position;
     readonly video: Size;
     readonly board: Placement;
     /** Píxeles del vídeo por píxel de pantalla. */
     readonly scale: number;
-    moved: boolean;
-  } | null = null;
-
-  const cancelDrag = () => {
-    if (!drag) return;
-    const { origin } = drag;
-    drag = null;
-    moveTo(origin);
-    moving(origin);
-  };
-
-  handle.addEventListener('pointerdown', (event) => {
-    if (!shown || drag || event.button !== 0) return;
-    event.preventDefault();
-    handle.focus({ preventScroll: true });
-    handle.setPointerCapture(event.pointerId);
-    drag = {
-      pointerId: event.pointerId,
-      from: { x: event.clientX, y: event.clientY },
-      origin: design.position,
-      ...shown,
-      scale: shown.video.width / frame.getBoundingClientRect().width,
-      moved: false,
-    };
-  });
-  handle.addEventListener('pointermove', (event) => {
-    if (drag?.pointerId !== event.pointerId) return;
-    const x = event.clientX - drag.from.x;
-    const y = event.clientY - drag.from.y;
-    if (!drag.moved && Math.hypot(x, y) < DRAG_THRESHOLD) return;
-    drag.moved = true;
-    const { board, video, scale } = drag;
-    const position = positionOf(
-      { ...board, x: board.x + x * scale, y: board.y + y * scale },
-      video,
-    );
-    moveTo(position);
-    moving(position);
-  });
-  handle.addEventListener('pointerup', (event) => {
-    if (drag?.pointerId !== event.pointerId) return;
-    const dropped = drag.moved;
-    drag = null;
-    if (dropped) moved(design.position);
-  });
-  handle.addEventListener('pointercancel', cancelDrag);
-  handle.addEventListener('lostpointercapture', cancelDrag);
-  // Que al arrastrar con el dedo no se desplace la página.
-  handle.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
-
-  handle.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') return cancelDrag();
-    const arrow = ARROWS[event.key];
-    if (!arrow || !shown || drag || event.ctrlKey || event.altKey || event.metaKey) return;
-    event.preventDefault();
-    const step = event.shiftKey ? 5 : 0.5;
-    const position = nudgePosition(design.position, shown.board, shown.video, {
-      x: arrow[0] * step,
-      y: arrow[1] * step,
-    });
-    moveTo(position);
-    moved(position);
+  }>(handle, {
+    begin: () =>
+      shown
+        ? {
+            origin: design.position,
+            ...shown,
+            scale: shown.video.width / frame.getBoundingClientRect().width,
+          }
+        : null,
+    drag: ({ board, video, scale }, x, y) => {
+      const position = positionOf(
+        { ...board, x: board.x + x * scale, y: board.y + y * scale },
+        video,
+      );
+      moveTo(position);
+      moving(position);
+    },
+    drop: () => moved(design.position),
+    cancel: ({ origin }) => {
+      moveTo(origin);
+      moving(origin);
+    },
+    nudge: (x, y, step) => {
+      if (!shown) return false;
+      const position = nudgePosition(design.position, shown.board, shown.video, {
+        x: x * step,
+        y: y * step,
+      });
+      moveTo(position);
+      moved(position);
+    },
   });
 
   resolution.addEventListener('change', () => void draw());
@@ -269,7 +228,6 @@ export function createDesignPreview(
     ],
     show(next: ScoreboardDesign) {
       design = next;
-      drag = null;
       offerFrame();
       void draw();
     },

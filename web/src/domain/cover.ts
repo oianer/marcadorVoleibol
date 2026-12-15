@@ -9,8 +9,10 @@ import {
   type CoverDesign,
   type CoverElement,
   type CoverTemplate,
+  type Color,
   type MatchInfo,
   type PerTeam,
+  type ScoreboardDesign,
   type Team,
   type TeamId,
 } from './project';
@@ -114,6 +116,12 @@ export function elementText(
     default:
       return '';
   }
+}
+
+/** El color con que se dibuja un elemento si no tiene otro elegido: el que le da el diseño. */
+export function defaultElementColor(kind: CoverElement['kind'], { colors }: ScoreboardDesign): Color {
+  if (kind === 'band') return colors.primary;
+  return kind === 'competition' || kind === 'versus' ? colors.secondary : colors.text;
 }
 
 export function teamOf(kind: 'logo-A' | 'logo-B' | 'team-A' | 'team-B'): TeamId {
