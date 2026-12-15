@@ -842,19 +842,19 @@ main.live-main {
   text-align: center;
 }
 
-/* «Pausas»: plegado y cerrado al abrir los ajustes; el título hace de botón. */
-.live-settings__pauses > summary {
+/* «Sets» y «Pausas»: plegados y cerrados al abrir los ajustes; el título hace de botón. */
+.live-settings__fold > summary {
   display: flex;
   cursor: pointer;
 }
 
-.live-settings__pauses > summary::after {
+.live-settings__fold > summary::after {
   content: '▾';
   content: '▾' / '';
   margin-left: var(--space-2);
 }
 
-.live-settings__pauses[open] > summary::after {
+.live-settings__fold[open] > summary::after {
   content: '▴';
   content: '▴' / '';
 }
@@ -866,7 +866,7 @@ main.live-main {
   color: var(--text-secondary);
 }
 
-.live-settings__pauses input {
+.live-settings__fold input {
   background: var(--bg-surface);
 }
 

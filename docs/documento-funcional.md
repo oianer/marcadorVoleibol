@@ -166,13 +166,13 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 | Grupo | Contenido |
 |---|---|
 | **Equipos** | Nombre y color de cada equipo |
-| **Partido** | **Se juega** al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado |
-| **Sets** | Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian. En un amistoso, una sola fila, **Todos los sets**, que vale para el set en curso y los siguientes |
+| **Partido** | Solo el selector, sin recuadro ni título de fila: al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado |
+| **Sets** | Plegado, como **Pausas**: se abre al tocar su título y siempre empieza cerrado. Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian. En un amistoso, una sola fila, **Todos los sets**, que vale para el set en curso y los siguientes |
 | **Pausas** | Plegado: se abre al tocar su título y siempre empieza cerrado. **Tiempo muerto**, en segundos (de 10 a 300, 30 por defecto), y **Descanso**, en minutos (de 1 a 15, 3 por defecto): lo que duran las cuentas atrás |
 
-- **Guardar** aplica todo a la vez; **Cancelar** no cambia nada. Con un valor no válido se explica cuál y no se guarda.
+- **Guardar** aplica todo a la vez; **Cancelar** no cambia nada. Con un valor no válido se explica cuál y no se guarda; si está en **Sets** o **Pausas**, el apartado se abre y se marca el campo.
 - Las reglas nuevas valen para el set en curso y los siguientes. Nombres, colores y pausas no impiden **Rehacer**; un cambio de reglas, sí.
-- Las pausas son de este partido: se guardan con él, también en la nube, y las usa quien [toma el control](#35-relevo-tomar-el-control) desde otro dispositivo. Si se cambian con una cuenta atrás en marcha, esta sigue con la duración nueva (a los 10 segundos de un tiempo muerto de 30, pasarlo a 60 deja 00:50). Los valores deben ser números enteros; con uno no válido, **Pausas** se abre y se marca el campo. No cambian el marcador, el vídeo del estudio ni lo que pasa a un proyecto, y un partido anotado antes de poder cambiarlas conserva 30 segundos y 3 minutos.
+- Las pausas son de este partido: se guardan con él, también en la nube, y las usa quien [toma el control](#35-relevo-tomar-el-control) desde otro dispositivo. Si se cambian con una cuenta atrás en marcha, esta sigue con la duración nueva (a los 10 segundos de un tiempo muerto de 30, pasarlo a 60 deja 00:50). Los valores deben ser números enteros. No cambian el marcador, el vídeo del estudio ni lo que pasa a un proyecto, y un partido anotado antes de poder cambiarlas conserva 30 segundos y 3 minutos.
 
 <img src="capturas/web-28-anotar-ajustes-pausas.png" width="250" alt="Ajustes del partido con Pausas abierto">
 - Si con las reglas nuevas el set en curso ya se habría ganado antes (por ejemplo, va 22-18 y se pone a 21), se pregunta si **Mantener 22-18** o **Corregir a 21-18**. Mantener anota una corrección de marcador, que **Deshacer** quita; corregir borra lo anotado después de ganarse el set. En los dos casos se ofrece cerrarlo.

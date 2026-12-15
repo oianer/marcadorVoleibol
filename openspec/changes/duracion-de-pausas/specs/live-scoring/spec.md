@@ -24,7 +24,7 @@ El sistema MUST mostrar una cuenta atrás al registrar un tiempo muerto y otra, 
 ## ADDED Requirements
 
 ### Requirement: Duración de las pausas
-Los ajustes del partido MUST incluir un apartado plegado «Pausas», cerrado al abrirlos, con la duración del tiempo muerto, en segundos de 10 a 300, y la del descanso entre sets, en minutos de 1 a 15. Por defecto MUST ser 30 segundos y 3 minutos. MUST guardarse con el partido, también en la nube, y MUST NOT cambiar el marcador, lo que se puede rehacer ni el vídeo del estudio.
+Los ajustes del partido MUST incluir un apartado plegado «Pausas», cerrado al abrirlos, igual que el de «Sets» (para que «Pausas» no quede fuera de la vista), que MUST abrirse si contiene un valor no válido al guardar, con la duración del tiempo muerto, en segundos de 10 a 300, y la del descanso entre sets, en minutos de 1 a 15. Por defecto MUST ser 30 segundos y 3 minutos. MUST guardarse con el partido, también en la nube, y MUST NOT cambiar el marcador, lo que se puede rehacer ni el vídeo del estudio.
 
 #### Scenario: Sin tocar nada
 - **WHEN** se abren los ajustes de un partido nuevo

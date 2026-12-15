@@ -17,7 +17,7 @@ import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/pr
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import { choiceDialog } from './choice-dialog';
 import { element } from './element';
-import { listGroup, numberInput, readNumber, segmented, segmentedRow } from './field';
+import { listGroup, numberInput, readNumber, segmented } from './field';
 
 const SIDES: PerTeam<string> = { A: 'local', B: 'visitante' };
 
@@ -197,7 +197,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     );
   const pauses = element(
     'details',
-    { className: 'ios-group live-settings__pauses' },
+    { className: 'ios-group live-settings__fold' },
     element('summary', { className: 'ios-group__title' }, 'Pausas'),
     element(
       'div',
@@ -211,6 +211,13 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     const value = readNumber(input);
     return Number.isInteger(value) ? value : NaN;
   };
+  // «Sets», plegado también: con los cinco sets, «Pausas» quedaba muy abajo.
+  const setsFold = element(
+    'details',
+    { className: 'ios-group live-settings__fold' },
+    element('summary', { className: 'ios-group__title' }, 'Sets'),
+    setList,
+  );
   const readPauses = () => ({
     timeoutMs: wholeNumber(timeoutInput) * 1000,
     setBreakMs: wholeNumber(setBreakInput) * 60_000,
@@ -223,6 +230,8 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     const reasons = rules.sets.flatMap((set, index) =>
       validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );
+    // Cerrado, el campo con el error no se vería.
+    if (reasons.length > 0) setsFold.open = true;
     // Cada campo se marca por separado; el aviso es el del primero que no vale.
     const pausesValue = readPauses();
     const valid = DEFAULT_PAUSES;
@@ -233,7 +242,6 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     const pausesError = pausesProblem(pausesValue);
     if (pausesError) {
       reasons.push(pausesError);
-      // Cerrado, el campo con el error no se vería.
       pauses.open = true;
     }
     problem.textContent = reasons[0] ?? '';
@@ -260,13 +268,14 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
       // El foco empieza en el título: ni abre el teclado del móvil ni desplaza la hoja.
       element('h2', { tabIndex: -1, autofocus: true }, 'Ajustes del partido'),
       listGroup('Equipos', teams.A.node, teams.B.node),
-      listGroup('Partido', segmentedRow('Se juega', bestOf)),
+      // Solo el selector, sin tarjeta ni título de fila: lleva su nombre para los lectores de pantalla.
       element(
         'fieldset',
         { className: 'ios-group' },
-        element('legend', { className: 'ios-group__title' }, 'Sets'),
-        setList,
+        element('legend', { className: 'ios-group__title' }, 'Partido'),
+        bestOf.node,
       ),
+      setsFold,
       pauses,
       problem,
     ],
