@@ -7,11 +7,15 @@ Anotar un partido desde el móvil mientras se juega, con una pantalla sencilla q
 ## Requirements
 
 ### Requirement: Datos para empezar
-El sistema MUST permitir crear un partido para anotar con solo el nombre (opcional) y el color de cada equipo, si se juega al mejor de 3 o de 5 sets y qué equipo saca primero, y MUST aplicar el resto de reglas por defecto.
+El sistema MUST permitir crear un partido para anotar con solo el nombre (opcional) y el color de cada equipo, si se juega al mejor de 3, al mejor de 5 o un amistoso, y qué equipo saca primero, y MUST aplicar el resto de reglas por defecto.
 
 #### Scenario: Crear con lo mínimo
 - **WHEN** se escriben los dos nombres, se eligen los colores, al mejor de 5 y saca el local
 - **THEN** empieza el set 1 con 0-0 y saque del local, a 25 puntos con 2 de diferencia y el quinto a 15
+
+#### Scenario: Amistoso
+- **WHEN** se elige «Amistoso»
+- **THEN** empieza el set 1 con 0-0, todos los sets a 25 puntos con 2 de diferencia y sin número de sets fijo
 
 #### Scenario: Sin nombres
 - **WHEN** se empieza sin escribir el nombre de un equipo
@@ -78,7 +82,7 @@ El sistema MUST permitir registrar un tiempo muerto de un equipo y avisar si sup
 - **THEN** se avisa y solo se registra si se confirma
 
 ### Requirement: Cuentas atrás
-El sistema MUST mostrar una cuenta atrás de 30 segundos al registrar un tiempo muerto y otra de 3 minutos, delante de la pantalla, al cerrar un set que no decide el partido. Son informativas: MUST NOT guardarse ni pasar al proyecto de escritorio.
+El sistema MUST mostrar una cuenta atrás al registrar un tiempo muerto y otra, delante de la pantalla, al cerrar un set que no decide el partido, con las duraciones de los ajustes del partido: 30 segundos y 3 minutos por defecto. Son informativas: MUST NOT guardarse ni pasar al proyecto de escritorio.
 
 #### Scenario: Tiempo muerto
 - **WHEN** el local, llamado «Ibaiondo», pide un tiempo muerto
@@ -91,6 +95,10 @@ El sistema MUST mostrar una cuenta atrás de 30 segundos al registrar un tiempo 
 #### Scenario: Recargar durante una cuenta atrás
 - **WHEN** se recarga la página 10 segundos después de pedir un tiempo muerto
 - **THEN** la cuenta sigue en 00:20
+
+#### Scenario: Duraciones cambiadas
+- **WHEN** en los ajustes el tiempo muerto dura 60 segundos y el descanso 5 minutos
+- **THEN** la cuenta de un tiempo muerto empieza en 01:00 y la del descanso en 05:00
 
 ### Requirement: Deshacer
 El sistema MUST permitir deshacer el último evento registrado, repetidamente. «Deshacer» MUST estar habilitado mientras quede algo que deshacer, aunque antes se haya deshecho algo.
@@ -456,3 +464,116 @@ En un móvil en horizontal, donde el navegador permita la pantalla completa, la 
 #### Scenario: Partido terminado
 - **WHEN** termina el partido con el móvil en horizontal
 - **THEN** el botón sigue disponible en la franja, y el título «Partido terminado» sigue centrado en la ventana
+
+### Requirement: Cerrar set en un amistoso
+En un amistoso, la pantalla de anotar MUST ofrecer «Cerrar set» con un set en juego y al menos un punto anotado, que pide confirmación con el marcador y, si va empatado, avisa de que se cerrará en empate. Al llegar al objetivo con la diferencia MUST ofrecerse cerrarlo como en los demás partidos.
+
+#### Scenario: Cerrar antes de tiempo
+- **WHEN** en un amistoso con 18-15 se pulsa «Cerrar set» y se confirma
+- **THEN** el set se cierra a favor del local y se pregunta si el partido ha terminado
+
+#### Scenario: Set empatado
+- **WHEN** se acaba el tiempo con 20-20, se pulsa «Cerrar set» y se confirma
+- **THEN** el set se cierra 20-20 sin sumar a ningún equipo, aparece así en los parciales y se pregunta si el partido ha terminado
+
+### Requirement: Pregunta de fin del partido
+Al cerrar un set de un amistoso, el sistema MUST preguntar «¿Partido terminado?» con «No» y «Sí». «No» MUST dejar el descanso y el siguiente set como en los demás partidos; «Sí» MUST terminar el partido. En el descanso MUST haber «Terminar partido», con confirmación. «Deshacer» tras terminar MUST volver al descanso.
+
+#### Scenario: Seguir jugando
+- **WHEN** se contesta «No»
+- **THEN** se muestra el siguiente set a 0-0, que empieza al elegir quién saca o al anotar su primer punto
+
+#### Scenario: Terminar
+- **WHEN** se contesta «Sí» con 3-1 en sets
+- **THEN** aparece la ventana de fin de partido con el local primero, «3» y «1»
+
+#### Scenario: Deshacer el fin
+- **WHEN** con la ventana de fin a la vista se pulsa «Deshacer»
+- **THEN** la ventana desaparece y se vuelve al descanso
+
+### Requirement: Amistoso empatado
+Si un amistoso termina con los mismos sets, la ventana de fin, el título, el resumen, las estadísticas, la imagen compartida y la lista de partidos anteriores MUST indicar «Empate», con el local primero y cada equipo en su color.
+
+#### Scenario: Empate 2-2
+- **WHEN** termina un amistoso con sets 25-20, 22-25, 25-23 y 19-25
+- **THEN** la ventana muestra «Empate», el recuadro del local con «2» y el del visitante con «2», y debajo «25-20 / 22-25 / 25-23 / 19-25»
+
+#### Scenario: Compartir
+- **WHEN** se comparte el resultado de ese partido
+- **THEN** la imagen y el texto dicen «Empate» y no nombran ganador
+
+### Requirement: Botones de la cabecera
+En la cabecera de anotar, «Volver», el cambio de tema, los ajustes y «Compartir» MUST verse como botones en todo momento, distinguibles del texto y del resultado, y MUST cambiar de aspecto al pasar por encima y al pulsarlos. Cuando el cambio de tema y los ajustes van debajo de «Volver» y de «Compartir», cada uno MUST quedar centrado en vertical entre ese botón y el recuadro de puntos.
+
+#### Scenario: Móvil
+- **WHEN** se abre la pantalla de anotar en un móvil, en horizontal o en vertical
+- **THEN** los cuatro tienen un fondo de botón
+
+#### Scenario: Sol/luna y ajustes centrados
+- **WHEN** la cabecera ocupa dos filas
+- **THEN** el sol o la luna está a la misma distancia de «Volver» que del recuadro de puntos, y los ajustes a la misma distancia de «Compartir» que del recuadro
+
+#### Scenario: Pulsar
+- **WHEN** se mantiene pulsado «Compartir»
+- **THEN** su fondo se oscurece mientras se pulsa
+
+### Requirement: Deshacer y Rehacer en los dos temas
+«Deshacer» (rojo) y «Rehacer» (verde) MUST leerse con claridad en el tema claro y en el oscuro, y deshabilitados MUST distinguirse de habilitados.
+
+#### Scenario: Tema oscuro
+- **WHEN** se anota en oscuro con algo que deshacer y algo que rehacer
+- **THEN** los dos botones se distinguen del fondo y su texto se lee sin esfuerzo
+
+### Requirement: Elegir el color de un equipo
+Al empezar un partido y en sus ajustes, el color de cada equipo MUST elegirse en un selector de la web con estilo iOS: muestras, un botón centrado con icono de paleta y «Personalizar» en una línea y, tras un separador, «Color personalizado» con su muestra. «Cancelar» MUST ir a la izquierda en rojo y «Establecer» a la derecha, relleno y con sombra. La ventana de color personalizado MUST admitir el valor hexadecimal, con los mismos botones.
+
+#### Scenario: Elegir una muestra
+- **WHEN** se toca la muestra roja y «Establecer»
+- **THEN** el equipo pasa a rojo
+
+#### Scenario: Personalizar
+- **WHEN** en un móvil de 360 px de ancho se abre el selector
+- **THEN** «Personalizar» se lee en una sola línea, con el icono de paleta
+
+#### Scenario: Escribir el valor
+- **WHEN** en la ventana de color personalizado se escribe «#1E90FF» y se pulsa «Establecer»
+- **THEN** el equipo pasa a ese color y el selector lo muestra como color personalizado
+
+#### Scenario: Valor no válido
+- **WHEN** se escribe «#12G»
+- **THEN** el campo se marca como no válido y «Establecer» queda deshabilitado
+
+#### Scenario: Cancelar
+- **WHEN** se elige otro color y se pulsa «Cancelar»
+- **THEN** el equipo conserva su color
+
+#### Scenario: Desde los ajustes
+- **WHEN** se abre el color de un equipo desde el engranaje mientras se anota
+- **THEN** aparece el mismo selector
+
+### Requirement: Duración de las pausas
+Los ajustes del partido MUST incluir un apartado plegado «Pausas», cerrado al abrirlos, con la duración del tiempo muerto, en segundos de 10 a 300, y la del descanso entre sets, en minutos de 1 a 15. Por defecto MUST ser 30 segundos y 3 minutos. MUST guardarse con el partido, también en la nube, y MUST NOT cambiar el marcador, lo que se puede rehacer ni el vídeo del estudio.
+
+#### Scenario: Sin tocar nada
+- **WHEN** se abren los ajustes de un partido nuevo
+- **THEN** «Pausas» está plegado y, al desplegarlo, el tiempo muerto dura 30 segundos y el descanso 3 minutos
+
+#### Scenario: Cambiar durante una cuenta atrás
+- **WHEN** 10 segundos después de pedir un tiempo muerto se pone a 60 segundos y se guarda
+- **THEN** la cuenta sigue en 00:50
+
+#### Scenario: Valor no válido
+- **WHEN** se pone el tiempo muerto a 5 segundos o el descanso a 0 minutos y se guarda
+- **THEN** se explica qué valor no es válido y no se guarda nada, y «Pausas» se abre si estaba cerrado
+
+#### Scenario: Sets plegado
+- **WHEN** se abren los ajustes de un partido
+- **THEN** «Sets» también está plegado, para que «Pausas» no quede fuera de la vista, y se abre si tiene un valor no válido al guardar
+
+#### Scenario: Tomar el control
+- **WHEN** el partido tiene descansos de 5 minutos y otro dispositivo toma el control
+- **THEN** en ese dispositivo el descanso también dura 5 minutos
+
+#### Scenario: Partido guardado antes del cambio
+- **WHEN** se abre un partido anotado con una versión anterior
+- **THEN** sus pausas son de 30 segundos y 3 minutos
