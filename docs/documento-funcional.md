@@ -338,7 +338,7 @@ Los tres ofrecen **Volver al inicio**.
 | Elemento | Qué dice |
 |---|---|
 | Guardado | **Guardado**, **Guardando…** o, en un proyecto nuevo que aún no se ha cambiado, **Sin cambios** |
-| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto, y, si hay otros esperando, **· 2 en cola**. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo**, el del último vídeo de la cola |
+| Vídeo | Mientras se genera, la fase, el porcentaje y el tiempo restante, desde cualquier sección o proyecto, y, si hay otros esperando, **· 2 en cola**. Después, **Vídeo terminado**, **Vídeo cancelado** o **No se ha podido generar el vídeo**, el del último vídeo de la cola. Es un botón: abre el panel [Trabajos pendientes](#trabajos-pendientes) |
 | Versión | A la derecha, con su fecha. En ventanas de menos de 600 px de ancho no se muestra |
 
 ![Edición del nombre en la cabecera](capturas/exe-09-cabecera-editar-nombre.png)
@@ -356,6 +356,10 @@ Si no se puede escribir en el disco, la barra de estado lo dice en naranja («No
 Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Importar proyecto** y **Abrir proyecto existente**, azul claro, despliegan su contenido pegado a ellos y en su mismo color, de uno en uno. En una ventana ancha los tres van en fila y lo desplegado ocupa todo el ancho. Al pie se ve la versión y su fecha. Sigue el tema claro u oscuro del sistema.
 
 ![Inicio](capturas/exe-01-inicio.png)
+
+Si hay vídeos generándose o esperando, junto a **Nuevo proyecto** aparece un botón («Generando un vídeo», «3 vídeos en cola») que abre el panel [Trabajos pendientes](#trabajos-pendientes); si solo quedan terminados, dice «Ver los vídeos generados». Sin ningún trabajo, el botón no aparece.
+
+![Inicio con vídeos en cola](capturas/exe-68-inicio-con-cola.png)
 
 #### Nuevo proyecto
 
@@ -726,6 +730,7 @@ Genera el MP4 con el marcador.
 | **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida. Se aparta mientras hay un peso máximo |
 | **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo) |
 | **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué. Si ya se está generando otro vídeo (de este proyecto o de otro), el botón dice **Poner en cola**: ver [Varios vídeos seguidos](#varios-vídeos-seguidos) |
+| **Ver la cola** | Aparece mientras haya algún trabajo, de este proyecto o de otro, y abre el panel [Trabajos pendientes](#trabajos-pendientes) |
 
 #### Peso máximo
 
@@ -772,10 +777,27 @@ Mientras se genera un vídeo se puede pedir otro, de este proyecto o de otro: el
 - Al pulsar **Poner en cola** se hacen las mismas comprobaciones, avisos y confirmaciones que al generar, con el título «Antes de poner en cola:» en lugar de «Antes de empezar:». Se decide entonces, no al llegar su turno. Los avisos de espacio suman lo que ocuparán los vídeos que ya esperan en el mismo disco, y si el proyecto ya tiene un vídeo en marcha o esperando, se avisa de que ya hay uno en cola.
 - Al ponerlo en cola, un aviso breve dice **Puesto en cola: va el 2.º** (el puesto, contando el que está generándose). Si no había nada en marcha, empieza en el momento y no hay aviso.
 - Cada vídeo se genera con el proyecto y lo elegido tal como estaban al pulsar **Poner en cola**: lo que se edite o se cambie después no entra en él.
-- La barra de estado dice el avance del que se genera y cuántos esperan; **Cancelar** cancela el que está en marcha y, sin más, empieza el siguiente.
+- La barra de estado dice el avance del que se genera y cuántos esperan, y lleva al panel [Trabajos pendientes](#trabajos-pendientes); **Cancelar** cancela el que está en marcha y, sin más, empieza el siguiente.
 - El resultado que se ve en **Vídeo** es el del último vídeo terminado, fallido o cancelado de ese proyecto.
 
 ![Poner en cola con un vídeo generándose](capturas/exe-66-video-poner-en-cola.png)
+
+#### Trabajos pendientes
+
+Un panel que se abre por la derecha (en una ventana estrecha, desde abajo) con **Ver la cola** en **Vídeo**, con el texto de la barra de estado o con el botón de la portada. Muestra tres apartados, que solo aparecen si tienen algo; sin ningún trabajo dice «No hay vídeos en la cola.»:
+
+![Trabajos pendientes](capturas/exe-67-trabajos-pendientes.png)
+
+| Apartado | Qué muestra | Qué se puede hacer |
+|---|---|---|
+| **En marcha** | El nombre del vídeo y del proyecto, el peso máximo con su modo si lo tiene (por ejemplo, «Peso máximo: 2,0 GB · Lento»), y la fase, el porcentaje y el tiempo restante con su barra | **Cancelar**, con confirmación «¿Cancelar el vídeo?» y las opciones **Seguir generando** y **Cancelar el vídeo**. No deja ningún archivo y empieza el siguiente |
+| **En cola** | Los que esperan, en el orden en que se generarán | **Subir** y **Bajar** cambian su puesto entre los que esperan (el primero no tiene **Subir** y el último no tiene **Bajar**); **Quitar de la cola** lo saca sin afectar a los demás. El que está en marcha no se mueve |
+| **Terminados** | Cada vídeo ya acabado: **Terminado**, **Cancelado** o **No se ha podido generar** con su motivo | **Abrir carpeta** (solo los terminados), **Quitar** de la lista y **Quitar los terminados** |
+
+- Se guardan hasta 20 terminados; al pasar de ahí se olvidan los más antiguos.
+- Al abrirlo, el foco va al título; al cambiar un puesto, se queda en el trabajo movido; al cerrarlo (**Cerrar** o Escape), vuelve a donde estaba. Se maneja entera con el teclado.
+- Los lectores de pantalla oyen cuándo empieza, termina, falla o se cancela un vídeo, o cuando se cambia un puesto, pero no el porcentaje.
+- El panel se actualiza solo mientras está abierto.
 
 #### Generación y resultado
 

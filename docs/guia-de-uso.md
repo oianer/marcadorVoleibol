@@ -184,6 +184,12 @@ Si el partido tiene varios sets, o varios vídeos, no hace falta esperar a que a
 
 Se generan uno detrás de otro, en el orden en que los pediste, sin que tengas que hacer nada. Si uno falla, el siguiente empieza igualmente. La barra de abajo dice cómo va el que se genera y cuántos esperan. Cada vídeo sale con el proyecto tal como estaba al ponerlo en cola: si después corriges un punto, no aparecerá en él.
 
+Para ver y cambiar lo que hay pendiente, pulsa el texto de la barra de abajo, **Ver la cola** en **Vídeo** o el botón que aparece en la portada: se abre **Trabajos pendientes**.
+
+- **En marcha**: el vídeo que se genera, con lo que lleva y lo que queda. **Cancelar** lo detiene (te pregunta antes) y empieza el siguiente.
+- **En cola**: los que esperan, en orden. Con **Subir** y **Bajar** cambias el orden (el que ya se está generando no se mueve) y con **Quitar de la cola** sacas uno sin que pase nada con los demás.
+- **Terminados**: los que ya han acabado, fallado o se han cancelado. **Abrir carpeta** lleva al vídeo y **Quitar** o **Quitar los terminados** limpian la lista.
+
 Deja el ordenador encendido y conectado: con la tapa cerrada puede suspenderse. Si cierras el programa, se cancelan el vídeo en marcha y los que esperaban (te lo pregunta antes).
 
 Al terminar, **Abrir carpeta** lleva al vídeo, un MP4. Ábrelo y comprueba varios puntos repartidos: el principio, la mitad y el final.

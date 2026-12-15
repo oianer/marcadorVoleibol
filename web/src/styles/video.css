@@ -133,3 +133,134 @@
   padding: 0 var(--space-4);
   font-size: var(--font-note);
 }
+
+/* ── Panel «Trabajos pendientes» ─────────────────────────────────────────────────────────────── */
+
+/* Una hoja lateral a la derecha; en una pantalla estrecha sube desde abajo, como el resto de hojas. */
+dialog.queue-panel {
+  display: none;
+  width: min(28rem, 100%);
+  padding: 0;
+  overflow: hidden;
+}
+
+dialog.queue-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 600px) {
+  dialog.queue-panel {
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    border-radius: var(--radius-card) 0 0 var(--radius-card);
+  }
+
+  dialog.queue-panel[open] {
+    animation: queue-panel-in var(--spring-transition) both;
+  }
+}
+
+@keyframes queue-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.queue-panel[open] {
+    animation: backdrop-in var(--ease-out) both;
+  }
+}
+
+.queue-panel__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  border-bottom: var(--hairline) solid var(--separator);
+}
+
+.queue-panel__header h2 {
+  margin: 0;
+}
+
+.queue-panel__header h2:focus-visible {
+  outline: 0;
+}
+
+.queue-panel__scroll {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.queue-panel__body {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.queue-section {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.queue-section h3 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.queue-list {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue-job {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg-canvas);
+}
+
+.queue-job:focus-visible {
+  outline-offset: 2px;
+}
+
+.queue-job__name {
+  overflow-wrap: anywhere;
+}
+
+.queue-job > .actions {
+  justify-content: flex-start;
+  margin-top: var(--space-2);
+}
+
+.queue-job > .actions > :first-child {
+  margin-right: 0;
+}
+
+.queue-job progress {
+  width: 100%;
+}
+
+/* Fondo lleno sin salirse de la hoja si el nombre es largo. */
+.queue-job > * {
+  min-width: 0;
+}
