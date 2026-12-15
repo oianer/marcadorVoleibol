@@ -14,13 +14,13 @@ Cada grupo es una incidencia y un PR, y depende del anterior. El grupo 2 depende
 
 ## 2. [SONNET] Poner en cola desde «Vídeo» y la barra de estado
 
-- [ ] 2.1 `services/desktop.ts`: tipos `VideoQueue` y `VideoJob` y los métodos de la cola; quitar `startVideo` y `videoStatus` y, en el puente, los métodos antiguos que mantuvo el grupo 1 (C8)
-- [ ] 2.2 `video-view.ts`: «Poner en cola» si hay un vídeo en marcha; mismas comprobaciones y confirmaciones que al generar, con el aviso de proyecto repetido y el de espacio de la cola; aviso breve «Puesto en cola: va el 2.º»; el resultado de este proyecto, del último trabajo suyo
-- [ ] 2.3 `status-bar.ts`: avance del que está en marcha y «N en cola»; un solo sondeo de la cola compartido con «Vídeo», no dos
-- [ ] 2.4 `main.ts`: la confirmación de cierre cuenta los vídeos en marcha y en cola (el texto definitivo llega en el grupo 4)
-- [ ] 2.5 Verificar en el `.exe` de desarrollo: encolar dos sets de proyectos distintos con vídeos cortos, uno con peso máximo en «Lento»; editar el primero después de encolarlo; ver que se generan en orden y sin los cambios
-- [ ] 2.6 Documentación: «Generar el vídeo» en `documento-funcional.md` (4.9 Vídeo) y en `guia-de-uso.md` (generar varios sets seguidos); captura de «Vídeo» con «Poner en cola»
-- [ ] 2.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 `services/desktop.ts`: tipos `VideoQueue` y `VideoJob` y los métodos de la cola; quitar `startVideo` y `videoStatus` y, en el puente, los métodos antiguos que mantuvo el grupo 1 (C8)
+- [x] 2.2 `video-view.ts`: «Poner en cola» si hay un vídeo en marcha; mismas comprobaciones y confirmaciones que al generar, con el aviso de proyecto repetido y el de espacio de la cola; aviso breve «Puesto en cola: va el 2.º»; el resultado de este proyecto, del último trabajo suyo
+- [x] 2.3 `status-bar.ts`: avance del que está en marcha y «N en cola»; un solo sondeo de la cola compartido con «Vídeo», no dos
+- [x] 2.4 `main.ts`: la confirmación de cierre cuenta los vídeos en marcha y en cola (el texto definitivo llega en el grupo 4)
+- [x] 2.5 Verificar en el `.exe` de desarrollo: encolar dos sets de proyectos distintos con vídeos cortos, uno con peso máximo en «Lento»; editar el primero después de encolarlo; ver que se generan en orden y sin los cambios
+- [x] 2.6 Documentación: «Generar el vídeo» en `documento-funcional.md` (4.9 Vídeo) y en `guia-de-uso.md` (generar varios sets seguidos); captura de «Vídeo» con «Poner en cola»
+- [x] 2.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [SONNET] Panel «Trabajos pendientes»
 

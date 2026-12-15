@@ -14,17 +14,26 @@ import {
   type Quality,
   type SizeLimitCheck,
   type VideoCheck,
-  type VideoStatus,
+  type VideoJob,
+  type VideoQueue,
 } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
 import { createPackage } from '../services/save-copy';
 import { describeProgress } from '../services/video-progress';
+import {
+  describeQueued,
+  isActive,
+  lastFinished,
+  runningJob,
+  type VideoQueueWatcher,
+} from '../services/video-queue';
 import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
 import type { AppContext } from './app-context';
 import { timeProblemsHash } from './routes';
 import { confirmationMessage, describeLimit, describeProposal, MODE_LABELS } from './size-limit-text';
 
-const POLL_MS = 500;
+/** Cuánto dura el aviso de que se ha puesto en cola. */
+const QUEUED_NOTE_MS = 8000;
 /** Para no pedir el cálculo a cada tecla. */
 const ESTIMATE_DELAY_MS = 400;
 
@@ -38,9 +47,9 @@ const QUALITY_LABELS: Record<Quality, readonly [label: string, description: stri
 export function createVideoView(
   store: ProjectStore,
   signal: AbortSignal,
-  { desktop, videos }: AppContext,
+  { desktop, videos, queue }: AppContext,
 ): HTMLElement {
-  if (desktop && videos) return createGenerator(store, signal, desktop, videos);
+  if (desktop && videos && queue) return createGenerator(store, signal, desktop, videos, queue);
   return element(
     'p',
     { className: 'card' },
@@ -53,6 +62,7 @@ function createGenerator(
   signal: AbortSignal,
   desktop: Desktop,
   videos: VideoSettings,
+  queue: VideoQueueWatcher,
 ): HTMLElement {
   const project = store.state.project!;
   const problems = timelineProblems(project);
@@ -62,10 +72,12 @@ function createGenerator(
   let check: VideoCheck | null = null;
   let checkFailed = false;
   let checks = 0;
-  let status: VideoStatus = { state: 'idle' };
+  /** Lo último que se sabe de la cola, compartido con la barra de estado. */
+  let jobs: VideoQueue = queue.queue;
   /** Entre pulsar generar y que empiece. */
   let preparing = false;
-  let polling = false;
+  /** Si hay algo generándose o esperando, lo nuevo se pone detrás. */
+  const queuing = () => jobs.jobs.some(isActive);
 
   const button = (label: string, variant = 'button--tinted') =>
     element('button', { type: 'button', className: `button ${variant}` }, label);
@@ -185,12 +197,17 @@ function createGenerator(
   const progressText = element('p');
   const progressBar = element('progress', { max: 1, ariaLabel: 'Progreso del vídeo' });
   const outcome = element('p', { role: 'status' });
+  const queued = element('p', { role: 'status' });
+  let queuedTimer: ReturnType<typeof setTimeout> | undefined;
+  signal.addEventListener('abort', () => clearTimeout(queuedTimer));
   const notices = element('ul', { className: 'warnings' });
   /** El progreso mientras dura y, al acabar, cómo ha ido. */
   const result = element('div', { className: 'card video-result' });
   const generate = button('Generar vídeo', 'button--filled');
   const cancel = button('Cancelar', 'button--destructive');
   const openFolder = button('Abrir carpeta');
+  /** El trabajo cuya carpeta abre «Abrir carpeta». */
+  let finishedJob: VideoJob | null = null;
   result.append(progressText, progressBar, outcome, notices);
 
   const attempt = async (message: string, action: () => Promise<void>) => {
@@ -333,11 +350,14 @@ function createGenerator(
   };
 
   const renderProcess = () => {
-    const running = status.state === 'running' ? status : null;
+    const running = runningJob(jobs) ?? null;
     const lacking = whatIsMissing();
     showItems(missing, lacking);
     showItems(presentationList, presentationNotes);
-    generate.disabled = preparing || running !== null || lacking.length > 0 || !check;
+    generate.disabled = preparing || lacking.length > 0 || !check;
+    // Solo si cambia, para no quitarle un clic mientras se consulta el progreso.
+    const label = queuing() ? 'Poner en cola' : 'Generar vídeo';
+    if (generate.textContent !== label) generate.textContent = label;
     cancel.hidden = !running;
     cancel.disabled = running?.cancelling ?? false;
 
@@ -355,11 +375,11 @@ function createGenerator(
 
   /** Se ve en el proyecto al que pertenece. */
   const renderOutcome = () => {
-    const ended =
-      status.state !== 'idle' && status.projectId === project.id && !preparing ? status : null;
+    const ended = preparing ? null : (lastFinished(jobs, project.id) ?? null);
+    finishedJob = ended;
     show(outcome, ended ? describeOutcome(ended) : '');
     outcome.className = ended?.state === 'failed' ? 'error' : '';
-    result.hidden = status.state !== 'running' && !preparing && !ended;
+    result.hidden = runningJob(jobs) === undefined && !preparing && !ended;
     showItems(notices, ended?.state === 'done' ? ended.notices : []);
     openFolder.hidden = ended?.state !== 'done';
   };
@@ -391,26 +411,11 @@ function createGenerator(
     render();
   };
 
-  /** Sigue el proceso mientras dure y se esté en esta vista. */
-  const poll = async () => {
-    if (polling) return;
-    polling = true;
-    await attempt('No se ha podido consultar el progreso del vídeo.', async () => {
-      while (!signal.aborted) {
-        status = await desktop.videoStatus();
-        render();
-        if (status.state !== 'running') break;
-        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      }
-    });
-    polling = false;
-  };
-
-  /** Devuelve `false` si no se puede o el usuario no quiere seguir. */
-  const prepareAndStart = async (): Promise<boolean> => {
+  /** Su puesto en la cola: 1 si empieza ya. `null` si no se puede o el usuario no quiere seguir. */
+  const prepareAndEnqueue = async (): Promise<number | null> => {
     const { video, quality, name } = videos.get(project.id);
     const folder = targetFolder();
-    if (!video || !folder) return false;
+    if (!video || !folder) return null;
     const typed = typedLimit();
     const maxBytes = typed.kind === 'valid' ? typed.bytes : null;
     const proposal = currentEstimate()?.limit?.proposal;
@@ -428,31 +433,40 @@ function createGenerator(
     });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
-      return false;
+      return null;
     }
     // Lo que se va a generar de verdad, no lo que se vio al escribir.
     if (prepared.limit?.level === 'poor' && !(await askToContinue(confirmationMessage(prepared.limit)))) {
-      return false;
+      return null;
     }
     if (prepared.warnings.length > 0) {
-      const message = `Antes de empezar:\n\n${prepared.warnings.join('\n\n')}`;
-      if (!(await askToContinue(message))) return false;
+      const message = `Antes de ${queuing() ? 'poner en cola' : 'empezar'}:\n\n${prepared.warnings.join('\n\n')}`;
+      if (!(await askToContinue(message))) return null;
     }
-    await desktop.startVideo(prepared.id);
-    return true;
+    return desktop.enqueueVideo(prepared.id);
   };
 
   generate.addEventListener('click', async () => {
-    let started = false;
+    let position: number | null = null;
     preparing = true;
     error.textContent = '';
+    clearTimeout(queuedTimer);
+    show(queued, '');
     render();
-    await attempt('No se ha podido empezar a generar el vídeo.', async () => {
-      started = await prepareAndStart();
+    const message = queuing()
+      ? 'No se ha podido poner el vídeo en cola.'
+      : 'No se ha podido empezar a generar el vídeo.';
+    await attempt(message, async () => {
+      position = await prepareAndEnqueue();
     });
     preparing = false;
-    if (started) await poll();
-    else render();
+    // Un puesto 1 es que empieza ya: no hay nada que avisar.
+    if (position !== null && position > 1) {
+      show(queued, describeQueued(position));
+      queuedTimer = setTimeout(() => show(queued, ''), QUEUED_NOTE_MS);
+    }
+    if (position !== null) await queue.refresh();
+    render();
   });
 
   chooseVideo.addEventListener('click', () =>
@@ -471,15 +485,24 @@ function createGenerator(
   );
   cancel.addEventListener('click', () =>
     attempt('No se ha podido cancelar.', async () => {
-      await desktop.cancelVideo();
-      await poll();
+      const running = runningJob(jobs);
+      if (running) await desktop.cancelVideo(running.id);
+      await queue.refresh();
     }),
   );
   openFolder.addEventListener('click', () =>
-    attempt('No se ha podido abrir la carpeta.', () => desktop.openResultFolder()),
+    attempt('No se ha podido abrir la carpeta.', async () => {
+      if (finishedJob) await desktop.openVideoFolder(finishedJob.id);
+    }),
   );
   void checkVideo();
-  void poll();
+  signal.addEventListener(
+    'abort',
+    queue.subscribe((next) => {
+      jobs = next;
+      render();
+    }),
+  );
 
   return element(
     'div',
@@ -517,6 +540,7 @@ function createGenerator(
       presentationList,
       result,
       error,
+      queued,
       element('div', { className: 'actions' }, generate, cancel, openFolder),
     ),
   );
@@ -541,16 +565,17 @@ function describeVideo({ width, height, durationMs }: VideoCheck): string {
   return `${width}×${height} · ${formatTime(durationMs).split('.')[0]}`;
 }
 
-function describeOutcome(status: Exclude<VideoStatus, { state: 'idle' }>): string {
+function describeOutcome(status: VideoJob): string {
   switch (status.state) {
     case 'running':
+    case 'waiting':
       return '';
     case 'done':
       return `Vídeo terminado: ${status.path}`;
     case 'cancelled':
       return 'Cancelado. No se ha guardado ningún archivo.';
     case 'failed':
-      return `No se ha podido generar el vídeo. ${status.error}`;
+      return `No se ha podido generar el vídeo. ${status.error ?? ''}`;
   }
 }
 

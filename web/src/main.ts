@@ -20,6 +20,7 @@ import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
 import { VideoPlayer } from './services/video-player';
+import { isActive, VideoQueueWatcher } from './services/video-queue';
 import { DesktopProjectRepository } from './storage/desktop-project-repository';
 import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbLiveMatchRepository } from './storage/live-match-repository';
@@ -36,14 +37,22 @@ async function start(): Promise<void> {
   const shortcuts = settings ? desktopShortcuts(settings) : browserShortcuts;
   const videos = settings && new VideoSettings(settings);
   const player = desktop && videos ? new VideoPlayer(desktop, videos) : null;
+  const queue = desktop ? new VideoQueueWatcher(desktop) : null;
+  queue?.start();
   const live = desktop ? null : new IndexedDbLiveMatchRepository();
 
   if (desktop) {
     const guard = createCloseGuard(
       store,
       () => confirmDialog('Hay cambios sin guardar. Si cierras, se perderán.', 'Cerrar sin guardar'),
-      async () => (await desktop.videoStatus()).state === 'running',
-      () => confirmDialog('Se está generando el vídeo. Si cierras, se cancelará.', 'Cerrar y cancelar'),
+      async () => (await desktop.videoQueue()).jobs.filter(isActive).length,
+      (videos) =>
+        confirmDialog(
+          videos === 1
+            ? 'Se está generando el vídeo. Si cierras, se cancelará.'
+            : `Quedan ${videos} vídeos por generar. Si cierras, se cancelarán.`,
+          'Cerrar y cancelar',
+        ),
       () => desktop.closeWindow(),
     );
     await desktop.onClose(() => void guard());
@@ -60,7 +69,7 @@ async function start(): Promise<void> {
   }
 
   const root = document.querySelector<HTMLDivElement>('#app');
-  if (root) startApp(root, store, { desktop, shortcuts, videos, player, live });
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, live });
 }
 
 void start();

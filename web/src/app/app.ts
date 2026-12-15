@@ -101,7 +101,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     ...links.map(({ link }) => link),
   );
   const main = element('main');
-  const statusBar = createStatusBar(store, context.desktop);
+  const statusBar = createStatusBar(store, context.desktop, context.queue);
 
   const headerRow = element('div', { className: 'app-header__row' }, element('h1', {}, brand), projectBar);
   const header = element('header', { className: 'app-header glass-bar' }, headerRow, sections);

@@ -121,10 +121,9 @@ class Bridge:
         """`{paused, jobs}`: the one running and those waiting, in order, then those finished."""
         return self._jobs.queue()
 
-    def cancel_video(self, job_id=None):
-        """Only the one running. Without `job_id`, whichever it is, until the interface uses the queue.
-        `False` if that one is not running."""
-        return self._jobs.cancel(None if job_id is None else _text(job_id))
+    def cancel_video(self, job_id):
+        """Only the one running. `False` if that one is not running."""
+        return self._jobs.cancel(_text(job_id))
 
     def move_video(self, job_id, offset):
         """One place up (-1) or down (+1) among those waiting. `False` if it cannot be moved."""
@@ -144,20 +143,6 @@ class Bridge:
         if folder is None:
             raise ValueError("Not a finished job")
         self._open_path(folder)
-
-    # Until the interface uses the queue (group 2 of `cola-de-videos`).
-
-    def start_video(self, prepared_id):
-        self._jobs.enqueue(_text(prepared_id))
-
-    def video_status(self):
-        return self._jobs.status()
-
-    def open_result_folder(self):
-        result = self._jobs.result
-        if result is None:
-            raise ValueError("There is no result")
-        self._open_path(result.parent)
 
     # --- Window ---
 

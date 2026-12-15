@@ -70,33 +70,38 @@ export interface SizeLimitCheck {
   readonly limit: SizeLimitEstimate | null;
 }
 
-interface VideoJob {
+export type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
+
+/** Un vídeo de la cola: esperando, en marcha o ya terminado. */
+export interface VideoJob {
+  readonly id: string;
+  readonly state: VideoJobState;
+  /** Desde 1, entre los que están en marcha o esperan; `null` en los terminados. */
+  readonly position: number | null;
   readonly projectId: string;
+  readonly projectName: string;
   /** Del archivo; al terminar, aquel con el que se ha guardado. */
   readonly name: string;
-}
-
-export interface RunningVideo extends VideoJob {
-  readonly state: 'running';
+  /** El peso máximo pedido y su modo; `null` si se eligió una calidad. */
+  readonly limit: { readonly maxBytes: number; readonly mode: LimitMode } | null;
   readonly cancelling: boolean;
   /** `null`, como los dos siguientes, si aún no se sabe. */
   readonly phase: string | null;
   /** De 0 a 1. */
   readonly fraction: number | null;
   readonly remainingSeconds: number | null;
+  /** Solo si ha terminado bien. */
+  readonly path: string | null;
+  readonly notices: readonly string[];
+  /** Solo si ha fallado. */
+  readonly error: string | null;
 }
 
-/** El vídeo que se está generando o el último. */
-export type VideoStatus =
-  | { readonly state: 'idle' }
-  | RunningVideo
-  | (VideoJob & { readonly state: 'cancelled' })
-  | (VideoJob & { readonly state: 'failed'; readonly error: string })
-  | (VideoJob & {
-      readonly state: 'done';
-      readonly path: string;
-      readonly notices: readonly string[];
-    });
+/** Los que se generan o esperan, en orden, y después los terminados, el último primero. */
+export interface VideoQueue {
+  readonly paused: boolean;
+  readonly jobs: readonly VideoJob[];
+}
 
 export interface AppInfo {
   readonly version: string;
@@ -147,11 +152,18 @@ export interface Desktop {
     mode: LimitMode,
     introMs: number,
   ): Promise<SizeLimitCheck>;
-  /** `id` es el del último preparado. Solo puede haber uno en marcha. */
-  startVideo(id: string): Promise<void>;
-  videoStatus(): Promise<VideoStatus>;
-  cancelVideo(): Promise<void>;
-  openResultFolder(): Promise<void>;
+  /** Al final de la cola; `id` es el del último preparado. Devuelve su puesto: 1 si empieza ya. */
+  enqueueVideo(id: string): Promise<number>;
+  videoQueue(): Promise<VideoQueue>;
+  /** Solo el que está en marcha. `false` si ya no lo está. */
+  cancelVideo(jobId: string): Promise<boolean>;
+  /** Un puesto arriba (-1) o abajo (+1) entre los que esperan. `false` si no se puede. */
+  moveVideo(jobId: string, offset: -1 | 1): Promise<boolean>;
+  /** Uno que espera o ya terminado. */
+  removeVideo(jobId: string): Promise<boolean>;
+  resumeVideos(): Promise<void>;
+  /** La carpeta de un vídeo terminado. */
+  openVideoFolder(jobId: string): Promise<void>;
   /** A partir de ahora, al cerrar la ventana se llama a `ask`, que decide si se cierra. */
   onClose(ask: () => void): Promise<void>;
   closeWindow(): Promise<void>;
@@ -188,18 +200,13 @@ export interface PythonApi {
     mode: LimitMode,
     short_side: number | null,
   ): Promise<PreparedVideo>;
-  /** La cola de vídeos; la interfaz la usará en el grupo 2 de `cola-de-videos`. */
   enqueue_video(id: string): Promise<number>;
-  video_queue(): Promise<unknown>;
-  /** `null`: el que esté en marcha. */
-  cancel_video(job_id: string | null): Promise<boolean>;
+  video_queue(): Promise<VideoQueue>;
+  cancel_video(job_id: string): Promise<boolean>;
   move_video(job_id: string, offset: -1 | 1): Promise<boolean>;
   remove_video(job_id: string): Promise<boolean>;
   resume_videos(): Promise<void>;
   open_video_folder(job_id: string): Promise<void>;
-  start_video(id: string): Promise<void>;
-  video_status(): Promise<VideoStatus>;
-  open_result_folder(): Promise<void>;
   page_ready(): Promise<void>;
   close_window(): Promise<void>;
 }
@@ -253,12 +260,13 @@ export function createDesktop(api: PythonApi): Desktop {
         mode,
         shortSide,
       ),
-    startVideo: (id) => api.start_video(id),
-    videoStatus: () => api.video_status(),
-    cancelVideo: async () => {
-      await api.cancel_video(null);
-    },
-    openResultFolder: () => api.open_result_folder(),
+    enqueueVideo: (id) => api.enqueue_video(id),
+    videoQueue: () => api.video_queue(),
+    cancelVideo: (jobId) => api.cancel_video(jobId),
+    moveVideo: (jobId, offset) => api.move_video(jobId, offset),
+    removeVideo: (jobId) => api.remove_video(jobId),
+    resumeVideos: () => api.resume_videos(),
+    openVideoFolder: (jobId) => api.open_video_folder(jobId),
     onClose: (ask) => {
       window.addEventListener('volleyscore-close', ask);
       return api.page_ready();

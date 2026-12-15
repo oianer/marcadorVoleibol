@@ -18,6 +18,7 @@ from .composition import HIGH
 from .desktop import DesktopWindow
 from .preflight import check_inputs
 from .render_job import RenderJob, render
+from .video_job import VideoJobs
 
 OPTION = "--self-test"
 _TIMEOUT_SECONDS = 500
@@ -109,7 +110,7 @@ def _test(package: Path, video: Path, folder: Path, temporary: Path) -> None:
             _use(desktop, package, data, copy)
             finished.set()
         except Exception:
-            _log.exception("The interface failed: %s", desktop.jobs.status())
+            _log.exception("The interface failed: %s", _state(desktop.jobs))
         finally:
             # As the user does: the page is asked first.
             desktop.window.destroy()
@@ -117,7 +118,9 @@ def _test(package: Path, video: Path, folder: Path, temporary: Path) -> None:
     desktop.run(use)
     if not finished.is_set():
         raise RuntimeError("The interface failed")
-    result = desktop.jobs.result
+    result = _result(desktop.jobs)
+    if result is None:
+        raise RuntimeError("There is no video")
     expected = _from_exported(copy, video, temporary)
     if _digest(result) != _digest(expected):
         raise RuntimeError("The video is not that of the exported project")
@@ -148,19 +151,31 @@ def _use(desktop: DesktopWindow, package: Path, data: Path, copy: Path) -> None:
     run(_CLICK, "Cambiar carpeta…")
     run(_CHOOSE_QUALITY, HIGH.name)
     run(_CLICK, "Generar vídeo")
-    _until(lambda: desktop.jobs.status()["state"] != "idle", "start")
+    _until(lambda: _state(desktop.jobs) != "idle", "start")
 
     go(f"#/proyecto/{project}/partido")
     run(_RENAME, _NEW_NAME)
     _until(lambda: saved(_NEW_NAME), "edit")
-    _log.info("Self-test: edited while the video was %s", desktop.jobs.status()["state"])
+    _log.info("Self-test: edited while the video was %s", _state(desktop.jobs))
 
     go(f"#/proyecto/{project}/video")
-    _until(lambda: desktop.jobs.status()["state"] != "running", "generate", _TIMEOUT_SECONDS)
-    if desktop.jobs.status()["state"] != "done":
+    _until(lambda: _state(desktop.jobs) != "running", "generate", _TIMEOUT_SECONDS)
+    if _state(desktop.jobs) != "done":
         raise RuntimeError("The video was not generated")
     finished = "document.body.textContent.includes('Vídeo terminado')"
     _until(lambda: desktop.window.evaluate_js(finished), "show")
+
+
+def _state(jobs: VideoJobs) -> str:
+    """Of the video being generated or, if none, of the last one finished; `idle` if there is none."""
+    queue = jobs.queue()["jobs"]
+    return queue[0]["state"] if queue else "idle"
+
+
+def _result(jobs: VideoJobs) -> Path | None:
+    """The last video, if it was generated."""
+    queue = jobs.queue()["jobs"]
+    return Path(queue[0]["path"]) if queue and queue[0]["state"] == "done" else None
 
 
 def _from_exported(copy: Path, video: Path, folder: Path) -> Path:
