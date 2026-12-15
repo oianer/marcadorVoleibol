@@ -288,7 +288,6 @@ export function createPlayerPanel(
     if (next === expanded) return;
     expanded = next;
     node.classList.toggle('player--expanded', next);
-    dock.classList.toggle('theme-dark', next);
     document.documentElement.classList.toggle('player-expanded', next);
     sizeButton.replaceChildren(next ? shrinkIcon() : expandIcon(), next ? 'Reducir' : 'Ampliar');
     sizeButton.title = next ? 'Escape' : '';
