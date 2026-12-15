@@ -145,6 +145,7 @@ export function createScoreboardView(
   const floatUndoLabel = element('span');
   const floatUndo = button('', moveInHistory(() => store.undo()));
   floatUndo.append(undoIcon(), floatUndoLabel);
+  const floatServe = button('', changeServe);
   const floatEndSet = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
   floating.append(
     element(
@@ -153,6 +154,7 @@ export function createScoreboardView(
       floatPoints.A,
       floatTimeouts.A,
       floatUndo,
+      floatServe,
       floatEndSet,
       floatTimeouts.B,
       floatPoints.B,
@@ -380,6 +382,7 @@ export function createScoreboardView(
     redoButton.disabled = !store.canRedo;
     endSetButton.hidden = !setWinner || closed;
     floatUndo.disabled = undoButton.disabled;
+    floatServe.disabled = serveButton.disabled;
     floatEndSet.hidden = endSetButton.hidden;
     startOverButton.disabled = project.events.length === 0;
 
@@ -407,6 +410,7 @@ export function createScoreboardView(
       floatTimeouts[team].ariaLabel = panels[team].timeout.textContent;
     }
     setShortcutLabel(serveButton, 'Cambiar saque', shortcuts.serve);
+    setShortcutLabel(floatServe, 'Cambiar saque', shortcuts.serve);
     setShortcutLabel(undoLabel, 'Deshacer', shortcuts.undo);
     setShortcutLabel(floatUndoLabel, 'Deshacer', shortcuts.undo);
     setShortcutLabel(redoLabel, 'Rehacer', shortcuts.redo);

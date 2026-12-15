@@ -479,6 +479,7 @@ Al pie flota una barra con lo básico para anotar sin salir:
 | **Punto** de cada equipo, con su color | Como en la consola. Sin set en juego, el primer punto lo empieza |
 | **Tiempo muerto** de cada equipo, junto a su punto | Como en la consola |
 | **Deshacer** | Quita el último cambio |
+| **Cambiar saque** | Corrige quién saca |
 | **Finalizar set** | Solo cuando el set está ganado y sin cerrar |
 | **Reproducir / Pausar**, **−5 s / +5 s**, barra y **Marcador** | Como en el reproductor |
 | **Reducir** (Esc) | Vuelve al tamaño normal, con la consola debajo |
