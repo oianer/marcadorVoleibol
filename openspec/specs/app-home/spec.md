@@ -255,3 +255,10 @@ El formulario de partido nuevo MUST ofrecer el mismo botón que la portada y ver
 #### Scenario: Cambiar dentro del marcador
 - **WHEN** dentro de anotar se pasa a claro y se vuelve a la portada
 - **THEN** la portada se ve en claro
+
+### Requirement: Tipografía de la portada
+Todo el texto de la portada, también lo que despliega «Seguir un partido», MUST usar la tipografía de la web.
+
+#### Scenario: Seguir un partido
+- **WHEN** se despliega «Seguir un partido»
+- **THEN** la etiqueta, el campo, lo escrito en él y «Seguir» usan la misma tipografía que «Anotar un partido en directo»

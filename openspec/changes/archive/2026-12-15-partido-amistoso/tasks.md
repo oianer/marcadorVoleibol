@@ -22,7 +22,7 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 - [x] 2.4 «Cronología»: «Fin del partido» con su descripción, editable, eliminable y señalado si queda fuera de sitio
 - [x] 2.5 Verificar en el `.exe` un amistoso con un set cortado, un set empatado, uno terminado en empate y uno con 3 y 5 que siga igual; vídeo generado con el letrero
 - [x] 2.6 Documentación (`documento-funcional.md`, `guia-de-uso.md`) y capturas `exe-04`, `exe-10`, `exe-16` y la nueva de la pregunta
-- [ ] 2.7 `npm test`, `npm run lint` y `npm run build` en `web/`; regenerar el `.exe` tras fusionar
+- [x] 2.7 `npm test`, `npm run lint` y `npm run build` en `web/`; regenerar el `.exe` tras fusionar
 
 ## 3. Anotar y seguir
 
