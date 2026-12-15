@@ -109,7 +109,11 @@ export interface PresentationScreen {
 
 // --- Reglas y sets ---
 
-export type BestOf = 3 | 5;
+/** Al mejor de 3 o de 5 sets, o amistoso: sin número de sets fijo, termina cuando se indica (D1). */
+export type BestOf = 3 | 5 | 'friendly';
+
+/** Los formatos que terminan al ganar los sets necesarios. */
+export type OfficialBestOf = Exclude<BestOf, 'friendly'>;
 
 export interface SetRules {
   readonly targetPoints: number;
@@ -120,7 +124,10 @@ export interface SetRules {
 
 export interface MatchRules {
   readonly bestOf: BestOf;
-  /** Reglas propuestas para cada set; tiene `bestOf` elementos. Al empezar un set prevalece su `set_start`. */
+  /**
+   * Reglas propuestas para cada set: `bestOf` elementos o, en un amistoso, uno, común a todos. Al
+   * empezar un set prevalece su `set_start`.
+   */
   readonly sets: readonly SetRules[];
 }
 
@@ -189,9 +196,18 @@ export interface ScoreCorrectionEvent extends EventBase {
   readonly payload: { readonly score: Score };
 }
 
-/** Cierra el set en juego. El ganador se calcula del marcador. */
+/**
+ * Cierra el set en juego. El ganador se calcula del marcador; en un amistoso, quien va por delante,
+ * o nadie si están empatados.
+ */
 export interface SetEndEvent extends EventBase {
   readonly type: 'set_end';
+  readonly payload: EmptyPayload;
+}
+
+/** Termina un amistoso, entre dos sets (D3). En otro formato no tiene efecto. */
+export interface MatchEndEvent extends EventBase {
+  readonly type: 'match_end';
   readonly payload: EmptyPayload;
 }
 
@@ -201,7 +217,8 @@ export type MatchEvent =
   | TimeoutEvent
   | ServeChangeEvent
   | ScoreCorrectionEvent
-  | SetEndEvent;
+  | SetEndEvent
+  | MatchEndEvent;
 
 export type MatchEventType = MatchEvent['type'];
 

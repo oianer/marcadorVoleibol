@@ -15,7 +15,7 @@ import type {
   TeamLogo,
   VerticalAnchor,
 } from './project';
-import type { SetResult } from './volleyball-rules';
+import { leader, setRules, type SetResult } from './volleyball-rules';
 
 /** Lo que cambia en el marcador durante el partido. */
 export interface ScoreboardState {
@@ -29,9 +29,11 @@ export interface ScoreboardState {
   readonly timeoutNotice: TeamId | null;
   /** Sets anteriores al actual, en orden. */
   readonly resultsBefore: readonly SetResult[];
-  /** Ganador del partido si ha terminado. */
-  readonly matchEnd: TeamId | null;
+  /** Ganador del partido si ha terminado; `draw` si un amistoso ha terminado en empate (D4). */
+  readonly matchEnd: MatchEnd;
 }
+
+export type MatchEnd = TeamId | 'draw' | null;
 
 /** Lo que más llega a verse en un proyecto: el sitio que reservan todas sus imágenes. */
 export interface ScoreboardSlots {
@@ -114,18 +116,23 @@ const TEAM_IDS = ['A', 'B'] as const;
 /** Lo que muestra el marcador en un momento. Antes del primer set, el estado inicial. */
 export function scoreboardState(
   { rules, initialState }: Pick<MatchLog, 'rules' | 'initialState'>,
-  { set, setWinner, setsWon, resultsBefore, matchWinner }: MatchState,
+  state: MatchState,
   timeoutNotice: TeamId | null = null,
 ): ScoreboardState {
+  const { set, setsWon, resultsBefore } = state;
   const { score, serving, timeouts } = set ?? initialState;
-  const { maxTimeouts } = set?.rules ?? rules.sets[initialState.setNumber - 1]!;
-  const matchEnd = matchEndOf({ setWinner, matchWinner });
+  const { maxTimeouts } = set?.rules ?? setRules(rules, initialState.setNumber)!;
+  const matchEnd = matchEndOf(state);
   return { score, setsWon, serving, timeouts, maxTimeouts, timeoutNotice, resultsBefore, matchEnd };
 }
 
-/** Solo lo termina un set que se ha visto ganar: no, los sets indicados como anteriores (F1). */
-function matchEndOf({ setWinner, matchWinner }: Pick<MatchState, 'setWinner' | 'matchWinner'>) {
-  return setWinner && matchWinner;
+/**
+ * Solo lo termina un set que se ha visto terminar: no, los sets indicados como anteriores (F1). Un
+ * amistoso, desde su `match_end`, que siempre sigue a un set cerrado (D4).
+ */
+function matchEndOf({ finished, setResult, matchWinner }: MatchState): MatchEnd {
+  if (!finished || !setResult) return null;
+  return matchWinner ?? 'draw';
 }
 
 /** El mayor máximo de tiempos muertos de un proyecto: las marcas a las que hay que dejar sitio. */
@@ -160,9 +167,11 @@ export function drawScoreboard(
   const { previousSets, timeoutNotice } = design.visible;
   const results = previousSets ? state.resultsBefore : [];
   const missing = previousSets ? Math.max(0, slots.results - results.length) : 0;
-  const build = (earlier: readonly SetResult[], matchEnd: TeamId | null) => {
+  const build = (earlier: readonly SetResult[], matchEnd: MatchEnd) => {
     // Terminado el partido, el último set pasa a verse como los demás (U1).
-    const last = previousSets && matchEnd ? [{ score: state.score, winner: matchEnd }] : [];
+    // Un amistoso en empate puede acabar con un set ganado o empatado (D4).
+    const winner = matchEnd === 'draw' ? leader(state.score) : matchEnd;
+    const last = previousSets && matchEnd ? [{ score: state.score, winner }] : [];
     const shown = { ...state, results: [...earlier, ...last], matchEnd };
     return buildBoard(design, teams, shown, measure, slots);
   };
@@ -538,8 +547,9 @@ function noticeOf(
   design: ScoreboardDesign,
   teams: PerTeam<Team>,
   { matchEnd, timeoutNotice }: ScoreboardState,
-): { readonly text: string; readonly team: Team } | null {
-  if (matchEnd) return { text: 'FIN DEL PARTIDO', team: teams[matchEnd] };
+): { readonly text: string; readonly team: Team | null } | null {
+  // Con empate, con los colores generales del diseño (D4).
+  if (matchEnd) return { text: 'FIN DEL PARTIDO', team: matchEnd === 'draw' ? null : teams[matchEnd] };
   if (!design.visible.timeoutNotice || !timeoutNotice) return null;
   const team = teams[timeoutNotice];
   return { text: `TIEMPO MUERTO · ${scoreboardName(team, design)}`, team };
@@ -549,14 +559,14 @@ function noticeOf(
 function drawNotice(
   design: ScoreboardDesign,
   text: string,
-  team: Team,
+  team: Team | null,
   x: number,
   y: number,
   width: number,
   measure: TextMeasurer,
 ): string {
   const { fontFamily, radius } = design;
-  const { primary, text: color } = colorsOf(design, team);
+  const { primary, text: color } = team ? colorsOf(design, team) : design.colors;
   const height = noticeHeight(design);
   const padding = Math.min(PADDING, width / 10);
   const size = fit(

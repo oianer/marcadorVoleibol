@@ -9,6 +9,7 @@ import { activeDesign } from '../domain/designs';
 import { drawCover, drawLineup, INTRO_LOGO_SIZE } from '../domain/presentation-svg';
 import type { PerTeam, ScoreboardDesign, Team } from '../domain/project';
 import {
+  friendlyProject,
   incompleteProject,
   presentationProject,
   SAMPLE_OPTIONS,
@@ -59,6 +60,17 @@ describe('contenido', () => {
       version: '0.0.0',
       createdAt: '2026-12-07T20:00:00.000Z',
     });
+  });
+
+  it('un amistoso lleva la versión 4; lo demás, la 3, que abren las versiones anteriores', async () => {
+    const version = async (project: Project) =>
+      (await pack(project)).json<VersionFile>('metadata/version.json').schema_version;
+    expect(await version(friendlyProject())).toBe(4);
+    const sample = sampleProject();
+    expect(await version({ ...sample, rules: { bestOf: 3, sets: sample.rules.sets.slice(0, 3) } })).toBe(3);
+    // Un fin del partido en otro formato no tiene efecto, pero solo la versión 4 lo conoce.
+    const ended = friendlyProject().events.at(-1)!;
+    expect(await version({ ...sample, events: [...sample.events, ended] })).toBe(4);
   });
 
   it('escribe la versión de la aplicación, no la de package.json', async () => {

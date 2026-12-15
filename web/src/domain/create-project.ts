@@ -60,24 +60,32 @@ export function createProject(input: NewProject, now = new Date()): Project {
   };
 }
 
-/** 25 puntos, diferencia de 2 y 2 tiempos muertos; el set decisivo, a 15. */
+const STANDARD_SET: SetRules = { targetPoints: 25, minLead: 2, maxTimeouts: 2 };
+
+/**
+ * 25 puntos, diferencia de 2 y 2 tiempos muertos; el set decisivo, a 15. En un amistoso, una sola
+ * regla común, sin set decisivo (D1).
+ */
 export function defaultSetRules(bestOf: BestOf): SetRules[] {
-  return Array.from({ length: bestOf }, (_, index) => ({
-    targetPoints: index === bestOf - 1 ? 15 : 25,
-    minLead: 2,
-    maxTimeouts: 2,
-  }));
+  if (bestOf === 'friendly') return [STANDARD_SET];
+  return Array.from({ length: bestOf }, (_, index) =>
+    index === bestOf - 1 ? { ...STANDARD_SET, targetPoints: 15 } : STANDARD_SET,
+  );
 }
 
 /**
  * Cambia el formato conservando las reglas ya puestas: las de los sets que no deciden siguen en su
- * posición y las del decisivo pasan al nuevo decisivo.
+ * posición y las del decisivo pasan al nuevo decisivo. Un amistoso conserva como común la del primer
+ * set y, al dejar de serlo, la común pasa a los sets que no deciden (D5).
  */
 export function withBestOf(rules: MatchRules, bestOf: BestOf): MatchRules {
   if (bestOf === rules.bestOf) return rules;
+  if (bestOf === 'friendly') return { bestOf, sets: [rules.sets[0] ?? STANDARD_SET] };
+  const from = rules.bestOf;
   const sets = defaultSetRules(bestOf).map((byDefault, index) => {
-    if (index === bestOf - 1) return rules.sets[rules.bestOf - 1] ?? byDefault;
-    return (index < rules.bestOf - 1 ? rules.sets[index] : undefined) ?? byDefault;
+    if (from === 'friendly') return index === bestOf - 1 ? byDefault : (rules.sets[0] ?? byDefault);
+    if (index === bestOf - 1) return rules.sets[from - 1] ?? byDefault;
+    return (index < from - 1 ? rules.sets[index] : undefined) ?? byDefault;
   });
   return { bestOf, sets };
 }

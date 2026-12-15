@@ -49,6 +49,15 @@ def test_reads_the_package_exported_by_the_web():
     ]  # fmt: skip
 
 
+def test_reads_a_friendly_match_with_version_4():
+    # Only friendly matches use version 4; the renderer just reads the timeline.
+    with zipfile.ZipFile(FIXTURES / "friendly.zip") as source:
+        assert json.loads(source.read("metadata/version.json"))["schema_version"] == 4
+    package = read_package(FIXTURES / "friendly.zip")
+    assert [state.from_ms for state in package.states] == [2000, 6000, 10000]
+    assert "FIN DEL PARTIDO" in package.frames[package.states[-1].frame]
+
+
 def test_without_presentation():
     assert read_package(FIXTURES / "match.zip").intro == Intro("#0f172a", ())
 
@@ -132,7 +141,8 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (4, "Actualiza el programa"),
+    (5, "Actualiza el programa"),
+    (2, "Vuelve a intentarlo"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),
     (True, "Vuelve a intentarlo"),

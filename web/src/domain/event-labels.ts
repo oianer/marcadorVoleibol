@@ -8,4 +8,5 @@ export const EVENT_LABELS: Record<MatchEventType, string> = {
   serve_change: 'Cambio de saque',
   score_correction: 'Corrección',
   set_end: 'Final de set',
+  match_end: 'Fin del partido',
 };

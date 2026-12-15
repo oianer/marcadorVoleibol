@@ -1,6 +1,6 @@
 import {
   LOGO_FILES,
-  SCHEMA_VERSION,
+  packageVersion,
   type ProjectFile,
   type ScoreboardFile,
 } from '../domain/package-format';
@@ -69,7 +69,7 @@ function serialize(project: Project): string {
     if (logo) logos[LOGO_FILES[team]] = toBase64(logo.png);
   }
   const file: DiskProject = {
-    schema_version: SCHEMA_VERSION,
+    schema_version: packageVersion(project),
     project: toProjectFile(project),
     scoreboard: { designs: project.designs },
     logos,

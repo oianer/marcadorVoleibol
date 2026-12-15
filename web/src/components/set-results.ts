@@ -20,7 +20,7 @@ export function setResults(
       points('A'),
       ' – ',
       points('B'),
-      element('span', { className: 'muted' }, ` · ${teams[winner].name}`),
+      element('span', { className: 'muted' }, ` · ${winner ? teams[winner].name : 'Empate'}`),
     );
   });
   return element('ul', { className: 'set-results numeric' }, ...rows);

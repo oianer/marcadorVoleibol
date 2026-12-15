@@ -1,7 +1,20 @@
 // Contenido de los archivos del ZIP (D7). Documentado en docs/formato-proyecto.md.
 import type { Color, Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
 
-export const SCHEMA_VERSION = 3;
+/** La que se sabe leer. Al exportar se usa `packageVersion`. */
+export const SCHEMA_VERSION = 4;
+
+/** Lo que no es un amistoso se escribe igual que en la versión 3. */
+const SCHEMA_VERSION_WITHOUT_FRIENDLY = 3;
+
+/**
+ * Versión con que se escribe un proyecto (D6): la 4 solo si es un amistoso o tiene un fin del
+ * partido; si no, la 3, que tiene el mismo contenido y la siguen abriendo las versiones anteriores.
+ */
+export function packageVersion({ rules, events }: Pick<Project, 'rules' | 'events'>): number {
+  const friendly = rules.bestOf === 'friendly' || events.some(({ type }) => type === 'match_end');
+  return friendly ? SCHEMA_VERSION : SCHEMA_VERSION_WITHOUT_FRIENDLY;
+}
 
 export const LOGO_FILES = {
   A: 'assets/team_a_logo.png',

@@ -15,5 +15,7 @@ export function describeEvent(event: MatchEvent, { teams }: Pick<Project, 'teams
       return `corrección a ${event.payload.score.A}-${event.payload.score.B}`;
     case 'set_end':
       return 'final de set';
+    case 'match_end':
+      return 'fin del partido';
   }
 }

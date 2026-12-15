@@ -16,8 +16,12 @@ import type {
   Timestamp,
 } from './project';
 import {
+  canCloseSet as canCloseScore,
   hasTimeoutsLeft,
+  isFriendly,
   proposeSet,
+  ruleCount,
+  setRules,
   setsToWin,
   validateSetRules,
   type SetResult,
@@ -88,8 +92,9 @@ export type LivePhase =
   | 'playing'
   /** Un equipo ha ganado el set: se ofrece cerrarlo. */
   | 'set_won'
-  /** Set cerrado: falta elegir quién saca en el siguiente. */
+  /** Set cerrado: falta elegir quién saca en el siguiente o, en un amistoso, terminar el partido. */
   | 'between_sets'
+  /** Con los sets necesarios o, en un amistoso, cuando se indica; puede acabar en empate (D4). */
   | 'finished';
 
 export interface LiveView {
@@ -99,6 +104,10 @@ export interface LiveView {
   readonly results: readonly SetResult[];
   /** Número del siguiente set, si se puede empezar. */
   readonly nextSet: number | null;
+  /** Se puede cerrar el set en juego: ganado o, en un amistoso, con algún punto (D2). */
+  readonly canCloseSet: boolean;
+  /** Se puede terminar el partido: un amistoso entre sets (D3). */
+  readonly canEndMatch: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -157,20 +166,24 @@ export function liveLog(match: ScoredMatch): MatchLog {
 
 export function viewLiveMatch(match: ScoredMatch): LiveView {
   const state = currentState(liveLog(match));
-  const { set, closed, setWinner, matchWinner } = state;
+  const { set, closed, setResult, finished } = state;
+  const { bestOf } = match.rules;
   const phase: LivePhase = state.inPlay
     ? 'playing'
     : !closed
       ? 'set_won'
-      : matchWinner
+      : finished
         ? 'finished'
         : 'between_sets';
-  const current = set && closed && setWinner ? [{ score: set.score, winner: setWinner }] : [];
+  const current = closed && setResult ? [setResult] : [];
+  const open = phase === 'playing' || phase === 'set_won';
   return {
     phase,
     state,
     results: [...state.resultsBefore, ...current],
-    nextSet: phase === 'between_sets' ? state.setsWon.A + state.setsWon.B + 1 : null,
+    nextSet: phase === 'between_sets' ? state.nextSet : null,
+    canCloseSet: open && set !== null && canCloseScore(set.score, set.rules, bestOf),
+    canEndMatch: phase === 'between_sets' && isFriendly(bestOf),
     canUndo: match.events.length > 1,
     canRedo: (match.redo?.length ?? 0) > 0,
   };
@@ -210,10 +223,22 @@ export function addTimeout(match: LiveMatch, team: TeamId, now = new Date()): Li
   return addEvent(match, { type: 'timeout', team, videoTimeMs: null, payload: {} }, now);
 }
 
-/** Cierra el set ganado; solo se llama tras confirmarlo. */
+/**
+ * Cierra el set ganado o, en un amistoso, el set en juego con cualquier marcador salvo 0-0: lo gana
+ * quien va por delante, o nadie con empate (D2). Solo se llama tras confirmarlo.
+ */
 export function closeSet(match: LiveMatch, now = new Date()): LiveMatch {
-  if (viewLiveMatch(match).phase !== 'set_won') return match;
+  if (!viewLiveMatch(match).canCloseSet) return match;
   return addEvent(match, { type: 'set_end', videoTimeMs: null, payload: {} }, now);
+}
+
+/**
+ * Termina un amistoso entre sets (D3); lo gana quien tenga más sets, o acaba en empate. Solo se llama
+ * tras confirmarlo. «Deshacer» lo quita y vuelve al descanso.
+ */
+export function endMatch(match: LiveMatch, now = new Date()): LiveMatch {
+  if (!viewLiveMatch(match).canEndMatch) return match;
+  return addEvent(match, { type: 'match_end', videoTimeMs: null, payload: {} }, now);
 }
 
 /** Empieza el siguiente set con 0-0 y el saque elegido. */
@@ -275,11 +300,17 @@ export function toggleSwap(match: LiveMatch): LiveMatch {
 
 /**
  * Se puede jugar al mejor de `bestOf` sin que el partido esté ya decidido: ningún equipo tiene aún
- * los sets que harían falta para ganarlo.
+ * los sets que harían falta para ganarlo. A un amistoso siempre se puede pasar; de un amistoso a otro
+ * formato, solo si todo lo anotado sigue valiendo: sin sets cortados ni empatados ni fin del partido.
  */
 export function canChangeBestOf(match: LiveMatch, bestOf: BestOf): boolean {
+  if (isFriendly(bestOf)) return true;
   const { setsWon } = viewLiveMatch(match).state;
-  return Math.max(setsWon.A, setsWon.B) < setsToWin(bestOf);
+  if (Math.max(setsWon.A, setsWon.B) >= setsToWin(bestOf)) return false;
+  if (!isFriendly(match.rules.bestOf)) return true;
+  const issues = (rules: MatchRules) =>
+    replay(liveLog({ ...match, rules })).reduce((count, step) => count + step.issues.length, 0);
+  return issues({ ...match.rules, bestOf }) === issues(match.rules);
 }
 
 /**
@@ -341,8 +372,10 @@ export function changeRules(
  * suyas: por ejemplo, al alargar a 5 un partido que acabó 2-1, el tercero sigue con su meta.
  */
 export function rulesForBestOf(match: LiveMatch, rules: MatchRules, bestOf: BestOf): MatchRules {
-  const closed = viewLiveMatch(match).results.length;
   const { sets } = withBestOf(rules, bestOf);
+  // En un amistoso, la regla es común: no hay reglas de los sets cerrados que conservar.
+  if (isFriendly(bestOf) || isFriendly(rules.bestOf)) return { bestOf, sets };
+  const closed = viewLiveMatch(match).results.length;
   return { bestOf, sets: sets.map((set, index) => (index < closed ? (rules.sets[index] ?? set) : set)) };
 }
 
@@ -468,7 +501,7 @@ export function fromCloudRecord(id: string, editKey: string, { code, match }: Cl
 
 function validRules(match: LiveMatch, rules: MatchRules): boolean {
   return (
-    rules.sets.length === rules.bestOf &&
+    rules.sets.length === ruleCount(rules.bestOf) &&
     rules.sets.every((set) => validateSetRules(set).length === 0) &&
     canChangeBestOf(match, rules.bestOf)
   );
@@ -481,7 +514,7 @@ function withCurrentSetRules(match: LiveMatch, rules: MatchRules): readonly Matc
   const current = [...match.events].reverse().find((event) => event.type === 'set_start');
   return match.events.map((event) => {
     if (event !== current || event.type !== 'set_start') return event;
-    const { targetPoints, minLead, maxTimeouts } = rules.sets[event.payload.setNumber - 1]!;
+    const { targetPoints, minLead, maxTimeouts } = setRules(rules, event.payload.setNumber)!;
     return { ...event, payload: { ...event.payload, targetPoints, minLead, maxTimeouts } };
   });
 }

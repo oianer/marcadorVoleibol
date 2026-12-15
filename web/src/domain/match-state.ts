@@ -1,15 +1,19 @@
 // Estado del partido a partir de la configuración inicial y los eventos (D6). Función pura.
-import type { MatchEvent, Project, Score, TeamId } from './project';
+import type { BestOf, MatchEvent, Project, Score, TeamId } from './project';
 import {
   addPoint,
   addSetResult,
   addTimeout,
+  canCloseSet,
   changeServe,
+  closedSetWinner,
   hasTimeoutsLeft,
+  isFriendly,
   isValidScore,
+  leader,
   matchWinner,
-  nextSetNumber,
   previousSetResults,
+  previousSetsPlayed,
   previousSetsWon,
   setWinner,
   startSet,
@@ -28,14 +32,24 @@ export interface MatchState {
   readonly closed: boolean;
   /** Se pueden sumar puntos. */
   readonly inPlay: boolean;
+  /** Del set actual; en un amistoso cerrado, quien iba por delante (D2). */
   readonly setWinner: TeamId | null;
+  /** Cómo ha terminado el set actual; `null` si sigue en juego. Sin ganador, un amistoso empatado. */
+  readonly setResult: SetResult | null;
   /** Sets ganados antes del set actual. */
   readonly setsWonBefore: Score;
   /** Sets terminados antes del actual, en orden; sin los que solo se sabe quién ganó. */
   readonly resultsBefore: readonly SetResult[];
+  /** Sets terminados antes del actual, también los empatados de un amistoso. */
+  readonly setsPlayedBefore: number;
   /** Incluye el set actual si está ganado. */
   readonly setsWon: Score;
+  /** Ya no se suman puntos ni empiezan sets: con los sets necesarios o, en un amistoso, con `match_end`. */
+  readonly finished: boolean;
+  /** `null` mientras no ha terminado y si termina en empate (D4). */
   readonly matchWinner: TeamId | null;
+  /** El set que toca empezar: el siguiente al último terminado; `null` con el partido terminado. */
+  readonly nextSet: number | null;
 }
 
 export type RuleIssueCode =
@@ -43,6 +57,9 @@ export type RuleIssueCode =
   | 'set_finished'
   | 'no_timeouts_left'
   | 'set_end_without_winner'
+  | 'set_end_empty'
+  | 'match_end_not_friendly'
+  | 'match_end_in_set'
   | 'invalid_correction'
   | 'invalid_set_start'
   | 'previous_set_unfinished'
@@ -68,6 +85,7 @@ export function initialMatchState({ rules, initialState }: MatchLog): MatchState
   const before = {
     setsWonBefore: previousSetsWon(previousSets, rules),
     resultsBefore: previousSetResults(previousSets, rules),
+    setsPlayedBefore: previousSetsPlayed(previousSets, rules, initialState.setNumber),
   };
   return buildState(rules.bestOf, before, null, false);
 }
@@ -100,6 +118,19 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
   });
 
   if (event.type === 'set_start') return applySetStart(log, state, event);
+  if (event.type === 'match_end') {
+    if (!isFriendly(bestOf)) {
+      return ignored(
+        'match_end_not_friendly',
+        'Este formato termina solo al ganar los sets necesarios; el fin del partido no tiene efecto.',
+      );
+    }
+    if (state.finished) return ignored('match_finished', 'El partido ya ha terminado; el evento no tiene efecto.');
+    if (!state.closed) {
+      return ignored('match_end_in_set', 'El partido solo puede terminar entre dos sets; no tiene efecto.');
+    }
+    return { event, state: buildState(bestOf, state, state.set, true, true), issues: [] };
+  }
 
   const { set } = state;
   if (!set) return ignored('no_set', 'No hay ningún set empezado; el evento no tiene efecto.');
@@ -125,8 +156,9 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
         ? next({ ...set, score: event.payload.score })
         : ignored('invalid_correction', 'El marcador corregido no es válido; no tiene efecto.');
     case 'set_end':
-      return state.setWinner
-        ? next(set, true)
+      if (canCloseSet(set.score, set.rules, bestOf)) return next(set, true);
+      return isFriendly(bestOf)
+        ? ignored('set_end_empty', 'No se ha anotado ningún punto en el set; su final no tiene efecto.')
         : ignored('set_end_without_winner', 'El set no está ganado; su final no tiene efecto.');
   }
 }
@@ -136,7 +168,7 @@ function applySetStart(
   state: MatchState,
   event: Extract<MatchEvent, { type: 'set_start' }>,
 ): MatchStep {
-  if (state.matchWinner) {
+  if (state.finished) {
     return {
       event,
       state: { ...state, closed: true, inPlay: false },
@@ -146,7 +178,7 @@ function applySetStart(
 
   // Empieza aunque el anterior no haya terminado: si no, sus puntos se sumarían a aquel.
   const start = event.payload;
-  const expected = nextSetNumber(state.setsWon, rules.bestOf);
+  const expected = state.nextSet;
   const issues: RuleIssue[] = validateSetStart(start).map((message) => ({
     code: 'invalid_set_start',
     message,
@@ -162,30 +194,42 @@ function applySetStart(
       message: `Es el set ${start.setNumber}, pero por los sets ganados debería ser el ${expected}.`,
     });
   }
-  const { set, setWinner: winner, setsWon, resultsBefore } = state;
+  const { setResult, setsWon, resultsBefore, setsPlayedBefore } = state;
   const before = {
     setsWonBefore: setsWon,
-    resultsBefore: set && winner ? [...resultsBefore, { score: set.score, winner }] : resultsBefore,
+    resultsBefore: setResult ? [...resultsBefore, setResult] : resultsBefore,
+    setsPlayedBefore: setsPlayedBefore + (setResult ? 1 : 0),
   };
   return { event, state: buildState(rules.bestOf, before, startSet(start), false), issues };
 }
 
+type Before = Pick<MatchState, 'setsWonBefore' | 'resultsBefore' | 'setsPlayedBefore'>;
+
+/** `ended`: un `match_end` ha terminado el amistoso. */
 function buildState(
-  bestOf: Project['rules']['bestOf'],
-  { setsWonBefore, resultsBefore }: Pick<MatchState, 'setsWonBefore' | 'resultsBefore'>,
+  bestOf: BestOf,
+  { setsWonBefore, resultsBefore, setsPlayedBefore }: Before,
   set: SetState | null,
   closed: boolean,
+  ended = false,
 ): MatchState {
-  const winner = set && setWinner(set.score, set.rules);
-  const setsWon = set ? addSetResult(setsWonBefore, set.score, set.rules) : setsWonBefore;
+  const wonByRules = set && setWinner(set.score, set.rules);
+  const winner = set && closed ? closedSetWinner(set.score, set.rules, bestOf) : wonByRules;
+  const setResult = set && (closed || wonByRules) ? { score: set.score, winner } : null;
+  const setsWon = addSetResult(setsWonBefore, winner);
+  const finished = isFriendly(bestOf) ? ended : matchWinner(setsWon, bestOf) !== null;
   return {
     set,
     closed,
-    inPlay: set !== null && !closed && !winner,
+    inPlay: set !== null && !closed && !wonByRules,
     setWinner: winner,
+    setResult,
     setsWonBefore,
     resultsBefore,
+    setsPlayedBefore,
     setsWon,
-    matchWinner: matchWinner(setsWon, bestOf),
+    finished,
+    matchWinner: isFriendly(bestOf) ? (ended ? leader(setsWon) : null) : matchWinner(setsWon, bestOf),
+    nextSet: finished ? null : setsPlayedBefore + (setResult ? 1 : 0) + 1,
   };
 }

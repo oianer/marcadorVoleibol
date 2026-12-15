@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDesign, createProject } from './create-project';
-import { correction, logOf, points, s, setEnd, setStart, timeout } from './match-log.testing';
+import {
+  correction,
+  friendlyLogOf,
+  logOf,
+  matchEnd,
+  points,
+  s,
+  setEnd,
+  setStart,
+  timeout,
+} from './match-log.testing';
 import { currentState } from './match-state';
 import type { Anchor, Finish, InitialState, MatchEvent, ScoreboardDesign, Team, TeamLogo } from './project';
 import {
@@ -1293,5 +1303,40 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
     expect(bigScore([...events, setEnd()])).toEqual(ended);
     expect(bigScore([...events, correction(1, 1)])).toEqual(playing);
     expect(bigScore(events.slice(0, -1))).toEqual(playing);
+  });
+});
+
+describe('fin de un amistoso', () => {
+  const cut = (setNumber: number, A: number, B: number) => [setStart({ setNumber, score: s(A, B) }), setEnd()];
+  const endOf = (events: MatchEvent[]) => {
+    const log = friendlyLogOf(events);
+    return [scoreboardState(log, currentState(log)).matchEnd, scoreboardSlots(log).matchEnd];
+  };
+
+  it('desde el fin del partido, no desde el último punto', () => {
+    expect(endOf([...cut(1, 25, 10), ...cut(2, 25, 10)])).toEqual([null, false]);
+    expect(endOf([...cut(1, 25, 10), ...cut(2, 18, 15), matchEnd()])).toEqual(['A', true]);
+  });
+
+  it('con empate, el letrero lleva los colores generales del diseño', () => {
+    expect(endOf([...cut(1, 25, 10), ...cut(2, 15, 18), matchEnd()])).toEqual(['draw', true]);
+    const general = { primary: '#123456', secondary: '#654321', background: '#000000', text: '#fedcba' };
+    const { svg } = draw({ ends: true, design: { colors: general }, state: { matchEnd: 'draw', setsWon: s(1, 1) } });
+    expect(svg).toContain('FIN DEL PARTIDO');
+    const notice = svg.slice(svg.lastIndexOf('<rect'));
+    expect(notice).toContain('fill="#123456"');
+    expect(notice).toContain('fill="#fedcba"');
+    // Con ganador, los suyos.
+    const won = draw({ ends: true, design: { colors: general }, state: { matchEnd: 'B' } }).svg;
+    expect(won.slice(won.lastIndexOf('<rect'))).toContain(`fill="${teams.B.colors.primary}"`);
+  });
+
+  it('un set empatado se ve sin recuadro de ganador y con los dos números atenuados', () => {
+    const tied = [{ score: s(20, 20), winner: null }];
+    const visible = { previousSets: true };
+    const withTie = draw({ resultSlots: 1, visible, state: { resultsBefore: tied } }).svg;
+    const withWinner = draw({ resultSlots: 1, visible, state: { resultsBefore: [{ score: s(20, 18), winner: 'A' }] } }).svg;
+    expect(count(withTie, 'rect')).toBe(count(withWinner, 'rect') - 1);
+    expect(withTie.match(/<text [^>]*opacity="0.55"[^>]*>20</g)).toHaveLength(2);
   });
 });

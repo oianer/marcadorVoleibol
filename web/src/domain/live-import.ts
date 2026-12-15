@@ -118,7 +118,7 @@ export function isStillLive(project: Project): boolean {
   const { liveSource } = project;
   if (!liveSource) return false;
   const state = currentState(project);
-  return liveSource.setNumber === null ? state.matchWinner === null : !state.closed;
+  return liveSource.setNumber === null ? !state.finished : !state.closed;
 }
 
 /** Nombre del partido: no lo tiene, así que se forma con los equipos. */

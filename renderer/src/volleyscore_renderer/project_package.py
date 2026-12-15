@@ -16,7 +16,10 @@ from pathlib import Path
 from .errors import RendererError
 from .safe_svg import check_svg
 
-SCHEMA_VERSION = 3
+# Version 4 only adds friendly matches, which the renderer does not need to understand: it reads
+# the timeline. The web exports everything else with version 3.
+SCHEMA_VERSION = 4
+MIN_SCHEMA_VERSION = 3
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024
 
@@ -219,7 +222,7 @@ def _check_version(content: object) -> None:
             "El paquete se creó con una versión posterior de Marcador. "
             "Actualiza el programa para poder usarlo."
         )
-    if version < SCHEMA_VERSION:
+    if version < MIN_SCHEMA_VERSION:
         raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_TRY_AGAIN}")
 
 

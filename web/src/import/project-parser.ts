@@ -8,6 +8,7 @@ import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from
 import {
   FONT_FAMILIES,
   type Anchor,
+  type BestOf,
   type InitialState,
   type LiveSource,
   type MatchEvent,
@@ -27,7 +28,7 @@ import {
   MIN_SCREEN_MS,
   playerProblems,
 } from '../domain/presentation';
-import { MAX_TIMEOUTS, validateInitialState } from '../domain/volleyball-rules';
+import { MAX_TIMEOUTS, ruleCount, validateInitialState } from '../domain/volleyball-rules';
 import { PackageError } from './package-error';
 
 export function parseProjectFile(value: unknown): ProjectFile {
@@ -59,7 +60,7 @@ export function parseCloudMatch(value: unknown): CloudMatch {
   if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
   if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
   // Los partidos guardados antes de poder cambiar las reglas no las traen: las de su formato (D2).
-  if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== match.bestOf)) {
+  if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== ruleCount(match.bestOf))) {
     throw invalid('partido → rules');
   }
   return { ...match, rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) } };
@@ -208,7 +209,8 @@ const setRules = {
   maxTimeouts: integer(0, MAX_TIMEOUTS),
 };
 
-const matchRules = object<MatchRules>({ bestOf: oneOf(3, 5), sets: list(object<SetRules>(setRules)) });
+const bestOf = oneOf<BestOf>(3, 5, 'friendly');
+const matchRules = object<MatchRules>({ bestOf, sets: list(object<SetRules>(setRules)) });
 
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 
@@ -256,6 +258,7 @@ const event = variant<MatchEvent>('type', {
     payload: object<EventOf<'score_correction'>['payload']>({ score }),
   }),
   set_end: object<EventOf<'set_end'>>({ ...eventBase, type: oneOf('set_end'), payload: noPayload }),
+  match_end: object<EventOf<'match_end'>>({ ...eventBase, type: oneOf('match_end'), payload: noPayload }),
 });
 
 const projectFile = object<ProjectFile>({
@@ -314,7 +317,7 @@ const cloudMatch = object<Omit<CloudMatch, 'rules'> & { readonly rules: MatchRul
       color,
     }),
   ),
-  bestOf: oneOf(3, 5),
+  bestOf,
   rules: optional<MatchRules | undefined>(matchRules, undefined),
   firstServe: teamId,
   events: listById(event),
