@@ -410,27 +410,34 @@ export function createScoreboardView(
     const { score, timeouts, maxTimeouts } = scoreboardState(project, current);
     const next = inPlay || finished || !nextSet ? null : proposeSet(project, nextSet);
 
-    heading.textContent = set
-      ? `Set ${set.setNumber} · a ${set.rules.targetPoints} puntos, diferencia de ${set.rules.minLead}`
+    // Un amistoso cerrado pasa ya al set siguiente, a 0-0; el resultado del cerrado va en el aviso.
+    const between = closed && !finished && next !== null && isFriendly(project.rules.bestOf);
+    const shownRules = between ? next : set?.rules;
+    const shownPoints = between ? next.score : score;
+    const shownTimeouts = between ? next.timeouts : timeouts;
+    const shownMax = between ? next.maxTimeouts : maxTimeouts;
+    heading.textContent = shownRules
+      ? `Set ${between ? next.setNumber : set!.setNumber} · a ${shownRules.targetPoints} puntos, diferencia de ${shownRules.minLead}`
       : 'El partido no ha empezado';
     for (const team of TEAMS) {
       const panel = panels[team];
-      panel.score.textContent = String(score[team]);
+      panel.score.textContent = String(shownPoints[team]);
       panel.sets.textContent = `Sets: ${setsWon[team]}`;
       panel.serving.style.visibility = inPlay && set?.serving === team ? 'visible' : 'hidden';
       panel.point.disabled = !inPlay && !next;
-      const left = Math.max(0, maxTimeouts - timeouts[team]);
+      const left = Math.max(0, shownMax - shownTimeouts[team]);
       panel.timeouts.textContent = `Tiempos muertos disponibles: ${left}`;
       panel.timeout.disabled = !inPlay || left === 0;
       floatPoints[team].disabled = panel.point.disabled;
       floatTimeouts[team].disabled = panel.timeout.disabled;
     }
+    const result = set && between ? ` (${set.score.A}-${set.score.B})` : '';
     const ended = !set
       ? ''
       : setWinner
-        ? `Set ${set.setNumber} para ${teams[setWinner].name}. `
+        ? `Set ${set.setNumber} para ${teams[setWinner].name}${result}. `
         : closed
-          ? `Set ${set.setNumber} cerrado en empate. `
+          ? `Set ${set.setNumber} cerrado en empate${result}. `
           : '';
     notice.textContent = inPlay ? '' : `${ended}${howToContinue(current)}`;
 

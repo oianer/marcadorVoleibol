@@ -550,7 +550,7 @@ En un amistoso, el partido y cada set los cierra la persona:
 
 ![¿Partido terminado?](capturas/exe-65-marcador-partido-terminado.png)
 
-- Con **No**, entre dos sets queda **Terminar partido**, que pide confirmación («El partido terminará con 2-1 en sets.»). **Deshacer** quita el fin y vuelve al descanso.
+- Con **No**, la consola pasa al set siguiente, a 0-0 y con sus tiempos muertos, y el aviso recuerda cómo acabó el anterior («Set 1 para CV Marea (18-15)»). Entre dos sets queda **Terminar partido**, que pide confirmación («El partido terminará con 2-1 en sets.»). **Deshacer** quita el fin y vuelve al descanso.
 - Con el partido terminado no se suman puntos ni empiezan sets. Gana quien tiene más sets; con los mismos, el partido termina en empate y el aviso lo dice.
 - Un set que llega al objetivo con la diferencia se cierra solo, como en los demás formatos; entonces no se pregunta nada y el fin se indica con **Terminar partido**.
 
