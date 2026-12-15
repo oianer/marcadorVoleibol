@@ -172,7 +172,7 @@ describe('resumen antes de importar', () => {
 
   it('un set ganado sin cerrar aún no tiene ganador', () => {
     const overview = overviewLiveMatch(record(play(start(), 'A'.repeat(25))));
-    expect(overview.sets).toEqual([{ setNumber: 1, score: { A: 25, B: 0 }, winner: null }]);
+    expect(overview.sets).toEqual([{ setNumber: 1, score: { A: 25, B: 0 }, winner: null, closed: false }]);
   });
 });
 

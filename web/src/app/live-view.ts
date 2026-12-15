@@ -24,6 +24,7 @@ import {
   applySettings,
   closeSet,
   correctServe,
+  endMatch,
   formatCountdown,
   redoLast,
   renameTeam,
@@ -39,8 +40,10 @@ import {
   type LiveMatch,
   type LiveView,
 } from '../domain/live-match';
+import { isDraw, matchEndTitle } from '../domain/match-end';
 import { matchShare } from '../domain/match-share';
 import type { PerTeam, TeamId } from '../domain/project';
+import { isFriendly } from '../domain/volleyball-rules';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
@@ -269,6 +272,8 @@ function mount(
 
   const showSummary = ({ phase, state, results }: LiveView) => {
     const finished = phase === 'finished';
+    const draw = isDraw(finished, state.matchWinner);
+    finalTitle.textContent = matchEndTitle(draw);
     for (const part of [zones.A.section, zones.B.section, swap]) part.hidden = finished;
     summary.hidden = !finished;
     // La ventana lleva el título y el resultado: sobran los de la cabecera. El recuadro del resultado
@@ -283,8 +288,9 @@ function mount(
         source: async () => matchShare(keeper.match),
         code: keeper.match.cloud.code,
         signal,
+        draw,
       });
-    summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share));
+    summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share, draw));
   };
 
   const bar = element('div', { className: 'live-bar' });
@@ -402,8 +408,53 @@ function mount(
       { title: '¿Cerrar set?', cancelLabel: 'No', signal },
     ).then((answer) => {
       // `change` y `closeSet` no hacen nada si se ha perdido el control o el set ya no está ganado.
-      if (answer === 'yes' && !signal.aborted) change((match) => closeSet(match));
+      if (answer === 'yes' && !signal.aborted) void closeAndAsk();
     });
+  };
+
+  /** Se está preguntando si el partido ha terminado: el descanso espera a la respuesta. */
+  let asking = false;
+
+  /** Cierra el set; en un amistoso, pregunta después si el partido ha terminado (D3). */
+  const closeAndAsk = async () => {
+    asking = isFriendly(keeper.match.rules.bestOf);
+    change((match) => closeSet(match));
+    const { phase, canEndMatch } = viewLiveMatch(keeper.match);
+    if (phase !== 'between_sets' || !canEndMatch) {
+      asking = false;
+      tick();
+      return;
+    }
+    const answer = await choiceDialog('¿Partido terminado?', [{ value: 'yes', label: 'Sí', className: 'button--filled' }], {
+      cancelLabel: 'No',
+      signal,
+    });
+    asking = false;
+    if (answer === 'yes' && !signal.aborted) change((match) => endMatch(match));
+    else tick();
+  };
+
+  /** Cierra el set en juego de un amistoso, aunque no esté ganado, tras confirmarlo (D2). */
+  const confirmCloseSet = async () => {
+    const score = viewLiveMatch(keeper.match).state.set?.score;
+    if (!score) return;
+    const tied = score.A === score.B;
+    const confirmed = await choiceDialog(
+      tied ? `Se cerrará el set ${score.A}-${score.B} en empate, sin ganador.` : `¿Cerrar el set ${score.A}-${score.B}?`,
+      [{ value: 'yes', label: 'Cerrar set', className: 'button--filled' }],
+      { title: '¿Cerrar set?', signal },
+    );
+    if (confirmed === 'yes' && !signal.aborted) void closeAndAsk();
+  };
+
+  /** Termina un amistoso desde el descanso, tras confirmarlo (D3). */
+  const confirmEndMatch = async () => {
+    const { setsWon } = viewLiveMatch(keeper.match).state;
+    const confirmed = await confirmDialog(
+      `El partido terminará con ${setsWon.A}-${setsWon.B} en sets. «Deshacer» lo recupera.`,
+      'Terminar partido',
+    );
+    if (confirmed && !signal.aborted) change((match) => endMatch(match));
   };
 
   // Cuentas atrás, solo informativas: la del tiempo muerto en su botón y la del descanso delante.
@@ -447,10 +498,11 @@ function mount(
       return;
     }
     breakTime.textContent = formatCountdown(left);
-    if (shownBreak !== rest.eventId && breakDialog.isConnected) {
+    if (shownBreak !== rest.eventId && breakDialog.isConnected && !asking) {
       shownBreak = rest.eventId;
-      const { setsWon } = viewLiveMatch(keeper.match).state;
-      breakTitle.textContent = `Descanso · fin del set ${setsWon.A + setsWon.B}`;
+      const { setsWon, set } = viewLiveMatch(keeper.match).state;
+      // El número del set cerrado: en un amistoso, los empatados no suman a ningún equipo.
+      breakTitle.textContent = `Descanso · fin del set ${set?.setNumber ?? setsWon.A + setsWon.B}`;
       breakDialog.showModal();
     }
   };
@@ -517,16 +569,27 @@ function mount(
     return row;
   };
 
-  const controls = ({ phase, state }: LiveView): HTMLElement[] => {
+  /** «Cerrar set» bajo «Deshacer», solo en un amistoso con algún punto (D2). */
+  const closeEarly = () => {
+    const button = element('button', { type: 'button', className: 'button button--tinted live-close-early' }, 'Cerrar set');
+    button.addEventListener('click', () => void confirmCloseSet());
+    return button;
+  };
+
+  const controls = ({ phase, state, canCloseSet, canEndMatch }: LiveView): HTMLElement[] => {
     const set = state.set;
     switch (phase) {
       case 'playing':
-      case 'between_sets':
-        return [history()];
+        return [history(), ...(canCloseSet && isFriendly(keeper.match.rules.bestOf) ? [closeEarly()] : [])];
+      case 'between_sets': {
+        const end = element('button', { type: 'button', className: 'button button--tinted live-end-match' }, 'Terminar partido');
+        end.addEventListener('click', () => void confirmEndMatch());
+        return [history(), ...(canEndMatch ? [end] : [])];
+      }
       case 'set_won': {
         const winner = state.setWinner ?? 'A';
         const close = element('button', { type: 'button', className: 'button button--filled live-close' }, 'Cerrar set');
-        close.addEventListener('click', () => change((match) => closeSet(match)));
+        close.addEventListener('click', () => void closeAndAsk());
         return [
           element(
             'p',

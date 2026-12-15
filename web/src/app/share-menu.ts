@@ -13,6 +13,8 @@ export interface ShareMenuOptions {
   readonly code: string | null;
   /** Cierra el menú al salir de la pantalla. */
   readonly signal?: AbortSignal;
+  /** El partido acabó en empate: el texto del historial lo dice. */
+  readonly draw?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface ShareMenuOptions {
  * enlace del historial. La imagen y el PDF se preparan al abrirlo, no al elegir: iOS solo deja
  * compartir justo después del toque.
  */
-export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions): void {
+export function openShareMenu({ teams, source, code, signal, draw = false }: ShareMenuOptions): void {
   const data = source();
   // El tema se toma ahora: la hoja es modal, así que no cambia mientras se prepara la imagen.
   const theme = currentImageTheme();
@@ -75,7 +77,7 @@ export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions)
 
   if (code) {
     history.button.addEventListener('click', async () => {
-      const result = await shareHistoryLink(teams, code);
+      const result = await shareHistoryLink(teams, code, draw);
       if (result === 'shared') close();
       else history.note.textContent = result === 'copied' ? 'Enlace copiado' : historyLink(location.origin, code);
     });
@@ -96,11 +98,12 @@ export function openShareMenu({ teams, source, code, signal }: ShareMenuOptions)
 export async function shareHistoryLink(
   teams: PerTeam<LiveTeam>,
   code: string,
+  draw = false,
 ): Promise<'shared' | 'copied' | 'failed'> {
   const link = historyLink(location.origin, code);
   if (matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: matchTitle(teams), text: historyText(teams, link) });
+      await navigator.share({ title: matchTitle(teams), text: historyText(teams, link, draw) });
     } catch {
       // Cancelar el menú del sistema no es un fallo.
     }

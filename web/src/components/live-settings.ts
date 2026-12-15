@@ -10,7 +10,7 @@ import {
   type OvershootChoice,
 } from '../domain/live-match';
 import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
-import { MAX_TIMEOUTS, validateSetRules } from '../domain/volleyball-rules';
+import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import { choiceDialog } from './choice-dialog';
 import { element } from './element';
 import { listGroup, numberInput, readNumber, segmented, segmentedRow } from './field';
@@ -104,6 +104,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
   let inputs: { targetPoints: HTMLInputElement; minLead: HTMLInputElement; maxTimeouts: HTMLInputElement }[] = [];
 
   const showSets = (rules: MatchRules) => {
+    const friendly = isFriendly(rules.bestOf);
     inputs = rules.sets.map((set) => ({
       targetPoints: numberInput(set.targetPoints, 1),
       minLead: numberInput(set.minLead, 1),
@@ -118,16 +119,17 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     setList.replaceChildren(
       head,
       ...inputs.map((set, index) => {
-        const number = index + 1;
-        set.targetPoints.ariaLabel = `Set ${number}: puntos`;
-        set.minLead.ariaLabel = `Set ${number}: diferencia`;
-        set.maxTimeouts.ariaLabel = `Set ${number}: tiempos muertos`;
+        // En un amistoso, una sola regla vale para todos los sets, también para el que sigue.
+        const label = friendly ? 'Todos los sets' : `Set ${index + 1}`;
+        set.targetPoints.ariaLabel = `${label}: puntos`;
+        set.minLead.ariaLabel = `${label}: diferencia`;
+        set.maxTimeouts.ariaLabel = `${label}: tiempos muertos`;
         const fields = [set.targetPoints, set.minLead, set.maxTimeouts];
-        for (const input of fields) input.disabled = index < closed;
+        for (const input of fields) input.disabled = !friendly && index < closed;
         return element(
           'div',
           { className: 'ios-row live-settings__set' },
-          element('span', {}, `Set ${number}`),
+          element('span', {}, label),
           ...fields,
         );
       }),
@@ -147,12 +149,13 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     [
       ['3', 'Al mejor de 3'],
       ['5', 'Al mejor de 5'],
+      ['friendly', 'Amistoso'],
     ],
-    String(match.rules.bestOf) as '3' | '5',
+    String(match.rules.bestOf),
   );
   // Un formato con el que el partido ya estaría decidido no se ofrece.
   for (const input of bestOf.node.querySelectorAll('input')) {
-    input.disabled = !canChangeBestOf(match, Number(input.value) as BestOf);
+    input.disabled = !canChangeBestOf(match, parseBestOf(input.value));
   }
 
   // Lo escrito en cada formato, para no perderlo al ir y volver.
@@ -162,7 +165,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
   bestOf.node.addEventListener('change', () => {
     const written = { bestOf: format, sets: readSets() };
     drafts.set(format, written);
-    format = Number(bestOf.value) as BestOf;
+    format = parseBestOf(bestOf.value);
     showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
   });
 
@@ -171,7 +174,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
   const save = async (): Promise<SettingsResult | null> => {
     const rules: MatchRules = { bestOf: format, sets: readSets() };
     const reasons = rules.sets.flatMap((set, index) =>
-      validateSetRules(set).map((reason) => `Set ${index + 1}: ${reason}`),
+      validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );
     problem.textContent = reasons[0] ?? '';
     if (reasons.length > 0) return null;

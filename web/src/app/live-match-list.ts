@@ -4,6 +4,7 @@ import { downloadIcon, playIcon, shareIcon, trashIcon } from '../components/icon
 import { setBoxes } from '../components/set-boxes';
 import { projectFromSavedMatch } from '../domain/live-import';
 import { viewLiveMatch, type LiveMatch } from '../domain/live-match';
+import { isDraw } from '../domain/match-end';
 import { matchTitle } from '../domain/match-share';
 import { exportFileName } from '../export/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
@@ -104,7 +105,8 @@ export function createLiveMatchList(
     button.addEventListener('click', async () => {
       if (code === null) return;
       status.textContent = '';
-      const result = await shareHistoryLink(match.teams, code);
+      const { phase, state } = viewLiveMatch(match);
+      const result = await shareHistoryLink(match.teams, code, isDraw(phase === 'finished', state.matchWinner));
       if (result === 'copied') note.textContent = `Enlace de «${matchTitle(match.teams)}» copiado.`;
       if (result === 'failed') status.textContent = `No se ha podido copiar el enlace de «${matchTitle(match.teams)}».`;
     });
@@ -135,7 +137,11 @@ export function createLiveMatchList(
     const finished = phase === 'finished';
     const { code, lost } = match.cloud;
     const cloudNotes = [code ? `código ${code}` : 'sin código todavía', ...(lost ? ['ya no lo anotas aquí'] : [])];
-    const progress = finished ? ['terminado'] : [`Sets ${state.setsWon.A}–${state.setsWon.B}`, `set ${state.set?.setNumber ?? 1}`];
+    const progress = isDraw(finished, state.matchWinner)
+      ? [`Empate ${state.setsWon.A}–${state.setsWon.B}`]
+      : finished
+        ? ['terminado']
+        : [`Sets ${state.setsWon.A}–${state.setsWon.B}`, `set ${state.set?.setNumber ?? 1}`];
     const title = matchTitle(match.teams);
     const open = finished
       ? // El resultado abre el historial: al seguirlo por su código o, sin él, al anotar, que también muestra el final.

@@ -55,7 +55,11 @@ export function matchPdf(share: MatchShare, logo: PdfLogo | null): Uint8Array<Ar
   const when = stats.startedAt
     ? [formatStartDate(stats.startedAt), formatStartTime(stats.startedAt)]
     : [];
-  const meta = [...when, ...(stats.durationMs !== null ? [`Duración ${formatDuration(stats.durationMs)}`] : [])];
+  const meta = [
+    ...when,
+    ...(stats.durationMs !== null ? [`Duración ${formatDuration(stats.durationMs)}`] : []),
+    ...(share.draw ? ['Empate'] : []),
+  ];
   if (meta.length > 0) page.text(meta.join(' · '), MARGIN, y + 12, { size: 11, color: MUTED });
   y += 28;
 

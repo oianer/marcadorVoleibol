@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeSet, createLiveMatch, scorePoint, type LiveMatch } from './live-match';
+import { closeSet, createLiveMatch, endMatch, scorePoint, startNextSet, type LiveMatch } from './live-match';
 import { historyLink, historyText, matchShare, shareFileName } from './match-share';
 
 const at = (seconds: number) => new Date(2026, 11, 11, 11, 0, seconds);
@@ -35,6 +35,33 @@ describe('compartir el partido', () => {
     expect(link).toBe('https://marcador.rotamos.es/v/K7M4QX');
     expect(historyText(match('Peñón', 'Ugao').teams, link)).toBe(
       'Resultado del partido Peñón – Ugao: https://marcador.rotamos.es/v/K7M4QX',
+    );
+  });
+});
+
+describe('compartir un amistoso empatado', () => {
+  const tied = (): LiveMatch => {
+    let current = createLiveMatch({ teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } }, bestOf: 'friendly', firstServe: 'A' }, at(0));
+    current = closeSet(scorePoint(current, 'A', at(10)), at(20));
+    current = startNextSet(current, 'B', at(30));
+    current = closeSet(scorePoint(current, 'B', at(40)), at(50));
+    return endMatch(current, at(60));
+  };
+
+  it('dice que es un empate y no hay ganador', () => {
+    const share = matchShare(tied());
+    expect(share.setsWon).toEqual({ A: 1, B: 1 });
+    expect(share.draw).toBe(true);
+  });
+
+  it('un partido con ganador no es un empate', () => {
+    expect(matchShare(match('Peñón', 'Ugao')).draw).toBe(false);
+  });
+
+  it('el texto del historial lo dice', () => {
+    const link = historyLink('https://marcador.rotamos.es', 'K7M4QX');
+    expect(historyText(tied().teams, link, true)).toBe(
+      'Resultado del partido Peñón – Ugao (empate): https://marcador.rotamos.es/v/K7M4QX',
     );
   });
 });

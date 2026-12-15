@@ -26,11 +26,11 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 
 ## 3. Anotar y seguir
 
-- [ ] 3.1 Formulario de inicio con «Amistoso» (D5)
-- [ ] 3.2 «Cerrar set» en la cabecera, con confirmación y aviso de cierre en empate (D2)
-- [ ] 3.3 Pregunta «¿Partido terminado?», «Terminar partido» en el descanso y «Deshacer» del fin (D3)
-- [ ] 3.4 Set empatado en los parciales y empate en la ventana de fin, el título, el resumen, las estadísticas, la imagen compartida y los partidos anteriores (D4)
-- [ ] 3.5 «Seguir» con un amistoso en juego y terminado, en vertical y horizontal
+- [x] 3.1 Formulario de inicio con «Amistoso» (D5)
+- [x] 3.2 «Cerrar set» en la cabecera, con confirmación y aviso de cierre en empate (D2)
+- [x] 3.3 Pregunta «¿Partido terminado?», «Terminar partido» en el descanso y «Deshacer» del fin (D3)
+- [x] 3.4 Set empatado en los parciales y empate en la ventana de fin, el título, el resumen, las estadísticas, la imagen compartida y los partidos anteriores (D4)
+- [x] 3.5 «Seguir» con un amistoso en juego y terminado, en vertical y horizontal
 - [ ] 3.6 Verificar en el móvil un amistoso completo, compartido y seguido desde otro dispositivo
 - [ ] 3.7 Documentación (`documento-funcional.md`, `guia-de-uso.md`, `problemas-frecuentes.md` por la versión en caché) y capturas `web-03`, `web-09`, `web-14`, `web-16` y la nueva de la pregunta
-- [ ] 3.8 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.8 `npm test`, `npm run lint` y `npm run build` en `web/`

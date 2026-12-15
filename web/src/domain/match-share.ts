@@ -3,6 +3,7 @@
 import type { LiveTeam, ScoredMatch } from './live-match';
 import { viewLiveMatch } from './live-match';
 import { matchStats, type MatchStats } from './match-stats';
+import { isDraw } from './match-end';
 import type { PerTeam } from './project';
 
 /** La marca que firma la imagen y el PDF. */
@@ -13,11 +14,19 @@ export const SHARE_SITE = 'marcador.rotamos.es';
 export interface MatchShare {
   readonly teams: PerTeam<LiveTeam>;
   readonly setsWon: PerTeam<number>;
+  /** Terminó con los mismos sets: se dice «Empate» y no hay ganador (D4). */
+  readonly draw: boolean;
   readonly stats: MatchStats;
 }
 
 export function matchShare(match: ScoredMatch & { readonly teams: PerTeam<LiveTeam> }): MatchShare {
-  return { teams: match.teams, setsWon: viewLiveMatch(match).state.setsWon, stats: matchStats(match) };
+  const { state } = viewLiveMatch(match);
+  return {
+    teams: match.teams,
+    setsWon: state.setsWon,
+    draw: isDraw(state.finished, state.matchWinner),
+    stats: matchStats(match),
+  };
 }
 
 /** `Local – Visitante`. */
@@ -41,8 +50,8 @@ export function historyLink(origin: string, code: string): string {
   return `${origin}/v/${code}`;
 }
 
-export function historyText(teams: PerTeam<LiveTeam>, link: string): string {
-  return `Resultado del partido ${matchTitle(teams)}: ${link}`;
+export function historyText(teams: PerTeam<LiveTeam>, link: string, draw = false): string {
+  return `Resultado del partido ${matchTitle(teams)}${draw ? ' (empate)' : ''}: ${link}`;
 }
 
 /** Fecha local en `aaaa-mm-dd`. */

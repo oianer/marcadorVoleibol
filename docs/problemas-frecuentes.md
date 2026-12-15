@@ -132,6 +132,12 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 Sale «Este partido ya no está disponible»: el partido ya no está en la nube. Pasa 30 días después de su último cambio, o en cuanto quien lo anotó lo elimina de **Partidos anteriores**. Si lo necesitas, pide a quien lo anotó el archivo (**Descargar** o la imagen y el PDF, si aún lo tiene en su dispositivo).
 
+## Un amistoso no se ve al seguirlo
+
+Si el navegador de quien sigue guardó una versión antigua de la web, un amistoso puede no cargarse («No se puede cargar el partido ahora»). Basta con recargar la página, o cerrarla y volver a abrirla: la web se actualiza sola. Lo mismo vale en el móvil que anota si un partido amistoso no se deja crear.
+
+Un amistoso exportado desde la web se abre en el programa de Windows solo si es una versión reciente; si no, el programa avisa de que hace falta actualizarlo (ver [Descargar el programa](guia-de-uso.md#1-descargar-el-programa)). Los partidos al mejor de 3 o de 5 se abren con cualquier versión.
+
 ## No me deja eliminar un partido anterior
 
 - **«Hace falta conexión para eliminar…»**: eliminar borra también de la nube, y sin conexión no se borra nada. Vuelve a intentarlo con conexión.

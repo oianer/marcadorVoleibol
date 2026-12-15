@@ -25,12 +25,13 @@ export function matchStatsScreen(
   setsWon: PerTeam<number>,
   backHref: string,
   onShare: () => void,
+  draw = false,
 ): HTMLElement {
   return element(
     'section',
     { className: 'stats', ariaLabel: 'Estadísticas del partido' },
     bar(backHref, onShare),
-    head(stats, teams, setsWon),
+    head(stats, teams, setsWon, draw),
     element('div', { className: 'stats-card' }, ...stats.sets.map((set) => setBlock(set, teams))),
   );
 }
@@ -52,9 +53,10 @@ function bar(backHref: string, onShare: () => void): HTMLElement {
   );
 }
 
-function head(stats: MatchStats, teams: PerTeam<LiveTeam>, setsWon: PerTeam<number>): HTMLElement {
+function head(stats: MatchStats, teams: PerTeam<LiveTeam>, setsWon: PerTeam<number>, draw: boolean): HTMLElement {
   const { startedAt, durationMs } = stats;
   const meta = element('div', { className: 'stats-meta numeric' });
+  if (draw) meta.append(element('span', { className: 'stats-draw' }, 'Empate'));
   if (startedAt) {
     meta.append(
       element('span', {}, formatStartDate(startedAt)),

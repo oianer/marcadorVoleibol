@@ -160,6 +160,12 @@ describe('importar un amistoso', () => {
     expect(currentState(projectFromSavedMatch(match())).finished).toBe(true);
   });
 
+  it('un set cerrado en empate se distingue del que sigue en juego', () => {
+    const tied = closeSet(play(start(), 'AB'));
+    const { sets } = overviewLiveMatch({ code: 'ABC234', match: toCloudMatch(tied) });
+    expect(sets).toEqual([{ setNumber: 1, score: { A: 1, B: 1 }, winner: null, closed: true }]);
+  });
+
   it('un set suelto, tras uno empatado, tiene un estado inicial válido', () => {
     const record = { code: 'ABC234', match: toCloudMatch(match()) };
     const [fourth] = projectsFromLiveMatch(record, { kind: 'sets', setNumbers: [4] });
