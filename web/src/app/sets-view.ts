@@ -10,9 +10,9 @@ import {
 } from '../components/field';
 import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
-import { MAX_TIMEOUTS, previousSetsWon } from '../domain/volleyball-rules';
+import { isFriendly, MAX_FRIENDLY_SETS, MAX_TIMEOUTS, previousSetsWon } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
-import { checkSets, ruleKey, scoreKey, type Problems } from './sets-check';
+import { checkSets, ruleKey, SET_NUMBER_KEY, scoreKey, type Problems } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -23,6 +23,7 @@ const TEAMS: readonly TeamId[] = ['A', 'B'];
 export function createSetsView(store: ProjectStore): HTMLElement {
   const { rules, initialState, teams, events } = store.state.project!;
   const { bestOf } = rules;
+  const friendly = isFriendly(bestOf);
   const { previousSets } = initialState;
 
   const ruleInputs = rules.sets.map((set, index) => ({
@@ -62,18 +63,15 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     });
   });
   const ruleRows = ruleInputs.flatMap((set) => [
-    heading(`Set ${set.number}`),
+    heading(friendly ? 'Todos los sets' : `Set ${set.number}`),
     row('Puntos', set.targetPoints),
     row('Diferencia', set.minLead),
     row('Tiempos muertos', set.maxTimeouts),
   ]);
 
-  const setNumber = segmented(
-    'Empieza en el set',
-    'set-number',
-    rules.sets.map((_, index) => [String(index + 1), String(index + 1)] as const),
-    String(initialState.setNumber),
-  );
+  // Un amistoso no tiene un último set: el número se escribe, de 1 a 99.
+  const setNumber = friendly ? freeSetNumber(initialState.setNumber) : officialSetNumber();
+  if (setNumber.input) fields.set(SET_NUMBER_KEY, setNumber.input);
 
   const previousKind = segmented(
     'Sets anteriores',
@@ -85,12 +83,18 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     previousSets.kind,
   );
   // Una fila por set, con los puntos de los dos equipos juntos.
-  // Las filas del amistoso, con su texto, llegan con la pantalla del grupo 2 de partido-amistoso.
-  const previousCount = bestOf === 'friendly' ? initialState.setNumber - 1 : bestOf - 1;
-  const results = Array.from({ length: previousCount }, (_, index) => {
-    const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
-    return scorePair(`Set ${index + 1}`, `results.${index}`, score);
-  });
+  // Se crean al hacer falta: en un amistoso puede haber hasta 98 sets anteriores.
+  const results: ReturnType<typeof scorePair>[] = [];
+  const resultsHost = element('div', { className: 'sets-results' });
+  const showResultRows = (count: number) => {
+    while (results.length < count) {
+      const index = results.length;
+      const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
+      const result = scorePair(`Set ${index + 1}`, `results.${index}`, score);
+      results.push(result);
+      resultsHost.append(result.node);
+    }
+  };
   const won = scorePair('Sets ganados', 'won', previousSets.kind === 'won' ? previousSets.won : undefined);
   const previousRows = [
     heading('Sets anteriores'),
@@ -100,7 +104,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       { className: 'ios-row score-caption', ariaHidden: 'true' },
       `${teams.A.name} – ${teams.B.name}`,
     ),
-    ...results.map((result) => result.node),
+    resultsHost,
     won.node,
   ];
 
@@ -120,7 +124,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   });
   midMatch.addEventListener('input', () => {
     if (midMatch.checked) return;
-    setNumber.value = '1';
+    setNumber.reset();
     score.clear();
     timeouts.clear();
   });
@@ -134,7 +138,8 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     ruleRows.forEach((node) => (node.hidden = !custom.checked));
     stateRows.forEach((node) => (node.hidden = !midMatch.checked));
     summary.hidden = !midMatch.checked;
-    const played = Number(setNumber.value) - 1;
+    const played = setNumber.played();
+    showResultRows(played);
     previousRows.forEach((node) => (node.hidden = !midMatch.checked || played === 0));
     const asResults = previousKind.value === 'results';
     results.forEach((result, index) => (result.node.hidden = !asResults || index >= played));
@@ -143,7 +148,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 
   /** Lo que hay escrito. Un campo vacío es `NaN`. */
   const read = (): { rules: MatchRules; initialState: InitialState } => {
-    const number = Number(setNumber.value);
+    const number = setNumber.read();
     return {
       rules: {
         bestOf,
@@ -158,7 +163,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
         previousSets:
           previousKind.value === 'won' && number > 1
             ? { kind: 'won', won: won.read() }
-            : { kind: 'results', results: results.slice(0, number - 1).map((r) => r.read()) },
+            : { kind: 'results', results: results.slice(0, setNumber.played()).map((r) => r.read()) },
         score: score.read(),
         timeouts: timeouts.read(),
         serving: serving.value,
@@ -212,7 +217,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
 
   const stateRows = [
     heading('Estado inicial'),
-    segmentedRow('Empieza en el set', setNumber),
+    setNumber.node,
     segmentedRow('Saca', serving),
     ...score.nodes,
     ...timeouts.nodes,
@@ -226,9 +231,17 @@ export function createSetsView(store: ProjectStore): HTMLElement {
             'inicial y su saque.',
         ]
       : []),
-    'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
-      'diferencia de 2. Dos tiempos muertos por set y equipo.',
-    `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
+    ...(friendly
+      ? [
+          'Amistoso: sets a 25 con 2 de diferencia; el partido termina cuando se indique. ' +
+            'Dos tiempos muertos por set y equipo.',
+          'El formato se cambia en Partido.',
+        ]
+      : [
+          'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
+            'diferencia de 2. Dos tiempos muertos por set y equipo.',
+          `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
+        ]),
   ];
 
   const form = element(
@@ -271,6 +284,39 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   showSummary(saved);
   showErrors(checkSets(saved));
   return form;
+
+  /** «Empieza en el set» con un botón por set, en un partido al mejor de 3 o de 5. */
+  function officialSetNumber() {
+    const control = segmented(
+      'Empieza en el set',
+      'set-number',
+      rules.sets.map((_, index) => [String(index + 1), String(index + 1)] as const),
+      String(initialState.setNumber),
+    );
+    return {
+      node: segmentedRow('Empieza en el set', control),
+      input: undefined as HTMLInputElement | undefined,
+      read: () => Number(control.value),
+      played: () => Number(control.value) - 1,
+      reset: () => (control.value = '1'),
+    };
+  }
+
+  /** «Empieza en el set» como número, en un amistoso. */
+  function freeSetNumber(value: number) {
+    const input = numberInput(value, 1, MAX_FRIENDLY_SETS);
+    return {
+      node: row('Empieza en el set', input, 'short'),
+      input,
+      read: () => readNumber(input),
+      // Con el campo vacío o fuera de rango, no se muestra ninguna fila hasta corregirlo.
+      played: () => {
+        const number = readNumber(input);
+        return Number.isInteger(number) && number >= 1 ? Math.min(number, MAX_FRIENDLY_SETS) - 1 : 0;
+      },
+      reset: () => (input.value = '1'),
+    };
+  }
 
   /** Título de un bloque de filas dentro del recuadro de una opción. */
   function heading(title: string): HTMLElement {

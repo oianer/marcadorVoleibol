@@ -1,3 +1,4 @@
+import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
@@ -11,7 +12,9 @@ import type { Project, Score, TeamId } from '../domain/project';
 import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import {
+  canCloseSet,
   hasTimeoutsLeft,
+  isFriendly,
   isValidScore,
   proposeSet,
   validateSetStart,
@@ -124,6 +127,41 @@ export function createScoreboardView(
 
   const startOverButton = button('Empezar de nuevo', () => void confirmStartOver(), 'button--destructive');
 
+  // --- Final de set y del partido ---
+
+  /**
+   * Cierra el set. En un amistoso, con empate avisa de que queda sin ganador y, cerrado, pregunta si
+   * el partido ha terminado; esa respuesta lleva el mismo momento del vídeo que el final del set.
+   */
+  const endSet = async () => {
+    const videoTimeMs = videoTime();
+    const { set } = state();
+    const { bestOf } = store.state.project!.rules;
+    if (!isFriendly(bestOf)) {
+      append(videoTimeMs, { type: 'set_end', payload: {} });
+      return;
+    }
+    if (set && set.score.A === set.score.B) {
+      if (!(await confirmDialog('Se cerrará en empate, sin ganador.', 'Finalizar set'))) return;
+    }
+    append(videoTimeMs, { type: 'set_end', payload: {} });
+    const answer = await choiceDialog(
+      '¿Partido terminado?',
+      [{ value: 'yes', label: 'Sí', className: 'button--filled' }],
+      { cancelLabel: 'No', signal },
+    );
+    if (answer === 'yes') append(videoTimeMs, { type: 'match_end', payload: {} });
+  };
+
+  /** Termina un amistoso desde el descanso, tras confirmarlo. */
+  const endMatch = async () => {
+    const videoTimeMs = videoTime();
+    const { setsWon } = state();
+    const message = `El partido terminará con ${setsWon.A}-${setsWon.B} en sets. «Deshacer» lo recupera.`;
+    if (!(await confirmDialog(message, 'Terminar partido'))) return;
+    append(videoTimeMs, { type: 'match_end', payload: {} });
+  };
+
   // --- Marcador ---
 
   const panels = { A: teamPanel('A'), B: teamPanel('B') };
@@ -136,7 +174,8 @@ export function createScoreboardView(
   const redoLabel = element('span');
   const redoButton = button('', moveInHistory(() => store.redo()));
   redoButton.append(redoIcon(), redoLabel);
-  const endSetButton = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
+  const endSetButton = button('Finalizar set', () => void endSet(), 'button--filled');
+  const endMatchButton = button('Terminar partido', () => void endMatch(), 'button--filled');
 
   // Los mismos, en la barra flotante del vídeo ampliado.
   const floatPoints = { A: floatPoint('A'), B: floatPoint('B') };
@@ -145,7 +184,8 @@ export function createScoreboardView(
   const floatUndo = button('', moveInHistory(() => store.undo()));
   floatUndo.append(undoIcon(), floatUndoLabel);
   const floatServe = button('', changeServe);
-  const floatEndSet = button('Finalizar set', () => record({ type: 'set_end', payload: {} }), 'button--filled');
+  const floatEndSet = button('Finalizar set', () => void endSet(), 'button--filled');
+  const floatEndMatch = button('Terminar partido', () => void endMatch(), 'button--filled');
   floating.append(
     element(
       'div',
@@ -155,6 +195,7 @@ export function createScoreboardView(
       floatUndo,
       floatServe,
       floatEndSet,
+      floatEndMatch,
       floatTimeouts.B,
       floatPoints.B,
     ),
@@ -350,6 +391,9 @@ export function createScoreboardView(
     if (setWinner && !closed) {
       return 'El set está ganado: finalízalo, o suma un punto para empezar el siguiente.';
     }
+    if (closed && isFriendly(store.state.project!.rules.bestOf)) {
+      return 'Empieza el siguiente set o termina el partido.';
+    }
     return 'Suma un punto para empezar el set, o empiézalo más abajo.';
   };
 
@@ -381,16 +425,25 @@ export function createScoreboardView(
       floatPoints[team].disabled = panel.point.disabled;
       floatTimeouts[team].disabled = panel.timeout.disabled;
     }
-    const ended = set && setWinner ? `Set ${set.setNumber} para ${teams[setWinner].name}. ` : '';
+    const ended = !set
+      ? ''
+      : setWinner
+        ? `Set ${set.setNumber} para ${teams[setWinner].name}. `
+        : closed
+          ? `Set ${set.setNumber} cerrado en empate. `
+          : '';
     notice.textContent = inPlay ? '' : `${ended}${howToContinue(current)}`;
 
     serveButton.disabled = !inPlay;
     undoButton.disabled = !store.canUndo;
     redoButton.disabled = !store.canRedo;
-    endSetButton.hidden = !setWinner || closed;
+    // Ganado, o en un amistoso con algún punto: así se corta un set sin llegar al objetivo.
+    endSetButton.hidden = !set || closed || !canCloseSet(set.score, set.rules, project.rules.bestOf);
+    endMatchButton.hidden = !closed || finished || !isFriendly(project.rules.bestOf);
     floatUndo.disabled = undoButton.disabled;
     floatServe.disabled = serveButton.disabled;
     floatEndSet.hidden = endSetButton.hidden;
+    floatEndMatch.hidden = endMatchButton.hidden;
     startOverButton.disabled = project.events.length === 0;
 
     const scoreText = `${score.A}-${score.B}`;
@@ -476,6 +529,7 @@ export function createScoreboardView(
       redoButton,
       serveButton,
       endSetButton,
+      endMatchButton,
       startOverButton,
     ),
     problem,

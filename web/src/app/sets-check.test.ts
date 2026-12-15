@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules } from '../domain/project';
-import { checkSets, EMPTY_FIELDS, ruleKey, scoreKey } from './sets-check';
+import { checkSets, EMPTY_FIELDS, ruleKey, SET_NUMBER_KEY, scoreKey } from './sets-check';
 
 const rules: MatchRules = { bestOf: 5, sets: defaultSetRules(5) };
 const NAN = Number.NaN;
@@ -78,5 +78,47 @@ describe('checkSets', () => {
     });
     expect(start.messages.length).toBeGreaterThan(0);
     expect(start.fields).toEqual([]);
+  });
+
+  describe('en un amistoso', () => {
+    const friendly: MatchRules = { bestOf: 'friendly', sets: defaultSetRules('friendly') };
+
+    it('admite empezar en cualquier set, con sets empatados entre los anteriores', () => {
+      const initialState: InitialState = {
+        ...defaultInitialState(),
+        setNumber: 7,
+        previousSets: {
+          kind: 'results',
+          results: [
+            { A: 25, B: 20 },
+            { A: 20, B: 20 },
+            { A: 18, B: 25 },
+            { A: 10, B: 10 },
+            { A: 25, B: 23 },
+            { A: 12, B: 12 },
+          ],
+        },
+      };
+      expect(checkSets({ rules: friendly, initialState }).start).toEqual({ messages: [], fields: [] });
+    });
+
+    it('admite menos sets ganados que sets anteriores, pero no más', () => {
+      const won = (A: number, B: number): InitialState => ({
+        ...defaultInitialState(),
+        setNumber: 4,
+        previousSets: { kind: 'won', won: { A, B } },
+      });
+      expect(checkSets({ rules: friendly, initialState: won(1, 1) }).start.messages).toEqual([]);
+      expect(checkSets({ rules: friendly, initialState: won(3, 1) }).start.messages).toHaveLength(1);
+    });
+
+    it('rechaza el set 100 y un número de set vacío, que marca su campo', () => {
+      const at = (setNumber: number): InitialState => ({ ...defaultInitialState(), setNumber });
+      expect(checkSets({ rules: friendly, initialState: at(100) }).start.messages).toHaveLength(1);
+      expect(checkSets({ rules: friendly, initialState: at(NAN) }).start).toEqual({
+        messages: [EMPTY_FIELDS],
+        fields: [SET_NUMBER_KEY],
+      });
+    });
   });
 });

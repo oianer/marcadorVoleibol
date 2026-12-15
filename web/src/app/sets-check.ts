@@ -21,6 +21,8 @@ export interface SetsProblems {
 }
 
 export const ruleKey = (set: number, field: (typeof RULE_FIELDS)[number]) => `rules.${set}.${field}`;
+/** El número del set en que empieza el vídeo, cuando se escribe (amistoso). */
+export const SET_NUMBER_KEY = 'setNumber';
 export const scoreKey = (group: string, team: TeamId) => `${group}.${team}`;
 
 /**
@@ -52,9 +54,12 @@ export function checkSets(setup: { rules: MatchRules; initialState: InitialState
       ? [['won', previousSets.won] as [string, Score]]
       : previousSets.results.map((result, index) => [`results.${index}`, result] as [string, Score])),
   ];
-  const emptyStart = scores.flatMap(([group, score]) =>
-    TEAMS.filter((team) => Number.isNaN(score[team])).map((team) => scoreKey(group, team)),
-  );
+  const emptyStart = [
+    ...(Number.isNaN(initialState.setNumber) ? [SET_NUMBER_KEY] : []),
+    ...scores.flatMap(([group, score]) =>
+      TEAMS.filter((team) => Number.isNaN(score[team])).map((team) => scoreKey(group, team)),
+    ),
+  ];
 
   if (emptyStart.length > 0) {
     return { rules: rulesProblems, start: { messages: [EMPTY_FIELDS], fields: emptyStart } };

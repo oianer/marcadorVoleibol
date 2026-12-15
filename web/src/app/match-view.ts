@@ -72,18 +72,20 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     [
       ['3', 'Mejor de 3 sets'],
       ['5', 'Mejor de 5 sets'],
+      ['friendly', 'Amistoso'],
     ],
     String(rules.bestOf),
   );
   const formatError = errorMessage('match-format-error', format.node);
   format.node.addEventListener('change', () => {
     const project = store.state.project!;
-    const bestOf = Number(format.value) as BestOf;
+    const bestOf: BestOf = format.value === 'friendly' ? 'friendly' : (Number(format.value) as 3 | 5);
     const changed = withBestOf(project.rules, bestOf);
     const [reason] = validateInitialState(changed, project.initialState);
     if (reason) {
       format.value = String(project.rules.bestOf);
-      formatError(`No se puede cambiar al mejor de ${bestOf}. ${reason} Ajústalo antes en Sets.`);
+      const target = bestOf === 'friendly' ? 'amistoso' : `al mejor de ${bestOf}`;
+      formatError(`No se puede cambiar a ${target}. ${reason} Ajústalo antes en Sets.`);
       return;
     }
     formatError('');
