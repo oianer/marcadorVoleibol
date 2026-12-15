@@ -282,6 +282,12 @@ def test_encrypted(make_package):
     svg("<g opacity='0.5'><rect x='0' y='0' width='9' height='9' rx='1' fill='none' stroke='#000000'/></g>"),
     svg("<text x='1' y='2' font-family='Inter'>A &amp; B url(x) &lt;!DOCTYPE</text>"),
     svg(f'<image x="0" y="0" width="9" height="9" href="{PNG}"/>'),
+    svg(f'<image x="0" y="0" width="9" height="9" href="{PNG}" preserveAspectRatio="xMidYMid slice"/>'),
+    # A picture that fills the cover: 1920 x 1080 pixels.
+    svg("<image href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAAA='/>"),
+    svg('<defs><linearGradient id="cover-background" x1="0" y1="0.5" x2="1" y2="0.5">'
+        '<stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
+        '</defs><rect x="0" y="0" width="9" height="9" fill="url(#cover-background)"/>'),
 ])  # fmt: skip
 def test_accepts_the_svg_that_the_web_draws(make_package, content):
     assert read_package(make_package({FRAME: content})).frames[FRAME] == content
@@ -313,11 +319,20 @@ def test_rejects_external_images(make_package, href):
     svg(f"<image xmlns:xlink='http://www.w3.org/1999/xlink' xlink:href='{PNG}'/>"),
     svg(f"<rect href='{PNG}'/>"),
     svg("<rect fill='URL(https://example.com)'/>"),
+    # References to anything but a gradient of the same drawing.
+    svg("<rect fill='url(#g)'/>"),
+    svg("<defs><linearGradient id='g'/></defs><rect stroke='url(#g)'/>"),
+    svg("<defs><linearGradient id='g'/></defs><text fill='url(#g)'>A</text>"),
+    svg("<defs><linearGradient id='g'/></defs><rect fill='url(#g) url(https://example.com)'/>"),
+    svg("<defs><linearGradient id='g' href='https://example.com/a.svg#h'/></defs>"),
+    svg("<defs><g id='g'/></defs><rect fill='url(#g)'/>"),
     svg("<rect style='fill:red'/>"),
     svg("<rect filter='x'/>"),
     svg("<rect onclick='x'/>"),
     # An SVG that says it is a PNG.
     svg("<image href='data:image/png;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='/>"),
+    # A PNG of 1921 x 1 pixels, larger than any picture of the cover.
+    svg("<image href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB4EAAAABCAYAAAA='/>"),
     # A PNG of 65536 x 65536 pixels.
     svg("<image href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgABAAAAAQAACAYAAAA='/>"),
     svg().encode("utf-16"),

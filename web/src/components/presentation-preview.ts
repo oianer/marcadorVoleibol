@@ -66,7 +66,9 @@ export function createPresentationPreview(project: () => Project, signal: AbortS
     try {
       const [measure, teams] = await Promise.all([measurer, reducedLogos(current.teams, design)]);
       if (signal.aborted || request !== requests) return;
-      const svg = drawPresentationScreen(kind, { match: current.match, teams, design }, measure);
+      const cover = current.presentation.cover.design;
+      const source = { match: current.match, teams, design, ...(cover && { cover }) };
+      const svg = drawPresentationScreen(kind, source, measure);
       const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
       parsed.setAttribute('width', '100%');
       parsed.setAttribute('height', '100%');

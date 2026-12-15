@@ -1,4 +1,5 @@
 import {
+  coverImageFile,
   LOGO_FILES,
   packageVersion,
   type ProjectFile,
@@ -12,11 +13,12 @@ import { fromBase64, toBase64 } from '../services/base64';
 import type { Desktop } from '../services/desktop';
 import { UnreadableProjectError, type ProjectRepository } from './project-repository';
 
-/** Un proyecto en el disco (G4): lo mismo que el paquete, con los escudos en base64. */
+/** Un proyecto en el disco (G4): lo mismo que el paquete, con las imágenes en base64. */
 interface DiskProject {
   readonly schema_version: number;
   readonly project: ProjectFile;
   readonly scoreboard: ScoreboardFile;
+  /** Por su ruta en el paquete: los escudos y las imágenes de la portada. */
   readonly logos: Readonly<Record<string, string>>;
 }
 
@@ -68,6 +70,9 @@ function serialize(project: Project): string {
     const { logo } = project.teams[team];
     if (logo) logos[LOGO_FILES[team]] = toBase64(logo.png);
   }
+  for (const [id, { png }] of Object.entries(project.presentation.cover.design?.images ?? {})) {
+    logos[coverImageFile(id)] = toBase64(png);
+  }
   const file: DiskProject = {
     schema_version: packageVersion(project),
     project: toProjectFile(project),
@@ -85,7 +90,7 @@ async function parse(id: string, content: string | null): Promise<Project> {
       async () => ({ project: file?.project, scoreboard: file?.scoreboard }),
       async (name) => {
         const logo = file?.logos?.[name];
-        if (typeof logo !== 'string') throw new PackageError(`Falta el escudo ${name}.`);
+        if (typeof logo !== 'string') throw new PackageError(`Falta la imagen ${name}.`);
         return fromBase64(logo);
       },
     );

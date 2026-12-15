@@ -50,4 +50,10 @@ describe('tamaño del escudo', () => {
   it('usa un cuadrado si el SVG no declara tamaño', () => {
     expect(logoSize(0, 0, true)).toEqual({ width: 1024, height: 1024 });
   });
+
+  it('las imágenes de la portada, hasta 1920', () => {
+    expect(logoSize(4000, 2000, false, 1920)).toEqual({ width: 1920, height: 960 });
+    expect(logoSize(100, 50, true, 1920)).toEqual({ width: 1920, height: 960 });
+    expect(logoSize(1500, 1000, false, 1920)).toEqual({ width: 1500, height: 1000 });
+  });
 });

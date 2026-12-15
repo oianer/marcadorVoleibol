@@ -97,7 +97,7 @@ export interface TeamLogo {
 // --- Presentación ---
 
 export interface Presentation {
-  readonly cover: PresentationScreen;
+  readonly cover: CoverScreen;
   readonly lineup: PresentationScreen;
 }
 
@@ -105,6 +105,99 @@ export interface PresentationScreen {
   readonly enabled: boolean;
   /** De `MIN_SCREEN_MS` a `MAX_SCREEN_MS`. */
   readonly durationMs: Milliseconds;
+}
+
+export interface CoverScreen extends PresentationScreen {
+  /** Falta si no se ha tocado: es la plantilla «Clásica», calculada con los datos de cada momento (P1). */
+  readonly design?: CoverDesign;
+}
+
+export type CoverTemplate = 'classic' | 'versus' | 'lower-third';
+
+export type CoverPlacement =
+  | { readonly kind: 'before' }
+  /** Encima de la grabación, desde ese momento de ella. */
+  | { readonly kind: 'over'; readonly startMs: Milliseconds };
+
+/** Lo que va detrás de los elementos (P3). */
+export type CoverBackground =
+  /** Sin color: el de fondo del diseño. */
+  | { readonly kind: 'color'; readonly color?: Color }
+  /** En grados: 0, de izquierda a derecha; 90, de arriba abajo. */
+  | { readonly kind: 'gradient'; readonly from: Color; readonly to: Color; readonly angle: number }
+  /** `contain`: entera, con el color de fondo del diseño alrededor; `cover`: recortada. */
+  | { readonly kind: 'image'; readonly image: string; readonly fit: 'contain' | 'cover' }
+  /** Sin pintar: antes de la grabación se ve su primer fotograma; encima, la grabación. */
+  | { readonly kind: 'transparent' };
+
+export interface CoverVeil {
+  readonly color: Color;
+  /** De 0 a 1; con 0 no se dibuja. */
+  readonly opacity: number;
+}
+
+/** Elementos con su dato del partido: el texto se lee de él al dibujar, no se copia. */
+export const COVER_DATA_KINDS = [
+  'competition',
+  'name',
+  'logo-A',
+  'logo-B',
+  'team-A',
+  'team-B',
+  'versus',
+  'datetime',
+  'venue',
+  'note',
+  'band',
+] as const;
+export type CoverDataKind = (typeof COVER_DATA_KINDS)[number];
+/** Los que añade la persona. */
+export type CoverAddedKind = 'text' | 'image';
+export type CoverElementKind = CoverDataKind | CoverAddedKind;
+
+/** En porcentaje del ancho y del alto de la portada, desde arriba a la izquierda. */
+export interface CoverBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface CoverElementStyle {
+  /** Sin él, el del diseño que corresponda al elemento. */
+  readonly color?: Color;
+  /** De 0 a 1. */
+  readonly opacity?: number;
+  readonly align?: 'start' | 'middle' | 'end';
+  readonly fontFamily?: FontFamily;
+}
+
+/** El tamaño de letra sale del alto de la caja y se reduce si el texto no cabe en su ancho. */
+export interface CoverElement {
+  /** El de su tipo, si es un dato del partido. */
+  readonly id: string;
+  readonly kind: CoverElementKind;
+  readonly visible: boolean;
+  readonly box: CoverBox;
+  readonly style: CoverElementStyle;
+  /** Solo en `text`. */
+  readonly text?: string;
+  /** Solo en `image`: clave en `CoverDesign.images`. */
+  readonly image?: string;
+}
+
+/** Imagen ya convertida a PNG, de `COVER_IMAGE_MAX_SIDE` como máximo (P2). */
+export type CoverImage = TeamLogo;
+
+export interface CoverDesign {
+  readonly template: CoverTemplate;
+  readonly placement: CoverPlacement;
+  readonly background: CoverBackground;
+  readonly veil: CoverVeil;
+  /** En orden de capas: el último, delante. */
+  readonly elements: readonly CoverElement[];
+  /** Las que usan los elementos y el fondo, y ninguna más. */
+  readonly images: Readonly<Record<string, CoverImage>>;
 }
 
 // --- Reglas y sets ---

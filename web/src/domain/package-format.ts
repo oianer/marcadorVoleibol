@@ -1,19 +1,45 @@
 // Contenido de los archivos del ZIP (D7). Documentado en docs/formato-proyecto.md.
-import type { Color, Milliseconds, PerTeam, Project, ScoreboardDesign, Team, Timestamp } from './project';
+import type {
+  Color,
+  CoverDesign,
+  CoverScreen,
+  Milliseconds,
+  PerTeam,
+  Presentation,
+  Project,
+  ScoreboardDesign,
+  Team,
+  Timestamp,
+} from './project';
 
 /** La que se sabe leer. Al exportar se usa `packageVersion`. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
-/** Lo que no es un amistoso se escribe igual que en la versión 3. */
-const SCHEMA_VERSION_WITHOUT_FRIENDLY = 3;
+/** Desde qué versión existe cada cosa que puede usar un proyecto (P5). */
+const VERSION_OF = {
+  /** Todo lo anterior al amistoso. */
+  base: 3,
+  /** Amistoso y fin del partido (D6 de `partido-amistoso`). */
+  friendly: 4,
+  /** Portada personalizada: `presentation.cover.design`. */
+  coverDesign: 5,
+} as const;
 
 /**
- * Versión con que se escribe un proyecto (D6): la 4 solo si es un amistoso o tiene un fin del
- * partido; si no, la 3, que tiene el mismo contenido y la siguen abriendo las versiones anteriores.
+ * Versión con que se escribe un proyecto (D6, P5): la más baja con todo lo que usa, para que las
+ * versiones anteriores sigan abriendo lo que entienden.
  */
-export function packageVersion({ rules, events }: Pick<Project, 'rules' | 'events'>): number {
+export function packageVersion({
+  rules,
+  events,
+  presentation,
+}: Pick<Project, 'rules' | 'events' | 'presentation'>): number {
   const friendly = rules.bestOf === 'friendly' || events.some(({ type }) => type === 'match_end');
-  return friendly ? SCHEMA_VERSION : SCHEMA_VERSION_WITHOUT_FRIENDLY;
+  return Math.max(
+    VERSION_OF.base,
+    friendly ? VERSION_OF.friendly : 0,
+    presentation.cover.design ? VERSION_OF.coverDesign : 0,
+  );
 }
 
 export const LOGO_FILES = {
@@ -21,17 +47,36 @@ export const LOGO_FILES = {
   B: 'assets/team_b_logo.png',
 } as const;
 
-/** `project.json`: el proyecto, con los escudos y los diseños en sus propios archivos. */
-export type ProjectFile = Omit<Project, 'teams' | 'designs'> & {
+/** Las imágenes de la portada (P2). El identificador solo lleva minúsculas, cifras y guiones. */
+export function coverImageFile(id: string): CoverImagePath {
+  return `assets/cover/${id}.png`;
+}
+
+export type CoverImagePath = `assets/cover/${string}.png`;
+
+/** `project.json`: el proyecto, con escudos, imágenes y diseños en sus propios archivos. */
+export type ProjectFile = Omit<Project, 'teams' | 'designs' | 'presentation'> & {
   readonly teams: PerTeam<TeamFile>;
+  readonly presentation: PresentationFile;
 };
 
+/** Una imagen PNG del paquete y sus medidas. */
+export interface ImageFile<Path extends string = string> {
+  readonly file: Path;
+  readonly width: number;
+  readonly height: number;
+}
+
 export type TeamFile = Omit<Team, 'logo'> & {
-  readonly logo: {
-    readonly file: (typeof LOGO_FILES)[keyof typeof LOGO_FILES];
-    readonly width: number;
-    readonly height: number;
-  } | null;
+  readonly logo: ImageFile<(typeof LOGO_FILES)[keyof typeof LOGO_FILES]> | null;
+};
+
+export type PresentationFile = Omit<Presentation, 'cover'> & {
+  readonly cover: Omit<CoverScreen, 'design'> & { readonly design?: CoverDesignFile };
+};
+
+export type CoverDesignFile = Omit<CoverDesign, 'images'> & {
+  readonly images: Readonly<Record<string, ImageFile<CoverImagePath>>>;
 };
 
 /** `design/scoreboard.json` */

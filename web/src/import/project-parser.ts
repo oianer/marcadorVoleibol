@@ -4,10 +4,28 @@
 import { defaultSetRules } from '../domain/create-project';
 import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
 import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
-import { LOGO_FILES, type ProjectFile, type ScoreboardFile, type TeamFile } from '../domain/package-format';
+import { usedCoverImages } from '../domain/cover';
 import {
+  coverImageFile,
+  LOGO_FILES,
+  type CoverDesignFile,
+  type CoverImagePath,
+  type ImageFile,
+  type PresentationFile,
+  type ProjectFile,
+  type ScoreboardFile,
+  type TeamFile,
+} from '../domain/package-format';
+import {
+  COVER_DATA_KINDS,
   FONT_FAMILIES,
   type Anchor,
+  type CoverBackground,
+  type CoverBox,
+  type CoverElement,
+  type CoverElementStyle,
+  type CoverPlacement,
+  type CoverVeil,
   type BestOf,
   type InitialState,
   type LiveSource,
@@ -15,7 +33,6 @@ import {
   type MatchRules,
   type PerTeam,
   type Player,
-  type Presentation,
   type PresentationScreen,
   type PreviousSets,
   type ScoreboardDesign,
@@ -137,6 +154,14 @@ function optional<T>(parse: Parser<T>, missing: T): Parser<T> {
   return (value, path) => (value === undefined ? missing : parse(value, path));
 }
 
+/** Sin las claves de los campos opcionales que faltan, como en el modelo. */
+function withoutMissing<T extends object>(parse: Parser<T>): Parser<T> {
+  return (value, path) => {
+    const fields = Object.entries(parse(value, path));
+    return Object.fromEntries(fields.filter(([, field]) => field !== undefined)) as T;
+  };
+}
+
 function oneOf<const T>(...values: readonly T[]): Parser<T> {
   return check((value) => values.includes(value as T));
 }
@@ -191,6 +216,117 @@ const screen = object<PresentationScreen>({
   enabled: flag,
   durationMs: integer(MIN_SCREEN_MS, MAX_SCREEN_MS),
 });
+
+// --- Portada personalizada (P1, P2) ---
+
+/** Forma parte del nombre de su archivo en el paquete. */
+const imageId = string((value) => /^[a-z\d-]{1,40}$/.test(value));
+/** Sin tamaño no se vería ni se podría seleccionar. */
+const side = check<number>((value) => typeof value === 'number' && value > 0 && value <= 100);
+const absent = check<undefined>((value) => value === undefined);
+
+const coverElementBase = {
+  id,
+  visible: flag,
+  box: object<CoverBox>({ x: percent, y: percent, width: side, height: side }),
+  style: withoutMissing(
+    object<CoverElementStyle>({
+      color: optional<string | undefined>(color, undefined),
+      opacity: optional<number | undefined>(number(0, 1), undefined),
+      align: optional<CoverElementStyle['align']>(oneOf('start', 'middle', 'end'), undefined),
+      fontFamily: optional<CoverElementStyle['fontFamily']>(oneOf(...FONT_FAMILIES), undefined),
+    }),
+  ),
+  text: absent,
+  image: absent,
+};
+
+const coverElement = withoutMissing(
+  variant<CoverElement>('kind', {
+    ...Object.fromEntries(
+      COVER_DATA_KINDS.map((kind) => [
+        kind,
+        // Los de los datos se identifican por su tipo: no puede haber dos.
+        object<CoverElement>({ ...coverElementBase, id: oneOf(kind), kind: oneOf(kind) }),
+      ]),
+    ),
+    text: object<CoverElement>({ ...coverElementBase, kind: oneOf('text'), text }),
+    image: object<CoverElement>({ ...coverElementBase, kind: oneOf('image'), image: imageId }),
+  }),
+);
+
+type BackgroundOf<Kind extends CoverBackground['kind']> = Extract<CoverBackground, { kind: Kind }>;
+
+const coverBackground = withoutMissing(
+  variant<CoverBackground>('kind', {
+    color: object<BackgroundOf<'color'>>({
+      kind: oneOf('color'),
+      color: optional<string | undefined>(color, undefined),
+    }),
+    gradient: object<BackgroundOf<'gradient'>>({
+      kind: oneOf('gradient'),
+      from: color,
+      to: color,
+      angle: number(0, 360),
+    }),
+    image: object<BackgroundOf<'image'>>({
+      kind: oneOf('image'),
+      image: imageId,
+      fit: oneOf('contain', 'cover'),
+    }),
+    transparent: object<BackgroundOf<'transparent'>>({ kind: oneOf('transparent') }),
+  }),
+);
+
+const coverPlacement = variant<CoverPlacement>('kind', {
+  before: object<Extract<CoverPlacement, { kind: 'before' }>>({ kind: oneOf('before') }),
+  over: object<Extract<CoverPlacement, { kind: 'over' }>>({
+    kind: oneOf('over'),
+    startMs: integer(0),
+  }),
+});
+
+const coverImages: Parser<CoverDesignFile['images']> = (value, path) => {
+  if (!isObject(value) || Array.isArray(value)) throw invalid(path);
+  const images = Object.entries(value).map(([key, image]) => {
+    const where = `${path} → ${key}`;
+    const parse = object<ImageFile<CoverImagePath>>({
+      file: oneOf(coverImageFile(imageId(key, where))),
+      width: integer(1),
+      height: integer(1),
+    });
+    return [key, parse(image, where)] as const;
+  });
+  return Object.fromEntries(images);
+};
+
+const coverDesignFields = object<CoverDesignFile>({
+  template: oneOf('classic', 'versus', 'lower-third'),
+  placement: coverPlacement,
+  background: coverBackground,
+  veil: object<CoverVeil>({ color, opacity: number(0, 1) }),
+  elements: listById(coverElement),
+  images: coverImages,
+});
+
+/** Con justo las imágenes que se usan: ni falta ninguna ni sobra (P2). */
+const coverDesign: Parser<CoverDesignFile> = (value, path) => {
+  const design = coverDesignFields(value, path);
+  const used = usedCoverImages(design);
+  const stored = Object.keys(design.images);
+  if (stored.length !== used.size || stored.some((key) => !used.has(key))) {
+    throw invalid(`${path} → images`);
+  }
+  return design;
+};
+
+const coverScreen = withoutMissing(
+  object<PresentationFile['cover']>({
+    enabled: flag,
+    durationMs: integer(MIN_SCREEN_MS, MAX_SCREEN_MS),
+    design: optional<CoverDesignFile | undefined>(coverDesign, undefined),
+  }),
+);
 
 const teamFile = (team: TeamId) =>
   object<TeamFile>({
@@ -301,7 +437,7 @@ const projectFile = object<ProjectFile>({
     endMs: nullable(integer(0)),
   }),
   activeDesignId: id,
-  presentation: object<Presentation>({ cover: screen, lineup: screen }),
+  presentation: object<PresentationFile>({ cover: coverScreen, lineup: screen }),
   liveSource: optional<LiveSource | undefined>(
     object<LiveSource>({ code: string((value) => normalizeReadCode(value) === value), setNumber: nullable(integer(1)) }),
     undefined,

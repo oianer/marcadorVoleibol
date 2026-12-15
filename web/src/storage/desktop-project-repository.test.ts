@@ -5,7 +5,12 @@ import { duplicateProject } from '../domain/duplicate-project';
 import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts';
 import { exportProject } from '../export/export-project';
-import { incompleteProject, SAMPLE_OPTIONS, sampleProject } from '../export/sample-project.testing';
+import {
+  customCoverProject,
+  incompleteProject,
+  SAMPLE_OPTIONS,
+  sampleProject,
+} from '../export/sample-project.testing';
 import { importProject } from '../import/import-project';
 import { readPackage } from '../import/read-package';
 import { openZip } from '../import/zip-reader';
@@ -65,6 +70,7 @@ describe('proyectos en disco', () => {
     ['con escudos, diseños y eventos', sampleProject()],
     ['incompleto', incompleteProject()],
     ['recién creado', createProject({ name: 'Peñón 🏐' })],
+    ['con la portada personalizada', customCoverProject()],
   ])('ida y vuelta: %s', async (_, project) => {
     await repository.save(project);
     expect(await repository.get(project.id)).toEqual(project);

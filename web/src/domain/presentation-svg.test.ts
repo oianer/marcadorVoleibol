@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { materializeCover, templateElements } from './cover';
 import { createDesign } from './create-project';
 import { presentationSample } from './presentation.testing';
 import { INTRO_SIZE } from './package-format';
@@ -10,7 +11,16 @@ import {
   INTRO_LOGO_SIZE,
   type PresentationSource,
 } from './presentation-svg';
-import type { MatchInfo, Player, ScoreboardDesign, Team, TeamId } from './project';
+import type {
+  CoverDesign,
+  CoverElement,
+  MatchInfo,
+  Player,
+  ScoreboardDesign,
+  Team,
+  TeamId,
+  TeamLogo,
+} from './project';
 import { CAP_HEIGHT } from './scoreboard-svg';
 
 const measure = (text: string) => text.length * 0.5;
@@ -197,6 +207,196 @@ describe('portada', () => {
     expect(withColors).toContain(`fill="${B.colors.primary}"`);
     const without = drawCover(sourceOf({ design: { useTeamColors: false } }), measure);
     expect(without).not.toContain(`fill="${A.colors.primary}"`);
+  });
+});
+
+describe('portada por elementos', () => {
+  const source = sourceOf();
+  const picture: TeamLogo = { png: new Uint8Array([9, 9, 9]), width: 30, height: 10 };
+  const designOf = (change: Partial<CoverDesign> = {}): CoverDesign => ({ ...materializeCover(source), ...change });
+  const draw = (cover: CoverDesign, options: Options = {}) =>
+    drawCover({ ...sourceOf(options), cover }, measure);
+  const edited = (kind: CoverElement['kind'], change: Partial<CoverElement>) =>
+    designOf({
+      elements: materializeCover(source).elements.map((element) =>
+        element.kind === kind ? { ...element, ...change } : element,
+      ),
+    });
+  const element = (change: Partial<CoverElement>): CoverElement => ({
+    id: 'nuevo',
+    kind: 'text',
+    visible: true,
+    box: { x: 10, y: 10, width: 50, height: 10 },
+    style: {},
+    ...change,
+  });
+  const tags = (svg: string, name: string) =>
+    [...svg.matchAll(new RegExp(`<${name} ([^>]*)>`, 'g'))].map(([, attributes = '']) => attributes);
+
+  it('ocultar el lugar lo quita aunque esté relleno, sin mover lo demás', () => {
+    const before = texts(draw(designOf()));
+    const after = texts(draw(edited('venue', { visible: false })));
+    expect(after.map(({ text }) => text)).not.toContain('Polideportivo «Anoeta»');
+    expect(after).toEqual(before.filter(({ text }) => text !== 'Polideportivo «Anoeta»'));
+  });
+
+  it('un dato vacío no se ve, y lo demás sigue donde estaba', () => {
+    const before = texts(draw(designOf()));
+    const after = texts(draw(designOf(), { match: { date: '', time: '' } }));
+    expect(after).toEqual(before.filter(({ text }) => text !== '7 de diciembre de 2026 · 18:30'));
+  });
+
+  it('un equipo sin escudo: no se ve el escudo y su nombre queda donde estaba', () => {
+    const before = draw(designOf());
+    const after = draw(designOf(), { B: { logo: null } });
+    expect(count(after, 'image')).toBe(1);
+    expect(textOf(after, 'Los <Tigres>')).toEqual(textOf(before, 'Los <Tigres>'));
+  });
+
+  it('se dibujan en orden de capas: el último, delante', () => {
+    const cartel = element({ id: 'cartel', kind: 'image', image: 'cartel' });
+    const text = element({ id: 'texto', text: 'Jornada 12' });
+    const svg = (elements: CoverElement[]) => draw(designOf({ elements, images: { cartel: picture } }));
+    const front = svg([cartel, text]);
+    expect(front.indexOf('<image')).toBeLessThan(front.indexOf('Jornada 12'));
+    const back = svg([text, cartel]);
+    expect(back.indexOf('Jornada 12')).toBeLessThan(back.indexOf('<image'));
+  });
+
+  it('un texto añadido, con la tipografía del diseño y su color', () => {
+    const cover = designOf({
+      elements: [element({ text: 'Jornada 12', style: { color: '#ff0000' } })],
+    });
+    const svg = draw(cover, { design: { fontFamily: 'Rajdhani' } });
+    const box = textOf(svg, 'Jornada 12')!;
+    expect(box.fill).toBe('#ff0000');
+    expect(svg).toContain('font-family="Rajdhani"');
+    // Alto de la caja: el 10 % de 1080, una línea.
+    expect(box.size).toBeCloseTo(108 / 1.3);
+  });
+
+  it('un texto que no cabe en su ancho se reduce, sin salirse', () => {
+    const long = 'Campeonato de Euskadi de clubes de voleibol femenino '.repeat(3).trim();
+    const svg = draw(designOf({ elements: [element({ text: long })] }));
+    const box = textOf(svg, long)!;
+    expect(box.size).toBeLessThan(108 / 1.3);
+    expect(box.left).toBeCloseTo(192);
+    expect(box.right).toBeCloseTo(192 + 960);
+  });
+
+  it.each([
+    ['start', 192],
+    ['middle', 192 + 480],
+    ['end', 192 + 960],
+  ] as const)('alineación %s', (align, x) => {
+    const svg = draw(designOf({ elements: [element({ text: 'A', style: { align } })] }));
+    const [attributes = ''] = tags(svg, 'text');
+    expect(attribute(attributes, 'text-anchor')).toBe(align);
+    expect(Number(attribute(attributes, 'x'))).toBeCloseTo(x);
+  });
+
+  it('opacidad, tipografía y color propios', () => {
+    const style = { opacity: 0.5, fontFamily: 'Oswald', color: '#00ff00' } as const;
+    const svg = draw(edited('name', { style }));
+    const [attributes = ''] = tags(svg, 'text').filter((text) => text.includes('font-size="104"') || text.includes('#00ff00'));
+    expect(attribute(attributes, 'opacity')).toBe('0.5');
+    expect(attribute(attributes, 'font-family')).toBe('Oswald');
+    expect(attribute(attributes, 'fill')).toBe('#00ff00');
+  });
+
+  it('una imagen añadida ocupa su caja, sin deformarse', () => {
+    const cover = designOf({
+      elements: [element({ kind: 'image', image: 'cartel', box: { x: 50, y: 50, width: 25, height: 10 } })],
+      images: { cartel: picture },
+    });
+    const [attributes = ''] = tags(draw(cover), 'image');
+    expect(attributes).toMatch(/^x="960" y="540" width="480" height="108" href="data:image\/png;base64,/);
+    // Sin `preserveAspectRatio`: se encaja entera y centrada.
+    expect(attributes).not.toContain('preserveAspectRatio');
+  });
+
+  it('la raya del nombre sigue al texto con cualquier alineación', () => {
+    const elements = templateElements('lower-third', source);
+    const svg = draw(designOf({ elements }), { design: { useTeamColors: true } });
+    const name = textOf(svg, 'CV Ñuñoa')!;
+    const bar = tags(svg, 'rect').find((rect) => attribute(rect, 'fill') === source.teams.A.colors.primary)!;
+    expect(Number(attribute(bar, 'x'))).toBeCloseTo(name.left);
+    expect(Number(attribute(bar, 'width'))).toBeCloseTo(name.right - name.left);
+  });
+
+  it('la franja de la plantilla inferior va detrás, con el color principal del diseño', () => {
+    const svg = draw(designOf({ elements: templateElements('lower-third', source) }));
+    const band = tags(svg, 'rect')[1]!;
+    expect(attribute(band, 'fill')).toBe(source.design.colors.primary);
+    expect(attribute(band, 'opacity')).toBe('0.9');
+  });
+
+  it('una caja fuera de la portada se dibuja pegada al borde', () => {
+    const box = { x: 90, y: -5, width: 20, height: 10 };
+    const cover = designOf({ elements: [element({ kind: 'image', image: 'a', box })], images: { a: picture } });
+    const [attributes = ''] = tags(draw(cover), 'image');
+    expect(attributes).toMatch(/^x="1536" y="0" width="384" height="108"/);
+  });
+
+  it.each(['versus', 'lower-third'] as const)('la plantilla %s tiene todo dentro y sin solaparse', (template) => {
+    expectTidy(draw(designOf({ elements: templateElements(template, source) })));
+  });
+
+  describe('fondo', () => {
+    const backgroundOf = (svg: string) => svg.slice(svg.indexOf('>') + 1, svg.indexOf('<text'));
+
+    it('por defecto, el color de fondo del diseño', () => {
+      const design = { colors: { ...createDesign('x').colors, background: '#123456' } };
+      expect(backgroundOf(draw(designOf(), { design }))).toBe(
+        '<rect x="0" y="0" width="1920" height="1080" fill="#123456"/>',
+      );
+    });
+
+    it('un color elegido', () => {
+      const svg = draw(designOf({ background: { kind: 'color', color: '#abcdef' } }));
+      expect(backgroundOf(svg)).toBe('<rect x="0" y="0" width="1920" height="1080" fill="#abcdef"/>');
+    });
+
+    it('un degradado de dos colores con su dirección', () => {
+      const svg = draw(designOf({ background: { kind: 'gradient', from: '#000000', to: '#ffffff', angle: 90 } }));
+      expect(backgroundOf(svg)).toBe(
+        '<defs><linearGradient id="cover-background" x1="0.5" y1="0" x2="0.5" y2="1">' +
+          '<stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>' +
+          '<rect x="0" y="0" width="1920" height="1080" fill="url(#cover-background)"/>',
+      );
+    });
+
+    it.each([
+      ['recortada', 'cover', ' preserveAspectRatio="xMidYMid slice"'],
+      ['ajustada', 'contain', ''],
+    ] as const)('una imagen %s, con el color de fondo del diseño detrás', (_, fit, extra) => {
+      const svg = draw(designOf({ background: { kind: 'image', image: 'foto', fit }, images: { foto: picture } }));
+      const background = backgroundOf(svg);
+      expect(background).toMatch(/^<rect x="0" y="0" width="1920" height="1080" fill="#[\da-f]{6}"\/>/);
+      expect(background).toMatch(
+        new RegExp(`<image x="0" y="0" width="1920" height="1080" href="data:image/png;base64,[^"]+"${extra}/>$`),
+      );
+    });
+
+    it('transparente: no pinta nada detrás', () => {
+      const svg = draw(designOf({ background: { kind: 'transparent' } }));
+      expect(backgroundOf(svg)).toBe('');
+    });
+
+    it('el velo va encima del fondo y debajo de los elementos', () => {
+      const cover = designOf({
+        background: { kind: 'image', image: 'foto', fit: 'cover' },
+        veil: { color: '#000000', opacity: 0.6 },
+        images: { foto: picture },
+      });
+      expect(backgroundOf(draw(cover))).toMatch(
+        /<image [^>]*\/><rect x="0" y="0" width="1920" height="1080" fill="#000000" opacity="0.6"\/>$/,
+      );
+      const transparent = draw({ ...cover, background: { kind: 'transparent' }, veil: { color: '#ffffff', opacity: 0.3 } });
+      expect(backgroundOf(transparent)).toBe(
+        '<rect x="0" y="0" width="1920" height="1080" fill="#ffffff" opacity="0.3"/>',
+      );
+    });
   });
 });
 

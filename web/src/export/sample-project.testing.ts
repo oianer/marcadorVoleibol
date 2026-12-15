@@ -1,4 +1,5 @@
 // Proyectos para las pruebas de exportación e importación y para los paquetes de `fixtures/`.
+import { applyTemplate, materializeCover } from '../domain/cover';
 import { createDesign, createProject } from '../domain/create-project';
 import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { withPresentation } from '../domain/presentation.testing';
@@ -144,6 +145,41 @@ export function sampleProject(): Project {
 /** El mismo, con todos los datos de la portada, jugadoras y las dos pantallas, cortas. */
 export function presentationProject(): Project {
   return withPresentation({ ...sampleProject(), id: uuid(0xa3) });
+}
+
+/**
+ * Con presentación y la portada «Cara a cara» tocada: el nombre movido, la fecha oculta, un texto,
+ * el cartel delante de todo y una foto de fondo con velo.
+ */
+export function customCoverProject(): Project {
+  const project = presentationProject();
+  const base = applyTemplate(materializeCover(project), 'versus', project);
+  const elements = base.elements.map((element) => {
+    if (element.kind === 'name') return { ...element, box: { ...element.box, x: 2, y: 3 } };
+    if (element.kind === 'datetime') return { ...element, visible: false };
+    return element;
+  });
+  const box = { x: 70, y: 5, width: 25, height: 30 };
+  return {
+    ...project,
+    presentation: {
+      ...project.presentation,
+      cover: {
+        ...project.presentation.cover,
+        design: {
+          ...base,
+          background: { kind: 'image', image: 'pabellon', fit: 'cover' },
+          veil: { color: '#000000', opacity: 0.6 },
+          elements: [
+            ...elements,
+            { id: 'jornada', kind: 'text', visible: true, box, style: { color: '#ffcc00' }, text: 'Jornada 12' },
+            { id: 'cartel', kind: 'image', visible: true, box, style: {}, image: 'cartel' },
+          ],
+          images: { pabellon: LOGOS.A, cartel: LOGOS.B },
+        },
+      },
+    },
+  };
 }
 
 /** El mismo, con un tiempo pendiente, uno negativo y uno desordenado, y sin escudos. */

@@ -1,7 +1,13 @@
 // Lee y valida un paquete por completo, sin guardar nada. `overlay/` no se usa: se deriva del resto.
-import { SCHEMA_VERSION, type TeamFile } from '../domain/package-format';
-import type { Project, Team, TeamLogo } from '../domain/project';
-import { LOGO_MAX_SIDE, logoFileType } from '../domain/team-logo';
+import {
+  SCHEMA_VERSION,
+  type CoverDesignFile,
+  type ImageFile,
+  type PresentationFile,
+  type TeamFile,
+} from '../domain/package-format';
+import type { CoverDesign, Presentation, Project, Team, TeamLogo } from '../domain/project';
+import { COVER_IMAGE_MAX_SIDE, LOGO_MAX_SIDE, logoFileType } from '../domain/team-logo';
 import { migrate, type RawPackage } from './migrations';
 import { PackageError } from './package-error';
 import { parseProjectFile, parseScoreboardFile } from './project-parser';
@@ -50,11 +56,12 @@ export async function buildProject(
   // Antes que nada: el resto de uno más nuevo puede ser irreconocible.
   const version = checkVersion(schemaVersion);
   const raw = migrate(await readSources(), version);
-  const { teams, ...project } = parseProjectFile(raw.project);
+  const { teams, presentation, ...project } = parseProjectFile(raw.project);
   const { designs } = parseScoreboardFile(raw.scoreboard, project.activeDesignId);
   return {
     ...project,
     teams: { A: await readTeam(readFile, teams.A), B: await readTeam(readFile, teams.B) },
+    presentation: await readPresentation(readFile, presentation),
     designs,
   };
 }
@@ -92,12 +99,33 @@ async function readRequired(zip: ZipReader, name: string): Promise<Uint8Array<Ar
 }
 
 async function readTeam(readFile: ReadFile, team: TeamFile): Promise<Team> {
-  return { ...team, logo: team.logo && (await readLogo(readFile, team.logo)) };
+  const invalid = (file: string) => `El escudo ${file} del paquete no es válido.`;
+  return { ...team, logo: team.logo && (await readPng(readFile, team.logo, LOGO_MAX_SIDE, invalid)) };
 }
 
-async function readLogo(
+async function readPresentation(
   readFile: ReadFile,
-  { file, width, height }: NonNullable<TeamFile['logo']>,
+  { cover, lineup }: PresentationFile,
+): Promise<Presentation> {
+  const { design, ...screen } = cover;
+  if (!design) return { cover: screen, lineup };
+  return { cover: { ...screen, design: await readCoverDesign(readFile, design) }, lineup };
+}
+
+async function readCoverDesign(readFile: ReadFile, design: CoverDesignFile): Promise<CoverDesign> {
+  const invalid = (file: string) => `La imagen de la portada ${file} del paquete no es válida.`;
+  const images: [string, TeamLogo][] = [];
+  for (const [id, image] of Object.entries(design.images)) {
+    images.push([id, await readPng(readFile, image, COVER_IMAGE_MAX_SIDE, invalid)]);
+  }
+  return { ...design, images: Object.fromEntries(images) };
+}
+
+async function readPng(
+  readFile: ReadFile,
+  { file, width, height }: ImageFile,
+  maxSide: number,
+  invalid: (file: string) => string,
 ): Promise<TeamLogo> {
   const png = await readFile(file);
   // Las dimensiones de un PNG van tras la firma y la cabecera del primer bloque.
@@ -107,7 +135,7 @@ async function readLogo(
     png.length >= 24 &&
     header.getUint32(16) === width &&
     header.getUint32(20) === height &&
-    Math.max(width, height) <= LOGO_MAX_SIDE;
-  if (!valid) throw new PackageError(`El escudo ${file} del paquete no es válido.`);
+    Math.max(width, height) <= maxSide;
+  if (!valid) throw new PackageError(invalid(file));
   return { png, width, height };
 }

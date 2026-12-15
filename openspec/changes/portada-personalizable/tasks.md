@@ -4,12 +4,12 @@ Cada grupo es una incidencia y un PR, y depende del anterior. Todo PR que cambie
 
 ## 1. [OPUS] Modelo de la portada y dibujo por elementos
 
-- [ ] 1.1 `CoverDesign`, `CoverElement` y `CoverBackground` en `project.ts` (P1); `cover.design` opcional; documentarlo en `docs/formato-proyecto.md`. Verificar con `npm run lint` que todo compila
-- [ ] 1.2 Plantillas puras «Clásica», «Cara a cara» y «Franja inferior» que devuelven elementos; «Clásica» con el mismo apilado de hoy. Prueba de oro: el SVG de la clásica sin tocar es idéntico al actual en los proyectos de `presentation-svg.test.ts`
-- [ ] 1.3 `drawCover` dibuja elementos en orden de capas, con datos vacíos sin hueco, textos que se reducen hasta caber, cajas dentro de la portada, fondo (color, degradado, imagen, transparente) y velo (P3). Pruebas de cada tipo de elemento, de ocultar, de capas y de cada fondo
-- [ ] 1.4 Recursos de imagen de la portada: carga con el cargador de escudos a lado 1920, guardado en el proyecto y en `assets/cover/` al exportar e importar, borrado al dejar de usarse (P2). Pruebas de ida y vuelta del paquete y de SVG con script
-- [ ] 1.5 `packageVersion` como máximo de lo usado: 3, 4 amistoso, 5 con `cover.design` (P5); `SCHEMA_VERSION` en la web. Pruebas de los escenarios de «Versión de esquema»
-- [ ] 1.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 `CoverDesign`, `CoverElement` y `CoverBackground` en `project.ts` (P1); `cover.design` opcional; documentarlo en `docs/formato-proyecto.md`. Verificar con `npm run lint` que todo compila
+- [x] 1.2 Plantillas puras «Clásica», «Cara a cara» y «Franja inferior» que devuelven elementos; «Clásica» con el mismo apilado de hoy. Prueba de oro: el SVG de la clásica sin tocar es idéntico al actual en los proyectos de `presentation-svg.test.ts`
+- [x] 1.3 `drawCover` dibuja elementos en orden de capas, con datos vacíos sin hueco, textos que se reducen hasta caber, cajas dentro de la portada, fondo (color, degradado, imagen, transparente) y velo (P3). Pruebas de cada tipo de elemento, de ocultar, de capas y de cada fondo
+- [x] 1.4 Recursos de imagen de la portada: carga con el cargador de escudos a lado 1920, guardado en el proyecto y en `assets/cover/` al exportar e importar, borrado al dejar de usarse (P2). Pruebas de ida y vuelta del paquete y de SVG con script
+- [x] 1.5 `packageVersion` como máximo de lo usado: 3, 4 amistoso, 5 con `cover.design` (P5); `SCHEMA_VERSION` en la web. Pruebas de los escenarios de «Versión de esquema»
+- [x] 1.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [OPUS] Portada antes y encima del vídeo en el renderer
 
