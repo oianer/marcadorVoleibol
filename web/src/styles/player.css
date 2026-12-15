@@ -265,7 +265,8 @@
 .player .player-float .timeout {
   border: 2px solid var(--team);
   background: color-mix(in srgb, var(--team) 22%, transparent);
-  color: var(--text-primary);
+  /* Gris marcado: el negro del texto pesaba demasiado sobre el color. */
+  color: color-mix(in srgb, var(--text-primary) 70%, var(--bg-surface));
 }
 
 .player .player-float .button--filled {
