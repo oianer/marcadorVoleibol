@@ -2,14 +2,29 @@
 // Función pura. Usa solo lo que admite el motor, como el marcador; ver `scoreboard-svg.ts`.
 import { INTRO_SIZE } from './package-format';
 import { lineupTeams, type PresentationScreenKind } from './presentation';
-import type { Color, MatchInfo, PerTeam, Player, ScoreboardDesign, Team, TeamId } from './project';
+import {
+  elementText,
+  hasContent,
+  LINE,
+  TEAM_BAR,
+  teamOf,
+  templateElements,
+  toDesignUnits,
+} from './cover';
+import type {
+  Color,
+  CoverDesign,
+  CoverElement,
+  MatchInfo,
+  PerTeam,
+  Player,
+  ScoreboardDesign,
+  Team,
+  TeamLogo,
+} from './project';
 import { cleanText, fit, label, logoUrl, tag, type TextMeasurer } from './scoreboard-svg';
 
 const { width: WIDTH, height: HEIGHT } = INTRO_SIZE;
-/** Hasta los lados de la pantalla. */
-const MARGIN = 100;
-/** Alto de una línea respecto al tamaño de letra. */
-const LINE = 1.3;
 
 /** Lado de los escudos, que hay que dar ya reducidos a él: ver `withScoreboardLogos`. */
 export const INTRO_LOGO_SIZE = 280;
@@ -19,6 +34,8 @@ export interface PresentationSource {
   /** Con los escudos reducidos. */
   readonly teams: PerTeam<Team>;
   readonly design: ScoreboardDesign;
+  /** La de `presentation.cover.design`; sin ella, la plantilla «Clásica». */
+  readonly cover?: CoverDesign;
 }
 
 export function drawPresentationScreen(
@@ -31,117 +48,122 @@ export function drawPresentationScreen(
 
 // --- Portada ---
 
-const COVER = {
-  header: 44,
-  name: 104,
-  teamName: 64,
-  versus: 56,
-  details: 48,
-  note: 40,
-  /** Entre bloques. */
-  gap: 40,
-  /** Entre el escudo y el nombre. */
-  logoGap: 24,
-  /** Ancho de cada equipo; queda sitio entre los dos para «vs». */
-  teamWidth: 720,
-  bar: 8,
-} as const;
-
-/** Un bloque de altura fija; se apilan sin huecos para lo que falta. */
-interface Row {
-  readonly height: number;
-  draw(top: number): string;
+/**
+ * Los elementos de la portada en su orden de capas, sobre su fondo (P1, P3). Sin diseño propio, la
+ * plantilla «Clásica» con los datos de ahora: escudos y nombres de los equipos y, de los demás datos,
+ * solo los que estén rellenos.
+ */
+export function drawCover(source: PresentationSource, measure: TextMeasurer): string {
+  const { cover, design } = source;
+  const elements = cover?.elements ?? templateElements('classic', source);
+  const images = cover?.images ?? {};
+  const content = elements
+    .filter((element) => element.visible && hasContent(element, source, images))
+    .map((element) => drawElement(element, source, images, measure))
+    .join('');
+  const background = cover ? coverBackground(cover, design) : solid(design.colors.background);
+  return root(background + content);
 }
 
-/** Escudos y nombres de los equipos y, de los demás datos, solo los que estén rellenos. */
-export function drawCover({ match, teams, design }: PresentationSource, measure: TextMeasurer): string {
-  const { fontFamily, colors } = design;
-  const width = WIDTH - 2 * MARGIN;
-  const line = (text: string, size: number, color: Color, maxWidth = width, opacity?: number): Row | null => {
-    const clean = cleanText(text);
-    if (!clean) return null;
-    const fitted = fit(size, maxWidth, measure(clean, fontFamily));
-    return {
-      height: size * LINE,
-      draw: (top) =>
-        label(clean, WIDTH / 2, top + (size * LINE) / 2, fitted, fontFamily, color, 'middle', opacity),
-    };
-  };
-  const joined = (...texts: string[]) => texts.map(cleanText).filter(Boolean).join(' · ');
+/** Del degradado del fondo. */
+const GRADIENT_ID = 'cover-background';
 
-  const rows = [
-    line(joined(match.competition, match.category), COVER.header, colors.secondary),
-    line(match.name, COVER.name, colors.text),
-    teamsRow(teams, design, measure),
-    line(joined(formatDate(match.date), match.time), COVER.details, colors.text),
-    line(match.venue, COVER.details, colors.text),
-    line(match.note, COVER.note, colors.text, width, 0.8),
-  ].filter((row) => row !== null);
-  return screen(design, stack(rows, COVER.gap));
+function coverBackground({ background, veil, images }: CoverDesign, design: ScoreboardDesign): string {
+  const full = { x: 0, y: 0, width: WIDTH, height: HEIGHT };
+  let drawn = '';
+  switch (background.kind) {
+    case 'color':
+      drawn = solid(background.color ?? design.colors.background);
+      break;
+    case 'gradient': {
+      const radians = (background.angle * Math.PI) / 180;
+      const dx = Math.cos(radians) / 2;
+      const dy = Math.sin(radians) / 2;
+      const stops =
+        tag('stop', { offset: 0, 'stop-color': background.from }) +
+        tag('stop', { offset: 1, 'stop-color': background.to });
+      const gradient = tag(
+        'linearGradient',
+        { id: GRADIENT_ID, x1: 0.5 - dx, y1: 0.5 - dy, x2: 0.5 + dx, y2: 0.5 + dy },
+        stops,
+      );
+      drawn = tag('defs', {}, gradient) + tag('rect', { ...full, fill: `url(#${GRADIENT_ID})` });
+      break;
+    }
+    case 'image': {
+      // Entera, con el color de fondo alrededor, o recortada para cubrir la portada.
+      const image = images[background.image];
+      const slice = background.fit === 'cover' ? { preserveAspectRatio: 'xMidYMid slice' } : {};
+      drawn = solid(design.colors.background);
+      if (image) drawn += tag('image', { ...full, href: logoUrl(image), ...slice });
+      break;
+    }
+    case 'transparent':
+      break;
+  }
+  if (veil.opacity > 0) drawn += tag('rect', { ...full, fill: veil.color, opacity: veil.opacity });
+  return drawn;
 }
 
-function teamsRow(teams: PerTeam<Team>, design: ScoreboardDesign, measure: TextMeasurer): Row {
-  const { fontFamily, colors } = design;
-  const nameHeight = COVER.teamName * LINE + COVER.bar;
-  const anyLogo = teams.A.logo !== null || teams.B.logo !== null;
-  const height = anyLogo ? INTRO_LOGO_SIZE + COVER.logoGap + nameHeight : nameHeight;
-  const centers: PerTeam<number> = { A: WIDTH / 2 - 460, B: WIDTH / 2 + 460 };
+function drawElement(
+  element: CoverElement,
+  source: PresentationSource,
+  images: CoverDesign['images'],
+  measure: TextMeasurer,
+): string {
+  const { design, teams } = source;
+  const { x, y, width, height } = toDesignUnits(element.box);
+  const { style } = element;
+  const opacity = style.opacity === undefined ? {} : { opacity: style.opacity };
+  const fontFamily = style.fontFamily ?? design.fontFamily;
+  const align = style.align ?? 'middle';
+  const anchorX = align === 'start' ? x : align === 'end' ? x + width : x + width / 2;
+  const image = (png: TeamLogo) =>
+    tag('image', { x, y, width, height, href: logoUrl(png), ...opacity });
 
-  const team = (id: TeamId, top: number) => {
-    const { logo, name } = teams[id];
-    const x = centers[id];
-    const logoImage = logo
-      ? tag('image', {
-          x: x - INTRO_LOGO_SIZE / 2,
-          y: top,
-          width: INTRO_LOGO_SIZE,
-          height: INTRO_LOGO_SIZE,
-          href: logoUrl(logo),
-        })
-      : '';
-    // Sin escudo, el nombre ocupa el centro del bloque.
-    const nameTop = logo ? top + INTRO_LOGO_SIZE + COVER.logoGap : top + (height - nameHeight) / 2;
-    const clean = cleanText(name);
-    const size = fit(COVER.teamName, COVER.teamWidth, measure(clean, fontFamily));
-    const textWidth = measure(clean, fontFamily) * size;
-    const center = nameTop + (COVER.teamName * LINE) / 2;
-    const bar =
-      design.useTeamColors && clean
-        ? tag('rect', {
-            x: x - textWidth / 2,
-            y: nameTop + COVER.teamName * LINE,
-            width: textWidth,
-            height: COVER.bar,
-            rx: COVER.bar / 2,
-            fill: teams[id].colors.primary,
-          })
-        : '';
-    const text = clean ? label(clean, x, center, size, fontFamily, colors.text, 'middle') : '';
-    return logoImage + text + bar;
-  };
-
-  return {
-    height,
-    draw: (top) => {
-      const versusCenter = anyLogo ? top + INTRO_LOGO_SIZE / 2 : top + (COVER.teamName * LINE) / 2;
-      const versus = label('vs', WIDTH / 2, versusCenter, COVER.versus, fontFamily, colors.secondary, 'middle');
-      return team('A', top) + versus + team('B', top);
-    },
-  };
+  switch (element.kind) {
+    case 'logo-A':
+    case 'logo-B':
+      return image(teams[teamOf(element.kind)].logo!);
+    case 'image':
+      return image(images[element.image!]!);
+    case 'band':
+      return tag('rect', { x, y, width, height, fill: style.color ?? design.colors.primary, ...opacity });
+    case 'team-A':
+    case 'team-B': {
+      // El nombre y, con los colores de los equipos, una raya de su color debajo.
+      const text = elementText(element, source);
+      const nominal = height / (LINE + TEAM_BAR);
+      const size = fit(nominal, width, measure(text, fontFamily));
+      const center = y + (nominal * LINE) / 2;
+      const color = style.color ?? design.colors.text;
+      const name = label(text, anchorX, center, size, fontFamily, color, align, style.opacity);
+      if (!design.useTeamColors) return name;
+      const textWidth = measure(text, fontFamily) * size;
+      const left =
+        align === 'start' ? x : align === 'end' ? x + width - textWidth : anchorX - textWidth / 2;
+      const bar = tag('rect', {
+        x: left,
+        y: y + nominal * LINE,
+        width: textWidth,
+        height: nominal * TEAM_BAR,
+        rx: (nominal * TEAM_BAR) / 2,
+        fill: teams[teamOf(element.kind)].colors.primary,
+        ...opacity,
+      });
+      return name + bar;
+    }
+    default: {
+      const text = elementText(element, source);
+      const secondary = element.kind === 'competition' || element.kind === 'versus';
+      const color = style.color ?? (secondary ? design.colors.secondary : design.colors.text);
+      const size = fit(height / LINE, width, measure(text, fontFamily));
+      return label(text, anchorX, y + height / 2, size, fontFamily, color, align, style.opacity);
+    }
+  }
 }
 
-const MONTHS = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-]; // prettier-ignore
-
-/** `2026-12-07` → `7 de diciembre de 2026`. Lo que no sea una fecha, tal cual. */
-export function formatDate(date: string): string {
-  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const month = parts && MONTHS[Number(parts[2]) - 1];
-  if (!parts || !month) return date;
-  return `${Number(parts[3])} de ${month} de ${parts[1]}`;
-}
+export { formatDate } from './cover';
 
 // --- Alineación ---
 
@@ -278,23 +300,18 @@ function drawPlayer(
 // --- Común ---
 
 function screen(design: ScoreboardDesign, content: string): string {
-  const background = tag('rect', { x: 0, y: 0, width: WIDTH, height: HEIGHT, fill: design.colors.background });
+  return root(solid(design.colors.background) + content);
+}
+
+function solid(fill: Color): string {
+  return tag('rect', { x: 0, y: 0, width: WIDTH, height: HEIGHT, fill });
+}
+
+function root(content: string): string {
   return tag(
     'svg',
     { xmlns: 'http://www.w3.org/2000/svg', width: WIDTH, height: HEIGHT, viewBox: `0 0 ${WIDTH} ${HEIGHT}` },
-    background + content,
+    content,
   );
 }
 
-/** Uno debajo de otro, centrados en vertical. */
-function stack(rows: readonly Row[], gap: number): string {
-  const height = rows.reduce((sum, row) => sum + row.height, 0) + gap * (rows.length - 1);
-  let top = (HEIGHT - height) / 2;
-  return rows
-    .map((row) => {
-      const drawn = row.draw(top);
-      top += row.height + gap;
-      return drawn;
-    })
-    .join('');
-}

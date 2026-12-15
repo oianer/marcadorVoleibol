@@ -3,10 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createDesign } from '../domain/create-project';
+import { templateElements } from '../domain/cover';
 import { drawCover, drawLineup } from '../domain/presentation-svg';
 import type { Finish, ScoreboardDesign, Team } from '../domain/project';
 import { drawScoreboard, type ScoreboardState } from '../domain/scoreboard-svg';
-import { presentationProject } from './sample-project.testing';
+import { customCoverProject, presentationProject } from './sample-project.testing';
 
 // Las pruebas se ejecutan desde `web/`.
 const SAFE_SVG = readFileSync('../renderer/src/volleyscore_renderer/safe_svg.py', 'utf8');
@@ -21,6 +22,7 @@ const ELEMENTS = pythonSet('_ELEMENTS');
 const ATTRIBUTES = pythonSet('_ATTRIBUTES');
 const PNG_MAX_SIDE = Number(/^_PNG_MAX_SIDE = (\d+)/m.exec(SAFE_SVG)?.[1]);
 const PNG_URL = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
+const GRADIENT_URL = /^url\(#([\w-]+)\)$/;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 const TAG = /<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+="[^"]*")*)\s*(\/?)>/g;
@@ -35,6 +37,11 @@ function rejections(svg: string): string[] {
   if (svg.includes('<!') || svg.includes('<?')) problems.push('declaraciones');
   if (svg.replace(TAG, '').includes('<')) problems.push('etiquetas mal formadas');
   const tags = [...svg.matchAll(TAG)].filter(([, closing]) => !closing);
+  const gradients = new Set(
+    tags
+      .filter(([, , name]) => name === 'linearGradient')
+      .map(([, , , attributes = '']) => / id="([^"]*)"/.exec(attributes)?.[1]),
+  );
   tags.forEach(([, , name = '', attributes = ''], index) => {
     if (!ELEMENTS.has(name)) problems.push(`elemento ${name}`);
     for (const [, key = '', raw = ''] of attributes.matchAll(ATTRIBUTE)) {
@@ -45,7 +52,9 @@ function rejections(svg: string): string[] {
       } else if (!ATTRIBUTES.has(key)) {
         problems.push(`atributo ${key} en ${name}`);
       } else if (value.toLowerCase().includes('url(')) {
-        problems.push(`url( en ${key}`);
+        // Solo el relleno de un rectángulo con un degradado del mismo dibujo.
+        const gradient = GRADIENT_URL.exec(value)?.[1];
+        if (name !== 'rect' || key !== 'fill' || !gradients.has(gradient)) problems.push(`url( en ${key}`);
       }
     }
   });
@@ -72,6 +81,15 @@ function imageProblems(url: string): string[] {
 }
 
 const measure = (text: string) => text.length * 0.5;
+
+/** PNG de esas medidas; basta con la cabecera. */
+function pngOf(width: number, height: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
+  new DataView(bytes.buffer).setUint32(16, width);
+  new DataView(bytes.buffer).setUint32(20, height);
+  return bytes;
+}
 const project = presentationProject();
 const teams = project.teams;
 const FINISHES: readonly Finish[] = ['flat', 'broadcast'];
@@ -127,7 +145,9 @@ function scoreboard(design: ScoreboardDesign, state: ScoreboardState, shown: { A
 
 describe('dibujo admitido por el renderer', () => {
   it('la lista se lee de safe_svg.py', () => {
-    expect(ELEMENTS).toEqual(new Set(['svg', 'g', 'rect', 'text', 'image']));
+    expect(ELEMENTS).toEqual(
+      new Set(['svg', 'g', 'rect', 'text', 'image', 'defs', 'linearGradient', 'stop']),
+    );
     expect(ATTRIBUTES).toContain('stroke-width');
     expect(PNG_MAX_SIDE).toBeGreaterThan(0);
   });
@@ -175,11 +195,45 @@ describe('dibujo admitido por el renderer', () => {
       expect(rejections(drawLineup(source, measure))).toEqual([]);
       expect(rejections(drawLineup(noLogos, measure))).toEqual([]);
     });
+
+    it('portada personalizada, con cada plantilla, fondo y elemento', () => {
+      const custom = customCoverProject().presentation.cover.design!;
+      const big = { ...custom.images.cartel!, png: pngOf(1920, 1080), width: 1920, height: 1080 };
+      const backgrounds = [
+        { kind: 'color' },
+        { kind: 'color', color: '#abcdef' },
+        { kind: 'gradient', from: '#000000', to: '#ffffff', angle: 45 },
+        { kind: 'image', image: 'pabellon', fit: 'cover' },
+        { kind: 'image', image: 'pabellon', fit: 'contain' },
+        { kind: 'transparent' },
+      ] as const;
+      for (const template of ['classic', 'versus', 'lower-third'] as const) {
+        for (const background of backgrounds) {
+          const added = custom.elements.filter(({ kind }) => kind === 'text' || kind === 'image');
+          const elements = [...templateElements(template, source), ...added].map((element) => ({
+            ...element,
+            style: { opacity: 0.5, align: 'end', fontFamily: 'Oswald', color: '#123456' } as const,
+          }));
+          const cover = { ...custom, background, elements, images: { ...custom.images, cartel: big } };
+          expect(rejections(drawCover({ ...source, cover }, measure))).toEqual([]);
+          expect(rejections(drawCover({ ...noLogos, cover }, measure))).toEqual([]);
+        }
+      }
+    });
+  });
+
+  it('una imagen de más de 1920 no se admitiría', () => {
+    const png = `data:image/png;base64,${btoa(String.fromCharCode(...pngOf(1921, 1)))}`;
+    const svg = `<svg xmlns="${SVG_NAMESPACE}" width="10" height="10"><image href="${png}"/></svg>`;
+    expect(rejections(svg)).toEqual(['imagen grande']);
   });
 
   it.each([
-    ['un degradado', '<defs><linearGradient id="g"><stop offset="0"/></linearGradient></defs>'],
-    ['una referencia', '<rect x="0" y="0" width="1" height="1" fill="url(#g)"/>'],
+    ['una referencia sin degradado', '<rect x="0" y="0" width="1" height="1" fill="url(#g)"/>'],
+    [
+      'una referencia fuera del relleno de un rectángulo',
+      '<defs><linearGradient id="g"/></defs><text x="0" y="0" fill="url(#g)">A</text>',
+    ],
     ['un atributo de más', '<text x="0" y="0" letter-spacing="2">A</text>'],
     ['una imagen externa', '<image href="https://example.com/a.png" width="1" height="1"/>'],
   ])('la comprobación rechaza %s', (_, content) => {

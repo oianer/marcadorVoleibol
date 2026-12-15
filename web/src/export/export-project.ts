@@ -8,8 +8,10 @@ import {
 } from '../domain/presentation-svg';
 import { shownScreens } from '../domain/presentation';
 import {
+  coverImageFile,
   LOGO_FILES,
   packageVersion,
+  type CoverDesignFile,
   type ProjectFile,
   type ScoreboardFile,
   type TeamFile,
@@ -18,7 +20,15 @@ import {
   type TimelineState,
   type VersionFile,
 } from '../domain/package-format';
-import type { PerTeam, Project, ScoreboardDesign, Team, TeamId } from '../domain/project';
+import type {
+  CoverDesign,
+  PerTeam,
+  Presentation,
+  Project,
+  ScoreboardDesign,
+  Team,
+  TeamId,
+} from '../domain/project';
 import { drawScoreboard, scoreboardSlots, scoreboardState, type TextMeasurer } from '../domain/scoreboard-svg';
 import { scoreboardChanges, timelineProblems } from '../domain/timeline';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
@@ -89,6 +99,7 @@ export async function packageFiles(
     projectFile,
     scoreboardFile,
     ...logoFiles(project.teams),
+    ...coverImageFiles(project),
     json('overlay/timeline.json', timeline),
     ...frames,
     ...intro.screens,
@@ -120,9 +131,28 @@ export function toProjectFile(project: Project): ProjectFile {
     events,
     overlay,
     activeDesignId,
-    presentation: project.presentation,
+    presentation: toPresentationFile(project.presentation),
     ...(project.liveSource && { liveSource: project.liveSource }),
   };
+}
+
+function toPresentationFile({ cover, lineup }: Presentation): ProjectFile['presentation'] {
+  const { design, ...screen } = cover;
+  return { cover: design ? { ...screen, design: toCoverDesignFile(design) } : screen, lineup };
+}
+
+function toCoverDesignFile(design: CoverDesign): CoverDesignFile {
+  const images = Object.entries(design.images).map(([id, { width, height }]) => [
+    id,
+    { file: coverImageFile(id), width, height },
+  ]);
+  return { ...design, images: Object.fromEntries(images) };
+}
+
+/** Las imágenes de la portada (P2). */
+function coverImageFiles({ presentation }: Pick<Project, 'presentation'>): ZipFile[] {
+  const images = presentation.cover.design?.images ?? {};
+  return Object.entries(images).map(([id, { png }]) => ({ name: coverImageFile(id), bytes: png }));
 }
 
 function toTeamFile(team: Team, id: TeamId): TeamFile {
@@ -173,7 +203,8 @@ function drawIntro(
   measure: TextMeasurer,
 ): { file: IntroFile; screens: ZipFile[] } {
   const design = activeDesign(project);
-  const source = { match: project.match, teams, design };
+  const cover = project.presentation.cover.design;
+  const source = { match: project.match, teams, design, ...(cover && { cover }) };
   const shown = renderable ? shownScreens(project) : [];
   const screens = shown.map(({ kind }, index) => ({
     name: `overlay/intro/${String(index + 1).padStart(4, '0')}.svg`,

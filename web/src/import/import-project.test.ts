@@ -2,9 +2,11 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
+import { SCHEMA_VERSION } from '../domain/package-format';
 import type { Project } from '../domain/project';
 import { exportProject, packageFiles } from '../export/export-project';
 import {
+  customCoverProject,
   incompleteProject,
   presentationProject,
   SAMPLE_OPTIONS,
@@ -77,6 +79,7 @@ describe('readPackage', () => {
     ['con sets anteriores', withPreviousSets()],
     ['con acabado televisivo', withFinish('broadcast')],
     ['con presentación', presentationProject()],
+    ['con la portada personalizada', customCoverProject()],
     ['importado de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: 2 } }],
     ['importado entero de la nube', { ...sampleProject(), liveSource: { code: 'ABC234', setNumber: null } }],
   ])('devuelve un proyecto idéntico: %s', async (_, project) => {
@@ -127,9 +130,110 @@ describe('readPackage', () => {
     expect(error).toMatch(/dañado|no es válido/);
   });
 
+  describe('portada personalizada', () => {
+    /** Paquete del proyecto con la portada personalizada, con cambios en sus archivos. */
+    async function packCover(
+      change: (design: Record<string, unknown>) => void,
+      files: Record<string, Uint8Array | null> = {},
+    ): Promise<Blob> {
+      const list = await packageFiles(customCoverProject(), SAMPLE_OPTIONS);
+      return createZip(
+        list.flatMap((file) => {
+          if (file.name === 'project.json') {
+            const content = JSON.parse(new TextDecoder().decode(file.bytes)) as {
+              presentation: { cover: { design: Record<string, unknown> } };
+            };
+            change(content.presentation.cover.design);
+            return [{ ...file, bytes: new TextEncoder().encode(JSON.stringify(content)) }];
+          }
+          const replaced = files[file.name];
+          if (replaced === null) return [];
+          return [replaced ? { ...file, bytes: new Uint8Array(replaced) } : file];
+        }),
+      );
+    }
+    const elements = (design: Record<string, unknown>) => design.elements as Record<string, unknown>[];
+    /** PNG de esas medidas; basta con la cabecera. */
+    const pngOf = (width: number, height: number) => {
+      const bytes = new Uint8Array(33);
+      bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
+      new DataView(bytes.buffer).setUint32(16, width);
+      new DataView(bytes.buffer).setUint32(20, height);
+      return bytes;
+    };
+
+    it('admite una imagen que ocupa la portada entera', async () => {
+      const file = await packCover(
+        (design) => ((design.images as Record<string, Record<string, number>>).pabellon = {
+          ...(design.images as Record<string, Record<string, number>>).pabellon,
+          width: 1920,
+          height: 1080,
+        }),
+        { 'assets/cover/pabellon.png': pngOf(1920, 1080) },
+      );
+      const result = await readPackage(file);
+      expect(result.ok && result.project.presentation.cover.design!.images.pabellon!.width).toBe(1920);
+    });
+
+    it.each<[string, (design: Record<string, unknown>) => void, Record<string, Uint8Array | null>, string]>([
+      ['falta una imagen', () => {}, { 'assets/cover/cartel.png': null }, 'falta el archivo assets/cover/cartel.png'],
+      ['una imagen no es un PNG', () => {}, { 'assets/cover/cartel.png': new Uint8Array([1, 2]) }, 'assets/cover/cartel.png del paquete no es válida'],
+      [
+        'una imagen pasa de 1920',
+        (design) => ((design.images as Record<string, Record<string, number>>).cartel = {
+          file: 'assets/cover/cartel.png' as unknown as number,
+          width: 1921,
+          height: 16,
+        }),
+        { 'assets/cover/cartel.png': pngOf(1921, 16) },
+        'assets/cover/cartel.png del paquete no es válida',
+      ],
+      ['un elemento usa una imagen que no está', (design) => delete (design.images as Record<string, unknown>).cartel, {}, 'images'],
+      [
+        'sobra una imagen',
+        (design) => (elements(design).at(-1)!.image = 'pabellon'),
+        {},
+        'images',
+      ],
+      [
+        'una imagen apunta a otro archivo',
+        (design) => ((design.images as Record<string, Record<string, unknown>>).cartel!.file = 'assets/team_a_logo.png'),
+        {},
+        'cartel',
+      ],
+      ['un identificador de imagen que no vale como nombre de archivo', (design) => {
+        design.images = { '../x': { file: 'assets/cover/../x.png', width: 1, height: 1 } };
+        elements(design).at(-1)!.image = '../x';
+        design.background = { kind: 'transparent' };
+      }, {}, 'image'],
+      ['dos elementos del mismo dato', (design) => elements(design).push({ ...elements(design)[0]!, id: 'otro' }), {}, 'elements'],
+      ['un elemento de un dato con texto', (design) => (elements(design)[0]!.text = 'x'), {}, 'elements'],
+      ['una caja sin tamaño', (design) => (elements(design)[0]!.box = { x: 0, y: 0, width: 0, height: 5 }), {}, 'box'],
+      ['una plantilla desconocida', (design) => (design.template = 'otra'), {}, 'template'],
+      ['un fondo desconocido', (design) => (design.background = { kind: 'video' }), {}, 'background'],
+      ['un velo opaco de más', (design) => (design.veil = { color: '#000000', opacity: 2 }), {}, 'veil'],
+      ['encima del vídeo sin momento', (design) => (design.placement = { kind: 'over' }), {}, 'placement'],
+    ])('rechaza la portada si %s', async (_, change, files, expected) => {
+      expect(await errorOf(await packCover(change, files))).toContain(expected);
+    });
+
+    it('descarta lo que no conoce del estilo', async () => {
+      const file = await packCover((design) => (elements(design)[0]!.style = { shadow: 1 }));
+      const result = await readPackage(file);
+      expect(result.ok && result.project.presentation.cover.design!.elements[0]!.style).toEqual({});
+    });
+
+    it('un paquete de la versión 3 tiene la portada clásica antes de la grabación', async () => {
+      const file = await packWith({ 'metadata/version.json': '{"schema_version": 3}' });
+      const result = await readPackage(file);
+      expect(result.ok && result.project.presentation.cover).toEqual(sampleProject().presentation.cover);
+      expect(result.ok && result.project.presentation.cover).not.toHaveProperty('design');
+    });
+  });
+
   it('versión futura, aunque el resto sea irreconocible', async () => {
     const file = await packWith({
-      'metadata/version.json': '{"schema_version": 5}',
+      'metadata/version.json': `{"schema_version": ${SCHEMA_VERSION + 1}}`,
       'project.json': null,
     });
     expect(await errorOf(file)).toContain('aplicación más reciente');

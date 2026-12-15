@@ -2,6 +2,8 @@
 
 export const MAX_LOGO_BYTES = 10 * 1024 * 1024;
 export const LOGO_MAX_SIDE = 1024;
+/** Las imágenes de la portada pueden ocuparla entera (P2). */
+export const COVER_IMAGE_MAX_SIDE = 1920;
 
 export type LogoFileType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/svg+xml';
 
@@ -24,19 +26,20 @@ export function logoFileType(bytes: Uint8Array): LogoFileType | null {
 }
 
 /**
- * Tamaño del PNG: el lado largo no pasa de `LOGO_MAX_SIDE`. Un dibujo vectorial se amplía hasta él;
+ * Tamaño del PNG: el lado largo no pasa de `maxSide`. Un dibujo vectorial se amplía hasta él;
  * una imagen de mapa de bits no se amplía.
  */
 export function logoSize(
   width: number,
   height: number,
   vector: boolean,
+  maxSide = LOGO_MAX_SIDE,
 ): { readonly width: number; readonly height: number } {
   // Un SVG puede no declarar ningún tamaño.
   if (vector && !(width > 0 && height > 0)) {
-    return { width: LOGO_MAX_SIDE, height: LOGO_MAX_SIDE };
+    return { width: maxSide, height: maxSide };
   }
-  const toMax = LOGO_MAX_SIDE / Math.max(width, height);
+  const toMax = maxSide / Math.max(width, height);
   const scale = vector ? toMax : Math.min(1, toMax);
   const side = (value: number) => Math.max(1, Math.round(value * scale));
   return { width: side(width), height: side(height) };

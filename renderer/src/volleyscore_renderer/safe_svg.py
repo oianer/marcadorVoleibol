@@ -8,13 +8,17 @@ import xml.etree.ElementTree as ET
 from .errors import RendererError
 
 _NAMESPACE = "{http://www.w3.org/2000/svg}"
-_ELEMENTS = {"svg", "g", "rect", "text", "image"}
+_ELEMENTS = {"svg", "g", "rect", "text", "image", "defs", "linearGradient", "stop"}
 _ATTRIBUTES = {
     "x", "y", "width", "height", "rx", "ry", "viewBox", "transform", "opacity", "fill", "stroke",
     "stroke-width", "font-family", "font-weight", "font-size", "text-anchor", "text-rendering",
+    "preserveAspectRatio", "id", "x1", "y1", "x2", "y2", "offset", "stop-color",
 }  # fmt: skip
 _PNG_URL = re.compile(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})")
-_PNG_MAX_SIDE = 1024
+# The pictures of the cover may fill it.
+_PNG_MAX_SIDE = 1920
+# The only reference allowed: the fill of a rectangle with a gradient of the same drawing.
+_GRADIENT_URL = re.compile(r"url\(#([\w-]+)\)")
 
 
 def check_svg(text: str, width: int, height: int) -> None:
@@ -27,6 +31,7 @@ def check_svg(text: str, width: int, height: int) -> None:
     except (ET.ParseError, ValueError) as error:
         raise RendererError("no es un SVG válido") from error
 
+    gradients = {element.get("id") for element in root.iter(_NAMESPACE + "linearGradient")}
     for element in root.iter():
         if element.tag not in {_NAMESPACE + name for name in _ELEMENTS}:
             raise RendererError("contiene elementos no admitidos")
@@ -36,13 +41,18 @@ def check_svg(text: str, width: int, height: int) -> None:
                 _check_image(value)
             elif name not in _ATTRIBUTES:
                 raise RendererError("contiene atributos no admitidos")
-            elif "url(" in value.lower():
+            elif "url(" in value.lower() and not _is_gradient(element.tag, name, value, gradients):
                 raise RendererError("hace referencia a un recurso externo")
 
     if root.tag != _NAMESPACE + "svg":
         raise RendererError("no es un SVG válido")
     if (root.get("width"), root.get("height")) != (str(width), str(height)):
         raise RendererError("no tiene el tamaño indicado")
+
+
+def _is_gradient(tag: str, name: str, value: str, gradients: set[str | None]) -> bool:
+    match = _GRADIENT_URL.fullmatch(value)
+    return tag == _NAMESPACE + "rect" and name == "fill" and match is not None and match[1] in gradients
 
 
 def _check_image(url: str) -> None:

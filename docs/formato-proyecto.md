@@ -1,6 +1,6 @@
 # Formato del proyecto
 
-Versión de esquema: **4**, que solo usan los amistosos: lo demás se escribe con la **3**, porque su contenido es el mismo, y así lo siguen abriendo las versiones anteriores de la aplicación. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
+Versión de esquema: **5**. Cada proyecto se escribe con la más baja que tiene todo lo que usa, para que lo sigan abriendo las versiones anteriores de la aplicación: la **3** si no usa nada posterior, la **4** si es un amistoso y la **5** si tiene una portada personalizada (`presentation.cover.design`), sea o no un amistoso. La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
 
 ## Convenciones
 
@@ -13,7 +13,7 @@ Versión de esquema: **4**, que solo usan los amistosos: lo demás se escribe co
 
 ## En el disco
 
-La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\projects\<id>.json`: `schema_version`, `project` (como `project.json` del ZIP), `scoreboard` (como `design/scoreboard.json`) y `logos` (los PNG en base64, por el nombre que tienen en el ZIP). Los atajos y lo elegido para el vídeo de cada proyecto (`videos`: ruta, carpeta de destino y calidad) están aparte, en `settings.json`, y no viajan en el ZIP.
+La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\projects\<id>.json`: `schema_version`, `project` (como `project.json` del ZIP), `scoreboard` (como `design/scoreboard.json`) y `logos` (los PNG de los escudos y de la portada en base64, por el nombre que tienen en el ZIP). Los atajos y lo elegido para el vídeo de cada proyecto (`videos`: ruta, carpeta de destino y calidad) están aparte, en `settings.json`, y no viajan en el ZIP.
 
 ## Proyecto
 
@@ -29,7 +29,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `overlay` | Cuándo aparece el marcador (`start`: `video_start` o `first_set_start`) y cuándo desaparece (`endMs`; `null`, al final) |
 | `designs` | Diseños guardados; al menos uno |
 | `activeDesignId` | El diseño que se usa |
-| `presentation` | Pantallas antes de la grabación: `cover` (portada) y `lineup` (alineación), cada una con `enabled` y `durationMs` |
+| `presentation` | Pantallas de la presentación: `cover` (portada) y `lineup` (alineación), cada una con `enabled` y `durationMs`; la portada, además, con `design` si se ha personalizado |
 | `liveSource` | Opcional. Si se importó de un partido anotado en directo: su código de lectura (`code`) y el set importado (`setNumber`; `null`, el partido entero). Sirve para preguntar si reemplazar al importarlo de nuevo |
 
 ### Estado inicial
@@ -46,9 +46,27 @@ El estado inicial y `rules.sets` son lo que se **propone** al empezar un set. Un
 Las dos pantallas están desactivadas por defecto; duran de 3000 a 30 000 ms, 8000 la portada y 10 000 la alineación si no se cambia. La portada va primero.
 
 - `players`: hasta 14 por equipo, `{ "number": 7, "name": "Ane", "libero": false, "captain": true }`, en el orden en que se muestran. El dorsal va del 0 al 99 y no se repite en el equipo; el nombre puede estar vacío. `captain` marca la capitanía, como mucho una por equipo; si falta, es `false`.
-- La portada muestra escudos y nombres de los equipos y, de los demás datos del partido, solo los rellenos.
+- La portada muestra escudos y nombres de los equipos y, de los demás datos del partido, solo los rellenos. Sin `design`, con la plantilla «Clásica»: todo apilado y centrado, sin hueco para lo que falta.
 - La alineación muestra una columna por equipo con alineación; si ninguno tiene, no se incluye en el vídeo.
 
+#### Portada personalizada
+
+`cover.design` solo existe si se ha tocado la portada; si falta, es la «Clásica» sin tocar, y el proyecto se sigue escribiendo con la versión 3 o 4.
+
+- `template`: la plantilla de la que parte, `classic` («Clásica»), `versus` («Cara a cara») o `lower-third` («Franja inferior»).
+- `placement`: `{ "kind": "before" }`, antes de la grabación, o `{ "kind": "over", "startMs": 40000 }`, encima de ella desde ese momento.
+- `background`, lo que va detrás de los elementos:
+  - `{ "kind": "color" }`: el color de fondo del diseño, o el de `color` si lo tiene.
+  - `{ "kind": "gradient", "from": "#000000", "to": "#1e3a8a", "angle": 90 }`: degradado de dos colores; `angle` en grados, 0 de izquierda a derecha y 90 de arriba abajo.
+  - `{ "kind": "image", "image": "pabellon", "fit": "cover" }`: una imagen de `images`, recortada para cubrir la portada (`cover`) o entera con el color de fondo del diseño alrededor (`contain`).
+  - `{ "kind": "transparent" }`: nada; antes de la grabación se ve su primer fotograma y, encima, la grabación.
+- `veil`: `{ color, opacity }`, un velo encima del fondo; `opacity` de 0 a 1, y con 0 no se dibuja.
+- `elements`: en orden de capas, el último delante. Cada uno con `id`, `kind`, `visible`, `box` y `style`:
+  - `kind`: un dato del partido, `competition` (competición y categoría), `name`, `logo-A`, `logo-B`, `team-A`, `team-B` (nombre del equipo, subrayado con su color si el diseño usa los colores de los equipos), `versus`, `datetime`, `venue`, `note` o `band` (la franja de la plantilla inferior), con el tipo como `id` y como mucho uno de cada; o algo añadido, `text`, con su `text`, o `image`, con la clave de su imagen en `image`.
+  - El texto de los datos se lee del partido al dibujar, no se copia. Un elemento cuyo dato está vacío, o un escudo de un equipo sin escudo, no se dibuja ni deja hueco.
+  - `box`: `{ x, y, width, height }` en porcentaje del ancho y del alto de la portada, desde arriba a la izquierda. Al dibujarse se pega al borde si se sale. El tamaño de letra sale del alto de la caja (una línea) y se reduce si el texto no cabe en su ancho. Las imágenes se encajan enteras y centradas, sin deformarse.
+  - `style`, todo opcional: `color`, `opacity` (de 0 a 1), `align` (`start`, `middle` o `end`; por defecto, `middle`) y `fontFamily`. Lo que falta sale del diseño, así que cambiar el diseño cambia la portada salvo en lo elegido en ella.
+- `images`: `{ "pabellon": { "file": "assets/cover/pabellon.png", "width": 1920, "height": 1280 } }`, justo las que usan los elementos y el fondo. La clave lleva solo minúsculas, cifras y guiones, y da nombre al archivo.
 ### Eventos
 
 El orden de la lista determina el marcador; el tiempo, cuándo se ve. El marcador nunca se guarda: se calcula.
@@ -86,7 +104,7 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 
 ## En el navegador
 
-Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos se guardan dentro, como bytes PNG. Su versión es la del esquema: al subir, los proyectos guardados pasan una vez por las mismas migraciones que los paquetes.
+Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos y las imágenes de la portada se guardan dentro, como bytes PNG. Su versión es la del esquema: al subir, los proyectos guardados pasan una vez por las mismas migraciones que los paquetes.
 
 ## En el paquete ZIP
 
@@ -95,6 +113,7 @@ Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por 
 | `project.json` | `ProjectFile` | El proyecto sin `designs`; el escudo es `{ file, width, height }` |
 | `design/scoreboard.json` | `ScoreboardFile` | `designs` |
 | `assets/team_a_logo.png`, `assets/team_b_logo.png` | PNG | Escudos, si los hay |
+| `assets/cover/<clave>.png` | PNG | Imágenes de la portada personalizada, de hasta 1920 píxeles de lado |
 | `overlay/timeline.json` | `TimelineFile` | Derivado: qué imagen se ve desde cada milisegundo |
 | `overlay/frames/0001.svg`… | SVG | Derivado: una imagen por estado distinto |
 | `overlay/intro/0001.svg`… | SVG | Derivado: una imagen por pantalla de la presentación, de 1920 × 1080 |
@@ -136,17 +155,17 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ### Al importar en la web
 
-- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; de la 3 a la 4 no cambia nada.
+- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; de la 3 a la 4 y de la 4 a la 5 no cambia nada, y una de la 3 tiene la portada «Clásica» antes de la grabación.
 - La web publicada se quedó en la versión 2: no abre paquetes de la 3.
-- Un amistoso exportado (versión 4) no lo abre una aplicación anterior: avisa de que hace falta una más reciente.
-- Solo se leen los archivos de origen y los escudos, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
-- Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál.
+- Un amistoso exportado (versión 4) o una portada personalizada (versión 5) no los abre una aplicación anterior: avisa de que hace falta una más reciente.
+- Solo se leen los archivos de origen, los escudos y las imágenes de la portada, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
+- Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál, y una portada personalizada a la que le falte o le sobre alguna imagen.
 
 ### Al generar el vídeo
 
-- Solo se admiten las versiones 3 y 4: el renderer lee la línea de tiempo y no necesita entender el amistoso. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Solo se admiten las versiones 3 y 4: el renderer lee la línea de tiempo y no necesita entender el amistoso. La 5 llegará con la portada encima del vídeo. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
-- Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1024 píxeles de lado. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
+- Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1920 píxeles de lado. La única referencia admitida es el relleno de un rectángulo con un degradado lineal del mismo dibujo, `fill="url(#id)"`, para el fondo de la portada. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 
 ## Paquetes de prueba
 

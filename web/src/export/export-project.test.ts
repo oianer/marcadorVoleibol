@@ -9,6 +9,7 @@ import { activeDesign } from '../domain/designs';
 import { drawCover, drawLineup, INTRO_LOGO_SIZE } from '../domain/presentation-svg';
 import type { PerTeam, ScoreboardDesign, Team } from '../domain/project';
 import {
+  customCoverProject,
   friendlyProject,
   incompleteProject,
   presentationProject,
@@ -71,6 +72,42 @@ describe('contenido', () => {
     // Un fin del partido en otro formato no tiene efecto, pero solo la versión 4 lo conoce.
     const ended = friendlyProject().events.at(-1)!;
     expect(await version({ ...sample, events: [...sample.events, ended] })).toBe(4);
+  });
+
+  describe('versión de esquema (P5)', () => {
+    const version = async (project: Project) =>
+      (await pack(project)).json<VersionFile>('metadata/version.json').schema_version;
+    const official = () => {
+      const sample = presentationProject();
+      return { ...sample, rules: { bestOf: 5, sets: sample.rules.sets } } as const;
+    };
+    const withCover = (project: Project, cover: Project['presentation']['cover']['design']) => ({
+      ...project,
+      presentation: { ...project.presentation, cover: { ...project.presentation.cover, design: cover! } },
+    });
+
+    it('un partido oficial con la portada sin tocar lleva la 3', async () => {
+      expect(await version(official())).toBe(3);
+    });
+
+    it('un amistoso con la portada sin tocar lleva la 4', async () => {
+      expect(await version(friendlyProject())).toBe(4);
+    });
+
+    it('una portada personalizada lleva la 5, también en un amistoso', async () => {
+      const cover = customCoverProject().presentation.cover.design;
+      expect(await version(customCoverProject())).toBe(5);
+      expect(await version(withCover(official(), cover))).toBe(5);
+      expect(await version(withCover(friendlyProject(), cover))).toBe(5);
+    });
+
+    it('basta con mover un elemento o poner la portada encima del vídeo', async () => {
+      const project = official();
+      const start = customCoverProject().presentation.cover.design!;
+      const plain = { ...start, background: { kind: 'color' } as const, elements: start.elements.slice(0, 3), images: {} };
+      expect(await version(withCover(project, plain))).toBe(5);
+      expect(await version(withCover(project, { ...plain, placement: { kind: 'over', startMs: 0 } }))).toBe(5);
+    });
   });
 
   it('escribe la versión de la aplicación, no la de package.json', async () => {
@@ -220,6 +257,31 @@ describe('presentación', () => {
     };
     await pack(presentationProject(), { ...SAMPLE_OPTIONS, reduceLogos });
     expect(sides).toContain(INTRO_LOGO_SIZE);
+  });
+
+  it('una portada personalizada lleva sus imágenes en assets/cover/', async () => {
+    const project = customCoverProject();
+    const design = project.presentation.cover.design!;
+    const { files, json, text, names } = await pack(project);
+    const file = json<ProjectFile>('project.json');
+    expect(file.presentation.cover.design!.images).toEqual({
+      pabellon: { file: 'assets/cover/pabellon.png', width: 16, height: 16 },
+      cartel: { file: 'assets/cover/cartel.png', width: 12, height: 16 },
+    });
+    expect(file.presentation.cover.design!.elements).toEqual(design.elements);
+    expect(files.get('assets/cover/pabellon.png')).toEqual(design.images.pabellon!.png);
+    expect(files.get('assets/cover/cartel.png')).toEqual(design.images.cartel!.png);
+    expect(names.filter((name) => name.startsWith('assets/cover/'))).toHaveLength(2);
+    // La pantalla del vídeo es la misma que la vista previa, con el diseño propio.
+    const source = { match: project.match, teams: project.teams, design: activeDesign(project), cover: design };
+    expect(text('overlay/intro/0001.svg')).toBe(drawCover(source, SAMPLE_OPTIONS.measure));
+    expect(text('overlay/intro/0001.svg')).toContain('Jornada 12');
+  });
+
+  it('sin portada personalizada, ni diseño ni imágenes', async () => {
+    const { json, names } = await pack(presentationProject());
+    expect(json<ProjectFile>('project.json').presentation.cover).not.toHaveProperty('design');
+    expect(names.some((name) => name.startsWith('assets/cover/'))).toBe(false);
   });
 
   it('las huellas cubren los datos de la presentación', async () => {

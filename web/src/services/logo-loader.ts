@@ -1,18 +1,29 @@
 // Carga segura de escudos (D9): el archivo se decodifica en un `<img>`, donde un SVG no ejecuta
 // código ni carga recursos externos, y solo se guarda el PNG redibujado.
-import type { TeamLogo } from '../domain/project';
-import { logoFileType, logoSize, MAX_LOGO_BYTES } from '../domain/team-logo';
+import type { CoverImage, TeamLogo } from '../domain/project';
+import {
+  COVER_IMAGE_MAX_SIDE,
+  LOGO_MAX_SIDE,
+  logoFileType,
+  logoSize,
+  MAX_LOGO_BYTES,
+} from '../domain/team-logo';
 
 export type LogoResult =
   | { readonly ok: true; readonly logo: TeamLogo }
   | { readonly ok: false; readonly error: string };
 
-/** Convierte una imagen en un PNG; falla si no se puede decodificar. */
-export type Rasterize = (image: Blob) => Promise<TeamLogo>;
+export type CoverImageResult =
+  | { readonly ok: true; readonly image: CoverImage }
+  | { readonly ok: false; readonly error: string };
+
+/** Convierte una imagen en un PNG de `maxSide` como mucho; falla si no se puede decodificar. */
+export type Rasterize = (image: Blob, maxSide: number) => Promise<TeamLogo>;
 
 export async function loadLogo(
   file: Blob,
   rasterize: Rasterize = rasterizeInBrowser,
+  maxSide = LOGO_MAX_SIDE,
 ): Promise<LogoResult> {
   const rejected = (error: string): LogoResult => ({ ok: false, error });
   if (file.size > MAX_LOGO_BYTES) return rejected('La imagen supera el máximo de 10 MB.');
@@ -22,19 +33,29 @@ export async function loadLogo(
     const type = logoFileType(bytes);
     if (!type) return rejected('El archivo no es una imagen PNG, JPEG, WebP o SVG.');
     // El tipo es el del contenido, no el que sugiera el nombre.
-    return { ok: true, logo: await rasterize(new Blob([bytes], { type })) };
+    return { ok: true, logo: await rasterize(new Blob([bytes], { type }), maxSide) };
   } catch (error) {
     console.error('No se ha podido leer el escudo', error);
     return rejected('No se ha podido leer la imagen; puede que esté dañada.');
   }
 }
 
-async function rasterizeInBrowser(image: Blob): Promise<TeamLogo> {
+/** Una imagen para la portada (P2): igual que un escudo, pero hasta `COVER_IMAGE_MAX_SIDE`. */
+export async function loadCoverImage(
+  file: Blob,
+  rasterize: Rasterize = rasterizeInBrowser,
+): Promise<CoverImageResult> {
+  const result = await loadLogo(file, rasterize, COVER_IMAGE_MAX_SIDE);
+  return result.ok ? { ok: true, image: result.logo } : result;
+}
+
+async function rasterizeInBrowser(image: Blob, maxSide: number): Promise<TeamLogo> {
   const source = await decodeImage(image);
   const { width, height } = logoSize(
     source.naturalWidth,
     source.naturalHeight,
     image.type === 'image/svg+xml',
+    maxSide,
   );
   const canvas = document.createElement('canvas');
   canvas.width = width;
