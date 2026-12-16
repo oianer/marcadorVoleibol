@@ -157,6 +157,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
           minLead: readNumber(set.minLead),
           maxTimeouts: readNumber(set.maxTimeouts),
         })),
+        ...(rules.playAllSets && { playAllSets: true }),
       },
       initialState: {
         setNumber: number,

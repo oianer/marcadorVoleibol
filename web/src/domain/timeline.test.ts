@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProject } from './create-project';
+import { createProject, defaultSetRules } from './create-project';
 import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import type { CoverDesign, InitialState, MatchEvent, OverlayVisibility } from './project';
 import { checkEvents } from './event-issues';
@@ -412,5 +412,31 @@ describe('scoreboardPreview', () => {
     const preview = scoreboardPreview(source([setStart({}, 0), timeout('B', 1000)]));
     expect(preview(1000)?.timeoutNotice).toBe('B');
     expect(preview(31_000)?.timeoutNotice).toBeNull();
+  });
+});
+
+describe('fin del partido con todos los sets', () => {
+  const start = (setNumber: number, targetPoints: number, A: number, B: number, time: number) =>
+    setStart({ setNumber, targetPoints, score: s(A, B) }, time);
+  const events = [
+    start(1, 25, 24, 10, 0), point('A', 1000), setEnd(2000),
+    start(2, 25, 24, 10, 3000), point('A', 4000), setEnd(5000),
+    start(3, 15, 10, 14, 6000), point('B', 7000), setEnd(8000),
+  ];
+  const rules = { bestOf: 3, sets: defaultSetRules(3) } as const;
+  /** Desde cuándo se ve el marcador de partido terminado, y de quién. */
+  const matchEndAt = (project: TimelineSource) => {
+    const shown = scoreboardChanges(project).filter(({ state }) => state?.matchEnd);
+    return [shown[0]?.fromMs, shown[0]?.state?.matchEnd];
+  };
+
+  it('el set que da el ganador es como cualquier otro; el letrero sale con el punto del último', () => {
+    const project = { ...source(events), rules: { ...rules, playAllSets: true } };
+    expect(matchEndAt(project)).toEqual([7000, 'A']);
+    expect(scoreboardPreview(project)(6000)).toMatchObject({ setsWon: s(2, 0), score: s(10, 14), matchEnd: null });
+  });
+
+  it('sin la opción, sale al ganar el segundo', () => {
+    expect(matchEndAt({ ...source(events), rules })).toEqual([4000, 'A']);
   });
 });

@@ -227,7 +227,15 @@ export interface MatchRules {
    * empezar un set prevalece su `set_start`.
    */
   readonly sets: readonly SetRules[];
+  /**
+   * Se juegan todos los sets aunque ya haya ganador: el partido termina al acabar el último (T1 de
+   * `jugar-todos-los-sets`). Falta si no; nunca en un amistoso.
+   */
+  readonly playAllSets?: boolean;
 }
+
+/** Lo que decide quién gana el partido y cuándo termina. */
+export type MatchFormat = Pick<MatchRules, 'bestOf' | 'playAllSets'>;
 
 /** Desde dónde empieza el proyecto. */
 export interface InitialState {

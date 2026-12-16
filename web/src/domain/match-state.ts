@@ -1,5 +1,5 @@
 // Estado del partido a partir de la configuración inicial y los eventos (D6). Función pura.
-import type { BestOf, MatchEvent, Project, Score, TeamId } from './project';
+import type { MatchEvent, MatchFormat, Project, Score, TeamId } from './project';
 import {
   addPoint,
   addSetResult,
@@ -11,6 +11,7 @@ import {
   isFriendly,
   isValidScore,
   leader,
+  matchFinished,
   matchWinner,
   previousSetResults,
   previousSetsPlayed,
@@ -44,9 +45,15 @@ export interface MatchState {
   readonly setsPlayedBefore: number;
   /** Incluye el set actual si está ganado. */
   readonly setsWon: Score;
-  /** Ya no se suman puntos ni empiezan sets: con los sets necesarios o, en un amistoso, con `match_end`. */
+  /**
+   * Ya no se suman puntos ni empiezan sets: con los sets necesarios, con todos si se juegan todos o, en
+   * un amistoso, con `match_end`.
+   */
   readonly finished: boolean;
-  /** `null` mientras no ha terminado y si termina en empate (D4). */
+  /**
+   * Quien tiene los sets necesarios. Si se juegan todos, puede haberlo sin que el partido haya terminado
+   * (`finished`). `null` si un amistoso no ha terminado o acaba en empate (D4).
+   */
   readonly matchWinner: TeamId | null;
   /** El set que toca empezar: el siguiente al último terminado; `null` con el partido terminado. */
   readonly nextSet: number | null;
@@ -87,7 +94,7 @@ export function initialMatchState({ rules, initialState }: MatchLog): MatchState
     resultsBefore: previousSetResults(previousSets, rules),
     setsPlayedBefore: previousSetsPlayed(previousSets, rules, initialState.setNumber),
   };
-  return buildState(rules.bestOf, before, null, false);
+  return buildState(rules, before, null, false);
 }
 
 /** Un paso por evento, en el orden de la lista. */
@@ -105,10 +112,11 @@ export function currentState(log: MatchLog): MatchState {
 }
 
 function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchStep {
-  const { bestOf } = log.rules;
+  const { rules } = log;
+  const { bestOf } = rules;
   const next = (set: SetState, closed = false): MatchStep => ({
     event,
-    state: buildState(bestOf, state, set, closed),
+    state: buildState(rules, state, set, closed),
     issues: [],
   });
   const ignored = (code: RuleIssueCode, message: string): MatchStep => ({
@@ -122,14 +130,14 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
     if (!isFriendly(bestOf)) {
       return ignored(
         'match_end_not_friendly',
-        'Este formato termina solo al ganar los sets necesarios; el fin del partido no tiene efecto.',
+        'Este formato termina solo, con su último set; el fin del partido no tiene efecto.',
       );
     }
     if (state.finished) return ignored('match_finished', 'El partido ya ha terminado; el evento no tiene efecto.');
     if (!state.closed) {
       return ignored('match_end_in_set', 'El partido solo puede terminar entre dos sets; no tiene efecto.');
     }
-    return { event, state: buildState(bestOf, state, state.set, true, true), issues: [] };
+    return { event, state: buildState(rules, state, state.set, true, true), issues: [] };
   }
 
   const { set } = state;
@@ -200,24 +208,43 @@ function applySetStart(
     resultsBefore: setResult ? [...resultsBefore, setResult] : resultsBefore,
     setsPlayedBefore: setsPlayedBefore + (setResult ? 1 : 0),
   };
-  return { event, state: buildState(rules.bestOf, before, startSet(start), false), issues };
+  return { event, state: buildState(rules, before, startSet(start), false), issues };
+}
+
+/**
+ * Por qué no se puede activar o quitar «Jugar todos los sets» en este punto del partido (T3), o `null`
+ * si se puede. `bestOf`, el formato que tendrá, por si cambia a la vez. Un set ganado sin cerrar aún no
+ * ha terminado el partido: se puede activar.
+ */
+export function playAllSetsProblem(
+  { setsWon, closed, finished }: Pick<MatchState, 'setsWon' | 'closed' | 'finished'>,
+  { bestOf }: MatchFormat,
+  enabled: boolean,
+): string | null {
+  if (isFriendly(bestOf)) return enabled ? 'En un amistoso no hay un número de sets que jugar.' : null;
+  if (matchWinner(setsWon, { bestOf }) === null) return null;
+  if (!enabled) return 'El partido ya tiene ganador: no se puede dejar de jugar todos los sets.';
+  return finished && closed
+    ? 'El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.'
+    : null;
 }
 
 type Before = Pick<MatchState, 'setsWonBefore' | 'resultsBefore' | 'setsPlayedBefore'>;
 
 /** `ended`: un `match_end` ha terminado el amistoso. */
 function buildState(
-  bestOf: BestOf,
+  format: MatchFormat,
   { setsWonBefore, resultsBefore, setsPlayedBefore }: Before,
   set: SetState | null,
   closed: boolean,
   ended = false,
 ): MatchState {
+  const { bestOf } = format;
   const wonByRules = set && setWinner(set.score, set.rules);
   const winner = set && closed ? closedSetWinner(set.score, set.rules, bestOf) : wonByRules;
   const setResult = set && (closed || wonByRules) ? { score: set.score, winner } : null;
   const setsWon = addSetResult(setsWonBefore, winner);
-  const finished = isFriendly(bestOf) ? ended : matchWinner(setsWon, bestOf) !== null;
+  const finished = isFriendly(bestOf) ? ended : matchFinished(setsWon, format);
   return {
     set,
     closed,
@@ -229,7 +256,7 @@ function buildState(
     setsPlayedBefore,
     setsWon,
     finished,
-    matchWinner: isFriendly(bestOf) ? (ended ? leader(setsWon) : null) : matchWinner(setsWon, bestOf),
+    matchWinner: isFriendly(bestOf) ? (ended ? leader(setsWon) : null) : matchWinner(setsWon, format),
     nextSet: finished ? null : setsPlayedBefore + (setResult ? 1 : 0) + 1,
   };
 }

@@ -323,6 +323,7 @@ describe('readPackage', () => {
     ['id', '../x'],
     ['id', undefined],
     ['updatedAt', 'ayer'],
+    ['rules.playAllSets', 'sí'],
     ['match', null],
     ['match.name', ' '],
     ['match.videoDurationMs', 1.5],

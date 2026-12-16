@@ -48,7 +48,7 @@ describe('formato de partido', () => {
     [5, s(3, 1), 'A', null],
     [5, s(2, 3), 'B', null],
   ] as const)('al mejor de %i con sets %o: gana %s, siguiente set %s', (bestOf, sets, winner, next) => {
-    expect(matchWinner(sets, bestOf)).toBe(winner);
+    expect(matchWinner(sets, { bestOf })).toBe(winner);
     const setNumber = sets.A + sets.B + 1;
     const state = initialMatchState({
       rules: match(bestOf),

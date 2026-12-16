@@ -1,10 +1,10 @@
 // Partido que se anota en directo desde el móvil (L2): un registro de eventos, no un proyecto.
 // El marcador se calcula con las mismas reglas que el proyecto. Funciones puras: cada cambio
 // devuelve un registro nuevo con la revisión siguiente, o el mismo si no tiene efecto.
-import { defaultSetRules, withBestOf } from './create-project';
+import { defaultSetRules, withBestOf, withPlayAllSets } from './create-project';
 import { createEvent, type NewEvent } from './event-list';
 import { newEditKey, type CloudMatchRecord } from './live-cloud';
-import { currentState, replay, type MatchLog, type MatchState } from './match-state';
+import { currentState, playAllSetsProblem, replay, type MatchLog, type MatchState } from './match-state';
 import type {
   BestOf,
   Color,
@@ -19,10 +19,10 @@ import {
   canCloseSet as canCloseScore,
   hasTimeoutsLeft,
   isFriendly,
+  matchFinished,
   proposeSet,
   ruleCount,
   setRules,
-  setsToWin,
   validateSetRules,
   type SetResult,
 } from './volleyball-rules';
@@ -91,6 +91,8 @@ export interface SentState {
 export interface NewLiveMatch {
   readonly teams: PerTeam<LiveTeam>;
   readonly bestOf: BestOf;
+  /** «Jugar todos los sets»; sin efecto en un amistoso. */
+  readonly playAllSets?: boolean;
   readonly firstServe: TeamId;
 }
 
@@ -102,7 +104,10 @@ export type LivePhase =
   | 'set_won'
   /** Set cerrado: falta elegir quién saca en el siguiente o, en un amistoso, terminar el partido. */
   | 'between_sets'
-  /** Con los sets necesarios o, en un amistoso, cuando se indica; puede acabar en empate (D4). */
+  /**
+   * Con los sets necesarios, con todos si se juegan todos o, en un amistoso, cuando se indica; puede
+   * acabar en empate (D4).
+   */
   | 'finished';
 
 export interface LiveView {
@@ -136,7 +141,7 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
     updatedAt: timestamp,
     teams: { A: named('A'), B: named('B') },
     bestOf: input.bestOf,
-    rules: defaultLiveRules(input.bestOf),
+    rules: withPlayAllSets(defaultLiveRules(input.bestOf), input.playAllSets === true),
     firstServe: input.firstServe,
     events: [],
     revision: 0,
@@ -308,17 +313,27 @@ export function toggleSwap(match: LiveMatch): LiveMatch {
 
 /**
  * Se puede jugar al mejor de `bestOf` sin que el partido esté ya decidido: ningún equipo tiene aún
- * los sets que harían falta para ganarlo. A un amistoso siempre se puede pasar; de un amistoso a otro
- * formato, solo si todo lo anotado sigue valiendo: sin sets cortados ni empatados ni fin del partido.
+ * los sets que harían falta para ganarlo o, si se juegan todos, se han jugado menos. A un amistoso
+ * siempre se puede pasar; de un amistoso a otro formato, solo si todo lo anotado sigue valiendo: sin
+ * sets cortados ni empatados ni fin del partido.
  */
-export function canChangeBestOf(match: LiveMatch, bestOf: BestOf): boolean {
+export function canChangeBestOf(
+  match: LiveMatch,
+  bestOf: BestOf,
+  playAllSets = match.rules.playAllSets === true,
+): boolean {
   if (isFriendly(bestOf)) return true;
   const { setsWon } = viewLiveMatch(match).state;
-  if (Math.max(setsWon.A, setsWon.B) >= setsToWin(bestOf)) return false;
+  if (matchFinished(setsWon, { bestOf, playAllSets })) return false;
   if (!isFriendly(match.rules.bestOf)) return true;
   const issues = (rules: MatchRules) =>
     replay(liveLog({ ...match, rules })).reduce((count, step) => count + step.issues.length, 0);
-  return issues({ ...match.rules, bestOf }) === issues(match.rules);
+  return issues({ ...match.rules, bestOf, playAllSets }) === issues(match.rules);
+}
+
+/** Por qué no se puede activar o quitar «Jugar todos los sets» ahora (T3), o `null` si se puede. */
+export function livePlayAllSetsProblem(match: LiveMatch, bestOf: BestOf, enabled: boolean): string | null {
+  return playAllSetsProblem(viewLiveMatch(match).state, { bestOf }, enabled);
 }
 
 /**
@@ -380,11 +395,12 @@ export function changeRules(
  * suyas: por ejemplo, al alargar a 5 un partido que acabó 2-1, el tercero sigue con su meta.
  */
 export function rulesForBestOf(match: LiveMatch, rules: MatchRules, bestOf: BestOf): MatchRules {
-  const { sets } = withBestOf(rules, bestOf);
+  const changed = withBestOf(rules, bestOf);
   // En un amistoso, la regla es común: no hay reglas de los sets cerrados que conservar.
-  if (isFriendly(bestOf) || isFriendly(rules.bestOf)) return { bestOf, sets };
+  if (isFriendly(bestOf) || isFriendly(rules.bestOf)) return changed;
   const closed = viewLiveMatch(match).results.length;
-  return { bestOf, sets: sets.map((set, index) => (index < closed ? (rules.sets[index] ?? set) : set)) };
+  const sets = changed.sets.map((set, index) => (index < closed ? (rules.sets[index] ?? set) : set));
+  return { ...changed, sets };
 }
 
 /** Lo que se edita en los ajustes del partido. */
@@ -535,10 +551,14 @@ export function fromCloudRecord(id: string, editKey: string, { code, match }: Cl
 }
 
 function validRules(match: LiveMatch, rules: MatchRules): boolean {
+  const playAllSets = rules.playAllSets === true;
+  const toggled = playAllSets !== (match.rules.playAllSets === true);
   return (
+    !(playAllSets && isFriendly(rules.bestOf)) &&
+    !(toggled && livePlayAllSetsProblem(match, rules.bestOf, playAllSets)) &&
     rules.sets.length === ruleCount(rules.bestOf) &&
     rules.sets.every((set) => validateSetRules(set).length === 0) &&
-    canChangeBestOf(match, rules.bestOf)
+    canChangeBestOf(match, rules.bestOf, playAllSets)
   );
 }
 
@@ -569,6 +589,7 @@ function changePauses(match: LiveMatch, pauses: LivePauses, now: Date): LiveMatc
 function sameRules(a: MatchRules, b: MatchRules): boolean {
   return (
     a.bestOf === b.bestOf &&
+    (a.playAllSets === true) === (b.playAllSets === true) &&
     a.sets.length === b.sets.length &&
     a.sets.every((set, index) => {
       const { targetPoints, minLead, maxTimeouts } = b.sets[index]!;

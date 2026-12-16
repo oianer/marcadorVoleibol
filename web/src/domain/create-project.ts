@@ -82,7 +82,8 @@ export function defaultSetRules(bestOf: BestOf): SetRules[] {
 /**
  * Cambia el formato conservando las reglas ya puestas: las de los sets que no deciden siguen en su
  * posición y las del decisivo pasan al nuevo decisivo. Un amistoso conserva como común la del primer
- * set y, al dejar de serlo, la común pasa a los sets que no deciden (D5).
+ * set y, al dejar de serlo, la común pasa a los sets que no deciden (D5). «Jugar todos los sets» se
+ * conserva entre 3 y 5 y se pierde al pasar a un amistoso.
  */
 export function withBestOf(rules: MatchRules, bestOf: BestOf): MatchRules {
   if (bestOf === rules.bestOf) return rules;
@@ -93,7 +94,12 @@ export function withBestOf(rules: MatchRules, bestOf: BestOf): MatchRules {
     if (index === bestOf - 1) return rules.sets[from - 1] ?? byDefault;
     return (index < from - 1 ? rules.sets[index] : undefined) ?? byDefault;
   });
-  return { bestOf, sets };
+  return withPlayAllSets({ bestOf, sets }, rules.playAllSets === true);
+}
+
+/** Activa o quita «Jugar todos los sets» (T1). Desactivada, la clave falta; un amistoso nunca la lleva. */
+export function withPlayAllSets({ bestOf, sets }: MatchRules, enabled: boolean): MatchRules {
+  return enabled && bestOf !== 'friendly' ? { bestOf, sets, playAllSets: true } : { bestOf, sets };
 }
 
 export function createDesign(name: string): ScoreboardDesign {

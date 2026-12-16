@@ -15,7 +15,7 @@ import type {
 import type { Sponsor } from './sponsor';
 
 /** La que se sabe leer. Al exportar se usa `packageVersion`. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** Desde qué versión existe cada cosa que puede usar un proyecto (P5). */
 const VERSION_OF = {
@@ -27,6 +27,8 @@ const VERSION_OF = {
   coverDesign: 5,
   /** Alguna pieza de patrocinio: `sponsorPieces` (S5 de `patrocinadores-en-el-video`). */
   sponsorPieces: 6,
+  /** Se juegan todos los sets: `rules.playAllSets` (T5 de `jugar-todos-los-sets`). */
+  playAllSets: 7,
 } as const;
 
 /**
@@ -45,6 +47,7 @@ export function packageVersion({
     friendly ? VERSION_OF.friendly : 0,
     presentation.cover.design ? VERSION_OF.coverDesign : 0,
     sponsorPieces.length > 0 ? VERSION_OF.sponsorPieces : 0,
+    rules.playAllSets ? VERSION_OF.playAllSets : 0,
   );
 }
 
