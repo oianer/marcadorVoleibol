@@ -1,0 +1,67 @@
+/* Biblioteca de patrocinadores (S6 de `patrocinadores-en-el-video`). */
+
+/* El enlace de la portada: una fila propia bajo los botones y sus paneles. */
+.menu > .menu__library {
+  min-height: 3.5rem;
+}
+
+@media (min-width: 48rem) {
+  .menu > .menu__library {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    min-height: 3.5rem;
+    font-size: 1rem;
+  }
+}
+
+.sponsors-view {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  align-content: start;
+}
+
+.sponsors-view > .button--plain {
+  justify-self: start;
+}
+
+.sponsors-view h2 {
+  margin: 0;
+}
+
+.sponsor-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sponsor-form h3 {
+  margin: 0;
+}
+
+.sponsor-item {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.sponsor-item .actions {
+  grid-column: 1 / -1;
+}
+
+.sponsor-item h3,
+.sponsor-item p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Sobre el cuadro de ajedrez, para ver también los logos con transparencia. */
+.sponsor-logo {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  background: repeating-conic-gradient(#64748b 0 25%, #94a3b8 0 50%) 0 0 / 1rem 1rem;
+}

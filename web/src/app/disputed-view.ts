@@ -16,7 +16,7 @@ import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
 import { describeHomeQueue } from './queue-panel-text';
-import { projectHash } from './routes';
+import { projectHash, SPONSORS_HASH } from './routes';
 
 /** Partidos ya disputados: crear un proyecto, importarlo o abrir uno guardado. Portada del ejecutable. */
 export function createDisputedView(
@@ -157,7 +157,15 @@ export function createDisputedView(
   return element(
     'div',
     { className: 'disputed-view' },
-    element('div', { className: 'menu' }, create, videoQueue, ...imports.nodes, ...existing.nodes),
+    element(
+      'div',
+      { className: 'menu' },
+      create,
+      videoQueue,
+      ...imports.nodes,
+      ...existing.nodes,
+      element('a', { className: 'button menu__library', href: SPONSORS_HASH }, 'Patrocinadores'),
+    ),
     createVersionLine(desktop),
   );
 }

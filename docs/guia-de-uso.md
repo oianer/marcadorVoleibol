@@ -87,6 +87,16 @@ Con **Vista previa** en **Portada**, la propia vista previa es el editor:
 
 Si el proyecto tiene vídeo y el fondo es el primer fotograma o la portada va encima, verás la portada sobre un fotograma de la grabación. Un proyecto con la portada personalizada se exporta con una versión de paquete más nueva, que las aplicaciones anteriores no abren.
 
+### Patrocinadores: la biblioteca
+
+Guarda una vez los patrocinadores de tu club o torneo y los tendrás a mano en todos los proyectos. Está en **Patrocinadores**, en la portada de la web y en el inicio del programa.
+
+1. Pulsa **Patrocinadores**.
+2. En **Añadir patrocinador** escribe el **Nombre**, un **Lema** si quieres (hasta 80 caracteres) y elige el **Logo** (PNG, JPEG, WebP o SVG, hasta 10 MB). Pulsa **Añadir**.
+3. Con **Editar** cambias el nombre, el lema o el logo; con **Quitar**, lo sacas de la biblioteca. Los proyectos que ya lo usan conservan su copia y no cambian.
+
+Para llevarlos a otro ordenador o al móvil, pulsa **Exportar** (se guarda un archivo `.patrocinadores.zip`) y, allí, **Importar patrocinadores**. Si ya tienes uno con el mismo nombre, elige **Sustituir** o **Conservar los dos**. Haz alguna vez una exportación: la biblioteca está en el navegador y se pierde si se borran sus datos.
+
 ## 3. Anotar el partido en **Marcador**
 
 Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.
