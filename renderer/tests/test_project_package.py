@@ -66,6 +66,16 @@ def test_reads_a_friendly_match_with_version_4():
     assert "FIN DEL PARTIDO" in package.frames[package.states[-1].frame]
 
 
+def test_reads_a_match_that_plays_every_set_with_version_7():
+    # Nothing new to read: the end of the match is already in the timeline.
+    with zipfile.ZipFile(FIXTURES / "all-sets.zip") as source:
+        assert json.loads(source.read("metadata/version.json"))["schema_version"] == 7
+    package = read_package(FIXTURES / "all-sets.zip")
+    assert [state.from_ms for state in package.states] == [2000, 6000, 10000, 14000]
+    ended = ["FIN DEL PARTIDO" in package.frames[state.frame] for state in package.states]
+    assert ended == [False, False, False, True]
+
+
 def test_without_presentation():
     assert read_package(FIXTURES / "match.zip").intro == Intro("#0f172a", ())
 
@@ -203,7 +213,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (7, "Actualiza el programa"),
+    (8, "Actualiza el programa"),
     (2, "Vuelve a intentarlo"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),

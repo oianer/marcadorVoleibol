@@ -8,6 +8,8 @@ import type { SetResult } from './volleyball-rules';
 export interface LiveSummary {
   readonly teams: PerTeam<LiveTeam>;
   readonly bestOf: BestOf;
+  /** Se juegan todos los sets: puede haber `winner` sin que el partido haya terminado. Falta si no. */
+  readonly playAllSets?: boolean;
   readonly phase: LivePhase;
   /** Set en juego o, si no hay, el último. */
   readonly setNumber: number;
@@ -21,7 +23,10 @@ export interface LiveSummary {
   /** Permitidos en el set. Falta en los resúmenes guardados antes: entonces eran 2. */
   readonly maxTimeouts?: number;
   readonly serving: TeamId;
-  /** `null` mientras se juega y, con el partido terminado, si acaba en empate (D4). */
+  /**
+   * Quien tiene los sets necesarios, aunque queden sets si se juegan todos; `null` si aún nadie los
+   * tiene o si un amistoso acaba en empate (D4).
+   */
   readonly winner: TeamId | null;
   /** Hora de la última modificación. */
   readonly updatedAt: Timestamp;
@@ -35,6 +40,7 @@ export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
   return {
     teams: { A: team(match.teams.A), B: team(match.teams.B) },
     bestOf: match.bestOf,
+    ...(match.rules.playAllSets && { playAllSets: true }),
     phase,
     setNumber: set.setNumber,
     score: set.score,
@@ -64,6 +70,7 @@ export function isLiveSummary(value: unknown): value is LiveSummary {
     isTeam(value.teams.A) &&
     isTeam(value.teams.B) &&
     (value.bestOf === 3 || value.bestOf === 5 || value.bestOf === 'friendly') &&
+    (value.playAllSets === undefined || typeof value.playAllSets === 'boolean') &&
     ['playing', 'set_won', 'between_sets', 'finished'].includes(value.phase as string) &&
     Number.isInteger(value.setNumber) &&
     isScore(value.score) &&

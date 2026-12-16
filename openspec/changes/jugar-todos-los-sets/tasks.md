@@ -4,13 +4,13 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 
 ## 1. [OPUS] Dominio, línea de tiempo, nube y paquete
 
-- [ ] 1.1 `MatchRules.playAllSets` opcional (T1), documentado en `docs/formato-proyecto.md`; se elimina al pasar a amistoso
-- [ ] 1.2 `matchWinner(setsWon, rules)`, `matchFinished` y `setsRemaining` (T2); sustituir cada uso de «terminado» en `match-state.ts`, `live-match.ts`, `match-end.ts`, `match-stats.ts`, `live-summary.ts`, `match-share.ts` y `timeline.ts`. Pruebas de 3, 5 y amistoso con y sin la opción: 3-0, 2-1, 3-0 + dos sets al mejor de 5, corrección que quita la mayoría, deshacer
-- [ ] 1.3 Validaciones (T3): estado inicial con la opción, activar y desactivar a mitad, cambio de 5 a 3. Pruebas de los escenarios de `volleyball-rules`
-- [ ] 1.4 Línea de tiempo: sin letrero ni marcador de partido terminado hasta el último set (escenarios de `scoreboard-designer`). Pruebas en `timeline.test.ts`
-- [ ] 1.5 Servidor: aceptar `playAllSets` y rechazarlo con amistoso; reconstruir `api/_lib/server.mjs`; comprobar qué hace un cliente antiguo con el campo (T5). Pruebas del servidor
-- [ ] 1.6 `packageVersion` con la opción y aceptar esa versión en el renderer; importar del directo un set de un partido con la opción. Pruebas de versión e importación; `pytest` y `ruff`
-- [ ] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 `MatchRules.playAllSets` opcional (T1), documentado en `docs/formato-proyecto.md`; se elimina al pasar a amistoso
+- [x] 1.2 `matchWinner(setsWon, rules)`, `matchFinished` y `setsRemaining` (T2); sustituir cada uso de «terminado» en `match-state.ts`, `live-match.ts`, `match-end.ts`, `match-stats.ts`, `live-summary.ts`, `match-share.ts` y `timeline.ts`. Pruebas de 3, 5 y amistoso con y sin la opción: 3-0, 2-1, 3-0 + dos sets al mejor de 5, corrección que quita la mayoría, deshacer
+- [x] 1.3 Validaciones (T3): estado inicial con la opción, activar y desactivar a mitad, cambio de 5 a 3. Pruebas de los escenarios de `volleyball-rules`
+- [x] 1.4 Línea de tiempo: sin letrero ni marcador de partido terminado hasta el último set (escenarios de `scoreboard-designer`). Pruebas en `timeline.test.ts`
+- [x] 1.5 Servidor: aceptar `playAllSets` y rechazarlo con amistoso; reconstruir `api/_lib/server.mjs`; comprobar qué hace un cliente antiguo con el campo (T5). Pruebas del servidor
+- [x] 1.6 `packageVersion` con la opción y aceptar esa versión en el renderer; importar del directo un set de un partido con la opción. Pruebas de versión e importación; `pytest` y `ruff`
+- [x] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [SONNET] Estudio
 

@@ -51,7 +51,7 @@ Cada uso de `matchWinner` como «terminado» se cambia a `matchFinished`; se bus
 
 ### T5. Nube y paquete
 
-- El servidor acepta `rules.playAllSets` (booleano opcional) y rechaza `true` con `friendly`. Se publica con la web (la API va en el mismo despliegue). Un seguidor con la web antigua en caché no conoce el campo: lo ignora al validar si la validación del cliente es tolerante, o falla; se comprueba y, si falla, se documenta en `problemas-frecuentes.md` («recargar la página»), como con el amistoso.
+- El servidor acepta `rules.playAllSets` (booleano opcional) y rechaza `true` con `friendly`. Se publica con la web (la API va en el mismo despliegue). Un seguidor con la web antigua en caché no conoce el campo: lo ignora al validar si la validación del cliente es tolerante, o falla; se comprueba y, si falla, se documenta en `problemas-frecuentes.md` («recargar la página»), como con el amistoso. Comprobado en la #249: la web anterior descarta el campo sin fallar. «Seguir» va bien, porque el resumen llega calculado, solo que sin la línea del ganador; pero lo que sale del registro (estadísticas, imagen, importar por código, tomar el control) da el partido por terminado al haber ganador, y anotar desde ella quita la opción. Se arregla al recargar: se documenta con el grupo 3. El resumen publica `playAllSets` para que «Seguir» sepa cuántos sets quedan.
 - `packageVersion`: `playAllSets === true` → siguiente versión libre (ver P5 de `portada-personalizable`). El renderer solo necesita aceptar esa versión: el marcador ya llega dibujado en la línea de tiempo.
 
 ## Risks / Trade-offs

@@ -13,6 +13,7 @@ import {
   type LiveSettings,
   type OvershootChoice,
 } from '../domain/live-match';
+import { withPlayAllSets } from '../domain/create-project';
 import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import { choiceDialog } from './choice-dialog';
@@ -166,9 +167,11 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
   // Lo escrito en cada formato, para no perderlo al ir y volver.
   const drafts = new Map<BestOf, MatchRules>();
   let format = match.rules.bestOf;
+  const readRules = (): MatchRules =>
+    withPlayAllSets({ bestOf: format, sets: readSets() }, match.rules.playAllSets === true);
   showSets(match.rules);
   bestOf.node.addEventListener('change', () => {
-    const written = { bestOf: format, sets: readSets() };
+    const written = readRules();
     drafts.set(format, written);
     format = parseBestOf(bestOf.value);
     showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
@@ -227,7 +230,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
   const problem = element('p', { className: 'error', role: 'alert' });
 
   const save = async (): Promise<SettingsResult | null> => {
-    const rules: MatchRules = { bestOf: format, sets: readSets() };
+    const rules = readRules();
     const reasons = rules.sets.flatMap((set, index) =>
       validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );

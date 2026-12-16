@@ -1,7 +1,7 @@
 // Validación de los archivos de origen del paquete y de los partidos en directo que llegan a la nube.
 // Solo pasa lo que el modelo conoce: lo demás se descarta. Se admite todo lo que la aplicación permite
 // guardar, también eventos por completar.
-import { defaultSetRules } from '../domain/create-project';
+import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
 import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
 import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
 import { usedCoverImages } from '../domain/cover';
@@ -367,7 +367,19 @@ const setRules = {
 };
 
 const bestOf = oneOf<BestOf>(3, 5, 'friendly');
-const matchRules = object<MatchRules>({ bestOf, sets: list(object<SetRules>(setRules)) });
+const matchRulesFields = withoutMissing(
+  object<MatchRules>({
+    bestOf,
+    sets: list(object<SetRules>(setRules)),
+    playAllSets: optional<boolean | undefined>(flag, undefined),
+  }),
+);
+/** «Jugar todos los sets» no existe en un amistoso; desactivado, falta, como en el modelo (T1). */
+const matchRules: Parser<MatchRules> = (value, path) => {
+  const rules = matchRulesFields(value, path);
+  if (rules.playAllSets && rules.bestOf === 'friendly') throw invalid(`${path} → playAllSets`);
+  return withPlayAllSets(rules, rules.playAllSets === true);
+};
 
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 

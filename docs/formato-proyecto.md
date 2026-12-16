@@ -1,6 +1,6 @@
 # Formato del proyecto
 
-Versión de esquema: **6**. Cada proyecto se escribe con la más baja que tiene todo lo que usa, para que lo sigan abriendo las versiones anteriores de la aplicación: la **3** si no usa nada posterior, la **4** si es un amistoso, la **5** si tiene una portada personalizada (`presentation.cover.design`) y la **6** si tiene alguna pieza de patrocinio (`sponsorPieces`). La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
+Versión de esquema: **7**. Cada proyecto se escribe con la más baja que tiene todo lo que usa, para que lo sigan abriendo las versiones anteriores de la aplicación: la **3** si no usa nada posterior, la **4** si es un amistoso, la **5** si tiene una portada personalizada (`presentation.cover.design`), la **6** si tiene alguna pieza de patrocinio (`sponsorPieces`) y la **7** si se juegan todos los sets (`rules.playAllSets`). La definición exacta son los tipos de [`project.ts`](../web/src/domain/project.ts) y [`package-format.ts`](../web/src/domain/package-format.ts); aquí se explica su significado.
 
 ## Convenciones
 
@@ -23,7 +23,7 @@ La aplicación de Windows guarda cada proyecto en `%LOCALAPPDATA%\VolleyScore\pr
 | `createdAt`, `updatedAt` | Creación y última modificación |
 | `match` | Nombre (obligatorio), fecha, competición, categoría, hora (`time`, `HH:MM`), lugar (`venue`), una línea libre para la portada (`note`) y `videoDurationMs` o `null` |
 | `teams` | Equipos `A` y `B`: nombre, abreviatura, nombre corto, colores, escudo o `null` y alineación (`players`) |
-| `rules` | `bestOf` (3, 5 o `friendly`, amistoso) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set; en un amistoso, una sola regla, común a todos |
+| `rules` | `bestOf` (3, 5 o `friendly`, amistoso) y `sets`: objetivo, diferencia y máximo de tiempos muertos por equipo (`maxTimeouts`, de 0 a 5) propuestos para cada set; en un amistoso, una sola regla, común a todos. `playAllSets: true`, solo al mejor de 3 o de 5, si se juegan todos los sets: quien llega a los necesarios es el ganador, pero el partido no termina hasta acabar el último. Si falta, termina al haber ganador |
 | `initialState` | Desde dónde empieza el proyecto |
 | `events` | Lista ordenada de eventos |
 | `overlay` | Cuándo aparece el marcador (`start`: `video_start` o `first_set_start`) y cuándo desaparece (`endMs`; `null`, al final) |
@@ -188,14 +188,14 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 - Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; desde la 3 no cambia nada, y una de la 3 tiene la portada «Clásica» antes de la grabación.
 - La web publicada se quedó en la versión 2: no abre paquetes de la 3.
-- Un amistoso exportado (versión 4), una portada personalizada (versión 5) o unas piezas de patrocinio (versión 6) no los abre una aplicación anterior: avisa de que hace falta una más reciente.
+- Un amistoso exportado (versión 4), una portada personalizada (versión 5), unas piezas de patrocinio (versión 6) o un partido con todos los sets (versión 7) no los abre una aplicación anterior: avisa de que hace falta una más reciente.
 - Solo se leen los archivos de origen, los escudos, las imágenes de la portada y los logos de los patrocinadores, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
-- Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál, y una portada personalizada a la que le falte o le sobre alguna imagen. También, unas piezas de patrocinio con opciones fuera de sus límites, más de 8, dos pantallas finales o con un patrocinador que no está en el proyecto.
+- Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál, y una portada personalizada a la que le falte o le sobre alguna imagen. También, unas piezas de patrocinio con opciones fuera de sus límites, más de 8, dos pantallas finales o con un patrocinador que no está en el proyecto, y un amistoso con `playAllSets`.
 - Si el proyecto trae patrocinadores que no están en la biblioteca, se ofrece añadirlos a ella. El proyecto los conserva igual.
 
 ### Al generar el vídeo
 
-- Solo se admiten las versiones de la 3 a la 6: el renderer lee la línea de tiempo y no necesita entender el amistoso ni el diseño de la portada. De la 5 usa los estados vacíos, las pantallas transparentes y `layers`; las imágenes de `assets/cover/` no las lee, porque van incrustadas en los SVG. De la 6, `sponsors` (hasta 8 piezas, con imágenes de hasta 100 000 unidades de lado) y `closing`; los logos de `assets/sponsors/` tampoco los lee. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Solo se admiten las versiones de la 3 a la 7: el renderer lee la línea de tiempo y no necesita entender el amistoso ni el diseño de la portada. De la 5 usa los estados vacíos, las pantallas transparentes y `layers`; las imágenes de `assets/cover/` no las lee, porque van incrustadas en los SVG. De la 6, `sponsors` (hasta 8 piezas, con imágenes de hasta 100 000 unidades de lado) y `closing`; los logos de `assets/sponsors/` tampoco los lee. De la 7 no usa nada nuevo: el fin del partido ya viene en la línea de tiempo. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
 - Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1920 píxeles de lado. La única referencia admitida es el relleno de un rectángulo con un degradado lineal del mismo dibujo, `fill="url(#id)"`, para el fondo de la portada. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 
@@ -226,5 +226,6 @@ Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web c
 | `presentation.zip` | `match.zip` con todos los datos de la portada, alineaciones de 14 y 3 deportistas con líberos, y portada y alineación de 3 y 4 s |
 | `cover-over.zip` | `match.zip` con la versión 5 y la portada encima de la grabación de 00:40 a 00:48, sin fondo y con solo un texto arriba a la derecha: el marcador desaparece mientras está |
 | `sponsors.zip` | `match.zip` con la versión 6, dos patrocinadores y las seis piezas, para una grabación de 2:10 |
+| `all-sets.zip` | Al mejor de 3 con todos los sets, con la versión 7: empieza en el set 2 con 1-0, el local lo gana sin que salga el letrero y el partido termina 2-1 al ganar el visitante el set 3 |
 | `match-web.zip` | Exportado por la web publicada, con el esquema 2; no se regenera |
 | `placement.json` | Casos de colocación del marcador |

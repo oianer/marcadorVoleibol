@@ -403,3 +403,46 @@ export function friendlyProject(): Project {
     activeDesignId: design.id,
   };
 }
+
+/**
+ * Al mejor de 3 con todos los sets (versión 7 del paquete): empieza en el set 2 con 1-0, el local gana
+ * ese set y el partido sigue; el visitante gana el 3 y entonces termina, 2-1 para el local.
+ */
+export function allSetsProject(): Project {
+  const sample = sampleProject();
+  const common = (id: number, videoTimeMs: number) => ({ id: uuid(id), videoTimeMs, recordedAt: RECORDED_AT });
+  const rule = { targetPoints: 25, minLead: 2, maxTimeouts: 2 };
+  const start = { serving: 'A', timeouts: { A: 0, B: 0 } } as const;
+  const base = createDesign('Todos los sets');
+  const design = { ...base, id: uuid(0xd5), visible: { ...base.visible, previousSets: true } };
+  return {
+    ...sample,
+    id: uuid(0xa4),
+    match: { ...sample.match, name: 'Todos los sets' },
+    rules: { bestOf: 3, sets: [rule, rule, { ...rule, targetPoints: 15 }], playAllSets: true },
+    initialState: {
+      ...sample.initialState,
+      setNumber: 2,
+      previousSets: { kind: 'results', results: [{ A: 25, B: 20 }] },
+    },
+    events: [
+      {
+        ...common(0xf1, 2000),
+        type: 'set_start',
+        payload: { ...rule, ...start, setNumber: 2, score: { A: 24, B: 18 } },
+      },
+      { ...common(0xf2, 6000), type: 'point', team: 'A', payload: {} },
+      { ...common(0xf3, 8000), type: 'set_end', payload: {} },
+      {
+        ...common(0xf4, 10_000),
+        type: 'set_start',
+        payload: { ...rule, ...start, targetPoints: 15, setNumber: 3, score: { A: 10, B: 14 } },
+      },
+      { ...common(0xf5, 14_000), type: 'point', team: 'B', payload: {} },
+      { ...common(0xf6, 16_000), type: 'set_end', payload: {} },
+    ],
+    overlay: { start: 'first_set_start', endMs: null },
+    designs: [design],
+    activeDesignId: design.id,
+  };
+}

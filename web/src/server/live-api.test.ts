@@ -127,6 +127,37 @@ describe('amistoso', () => {
   });
 });
 
+describe('todos los sets', () => {
+  it('acepta la opción y publica el ganador sin dar el partido por terminado', async () => {
+    let match = createLiveMatch({ ...newMatch(), playAllSets: true, firstServe: 'A' });
+    for (let set = 0; set < 2; set++) {
+      for (let point = 0; point < 25; point++) match = scorePoint(match, 'A');
+      match = closeSet(match);
+    }
+    const code = await created(match, newEditKey());
+    const read = (await (await summary(code)).json()) as LiveSummary;
+    expect(read).toMatchObject({ bestOf: 3, playAllSets: true, phase: 'between_sets', winner: 'A' });
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.rules).toEqual(match.rules);
+  });
+
+  it('desactivada, la guarda como si faltara', async () => {
+    const match = newMatch();
+    const code = await created({ ...match, rules: { ...match.rules, playAllSets: false } }, newEditKey());
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match.rules).toEqual(match.rules);
+  });
+
+  it.each([
+    ['en un amistoso', 'friendly', true],
+    ['si no es un booleano', 3, 'sí'],
+  ] as const)('la rechaza %s', async (_, bestOf, playAllSets) => {
+    const match = createLiveMatch({ ...newMatch(), bestOf, firstServe: 'A' });
+    const wrong = { ...match, rules: { ...match.rules, playAllSets } } as unknown as LiveMatch;
+    expect((await create(wrong, newEditKey())).status).toBe(400);
+  });
+});
+
 describe('crear', () => {
   it('guarda el partido y da un código de lectura', async () => {
     const match = newMatch();

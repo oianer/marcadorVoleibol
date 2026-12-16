@@ -2,6 +2,7 @@
 import type {
   BestOf,
   InitialState,
+  MatchFormat,
   MatchRules,
   OfficialBestOf,
   PreviousSets,
@@ -102,12 +103,31 @@ export function setsToWin(bestOf: OfficialBestOf): number {
   return (bestOf + 1) / 2;
 }
 
-/** Ganador de un partido al mejor de 3 o de 5 por los sets ganados; un amistoso lo termina `match_end`. */
-export function matchWinner(setsWon: Score, bestOf: BestOf): TeamId | null {
+/**
+ * Quien tiene los sets necesarios para ganar un partido al mejor de 3 o de 5, haya terminado o no
+ * (`matchFinished`); `null` en un amistoso, que lo termina `match_end`.
+ */
+export function matchWinner(setsWon: Score, { bestOf }: MatchFormat): TeamId | null {
   if (isFriendly(bestOf)) return null;
   if (setsWon.A >= setsToWin(bestOf)) return 'A';
   if (setsWon.B >= setsToWin(bestOf)) return 'B';
   return null;
+}
+
+/**
+ * Un partido al mejor de 3 o de 5 ha terminado (T2): hay ganador o, si se juegan todos los sets, se han
+ * ganado todos. Siempre `false` en un amistoso, que lo termina `match_end`.
+ */
+export function matchFinished(setsWon: Score, format: MatchFormat): boolean {
+  if (isFriendly(format.bestOf)) return false;
+  if (format.playAllSets) return setsWon.A + setsWon.B >= format.bestOf;
+  return matchWinner(setsWon, format) !== null;
+}
+
+/** Sets sin ganar, contando el que está en juego, si se juegan todos; si no, 0: no se sabe cuántos quedan. */
+export function setsRemaining(setsWon: Score, { bestOf, playAllSets }: MatchFormat): number {
+  if (isFriendly(bestOf) || !playAllSets) return 0;
+  return Math.max(0, bestOf - setsWon.A - setsWon.B);
 }
 
 /** El set se puede cerrar: ganado o, en un amistoso, con algún punto anotado (D2). */
@@ -286,7 +306,7 @@ function validatePreviousSets(
       `Para empezar en el set ${setNumber}, los sets anteriores deben sumar ${setNumber - 1}, no ${played}.`,
     ];
   }
-  if (matchWinner(won, rules.bestOf)) {
+  if (matchFinished(won, rules)) {
     return [
       `Con ${won.A}-${won.B} en sets, un partido al mejor de ${rules.bestOf} ya estaría terminado.`,
     ];

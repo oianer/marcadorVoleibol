@@ -7,6 +7,7 @@ import { readPackage } from '../import/read-package';
 import { openZip } from '../import/zip-reader';
 import { packageFiles } from './export-project';
 import {
+  allSetsProject,
   coverOverProject,
   friendlyProject,
   incompleteProject,
@@ -28,6 +29,7 @@ it.each<[string, Project]>([
   ['friendly.zip', friendlyProject()],
   ['cover-over.zip', coverOverProject()],
   ['sponsors.zip', sponsorsProject()],
+  ['all-sets.zip', allSetsProject()],
 ])('%s', async (name, project) => {
   // Las pruebas se ejecutan desde `web/`.
   const path = `../fixtures/${name}`;
