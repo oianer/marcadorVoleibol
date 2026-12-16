@@ -52,6 +52,10 @@ export const shareIcon = (): SVGSVGElement =>
 export const shareUpIcon = (): SVGSVGElement =>
   icon('<path d="M12 15V3M8 7l4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/>');
 
+/** Una foto: marco con sol y montañas. */
+export const imageIcon = (): SVGSVGElement =>
+  icon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/>');
+
 export const cameraIcon = (): SVGSVGElement =>
   icon(
     '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.5"/>',

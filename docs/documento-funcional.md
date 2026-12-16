@@ -520,7 +520,7 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 
 ### 4.4 Equipos
 
-Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los grupos **Nombres**, **Colores**, **Escudo** y **Alineación**.
+Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los grupos **Nombres**, **Escudo**, **Colores** y **Alineación**. El escudo va justo bajo los nombres para que, al cargarlo, los colores se precarguen y se puedan cambiar después.
 
 | Sin rellenar | Completo |
 |---|---|
@@ -530,8 +530,8 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 |---|---|
 | **Nombre** y **Abreviatura** | Obligatorios. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
 | **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
+| **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Sin escudo se muestra el selector de archivos. Con escudo desaparece el selector y quedan la vista previa y, debajo, **Quitar escudo** (en rojo) y **Cambiar escudo** (con el icono de una foto), del mismo tamaño; **Tomar colores del escudo** va encima y solo aparece si se han cambiado los colores precargados. Quitar el escudo no cambia los colores |
 | **Colores** | Principal, secundario y texto. Con escudo, debajo, **Del escudo**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
-| **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa, **Tomar colores del escudo** y **Quitar escudo**. Quitar el escudo no cambia los colores |
 | **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
@@ -544,7 +544,7 @@ Mientras la alineación no sea válida se explica el motivo y se conserva la úl
 
 Si el otro equipo ya tiene escudo o colores propios y el principal sugerido se le parece, se usa el siguiente color del escudo que se distinga (el sugerido pasa a secundario); si no hay ninguno, el sugerido se aclara u oscurece hasta distinguirse. Solo cambia el equipo del escudo.
 
-Bajo los colores aparece durante 8 segundos «Colores tomados del escudo.» (o «…; se ha aclarado para diferenciarlo.» / «…; se ha oscurecido para diferenciarlo.») con **Deshacer**, que devuelve los colores anteriores y conserva el escudo. Los colores se pueden cambiar después; el escudo no vuelve a cambiarlos.
+Los colores aparecen sin aviso ni **Deshacer**; el cálculo puede tardar un instante. Se pueden cambiar después y el escudo no vuelve a cambiarlos. **Tomar colores del escudo** solo se ofrece cuando los colores ya no son los que dejó el escudo (porque se han cambiado a mano, o en un proyecto anterior); al usarlo vuelve a desaparecer.
 
 Si los principales de los dos equipos se parecen, por elegirlos a mano o en un proyecto anterior, arriba se avisa «Los colores de los equipos se parecen.» con **Diferenciar**, que cambia los del equipo B: con su escudo, como al cargarlo; sin escudo, aclarando u oscureciendo su principal. Abrir un proyecto anterior no cambia sus colores.
 

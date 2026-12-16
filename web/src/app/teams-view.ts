@@ -1,4 +1,5 @@
 import { element } from '../components/element';
+import { imageIcon } from '../components/icons';
 import {
   choice,
   errorMessage,
@@ -14,9 +15,7 @@ import {
   colorsLookAlike,
   configuredPrimary,
   distinguishTeamColors,
-  suggestionNotice,
   suggestTeamColors,
-  type Suggestion,
 } from '../domain/team-color-suggestion';
 import { loadLogo, logoPixels } from '../services/logo-loader';
 import type { ProjectStore } from '../services/project-store';
@@ -30,14 +29,11 @@ const COLORS = [
   { key: 'text', label: 'Texto' },
 ] as const;
 
-/** Lo que dura el aviso de los colores tomados del escudo, con su «Deshacer» (C5). */
-const NOTICE_MS = 8000;
-
 const OTHER: Record<TeamId, TeamId> = { A: 'B', B: 'A' };
 
 interface TeamForm {
   readonly node: HTMLElement;
-  /** Pone en los selectores los colores guardados. */
+  /** Pone en los selectores los colores guardados y decide si se ofrece «Tomar colores del escudo». */
   refresh(): void;
   /** «Diferenciar»: cambia sus colores para que no se parezcan a los del otro equipo. */
   differentiate(): void;
@@ -111,28 +107,38 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): TeamFor
   const shortName = element('input', { value: team.shortName, autocomplete: 'off', maxLength: MAX_SHORT_NAME });
   shortName.addEventListener('input', () => save(() => ({ shortName: shortName.value.trim() })));
 
-  const colors = colorControls(id, signal, () => store.state.project!.teams[id].colors, (next) =>
+  const colors = colorControls(id, () => store.state.project!.teams[id].colors, (next) =>
     save(() => ({ colors: next })),
   );
 
-  /** Aplica una sugerencia, junto con el escudo si se acaba de cargar, y avisa con «Deshacer». */
+  /** Los colores que dejó el escudo; «Tomar colores del escudo» solo se ofrece si ya no son estos. */
+  let applied: TeamColors | null = null;
+  const suggestionFor = (palette: readonly string[]) =>
+    suggestTeamColors(palette, configuredPrimary(store.state.project!.teams[OTHER[id]], OTHER[id]));
+
+  /** Aplica la sugerencia del escudo, junto con el escudo si se acaba de cargar. Sin aviso: los colores aparecen y ya está. */
   const suggest = (palette: readonly string[], logo?: Team['logo']) => {
-    const teams = store.state.project!.teams;
-    const suggestion = suggestTeamColors(palette, configuredPrimary(teams[OTHER[id]], OTHER[id]));
-    if (!suggestion) {
-      if (logo !== undefined) save(() => ({ logo }));
-      return;
-    }
-    const previous = teams[id].colors;
-    save(() => ({ ...(logo !== undefined && { logo }), colors: suggestion.colors }));
-    colors.notify(suggestion, previous);
+    const suggestion = suggestionFor(palette);
+    applied = suggestion?.colors ?? null;
+    save(() => ({ ...(logo !== undefined && { logo }), ...(suggestion && { colors: suggestion.colors }) }));
   };
 
   const logo = logoControls(store, id, signal, {
     loaded: (logo, palette) => suggest(palette, logo),
-    removed: () => save(() => ({ logo: null })),
+    removed: () => {
+      applied = null;
+      save(() => ({ logo: null }));
+    },
     take: (palette) => suggest(palette),
-    palette: (palette) => colors.showPalette(palette),
+    palette: (palette) => {
+      colors.showPalette(palette);
+      // Al abrir un proyecto con escudo, lo que ofrece el escudo es lo que se compara con los colores.
+      if (palette.length > 0 && applied === null) applied = suggestionFor(palette)?.colors ?? null;
+    },
+    canTake: () => {
+      const current = store.state.project!.teams[id].colors;
+      return !!applied && COLORS.some(({ key }) => current[key].toLowerCase() !== applied![key].toLowerCase());
+    },
   });
 
   return {
@@ -148,11 +154,14 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): TeamFor
         abbreviation.message.node,
         row('Nombre corto para marcador (opc.)', shortName, 'short'),
       ),
-      colors.node,
       logo.node,
+      colors.node,
       playerControls(id, team.players, (players) => save(() => ({ players }))),
     ),
-    refresh: colors.refresh,
+    refresh: () => {
+      colors.refresh();
+      logo.refresh();
+    },
     differentiate: () => {
       const teams = store.state.project!.teams;
       const previous = teams[id].colors;
@@ -164,11 +173,10 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): TeamFor
 
 /**
  * «Colores»: los tres selectores; con escudo, su paleta para aplicar un color con un toque al
- * seleccionado (C5), y el aviso de los colores tomados del escudo con «Deshacer».
+ * seleccionado (C5).
  */
 function colorControls(
   id: TeamId,
-  signal: AbortSignal,
   current: () => TeamColors,
   save: (colors: TeamColors) => void,
 ) {
@@ -228,29 +236,11 @@ function colorControls(
     markSelected();
   };
 
-  const notice = element('p', { className: 'muted', role: 'status' });
-  const undo = element('button', { type: 'button', className: 'button button--tinted' }, 'Deshacer');
-  undo.hidden = true;
-  let previous: TeamColors | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const hideNotice = () => {
-    clearTimeout(timer);
-    notice.textContent = '';
-    undo.hidden = true;
-    previous = null;
-  };
-  undo.addEventListener('click', () => {
-    if (previous) save(previous);
-    hideNotice();
-  });
-  signal.addEventListener('abort', () => clearTimeout(timer));
-
   return {
     node: listGroup(
       'Colores',
       ...inputs.map(({ row }) => row),
       paletteRow,
-      element('div', { className: 'ios-row color-notice' }, notice, undo),
     ),
     refresh: () => {
       const colors = current();
@@ -259,14 +249,6 @@ function colorControls(
     },
     showPalette,
     palette: () => palette,
-    /** Avisa de los colores tomados del escudo; «Deshacer» vuelve a `before`. */
-    notify: ({ adjusted }: Suggestion, before: TeamColors) => {
-      clearTimeout(timer);
-      previous = before;
-      notice.textContent = suggestionNotice(adjusted);
-      undo.hidden = false;
-      timer = setTimeout(hideNotice, NOTICE_MS);
-    },
   };
 }
 
@@ -452,6 +434,8 @@ interface LogoActions {
   take(palette: string[]): void;
   /** La paleta del escudo actual; vacía sin escudo. */
   palette(palette: string[]): void;
+  /** Si los colores ya no son los que dejó el escudo. */
+  canTake(): boolean;
 }
 
 function logoControls(
@@ -459,7 +443,7 @@ function logoControls(
   id: TeamId,
   signal: AbortSignal,
   actions: LogoActions,
-): { node: HTMLElement; palette: () => string[] } {
+): { node: HTMLElement; palette: () => string[]; refresh: () => void } {
   const preview = element('img', { className: 'logo-preview', alt: `Escudo del equipo ${id}` });
   const none = element('p', { className: 'ios-row muted' }, 'Sin escudo.');
   const input = element('input', {
@@ -471,6 +455,19 @@ function logoControls(
     'button',
     { type: 'button', className: 'button button--destructive' },
     'Quitar escudo',
+  );
+  const change = element(
+    'button',
+    { type: 'button', className: 'button button--tinted' },
+    imageIcon(),
+    'Cambiar escudo',
+  );
+  // Con escudo no se enseña el selector de archivos, que diría «ningún archivo» aunque haya uno.
+  const picker = element(
+    'label',
+    { className: 'ios-row ios-row--stacked' },
+    element('span', {}, 'Escudo (PNG, JPEG, WebP o SVG, hasta 10 MB)'),
+    input,
   );
 
   const take = element(
@@ -484,13 +481,17 @@ function logoControls(
     'div',
     { className: 'logo ios-row' },
     preview,
-    element('div', { className: 'logo-actions' }, take, remove),
+    element('div', { className: 'logo-actions' }, take, remove, change),
   );
   let palette: string[] = [];
+  /** «Tomar colores del escudo» solo se ofrece si se han cambiado los colores que dejó el escudo. */
+  const refresh = () => {
+    take.hidden = palette.length === 0 || !actions.canTake();
+  };
   const setPalette = (colors: string[]) => {
     palette = colors;
-    take.hidden = colors.length === 0;
     actions.palette(colors);
+    refresh();
   };
   let url = '';
   const release = () => {
@@ -505,9 +506,9 @@ function logoControls(
       preview.src = url;
     }
     preview.hidden = !logo;
-    remove.hidden = !logo;
     none.hidden = !!logo;
     box.hidden = !logo;
+    picker.hidden = !!logo;
   };
   signal.addEventListener('abort', release);
 
@@ -547,6 +548,7 @@ function logoControls(
   });
 
   take.addEventListener('click', () => actions.take(palette));
+  change.addEventListener('click', () => input.click());
 
   // Los colores se quedan como estaban (C5).
   remove.addEventListener('click', () => {
@@ -559,17 +561,6 @@ function logoControls(
   });
 
   show();
-  const node = listGroup(
-    'Escudo',
-    element(
-      'label',
-      { className: 'ios-row ios-row--stacked' },
-      element('span', {}, 'Escudo (PNG, JPEG, WebP o SVG, hasta 10 MB)'),
-      input,
-    ),
-    error.node,
-    box,
-    none,
-  );
-  return { node, palette: () => palette };
+  const node = listGroup('Escudo', picker, error.node, box, none);
+  return { node, palette: () => palette, refresh };
 }

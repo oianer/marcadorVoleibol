@@ -21,6 +21,7 @@
 }
 
 .logo {
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 
@@ -192,33 +193,18 @@
 }
 
 .logo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
+  flex: 1 1 20rem;
   gap: var(--space-2);
 }
 
-/* «Colores tomados del escudo» con «Deshacer»; vacío, la región sigue ahí para leerse al aparecer. */
-.color-notice {
-  justify-content: space-between;
-  gap: var(--space-3);
+.logo-actions .button {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
 }
 
-.color-notice > p {
-  margin: 0;
-  font-size: var(--font-note);
-}
-
-.color-notice:has(> p:empty) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.color-notice:has(> p:empty)::before {
-  content: none;
+/* «Tomar colores del escudo» ocupa el ancho; debajo, «Quitar» y «Cambiar», del mismo tamaño. */
+.logo-actions > :first-child {
+  grid-column: 1 / -1;
 }

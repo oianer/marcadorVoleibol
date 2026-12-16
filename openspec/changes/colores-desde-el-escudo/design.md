@@ -44,12 +44,12 @@ Umbral ΔE<sub>OK</sub> < 0,12 entre principales = «se parecen». Al sugerir pa
 
 ### C5. Interfaz
 
-- Al cargar un escudo: se guardan escudo y colores en el mismo guardado; el aviso (región viva, como los demás avisos de la aplicación) dura 8 segundos con «Deshacer», que guarda los colores anteriores retenidos en memoria.
+- Al cargar un escudo: se guardan escudo y colores en el mismo guardado; los colores aparecen sin aviso ni «Deshacer». «Tomar colores del escudo» se muestra solo si los colores guardados difieren de los últimos que dejó el escudo (retenidos en memoria; al abrir un proyecto, los que sugiere su escudo).
 - La paleta va dentro del grupo «Colores», como fila de muestras con `role="radiogroup"` y el nombre del color en hex como etiqueta accesible; se aplica al color seleccionado del grupo (principal por defecto).
 - La paleta no se guarda en el proyecto: se recalcula del PNG del escudo al abrir «Equipos» (64 px, coste despreciable).
 
 ## Risks / Trade-offs
 
-- [Escudos con degradados o fotos dan paletas raras] → el peso por croma y la fusión de grupos lo suavizan; siempre se puede cambiar a mano, y está «Deshacer».
+- [Escudos con degradados o fotos dan paletas raras] → el peso por croma y la fusión de grupos lo suavizan; siempre se puede cambiar a mano.
 - [El fondo opaco no está en el borde (escudo recortado justo)] → entonces no se descuenta; lo peor es un blanco como principal, corregible con un toque en la paleta.
 - [Umbrales mal ajustados] → se fijan con un juego de prueba de 15 escudos reales de la liga (rojo/rojo, azul/azul marino, blanco y negro, verdes) incluidos en las pruebas como imágenes pequeñas.

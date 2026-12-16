@@ -7,7 +7,6 @@ import {
   colorsLookAlike,
   configuredPrimary,
   distinguishTeamColors,
-  suggestionNotice,
   suggestTeamColors,
 } from './team-color-suggestion';
 
@@ -142,15 +141,5 @@ describe('el otro equipo', () => {
     expect(configuredPrimary({ ...A, logo: { png: new Uint8Array(), width: 1, height: 1 } }, 'A')).toBe(
       A.colors.primary,
     );
-  });
-});
-
-describe('aviso', () => {
-  it.each([
-    [null, 'Colores tomados del escudo.'],
-    ['lighter', 'Colores tomados del escudo; se ha aclarado para diferenciarlo.'],
-    ['darker', 'Colores tomados del escudo; se ha oscurecido para diferenciarlo.'],
-  ] as const)('%s', (adjusted, text) => {
-    expect(suggestionNotice(adjusted)).toBe(text);
   });
 });

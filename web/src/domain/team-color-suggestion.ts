@@ -103,10 +103,3 @@ export function configuredPrimary(team: Team, id: TeamId): string | null {
   );
   return team.logo || !untouched ? team.colors.primary : null;
 }
-
-/** El aviso tras tomar los colores del escudo. */
-export function suggestionNotice(adjusted: Adjustment): string {
-  if (adjusted === 'lighter') return 'Colores tomados del escudo; se ha aclarado para diferenciarlo.';
-  if (adjusted === 'darker') return 'Colores tomados del escudo; se ha oscurecido para diferenciarlo.';
-  return 'Colores tomados del escudo.';
-}
