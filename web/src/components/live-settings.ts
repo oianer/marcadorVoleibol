@@ -1,6 +1,7 @@
 // Diálogos de la pantalla de anotar (D8): renombrar un equipo y los ajustes del partido.
 import {
   canChangeBestOf,
+  livePlayAllSetsProblem,
   DEFAULT_PAUSES,
   DEFAULT_TEAM_NAMES,
   matchPauses,
@@ -19,7 +20,7 @@ import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../doma
 import { choiceDialog } from './choice-dialog';
 import { colorButton } from './color-picker';
 import { element } from './element';
-import { listGroup, numberInput, readNumber, segmented } from './field';
+import { choice, listGroup, numberInput, readNumber, segmented } from './field';
 
 const SIDES: PerTeam<string> = { A: 'local', B: 'visitante' };
 
@@ -159,22 +160,46 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     ],
     String(match.rules.bestOf),
   );
+  // «Jugar todos los sets»: solo en 3 y 5 (T4). Se puede cambiar mientras el partido lo permita (T3).
+  const allSets = element('input', { type: 'checkbox', checked: match.rules.playAllSets === true });
+  const allSetsRow = choice(allSets, 'Jugar todos los sets');
+  const allSetsError = element('p', { className: 'error', role: 'alert' });
+
   // Un formato con el que el partido ya estaría decidido no se ofrece.
-  for (const input of bestOf.node.querySelectorAll('input')) {
-    input.disabled = !canChangeBestOf(match, parseBestOf(input.value));
-  }
+  const refreshFormats = () => {
+    for (const input of bestOf.node.querySelectorAll('input')) {
+      input.disabled = !canChangeBestOf(match, parseBestOf(input.value), allSets.checked);
+    }
+  };
+  refreshFormats();
 
   // Lo escrito en cada formato, para no perderlo al ir y volver.
   const drafts = new Map<BestOf, MatchRules>();
   let format = match.rules.bestOf;
-  const readRules = (): MatchRules =>
-    withPlayAllSets({ bestOf: format, sets: readSets() }, match.rules.playAllSets === true);
+  const readRules = (): MatchRules => withPlayAllSets({ bestOf: format, sets: readSets() }, allSets.checked);
+  const showAllSets = () => {
+    allSetsRow.hidden = isFriendly(format);
+    if (allSetsRow.hidden) {
+      allSets.checked = false;
+      allSetsError.textContent = '';
+    }
+  };
   showSets(match.rules);
+  showAllSets();
+  allSets.addEventListener('input', () => {
+    const problem = livePlayAllSetsProblem(match, format, allSets.checked);
+    if (problem) allSets.checked = !allSets.checked;
+    allSetsError.textContent = problem ?? '';
+    allSets.ariaInvalid = problem ? 'true' : null;
+    refreshFormats();
+  });
   bestOf.node.addEventListener('change', () => {
     const written = readRules();
     drafts.set(format, written);
     format = parseBestOf(bestOf.value);
+    showAllSets();
     showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
+    refreshFormats();
   });
 
   // «Pausas», plegado: lo habitual es no tocarlo (P4). El modelo guarda milisegundos.
@@ -278,6 +303,7 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
         { className: 'ios-group' },
         element('legend', { className: 'ios-group__title' }, 'Partido'),
         bestOf.node,
+        element('div', { className: 'ios-list live-settings__all' }, allSetsRow, allSetsError),
       ),
       setsFold,
       pauses,

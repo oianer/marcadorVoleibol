@@ -44,6 +44,7 @@ import { isDraw, matchEndTitle } from '../domain/match-end';
 import { matchShare } from '../domain/match-share';
 import type { PerTeam, TeamId } from '../domain/project';
 import { isFriendly } from '../domain/volleyball-rules';
+import { setWonText, winnerLine } from '../domain/winner-line';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
@@ -56,7 +57,6 @@ import { createTakeControl } from './live-take-control';
 import { followHash, HOME_HASH, liveHash, liveStatsHash } from './routes';
 
 const TEAMS = ['A', 'B'] as const;
-const other = (team: TeamId): TeamId => (team === 'A' ? 'B' : 'A');
 
 /**
  * Pantalla de anotar (L1). Con `editKey` (el enlace de edición), si este dispositivo no anota el
@@ -356,7 +356,7 @@ function mount(
     const set = phase === 'between_sets' ? null : state.set;
     const serving = servingTeam(keeper.match);
     const canServe = !lost && (phase === 'playing' || phase === 'between_sets');
-    setLabel.textContent = headline(view);
+    setLabel.replaceChildren(headline(view), ...winnerNote(view));
     // En el mismo orden que las tarjetas.
     setsScore.replaceChildren(setBoxes(teams(), state.setsWon, keeper.match.swapped ? ['B', 'A'] : ['A', 'B']));
     settings.disabled = lost;
@@ -403,7 +403,7 @@ function mount(
     const winner = state.setWinner ?? 'A';
     const score = state.set!.score;
     void choiceDialog(
-      `${teams()[winner].name} gana el set ${score[winner]}-${score[other(winner)]}.`,
+      setWonText(winner, score, state.setsWonBefore, keeper.match.rules, (team) => teams()[team].name),
       [{ value: 'yes', label: 'Sí', className: 'button--filled' }],
       { title: '¿Cerrar set?', cancelLabel: 'No', signal },
     ).then((answer) => {
@@ -536,6 +536,15 @@ function mount(
   };
 
   const actions = (...buttons: HTMLElement[]) => element('div', { className: 'live-actions' }, ...buttons);
+
+  /**
+   * «Ganador: … · queda 1 set» bajo el set en curso, con todos los sets y ya cerrado el que da el
+   * partido: deshacer ese cierre la quita (T4).
+   */
+  const winnerNote = ({ phase, state }: LiveView): HTMLElement[] => {
+    const text = phase === 'set_won' ? null : winnerLine(state.setsWon, keeper.match.rules, (team) => teams()[team].name);
+    return text ? [element('span', { className: 'live-winner' }, text)] : [];
+  };
 
   /** El set en curso; terminado el partido no se ve. */
   const headline = ({ phase, state }: LiveView): string => {

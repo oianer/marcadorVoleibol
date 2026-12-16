@@ -33,6 +33,17 @@
   padding: 0 var(--space-2);
 }
 
+.follow-set {
+  display: grid;
+}
+
+/* «Ganador: … · queda 1 set», bajo el set. */
+.follow-winner {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 400;
+}
+
 .follow-sets {
   display: flex;
   align-items: center;

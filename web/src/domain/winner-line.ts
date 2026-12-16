@@ -16,3 +16,20 @@ export function winnerLine(
   if (!winner || remaining === 0) return null;
   return `Ganador: ${teamName(winner)} · ${remaining === 1 ? 'queda 1 set' : `quedan ${remaining} sets`}`;
 }
+
+/**
+ * La pregunta al ganar un set: «Ibaiondo gana el set 25-20.»; con todos los sets, si ese set le da el
+ * partido: «Ibaiondo gana el set 25-20 y el partido.» (T4). `setsWonBefore`, los sets de antes de él.
+ */
+export function setWonText(
+  winner: TeamId,
+  score: Score,
+  setsWonBefore: Score,
+  format: MatchFormat,
+  teamName: (team: TeamId) => string,
+): string {
+  const other = winner === 'A' ? 'B' : 'A';
+  const sets = { ...setsWonBefore, [winner]: setsWonBefore[winner] + 1 };
+  const decides = format.playAllSets === true && matchWinner(setsWonBefore, format) === null && matchWinner(sets, format) === winner;
+  return `${teamName(winner)} gana el set ${score[winner]}-${score[other]}${decides ? ' y el partido' : ''}.`;
+}

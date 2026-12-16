@@ -191,6 +191,13 @@ main.live-main {
   text-align: center;
 }
 
+/* «Ganador: … · queda 1 set», bajo el set en curso. */
+.live-winner {
+  font-size: var(--font-note);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 .icon {
   flex: none;
   width: 1.15em;
@@ -843,6 +850,10 @@ main.live-main {
 }
 
 /* «Sets» y «Pausas»: plegados y cerrados al abrir los ajustes; el título hace de botón. */
+.live-settings .live-settings__all {
+  margin-top: var(--space-2);
+}
+
 .live-settings__fold > summary {
   display: flex;
   cursor: pointer;
