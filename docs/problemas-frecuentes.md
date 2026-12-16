@@ -164,7 +164,7 @@ Un amistoso exportado desde la web se abre en el programa de Windows solo si es 
 
 La biblioteca de patrocinadores se guarda en el navegador de ese dispositivo (en Windows, en el de la ventana del programa), aparte de los proyectos. Si se borran los datos del navegador o del sitio, o se usa otro navegador u otro ordenador, la biblioteca aparece vacía. Los proyectos no se ven afectados: guardan su propia copia de los patrocinadores que usan.
 
-Para recuperarla, **Importar patrocinadores** en **Patrocinadores** con un archivo `.patrocinadores.zip` que hayas exportado antes. Conviene exportarla de vez en cuando.
+Para recuperarla, **Importar patrocinadores** en **Patrocinadores** con un archivo `.patrocinadores.zip` que hayas exportado antes, o importa un proyecto que los use y elige **Añadir a la biblioteca**. Conviene exportarla de vez en cuando.
 
 ## No me deja añadir un patrocinador
 

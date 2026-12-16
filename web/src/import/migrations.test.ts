@@ -51,7 +51,7 @@ it('la versión 1 queda sin presentación', async () => {
   expect(result.project.teams.A.players).toEqual([]);
 });
 
-it('de la versión 3 a la 4 no cambia nada', () => {
+it('de la versión 3 a la última no cambia nada', () => {
   const raw = { project: { a: 1 }, scoreboard: { designs: [] } };
   expect(migrate(raw, 3)).toBe(raw);
 });

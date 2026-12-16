@@ -14,6 +14,7 @@ import {
   presentationProject,
   SAMPLE_OPTIONS,
   sampleProject,
+  sponsorsProject,
 } from './sample-project.testing';
 import { createZip } from './zip-writer';
 
@@ -26,6 +27,7 @@ it.each<[string, Project]>([
   ['presentation.zip', presentationProject()],
   ['friendly.zip', friendlyProject()],
   ['cover-over.zip', coverOverProject()],
+  ['sponsors.zip', sponsorsProject()],
 ])('%s', async (name, project) => {
   // Las pruebas se ejecutan desde `web/`.
   const path = `../fixtures/${name}`;

@@ -40,7 +40,7 @@ type SponsorPiece =
   | { kind: 'closing'; sponsorIds; title; durationMs };
 ```
 
-`Placement` reutiliza el anclaje y las distancias del marcador (`Anchor`, `offsetX`, `offsetY`), en unidades de diseño con el lado corto a 1080, para que se comporte igual en vertical. `Window` = todo el vídeo o `{fromMs, toMs}` de la grabación. Máximo 8 piezas.
+Cada pieza lleva además un `id`, para los avisos y la pantalla. `Placement` es la posición del marcador (`Anchor`, `offsetX`, `offsetY`, en porcentaje del vídeo) y los tamaños van en unidades de diseño, con el lado corto a 1080, para que se comporte igual en vertical. Como mucho, una pantalla final. `Window` = todo el vídeo o `{fromMs, toMs}` de la grabación. Máximo 8 piezas.
 
 ### S3. Una función pura: piezas → apariciones
 
@@ -52,11 +52,11 @@ La vista previa y el paquete usan la misma función; la vista previa dibuja el e
 
 Para no depender de la duración (regla de los temporales), cada pieza estática (fijo, carrusel, cortinilla, pausas) se convierte en **una sola entrada** `ffconcat` de PNG transparentes con duraciones, como el marcador: los mismos archivos se referencian muchas veces (un carrusel de 3 logos en dos horas usa 3 imágenes y una lista larga). Los huecos usan una imagen vacía de 2x2. Los fundidos (carrusel, cortinilla y pausas, medio segundo) se hacen con 4 imágenes intermedias por estado y transición, también reutilizadas. La pieza se coloca con `overlay` en su posición, como el marcador.
 
-La **barra de desplazamiento** es una tira PNG con los logos y lemas una vez, que se repite en bucle: entrada `-loop 1`, `overlay=x='W - mod((t - t0) * v, w_tira)'` sobre una franja de fondo, con `enable` según su horario. La velocidad `v` se define en anchos de vídeo por segundo (lenta 1/20, media 1/12, rápida 1/8), así tarda lo mismo en cualquier resolución. La vista previa anima con la misma fórmula.
+La **barra de desplazamiento** es una tira PNG con los logos y lemas una vez, que se repite en bucle: entrada `-loop 1` con la tira repetida hasta cubrir el ancho del vídeo más una, y `overlay=x='-mod((t - t0) * v * W, w_tira)'` (`w_tira`, el ancho de una sola) sobre una franja de fondo, con `enable` según su horario. Con una sola tira desde `W`, al dar la vuelta desaparecería de golpe. La velocidad `v` se define en anchos de vídeo por segundo (lenta 1/20, media 1/12, rápida 1/8), así tarda lo mismo en cualquier resolución. La vista previa anima con la misma fórmula.
 
 La **pantalla final** se dibuja como las de la presentación y se añade con `concat` después de la grabación, partiendo del último fotograma. El audio se copia como hasta ahora: el MP4 admite pista de audio más corta que la de vídeo, y los reproductores lo tratan como silencio. Si el audio ya se recodificaba (pantallas antes), se rellena con silencio al final.
 
-Orden de capas en la composición: grabación → piezas (en el orden de la lista) → marcador → portada encima.
+Orden de capas en la composición: grabación → barras de desplazamiento → demás piezas (en el orden de la lista) → marcador → portada encima.
 
 Alternativa descartada: una capa a pantalla completa por aparición (P4 de la portada). Con cortinillas y pausas a lo largo de dos horas serían cientos de entradas en el grafo de FFmpeg.
 

@@ -11,28 +11,51 @@ import {
   coverImageFile,
   LOGO_FILES,
   packageVersion,
+  sponsorImageFile,
   type CoverDesignFile,
   type ProjectFile,
   type ScoreboardFile,
   type TeamFile,
   type IntroFile,
   type LayerFile,
+  type SponsorFile,
+  type SponsorPieceFile,
   type TimelineFile,
   type TimelineState,
   type VersionFile,
 } from '../domain/package-format';
 import type {
   CoverDesign,
+  Milliseconds,
   PerTeam,
   Presentation,
   Project,
   ScoreboardDesign,
+  SponsorPiece,
   Team,
   TeamId,
+  TeamLogo,
 } from '../domain/project';
 import { drawScoreboard, scoreboardSlots, scoreboardState, type TextMeasurer } from '../domain/scoreboard-svg';
+import type { Sponsor } from '../domain/sponsor';
+import {
+  layeredPieces,
+  pieceSponsors,
+  SPONSOR_FADE_MS,
+  sponsorAppearances,
+  TICKER_SPEEDS,
+  type SponsorAppearance,
+} from '../domain/sponsor-pieces';
+import {
+  drawClosing,
+  drawSponsorPiece,
+  drawTickerStrip,
+  piecePosition,
+  sponsorLogoBox,
+  sponsorPieceSize,
+} from '../domain/sponsor-svg';
 import { scoreboardChanges, timelineProblems } from '../domain/timeline';
-import { withScoreboardLogos } from '../services/scoreboard-logos';
+import { withLogoIn, withScoreboardLogos } from '../services/scoreboard-logos';
 import { createZip, type ZipFile } from './zip-writer';
 
 export interface ExportOptions {
@@ -45,7 +68,18 @@ export interface ExportOptions {
     teams: PerTeam<Team>,
     design: ScoreboardDesign,
   ) => Promise<PerTeam<Team>>;
+  /** Prepara un logo de patrocinador para verse dentro de esa caja, en unidades de diseño. */
+  readonly reduceLogo?: (
+    logo: TeamLogo,
+    box: { readonly width: number; readonly height: number },
+  ) => Promise<TeamLogo>;
 }
+
+/**
+ * Hasta dónde se calculan las piezas de patrocinio si no se sabe lo que dura la grabación; lo que pase
+ * de su final no se ve.
+ */
+const UNKNOWN_VIDEO_MS: Milliseconds = 6 * 60 * 60 * 1000;
 
 /**
  * Exporta también los proyectos incompletos, marcados como no aptos para vídeo: antes de llamar,
@@ -57,7 +91,13 @@ export async function exportProject(project: Project, options: ExportOptions): P
 
 export async function packageFiles(
   project: Project,
-  { measure, now = new Date(), reduceLogos = withScoreboardLogos, version = APP_VERSION }: ExportOptions,
+  {
+    measure,
+    now = new Date(),
+    reduceLogos = withScoreboardLogos,
+    reduceLogo = withLogoIn,
+    version = APP_VERSION,
+  }: ExportOptions,
 ): Promise<ZipFile[]> {
   const design = activeDesign(project);
   const scoreboard: ScoreboardFile = { designs: project.designs };
@@ -80,6 +120,7 @@ export async function packageFiles(
     scale: 1,
   });
   const intro = drawIntro(project, introTeams, renderable, measure);
+  const sponsors = renderable ? await drawSponsors(project, reduceLogo, measure) : null;
   const timeline: TimelineFile = {
     renderable,
     problems,
@@ -91,6 +132,7 @@ export async function packageFiles(
     intro: intro.file,
     // Solo si hay: los paquetes sin portada encima no cambian.
     ...(intro.layers.length > 0 && { layers: intro.layers }),
+    ...sponsors?.timeline,
     sources: {
       'project.json': await sha256(projectFile.bytes),
       'design/scoreboard.json': await sha256(scoreboardFile.bytes),
@@ -103,10 +145,12 @@ export async function packageFiles(
     scoreboardFile,
     ...logoFiles(project.teams),
     ...coverImageFiles(project),
+    ...sponsorImageFiles(project),
     json('overlay/timeline.json', timeline),
     ...frames,
     ...intro.screens,
     ...intro.layerFrames,
+    ...(sponsors?.frames ?? []),
   ];
 }
 
@@ -137,7 +181,21 @@ export function toProjectFile(project: Project): ProjectFile {
     activeDesignId,
     presentation: toPresentationFile(project.presentation),
     ...(project.liveSource && { liveSource: project.liveSource }),
+    ...(project.sponsors && { sponsors: project.sponsors.map(toSponsorFile) }),
+    ...(project.sponsorPieces && { sponsorPieces: project.sponsorPieces }),
   };
+}
+
+function toSponsorFile({ logo, ...sponsor }: Sponsor): SponsorFile {
+  return {
+    ...sponsor,
+    logo: { file: sponsorImageFile(sponsor.id), width: logo.width, height: logo.height },
+  };
+}
+
+/** Los logos de los patrocinadores del proyecto (S5), también los que no usa ninguna pieza. */
+function sponsorImageFiles({ sponsors = [] }: Pick<Project, 'sponsors'>): ZipFile[] {
+  return sponsors.map(({ id, logo }) => ({ name: sponsorImageFile(id), bytes: logo.png }));
 }
 
 function toPresentationFile({ cover, lineup }: Presentation): ProjectFile['presentation'] {
@@ -242,6 +300,97 @@ function drawIntro(
       : [],
     layerFrames,
   };
+}
+
+/** Las piezas de patrocinio y la pantalla final (S5). Las que no llegan a verse no se incluyen. */
+async function drawSponsors(
+  project: Project,
+  reduceLogo: NonNullable<ExportOptions['reduceLogo']>,
+  measure: TextMeasurer,
+): Promise<{ timeline: Pick<TimelineFile, 'sponsors' | 'closing'>; frames: ZipFile[] }> {
+  const design = activeDesign(project);
+  const durationMs = project.match.videoDurationMs ?? UNKNOWN_VIDEO_MS;
+  const frames: ZipFile[] = [];
+  const addFrame = (svg: string): string => {
+    const name = `overlay/sponsors/${String(frames.length + 1).padStart(4, '0')}.svg`;
+    frames.push({ name, bytes: encode(svg) });
+    return name;
+  };
+  /** Los de una pieza, con los logos al tamaño en que se ven en ella. */
+  const sponsorsOf = (piece: SponsorPiece): Promise<Sponsor[]> => {
+    const own = pieceSponsors(project, piece);
+    const box = sponsorLogoBox(piece, own.length);
+    return Promise.all(own.map(async (one) => ({ ...one, logo: await reduceLogo(one.logo, box) })));
+  };
+
+  const pieces: SponsorPieceFile[] = [];
+  for (const { piece, appearances } of layeredPieces(sponsorAppearances(project, durationMs))) {
+    if (piece.kind === 'closing' || appearances.length === 0) continue;
+    const own = await sponsorsOf(piece);
+    if (piece.kind === 'ticker') {
+      const { svg, width, height } = drawTickerStrip(piece, own, design, measure);
+      pieces.push({
+        kind: 'ticker',
+        strip: addFrame(svg),
+        size: { width, height },
+        edge: piece.edge,
+        speed: TICKER_SPEEDS[piece.speed],
+        background: piece.background,
+        intervals: appearances.map(({ fromMs, toMs }) => ({
+          fromMs,
+          toMs: toMs < durationMs ? toMs : null,
+        })),
+      });
+      continue;
+    }
+    const names = new Map<string, string>();
+    const frameOf = ({ sponsorIds }: SponsorAppearance): string => {
+      const key = sponsorIds.join(' ');
+      let name = names.get(key);
+      if (name === undefined) {
+        const shown = own.filter(({ id }) => sponsorIds.includes(id));
+        names.set(key, (name = addFrame(drawSponsorPiece(piece, shown, own, design, measure).svg)));
+      }
+      return name;
+    };
+    pieces.push({
+      kind: 'frames',
+      size: sponsorPieceSize(piece, own),
+      position: piecePosition(piece),
+      // El logo fijo está o no está; lo demás va cambiando.
+      fadeMs: piece.kind === 'fixed' ? 0 : SPONSOR_FADE_MS,
+      states: sponsorStates(appearances, frameOf, durationMs),
+    });
+  }
+
+  const closing = project.sponsorPieces?.find((piece) => piece.kind === 'closing');
+  const thanked = closing ? await sponsorsOf(closing) : [];
+  return {
+    timeline: {
+      ...(pieces.length > 0 && { sponsors: { pieces } }),
+      ...(closing &&
+        thanked.length > 0 && {
+          closing: {
+            frame: addFrame(drawClosing(closing, thanked, design, measure).svg),
+            durationMs: closing.durationMs,
+          },
+        }),
+    },
+    frames,
+  };
+}
+
+/** Los tramos como cambios: entre dos que no se tocan, y tras el último si termina antes que la grabación, nada. */
+function sponsorStates(
+  appearances: readonly SponsorAppearance[],
+  frameOf: (appearance: SponsorAppearance) => string,
+  durationMs: Milliseconds,
+): TimelineState[] {
+  return appearances.flatMap((shown, index) => {
+    const state = { fromMs: shown.fromMs, frame: frameOf(shown) };
+    const nextMs = appearances[index + 1]?.fromMs ?? durationMs;
+    return shown.toMs < nextMs ? [state, { fromMs: shown.toMs, frame: null }] : [state];
+  });
 }
 
 function json(name: string, content: object): ZipFile {

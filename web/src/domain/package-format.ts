@@ -8,12 +8,14 @@ import type {
   Presentation,
   Project,
   ScoreboardDesign,
+  SponsorPosition,
   Team,
   Timestamp,
 } from './project';
+import type { Sponsor } from './sponsor';
 
 /** La que se sabe leer. Al exportar se usa `packageVersion`. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Desde qué versión existe cada cosa que puede usar un proyecto (P5). */
 const VERSION_OF = {
@@ -23,6 +25,8 @@ const VERSION_OF = {
   friendly: 4,
   /** Portada personalizada: `presentation.cover.design`. */
   coverDesign: 5,
+  /** Alguna pieza de patrocinio: `sponsorPieces` (S5 de `patrocinadores-en-el-video`). */
+  sponsorPieces: 6,
 } as const;
 
 /**
@@ -33,12 +37,14 @@ export function packageVersion({
   rules,
   events,
   presentation,
-}: Pick<Project, 'rules' | 'events' | 'presentation'>): number {
+  sponsorPieces = [],
+}: Pick<Project, 'rules' | 'events' | 'presentation' | 'sponsorPieces'>): number {
   const friendly = rules.bestOf === 'friendly' || events.some(({ type }) => type === 'match_end');
   return Math.max(
     VERSION_OF.base,
     friendly ? VERSION_OF.friendly : 0,
     presentation.cover.design ? VERSION_OF.coverDesign : 0,
+    sponsorPieces.length > 0 ? VERSION_OF.sponsorPieces : 0,
   );
 }
 
@@ -54,11 +60,21 @@ export function coverImageFile(id: string): CoverImagePath {
 
 export type CoverImagePath = `assets/cover/${string}.png`;
 
+/** Los logos de los patrocinadores del proyecto (S5). Su identificador cumple `isSponsorId`. */
+export function sponsorImageFile(id: string): SponsorImagePath {
+  return `assets/sponsors/${id}.png`;
+}
+
+export type SponsorImagePath = `assets/sponsors/${string}.png`;
+
 /** `project.json`: el proyecto, con escudos, imágenes y diseños en sus propios archivos. */
-export type ProjectFile = Omit<Project, 'teams' | 'designs' | 'presentation'> & {
+export type ProjectFile = Omit<Project, 'teams' | 'designs' | 'presentation' | 'sponsors'> & {
   readonly teams: PerTeam<TeamFile>;
   readonly presentation: PresentationFile;
+  readonly sponsors?: readonly SponsorFile[];
 };
+
+export type SponsorFile = Omit<Sponsor, 'logo'> & { readonly logo: ImageFile<SponsorImagePath> };
 
 /** Una imagen PNG del paquete y sus medidas. */
 export interface ImageFile<Path extends string = string> {
@@ -101,6 +117,13 @@ export interface TimelineFile {
   readonly intro: IntroFile;
   /** Imágenes a pantalla completa encima de la grabación, como la portada (P4). Falta si no hay. */
   readonly layers?: readonly LayerFile[];
+  /** Piezas de patrocinio encima de la grabación y debajo del marcador (S5). Falta si no hay. */
+  readonly sponsors?: {
+    /** De abajo arriba. */
+    readonly pieces: readonly SponsorPieceFile[];
+  };
+  /** Pantalla final, después de la grabación (S4). Falta si no hay. */
+  readonly closing?: ClosingFile;
   /** SHA-256 en hexadecimal de los archivos de los que deriva. */
   readonly sources: {
     readonly 'project.json': string;
@@ -131,6 +154,45 @@ export interface LayerFile {
   /** Sin incluirlo. */
   readonly toMs: Milliseconds;
   readonly fadeMs: Milliseconds;
+}
+
+export type SponsorPieceFile = SponsorFramesFile | SponsorTickerFile;
+
+/** Una pieza de imágenes quietas, que se coloca como el marcador a escala 1. */
+export interface SponsorFramesFile {
+  readonly kind: 'frames';
+  /** De todas sus imágenes, en unidades de diseño. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly position: SponsorPosition;
+  /** De entrada, de salida y entre una imagen y la siguiente; 0, sin fundido. */
+  readonly fadeMs: Milliseconds;
+  /** Como los del marcador; `frame: null`, no se ve. El último dura hasta el final de la grabación. */
+  readonly states: readonly TimelineState[];
+}
+
+/** La barra de desplazamiento: una tira que se repite, sobre una franja de todo el ancho. */
+export interface SponsorTickerFile {
+  readonly kind: 'ticker';
+  /** Ruta en el ZIP de la tira, una sola vez y sin fondo. */
+  readonly strip: string;
+  /** De la tira, en unidades de diseño; su alto es el de la franja. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly edge: 'top' | 'bottom';
+  /** En anchos del vídeo por segundo, hacia la izquierda. */
+  readonly speed: number;
+  readonly background: { readonly color: Color; readonly opacity: number };
+  /** Cuándo se ve. En cada uno empieza desde el principio. */
+  readonly intervals: readonly {
+    readonly fromMs: Milliseconds;
+    /** Sin incluirlo; `null`: hasta el final de la grabación. */
+    readonly toMs: Milliseconds | null;
+  }[];
+}
+
+export interface ClosingFile {
+  /** Ruta en el ZIP, de `INTRO_SIZE`. Alrededor, `intro.background`. */
+  readonly frame: string;
+  readonly durationMs: Milliseconds;
 }
 
 /** De todas las pantallas de la presentación, en unidades de diseño. */

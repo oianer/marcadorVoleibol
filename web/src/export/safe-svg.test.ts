@@ -7,7 +7,13 @@ import { templateElements } from '../domain/cover';
 import { drawCover, drawLineup } from '../domain/presentation-svg';
 import type { Finish, ScoreboardDesign, Team } from '../domain/project';
 import { drawScoreboard, type ScoreboardState } from '../domain/scoreboard-svg';
-import { customCoverProject, presentationProject } from './sample-project.testing';
+import { packageFiles } from './export-project';
+import {
+  customCoverProject,
+  presentationProject,
+  SAMPLE_OPTIONS,
+  sponsorsProject,
+} from './sample-project.testing';
 
 // Las pruebas se ejecutan desde `web/`.
 const SAFE_SVG = readFileSync('../renderer/src/volleyscore_renderer/safe_svg.py', 'utf8');
@@ -220,6 +226,15 @@ describe('dibujo admitido por el renderer', () => {
         }
       }
     });
+  });
+
+  it('todas las piezas de patrocinio, la tira de la barra y la pantalla final', async () => {
+    const files = await packageFiles(sponsorsProject(), SAMPLE_OPTIONS);
+    const drawn = files.filter(({ name }) => name.startsWith('overlay/sponsors/'));
+    expect(drawn).toHaveLength(8);
+    for (const { name, bytes } of drawn) {
+      expect(rejections(new TextDecoder().decode(bytes)), name).toEqual([]);
+    }
   });
 
   it('una imagen de más de 1920 no se admitiría', () => {

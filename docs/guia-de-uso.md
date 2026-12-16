@@ -97,6 +97,8 @@ Guarda una vez los patrocinadores de tu club o torneo y los tendrás a mano en t
 
 Para llevarlos a otro ordenador o al móvil, pulsa **Exportar** (se guarda un archivo `.patrocinadores.zip`) y, allí, **Importar patrocinadores**. Si ya tienes uno con el mismo nombre, elige **Sustituir** o **Conservar los dos**. Haz alguna vez una exportación: la biblioteca está en el navegador y se pierde si se borran sus datos.
 
+Al importar un proyecto de otro equipo que trae patrocinadores que no tienes, se ofrece **Añadir a la biblioteca**.
+
 ## 3. Anotar el partido en **Marcador**
 
 Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.

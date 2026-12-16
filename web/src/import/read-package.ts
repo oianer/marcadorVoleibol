@@ -4,9 +4,11 @@ import {
   type CoverDesignFile,
   type ImageFile,
   type PresentationFile,
+  type SponsorFile,
   type TeamFile,
 } from '../domain/package-format';
 import type { CoverDesign, Presentation, Project, Team, TeamLogo } from '../domain/project';
+import type { Sponsor } from '../domain/sponsor';
 import { COVER_IMAGE_MAX_SIDE, LOGO_MAX_SIDE, logoFileType } from '../domain/team-logo';
 import { migrate, type RawPackage } from './migrations';
 import { PackageError } from './package-error';
@@ -56,13 +58,14 @@ export async function buildProject(
   // Antes que nada: el resto de uno más nuevo puede ser irreconocible.
   const version = checkVersion(schemaVersion);
   const raw = migrate(await readSources(), version);
-  const { teams, presentation, ...project } = parseProjectFile(raw.project);
+  const { teams, presentation, sponsors, ...project } = parseProjectFile(raw.project);
   const { designs } = parseScoreboardFile(raw.scoreboard, project.activeDesignId);
   return {
     ...project,
     teams: { A: await readTeam(readFile, teams.A), B: await readTeam(readFile, teams.B) },
     presentation: await readPresentation(readFile, presentation),
     designs,
+    ...(sponsors && { sponsors: await readSponsorCopies(readFile, sponsors) }),
   };
 }
 
@@ -101,6 +104,15 @@ async function readRequired(zip: ZipReader, name: string): Promise<Uint8Array<Ar
 async function readTeam(readFile: ReadFile, team: TeamFile): Promise<Team> {
   const invalid = (file: string) => `El escudo ${file} del paquete no es válido.`;
   return { ...team, logo: team.logo && (await readPng(readFile, team.logo, LOGO_MAX_SIDE, invalid)) };
+}
+
+async function readSponsorCopies(readFile: ReadFile, sponsors: readonly SponsorFile[]): Promise<Sponsor[]> {
+  const invalid = (file: string) => `El logo ${file} del paquete no es válido.`;
+  const read: Sponsor[] = [];
+  for (const { logo, ...sponsor } of sponsors) {
+    read.push({ ...sponsor, logo: await readPng(readFile, logo, LOGO_MAX_SIDE, invalid) });
+  }
+  return read;
 }
 
 async function readPresentation(

@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   checkSponsorText,
   isSponsorId,
+  missingFromLibrary,
+  newerInLibrary,
   projectsUsing,
   sameSponsorName,
   sortSponsors,
   SPONSOR_SLOGAN_MAX,
+  updateFromLibrary,
 } from './sponsor';
-import { sampleSponsor } from './sponsor.testing';
+import { createProject } from './create-project';
+import { fakePng, sampleSponsor } from './sponsor.testing';
 
 describe('nombre y lema de un patrocinador', () => {
   it('recorta los espacios', () => {
@@ -53,10 +57,34 @@ describe('identificadores', () => {
 
 describe('proyectos que usan un patrocinador', () => {
   it('cuenta los que tienen una copia y no los que no tienen ninguna', () => {
-    const projects = [{ sponsors: [{ id: 'a' }, { id: 'b' }] }, { sponsors: [{ id: 'b' }] }, {}];
+    const [a, b] = [sampleSponsor('a'), sampleSponsor('b')];
+    const projects = [{ sponsors: [a, b] }, { sponsors: [b] }, {}];
     expect(projectsUsing('b', projects)).toBe(2);
     expect(projectsUsing('a', projects)).toBe(1);
     expect(projectsUsing('z', projects)).toBe(0);
+  });
+});
+
+describe('proyecto y biblioteca', () => {
+  const [a, b, c] = [sampleSponsor('a'), sampleSponsor('b'), sampleSponsor('c')];
+  const project = { ...createProject({ name: 'Final' }), sponsors: [a, b] };
+  const changed = { ...a, slogan: 'Otro', logo: fakePng(8, 8), updatedAt: '2026-12-16T10:00:00.000Z' };
+
+  it('faltan los que no están en ella', () => {
+    expect(missingFromLibrary(project, [b, c])).toEqual([a]);
+    expect(missingFromLibrary(createProject({ name: 'Sin' }), [a])).toEqual([]);
+  });
+
+  it('un logo nuevo en la biblioteca se ofrece, y el proyecto no cambia hasta actualizarlo', () => {
+    expect(newerInLibrary(project, [changed, b])).toEqual([changed]);
+    expect(project.sponsors).toEqual([a, b]);
+    expect(updateFromLibrary(project, [changed, b]).sponsors).toEqual([changed, b]);
+  });
+
+  it('sin nada más reciente, el proyecto es el mismo', () => {
+    expect(updateFromLibrary(project, [a, b, c])).toBe(project);
+    expect(updateFromLibrary(project, [{ ...changed, updatedAt: '2026-11-01T10:00:00.000Z' }])).toBe(project);
+    expect(updateFromLibrary(project, [])).toBe(project);
   });
 });
 

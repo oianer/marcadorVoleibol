@@ -1,5 +1,6 @@
 // Modelo de un proyecto. Documentado en docs/formato-proyecto.md.
 // Todo es inmutable: los cambios crean objetos nuevos, y de ello dependen deshacer y el guardado.
+import type { Sponsor } from './sponsor';
 
 export type TeamId = 'A' | 'B';
 
@@ -32,6 +33,10 @@ export interface Project {
   readonly presentation: Presentation;
   /** Partido anotado en directo del que se importó (L7); falta si no viene de la nube. */
   readonly liveSource?: LiveSource;
+  /** Copias de los de la biblioteca, en el orden en que se muestran (S1); falta si no se han elegido. */
+  readonly sponsors?: readonly Sponsor[];
+  /** Cómo se ven en el vídeo (S2), hasta `MAX_SPONSOR_PIECES`; falta si no hay ninguna. */
+  readonly sponsorPieces?: readonly SponsorPiece[];
 }
 
 /** De dónde se importó un proyecto, para preguntar si reemplazarlo al importar de nuevo. */
@@ -383,3 +388,95 @@ export interface ScoreboardDesign {
   /** 1 es el tamaño normal. */
   readonly scale: number;
 }
+
+// --- Piezas de patrocinio (S2). Sus límites, en `sponsor-pieces.ts` ---
+
+/** Junto a qué borde y a qué distancia: como el marcador, en porcentaje del vídeo. */
+export type SponsorPosition = ScoreboardDesign['position'];
+
+/** En tiempos de la grabación; `toMs`, sin incluirlo. */
+export type SponsorWindow =
+  | { readonly kind: 'all' }
+  | { readonly kind: 'range'; readonly fromMs: Milliseconds; readonly toMs: Milliseconds };
+
+export type TickerSpeed = 'slow' | 'medium' | 'fast';
+
+export type TickerSchedule =
+  | { readonly kind: 'always' }
+  /** La primera vez, al cumplirse `everyMs`. */
+  | { readonly kind: 'every'; readonly everyMs: Milliseconds; readonly durationMs: Milliseconds };
+
+interface SponsorPieceBase {
+  readonly id: string;
+  /** Cuáles muestra. El orden es el de los patrocinadores del proyecto, no el de esta lista. */
+  readonly sponsorIds: readonly string[];
+}
+
+/** Logo fijo: uno o varios juntos. */
+export interface FixedPiece extends SponsorPieceBase {
+  readonly kind: 'fixed';
+  readonly arrangement: 'row' | 'column';
+  readonly position: SponsorPosition;
+  /** Alto de cada logo, en unidades de diseño. */
+  readonly size: number;
+  /** De 0.1 a 1. */
+  readonly opacity: number;
+  readonly window: SponsorWindow;
+}
+
+/** Carrusel: de uno en uno, por turnos, en el mismo hueco. */
+export interface CarouselPiece extends SponsorPieceBase {
+  readonly kind: 'carousel';
+  readonly position: SponsorPosition;
+  /** Alto de los logos, en unidades de diseño. */
+  readonly size: number;
+  readonly everyMs: Milliseconds;
+  readonly window: SponsorWindow;
+}
+
+/** Barra de desplazamiento, de toda la anchura del vídeo. */
+export interface TickerPiece extends SponsorPieceBase {
+  readonly kind: 'ticker';
+  readonly edge: 'top' | 'bottom';
+  /** De la franja, en unidades de diseño. */
+  readonly height: number;
+  readonly speed: TickerSpeed;
+  readonly showSlogans: boolean;
+  /** La franja; `opacity`, de 0 a 1. */
+  readonly background: { readonly color: Color; readonly opacity: number };
+  readonly schedule: TickerSchedule;
+}
+
+/** Cortinilla: un rótulo cada cierto tiempo, por turnos. */
+export interface BumperPiece extends SponsorPieceBase {
+  readonly kind: 'bumper';
+  readonly position: SponsorPosition;
+  readonly durationMs: Milliseconds;
+  readonly everyMs: Milliseconds;
+}
+
+/** Pausas: un panel en los tiempos muertos y entre sets. */
+export interface BreaksPiece extends SponsorPieceBase {
+  readonly kind: 'breaks';
+  readonly timeouts: boolean;
+  readonly betweenSets: boolean;
+  /** Lo que dura en un tiempo muerto. */
+  readonly timeoutMs: Milliseconds;
+}
+
+/** Pantalla final, después de la grabación. Como mucho, una por proyecto. */
+export interface ClosingPiece extends SponsorPieceBase {
+  readonly kind: 'closing';
+  readonly title: string;
+  readonly durationMs: Milliseconds;
+}
+
+export type SponsorPiece =
+  | FixedPiece
+  | CarouselPiece
+  | TickerPiece
+  | BumperPiece
+  | BreaksPiece
+  | ClosingPiece;
+
+export type SponsorPieceKind = SponsorPiece['kind'];

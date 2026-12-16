@@ -1,9 +1,9 @@
 // Biblioteca de patrocinadores (S6): alta, edición y baja, y llevarla a otro equipo.
-import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { field } from '../components/field';
 import { createImportForm } from '../components/import-form';
+import { askRepeatedSponsor } from '../components/sponsor-dialogs';
 import { projectsUsing, SPONSOR_NAME_MAX, SPONSOR_SLOGAN_MAX, type Sponsor } from '../domain/sponsor';
 import { readSponsors } from '../import/read-sponsors';
 import { saveSponsorLibrary } from '../services/save-sponsors';
@@ -191,7 +191,7 @@ export function createSponsorsView(
     const read = await readSponsors(file);
     if (!read.ok) return read.error;
     const outcome = await sponsors.importSponsors(read.sponsors, (existing) =>
-      askRepeated(existing, signal),
+      askRepeatedSponsor(existing, signal),
     );
     if (signal.aborted) return;
     status.textContent = outcome.cancelled
@@ -226,17 +226,6 @@ async function countProjectsUsing(projects: ProjectStore, sponsorId: string): Pr
     console.error('No se han podido leer los proyectos', error);
     return 0;
   }
-}
-
-function askRepeated(existing: Sponsor, signal: AbortSignal) {
-  return choiceDialog(
-    `Ya tienes «${existing.name}» en la biblioteca. ¿Qué quieres hacer con el del archivo?`,
-    [
-      { value: 'replace', label: 'Sustituir', className: 'button--destructive' },
-      { value: 'both', label: 'Conservar los dos', className: 'button--filled' },
-    ],
-    { signal },
-  );
 }
 
 function importSummary(added: number, replaced: number): string {

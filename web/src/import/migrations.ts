@@ -12,7 +12,7 @@ export interface RawPackage {
 export type Migration = (raw: RawPackage) => RawPackage;
 
 /** La primera lleva de la versión 1 a la 2, y así sucesivamente. */
-const MIGRATIONS: readonly Migration[] = [toVersion2, toVersion3, toVersion4, toVersion5];
+const MIGRATIONS: readonly Migration[] = [toVersion2, toVersion3, toVersion4, toVersion5, toVersion6];
 
 export function migrate(
   raw: RawPackage,
@@ -102,6 +102,11 @@ function toVersion4(raw: RawPackage): RawPackage {
 
 /** La portada personalizada es opcional: sin ella, la «Clásica» de siempre (P1). */
 function toVersion5(raw: RawPackage): RawPackage {
+  return raw;
+}
+
+/** Los patrocinadores son opcionales: sin ellos, el vídeo de siempre (S5 de `patrocinadores-en-el-video`). */
+function toVersion6(raw: RawPackage): RawPackage {
   return raw;
 }
 

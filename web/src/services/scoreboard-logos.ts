@@ -19,6 +19,17 @@ export async function withScoreboardLogos(
   return { A, B };
 }
 
+/** Un logo al tamaño en que se ve dentro de `box`, en unidades de diseño, y no mayor que el original. */
+export function withLogoIn(
+  logo: TeamLogo,
+  box: { readonly width: number; readonly height: number },
+): Promise<TeamLogo> {
+  const factor = Math.min(box.width / logo.width, box.height / logo.height);
+  const side = Math.max(logo.width, logo.height) * factor * PIXELS_PER_UNIT;
+  return reduce(logo, Math.max(1, Math.ceil(side)));
+}
+
+/** El logo con `side` píxeles de lado largo como mucho. */
 async function reduce(logo: TeamLogo, side: number): Promise<TeamLogo> {
   const factor = side / Math.max(logo.width, logo.height);
   if (factor >= 1) return logo;

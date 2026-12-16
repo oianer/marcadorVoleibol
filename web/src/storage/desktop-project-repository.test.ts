@@ -10,6 +10,7 @@ import {
   incompleteProject,
   SAMPLE_OPTIONS,
   sampleProject,
+  sponsorsProject,
 } from '../export/sample-project.testing';
 import { importProject } from '../import/import-project';
 import { readPackage } from '../import/read-package';
@@ -71,6 +72,7 @@ describe('proyectos en disco', () => {
     ['incompleto', incompleteProject()],
     ['recién creado', createProject({ name: 'Peñón 🏐' })],
     ['con la portada personalizada', customCoverProject()],
+    ['con patrocinadores', sponsorsProject()],
   ])('ida y vuelta: %s', async (_, project) => {
     await repository.save(project);
     expect(await repository.get(project.id)).toEqual(project);

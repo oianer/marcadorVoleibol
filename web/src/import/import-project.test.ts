@@ -11,6 +11,7 @@ import {
   presentationProject,
   SAMPLE_OPTIONS,
   sampleProject,
+  sponsorsProject,
 } from '../export/sample-project.testing';
 import { createZip } from '../export/zip-writer';
 import { ProjectStore } from '../services/project-store';
@@ -228,6 +229,71 @@ describe('readPackage', () => {
       const result = await readPackage(file);
       expect(result.ok && result.project.presentation.cover).toEqual(sampleProject().presentation.cover);
       expect(result.ok && result.project.presentation.cover).not.toHaveProperty('design');
+    });
+  });
+
+  describe('patrocinadores', () => {
+    type Content = { sponsors: Record<string, unknown>[]; sponsorPieces: Record<string, unknown>[] };
+    async function packSponsors(
+      change: (content: Content) => void,
+      removed: readonly string[] = [],
+    ): Promise<Blob> {
+      const files = await packageFiles(sponsorsProject(), SAMPLE_OPTIONS);
+      return createZip(
+        files.flatMap((file) => {
+          if (removed.includes(file.name)) return [];
+          if (file.name !== 'project.json') return [file];
+          const content = JSON.parse(new TextDecoder().decode(file.bytes)) as Content;
+          change(content);
+          return [{ ...file, bytes: new TextEncoder().encode(JSON.stringify(content)) }];
+        }),
+      );
+    }
+    const piece = (content: Content, kind: string) =>
+      content.sponsorPieces.find((one) => one.kind === kind)!;
+
+    it('ida y vuelta, sin necesitar la biblioteca', async () => {
+      const project = sponsorsProject();
+      expect(await readPackage(await pack(project))).toEqual({ ok: true, project });
+    });
+
+    it('con patrocinadores y sin piezas', async () => {
+      const project = { ...sponsorsProject(), sponsorPieces: [] };
+      expect(await readPackage(await pack(project))).toEqual({ ok: true, project });
+    });
+
+    it('sin patrocinadores, el proyecto no tiene esos campos', async () => {
+      const result = await readPackage(await pack(sampleProject()));
+      expect(result.ok && result.project).not.toHaveProperty('sponsors');
+      expect(result.ok && result.project).not.toHaveProperty('sponsorPieces');
+    });
+
+    it.each<[string, (content: Content) => void, string]>([
+      ['un identificador que no vale como nombre de archivo', ({ sponsors }) => (sponsors[0]!.id = '../x'), 'sponsors'],
+      ['un logo que apunta a otro archivo', ({ sponsors }) => ((sponsors[0]!.logo as Record<string, unknown>).file = 'assets/team_a_logo.png'), 'logo'],
+      ['un logo con otras medidas', ({ sponsors }) => ((sponsors[0]!.logo as Record<string, unknown>).width = 5), 'assets/sponsors/goxua.png'],
+      ['un patrocinador sin nombre', ({ sponsors }) => (sponsors[0]!.name = ' '), 'name'],
+      ['un lema de 81 caracteres', ({ sponsors }) => (sponsors[0]!.slogan = 'a'.repeat(81)), 'slogan'],
+      ['un patrocinador repetido', ({ sponsors }) => sponsors.push(sponsors[0]!), 'sponsors'],
+      ['una pieza desconocida', (content) => (piece(content, 'fixed').kind = 'video'), 'kind'],
+      ['una pieza con un patrocinador que no está', (content) => (piece(content, 'fixed').sponsorIds = ['z']), 'no está en el proyecto'],
+      ['una opacidad del 5 %', (content) => (piece(content, 'fixed').opacity = 0.05), 'opacity'],
+      ['un carrusel cada 4 segundos', (content) => (piece(content, 'carousel').everyMs = 4000), 'everyMs'],
+      ['un intervalo al revés', (content) => (piece(content, 'carousel').window = { kind: 'range', fromMs: 9, toMs: 3 }), 'antes de empezar'],
+      ['una cortinilla de 31 segundos', (content) => (piece(content, 'bumper').durationMs = 31_000), 'durationMs'],
+      ['un panel de 9 segundos', (content) => (piece(content, 'breaks').timeoutMs = 9000), 'timeoutMs'],
+      ['una pantalla final de 2 segundos', (content) => (piece(content, 'closing').durationMs = 2000), 'durationMs'],
+      ['una barra más rápida de lo que hay', (content) => (piece(content, 'ticker').speed = 'turbo'), 'speed'],
+      ['nueve piezas', ({ sponsorPieces }) => {
+        for (const id of ['x', 'y', 'z']) sponsorPieces.push({ ...sponsorPieces[0]!, id });
+      }, '8 piezas'],
+    ])('rechaza %s', async (_, change, expected) => {
+      expect(await errorOf(await packSponsors(change))).toContain(expected);
+    });
+
+    it('rechaza el paquete si falta un logo', async () => {
+      const file = await packSponsors(() => {}, ['assets/sponsors/optica-mar.png']);
+      expect(await errorOf(file)).toContain('assets/sponsors/optica-mar.png');
     });
   });
 
