@@ -5,6 +5,7 @@ import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { coverOverProblem, presentationWarnings, shownScreens } from '../domain/presentation';
+import { closingMs } from '../domain/sponsor-pieces';
 import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
@@ -258,7 +259,8 @@ function createGenerator(
       if (!video || typed.kind !== 'valid') return;
       let result: SizeLimitCheck | null = null;
       try {
-        result = await desktop.estimateLimit(video, typed.bytes, mode.value, introMs());
+        const finalMs = closingMs(store.state.project ?? project);
+        result = await desktop.estimateLimit(video, typed.bytes, mode.value, introMs(), finalMs);
       } catch (cause) {
         console.error('No se ha podido calcular el peso estimado', cause);
       }

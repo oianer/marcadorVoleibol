@@ -351,8 +351,8 @@ it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async
   expect(prepare).toHaveBeenCalledWith('a', '', 'C:\\v.mp4', 'C:\\', 'fast', null, 2_000_000_000, 'slow', 1080);
 });
 
-it('estimar el peso máximo pasa el vídeo, el peso, el modo y la presentación', async () => {
+it('estimar el peso máximo pasa el vídeo, el peso, el modo, la presentación y la pantalla final', async () => {
   const estimate = vi.spyOn(api, 'estimate_limit');
-  await createDesktop(api).estimateLimit('C:\\v.mp4', 2_000_000_000, 'slow', 18_000);
-  expect(estimate).toHaveBeenCalledWith('C:\\v.mp4', 2_000_000_000, 'slow', 18_000);
+  await createDesktop(api).estimateLimit('C:\\v.mp4', 2_000_000_000, 'slow', 18_000, 8000);
+  expect(estimate).toHaveBeenCalledWith('C:\\v.mp4', 2_000_000_000, 'slow', 18_000, 8000);
 });

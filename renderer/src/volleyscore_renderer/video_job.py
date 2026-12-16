@@ -245,7 +245,11 @@ class VideoJobs:
             if short_side is not None and short_side not in smaller_short_sides(checks.video):
                 raise ValueError("Not a size that can be proposed for this video")
             estimate = estimate_limit(
-                checks.video, limit.max_bytes, checks.package.intro.duration_ms, short_side
+                checks.video,
+                limit.max_bytes,
+                checks.package.intro.duration_ms,
+                short_side,
+                checks.package.closing_ms,
             )
             if not estimate.fits:
                 errors.append(too_small(estimate))
@@ -672,17 +676,18 @@ def check_video(path: Path) -> dict:
     }
 
 
-def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0) -> dict:
+def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0, closing_ms: int = 0) -> dict:
     """What will happen with a size limit, to be shown while it is typed (D7): `errors` if the video cannot
     be read; `limit` otherwise."""
     _size_limit(max_bytes, mode)
-    if isinstance(intro_ms, bool) or not isinstance(intro_ms, int) or intro_ms < 0:
-        raise ValueError("Invalid intro duration")
+    for screens_ms in (intro_ms, closing_ms):
+        if isinstance(screens_ms, bool) or not isinstance(screens_ms, int) or screens_ms < 0:
+            raise ValueError("Invalid duration of the screens")
     try:
         video = _probe_cached(path)
     except RendererError as error:
         return {"errors": [str(error)], "limit": None}
-    estimate = estimate_limit(video, max_bytes, intro_ms)
+    estimate = estimate_limit(video, max_bytes, intro_ms, closing_ms=closing_ms)
     errors = [] if estimate.fits else [too_small(estimate)]
     return {"errors": errors, "limit": _limit_details(estimate)}
 

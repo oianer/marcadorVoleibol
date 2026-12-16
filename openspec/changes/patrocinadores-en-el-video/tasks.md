@@ -21,11 +21,11 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 
 ## 3. [OPUS] Piezas en el renderer
 
-- [ ] 3.1 Leer `sponsors` y `closing` del paquete en `project_package.py`. Pruebas con paquetes válidos y manipulados
-- [ ] 3.2 Una entrada `ffconcat` por pieza estática con fundidos de imágenes reutilizadas, colocada como el marcador (S4); el número de imágenes no depende de la duración. Pruebas en `test_overlay.py`
-- [ ] 3.3 Barra de desplazamiento con `loop` y `overlay` de `x` en función del tiempo, velocidad en anchos de vídeo por segundo, `enable` por horario. Prueba de posición a 720p y 2160p
-- [ ] 3.4 Pantalla final con `concat` tras la grabación; audio copiado si es compatible y rellenado con silencio si ya se recodificaba; duración contada en el peso máximo. Pruebas en `test_end_to_end.py` de duración, fotogramas y sincronía
-- [ ] 3.5 Orden de capas (piezas, marcador, portada) y desplazamiento con pantallas antes. Prueba de extremo a extremo con todas las piezas en un vídeo corto a 25, 29,97 y frecuencia variable
+- [x] 3.1 Leer `sponsors` y `closing` del paquete en `project_package.py`. Pruebas con paquetes válidos y manipulados
+- [x] 3.2 Una entrada `ffconcat` por pieza estática con fundidos de imágenes reutilizadas, colocada como el marcador (S4); el número de imágenes no depende de la duración. Pruebas en `test_overlay.py`
+- [x] 3.3 Barra de desplazamiento con `loop` y `overlay` de `x` en función del tiempo, velocidad en anchos de vídeo por segundo, `enable` por horario. Prueba de posición a 720p y 2160p
+- [x] 3.4 Pantalla final con `concat` tras la grabación; audio copiado si es compatible y rellenado con silencio si ya se recodificaba; duración contada en el peso máximo. Pruebas en `test_end_to_end.py` de duración, fotogramas y sincronía
+- [x] 3.5 Orden de capas (piezas, marcador, portada) y desplazamiento con pantallas antes. Prueba de extremo a extremo con todas las piezas en un vídeo corto a 25, 29,97 y frecuencia variable
 - [ ] 3.6 `pytest`, `ruff` y CI de `renderer/`
 
 ## 4. [SONNET] Pantalla «Patrocinadores» del proyecto y portada

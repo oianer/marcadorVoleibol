@@ -18,8 +18,9 @@ from .safe_svg import check_svg
 
 # Version 4 only adds friendly matches, which the renderer does not need to understand: it reads
 # the timeline. Version 5 adds the custom cover: hidden states, transparent screens and layers (P4 of
-# `portada-personalizable`); its pictures are embedded in the SVG. The web exports the lowest that fits.
-SCHEMA_VERSION = 5
+# `portada-personalizable`); its pictures are embedded in the SVG. Version 6 adds the sponsor pieces and the
+# closing screen (S5 of `patrocinadores-en-el-video`). The web exports the lowest that fits.
+SCHEMA_VERSION = 6
 MIN_SCHEMA_VERSION = 3
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024
@@ -29,11 +30,17 @@ _TIMELINE = "overlay/timeline.json"
 _FRAME_NAME = re.compile(r"overlay/frames/[0-9]{4,6}\.svg")
 _SCREEN_NAME = re.compile(r"overlay/intro/[0-9]{4}\.svg")
 _LAYER_NAME = re.compile(r"overlay/layers/[0-9]{4}\.svg")
+_SPONSOR_NAME = re.compile(r"overlay/sponsors/[0-9]{4}\.svg")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # Of each intro screen, as the interface allows.
 _MAX_SCREEN_MS = 30_000
 _ANCHORS = {f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")}
 _MAX_SIDE = 20_000
+# Of a sponsor piece: it may have many logos in a row, with their slogans.
+_MAX_PIECE_SIDE = 100_000
+_MAX_TICKER_HEIGHT = 1080
+_MAX_PIECES = 8
+_MAX_FADE_MS = 5000
 _TRY_AGAIN = "Vuelve a intentarlo."
 
 
@@ -79,6 +86,61 @@ class Intro:
         return sum(screen.duration_ms for screen in self.screens)
 
 
+@dataclass(frozen=True)
+class SponsorFrames:
+    """A sponsor piece made of still images, placed as the scoreboard."""
+
+    # Of every frame, in design units.
+    width: int
+    height: int
+    anchor: str
+    offset_x: float
+    offset_y: float
+    # On appearing, on disappearing and between two frames; 0 for none.
+    fade_ms: int
+    # In strict time order, in times of the recording. With `None` it is not shown.
+    states: tuple[OverlayState, ...]
+    # SVG of each frame, already checked to be safe.
+    frames: Mapping[str, str]
+
+    @property
+    def scale(self) -> float:
+        return 1
+
+
+@dataclass(frozen=True)
+class SponsorTicker:
+    """The ticker: a strip that repeats itself and moves to the left over a band as wide as the video."""
+
+    # SVG of a single strip, without the band, already checked to be safe.
+    strip: str
+    # Of the strip, in design units; the band is as high.
+    width: int
+    height: int
+    # `top` or `bottom`.
+    edge: str
+    # In widths of the video per second.
+    speed: float
+    # Of the band; the color, as `#rrggbb`.
+    color: str
+    opacity: float
+    # In time order and without overlapping; the end, not included. `None`: until the end of the recording.
+    # The strip starts again in each one.
+    intervals: tuple[tuple[int, int | None], ...]
+
+
+SponsorPiece = SponsorFrames | SponsorTicker
+
+
+@dataclass(frozen=True)
+class Closing:
+    """The screen after the recording, over the background of the intro."""
+
+    # SVG of SCREEN_WIDTH x SCREEN_HEIGHT, already checked to be safe.
+    frame: str
+    duration_ms: int
+
+
 # Of every intro screen, in design units.
 SCREEN_WIDTH, SCREEN_HEIGHT = 1920, 1080
 
@@ -102,6 +164,13 @@ class ProjectPackage:
     frames: Mapping[str, str]
     intro: Intro = Intro()
     layers: tuple[Layer, ...] = ()
+    # From the lowest to the highest, all of them under the scoreboard.
+    sponsors: tuple[SponsorPiece, ...] = ()
+    closing: Closing | None = None
+
+    @property
+    def closing_ms(self) -> int:
+        return self.closing.duration_ms if self.closing else 0
 
 
 def read_package(path: Path, max_bytes: int = MAX_PACKAGE_BYTES) -> ProjectPackage:
@@ -203,10 +272,7 @@ def _read(entries: _Entries) -> ProjectPackage:
     size = timeline.child("size")
     width = size.integer("width", 1, _MAX_SIDE)
     height = size.integer("height", 1, _MAX_SIDE)
-    position = timeline.child("position")
-    anchor = position.text("anchor")
-    if anchor not in _ANCHORS:
-        raise _invalid(_TIMELINE)
+    anchor, offset_x, offset_y = _read_position(timeline)
 
     states = _read_states(timeline)
     end_ms = None if timeline.value("endMs") is None else timeline.integer("endMs", 0)
@@ -218,15 +284,25 @@ def _read(entries: _Entries) -> ProjectPackage:
         width=width,
         height=height,
         anchor=anchor,
-        offset_x=position.number("offsetX", 0, 100),
-        offset_y=position.number("offsetY", 0, 100),
+        offset_x=offset_x,
+        offset_y=offset_y,
         scale=timeline.number("scale", 0.01, 100),
         states=states,
         end_ms=end_ms,
         frames=_read_frames(entries, states, width, height),
         intro=_read_intro(entries, timeline.child("intro")),
         layers=_read_layers(entries, timeline.objects("layers") if timeline.has("layers") else []),
+        sponsors=_read_sponsors(entries, timeline.child("sponsors")) if timeline.has("sponsors") else (),
+        closing=_read_closing(entries, timeline.child("closing")) if timeline.has("closing") else None,
     )
+
+
+def _read_position(item: "_Object") -> tuple[str, float, float]:
+    position = item.child("position")
+    anchor = position.text("anchor")
+    if anchor not in _ANCHORS:
+        raise _invalid(_TIMELINE)
+    return anchor, position.number("offsetX", 0, 100), position.number("offsetY", 0, 100)
 
 
 def _check_version(content: object) -> None:
@@ -242,13 +318,13 @@ def _check_version(content: object) -> None:
         raise RendererError(f"El paquete es de una versión antigua que ya no se admite. {_TRY_AGAIN}")
 
 
-def _read_states(timeline: "_Object") -> tuple[OverlayState, ...]:
+def _read_states(timeline: "_Object", names: re.Pattern[str] = _FRAME_NAME) -> tuple[OverlayState, ...]:
     states: list[OverlayState] = []
     for item in timeline.objects("states"):
         frame = None if item.value("frame") is None else item.text("frame")
         state = OverlayState(item.integer("fromMs", 0), frame)
         in_order = not states or states[-1].from_ms < state.from_ms
-        if not in_order or (frame is not None and not _FRAME_NAME.fullmatch(frame)):
+        if not in_order or (frame is not None and not names.fullmatch(frame)):
             raise _invalid(_TIMELINE)
         states.append(state)
     if not states:
@@ -261,12 +337,17 @@ def _read_frames(
 ) -> dict[str, str]:
     frames = {}
     for name in dict.fromkeys(state.frame for state in states if state.frame is not None):
-        frames[name] = entries.text(name)
-        try:
-            check_svg(frames[name], width, height)
-        except RendererError as error:
-            raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
+        frames[name] = _read_svg(entries, name, width, height)
     return frames
+
+
+def _read_svg(entries: _Entries, name: str, width: int, height: int) -> str:
+    content = entries.text(name)
+    try:
+        check_svg(content, width, height)
+    except RendererError as error:
+        raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
+    return content
 
 
 def _read_intro(entries: _Entries, intro: "_Object") -> Intro:
@@ -313,12 +394,76 @@ def _read_layers(entries: _Entries, items: list["_Object"]) -> tuple[Layer, ...]
 
 
 def _read_screen(entries: _Entries, name: str) -> str:
-    svg = entries.text(name)
-    try:
-        check_svg(svg, SCREEN_WIDTH, SCREEN_HEIGHT)
-    except RendererError as error:
-        raise RendererError(f"La imagen {name} del proyecto {error}. {_TRY_AGAIN}") from error
-    return svg
+    return _read_svg(entries, name, SCREEN_WIDTH, SCREEN_HEIGHT)
+
+
+def _read_sponsors(entries: _Entries, sponsors: "_Object") -> tuple[SponsorPiece, ...]:
+    items = sponsors.objects("pieces")
+    if not 1 <= len(items) <= _MAX_PIECES:
+        raise _invalid(_TIMELINE)
+    return tuple(_read_piece(entries, item) for item in items)
+
+
+def _read_piece(entries: _Entries, item: "_Object") -> SponsorPiece:
+    kind = item.text("kind")
+    if kind == "frames":
+        return _read_sponsor_frames(entries, item)
+    if kind == "ticker":
+        return _read_ticker(entries, item)
+    raise _invalid(_TIMELINE)
+
+
+def _read_sponsor_frames(entries: _Entries, item: "_Object") -> SponsorFrames:
+    size = item.child("size")
+    width = size.integer("width", 1, _MAX_PIECE_SIDE)
+    height = size.integer("height", 1, _MAX_PIECE_SIDE)
+    anchor, offset_x, offset_y = _read_position(item)
+    fade_ms = item.integer("fadeMs", 0, _MAX_FADE_MS)
+    states = _read_states(item, _SPONSOR_NAME)
+    frames = _read_frames(entries, states, width, height)
+    return SponsorFrames(width, height, anchor, offset_x, offset_y, fade_ms, states, frames)
+
+
+def _read_ticker(entries: _Entries, item: "_Object") -> SponsorTicker:
+    size, background = item.child("size"), item.child("background")
+    strip, edge, color = item.text("strip"), item.text("edge"), background.text("color")
+    if not _SPONSOR_NAME.fullmatch(strip) or edge not in ("top", "bottom") or not _COLOR.fullmatch(color):
+        raise _invalid(_TIMELINE)
+    width = size.integer("width", 1, _MAX_PIECE_SIDE)
+    height = size.integer("height", 1, _MAX_TICKER_HEIGHT)
+    return SponsorTicker(
+        strip=_read_svg(entries, strip, width, height),
+        width=width,
+        height=height,
+        edge=edge,
+        speed=item.number("speed", 0.001, 10),
+        color=color,
+        opacity=background.number("opacity", 0, 1),
+        intervals=_read_intervals(item),
+    )
+
+
+def _read_intervals(ticker: "_Object") -> tuple[tuple[int, int | None], ...]:
+    intervals: list[tuple[int, int | None]] = []
+    # From when the next one can be; `None`, never: the last one has no end.
+    free: int | None = 0
+    for item in ticker.objects("intervals"):
+        if free is None:
+            raise _invalid(_TIMELINE)
+        from_ms = item.integer("fromMs", free)
+        free = None if item.value("toMs") is None else item.integer("toMs", from_ms + 1)
+        intervals.append((from_ms, free))
+    if not intervals:
+        raise _invalid(_TIMELINE)
+    return tuple(intervals)
+
+
+def _read_closing(entries: _Entries, closing: "_Object") -> Closing:
+    frame = closing.text("frame")
+    duration_ms = closing.integer("durationMs", 1, _MAX_SCREEN_MS)
+    if not _SPONSOR_NAME.fullmatch(frame):
+        raise _invalid(_TIMELINE)
+    return Closing(_read_screen(entries, frame), duration_ms)
 
 
 class _Object:

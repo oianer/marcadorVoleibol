@@ -91,9 +91,9 @@ class Bridge:
     def check_video(self, path):
         return check_video(_path(path))
 
-    def estimate_limit(self, video, max_bytes, mode, intro_ms=0):
+    def estimate_limit(self, video, max_bytes, mode, intro_ms=0, closing_ms=0):
         """How much a size limit will show, how much it will weigh and what smaller size is proposed."""
-        return check_limit(_path(video), max_bytes, mode, intro_ms)
+        return check_limit(_path(video), max_bytes, mode, intro_ms, closing_ms)
 
     def prepare_video(
         self, project_id, content, video, folder, quality, name, max_bytes=None, mode="fast", short_side=None

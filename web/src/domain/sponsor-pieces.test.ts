@@ -4,6 +4,7 @@ import { createProject } from './create-project';
 import type { MatchEvent, Project, SponsorPiece, SponsorPieceKind, TeamId } from './project';
 import {
   appearanceAt,
+  closingMs,
   createSponsorPiece,
   layeredPieces,
   MAX_SPONSOR_PIECES,
@@ -301,5 +302,15 @@ describe('piezas de un proyecto', () => {
     ],
   ])('no valen: %s', (_, pieces, expected) => {
     expect(sponsorPiecesProblem(pieces, SPONSORS)).toContain(expected);
+  });
+});
+
+describe('lo que alarga el vídeo', () => {
+  it('la pantalla final, si tiene a quién mostrar', () => {
+    const fixed = createSponsorPiece('fixed', ['a']);
+    expect(closingMs(projectWith([fixed, createSponsorPiece('closing', ['a'])]))).toBe(8000);
+    expect(closingMs(projectWith([fixed]))).toBe(0);
+    expect(closingMs(projectWith([createSponsorPiece('closing', [])]))).toBe(0);
+    expect(closingMs(createProject({ name: 'Final' }))).toBe(0);
   });
 });
