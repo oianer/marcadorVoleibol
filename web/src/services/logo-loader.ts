@@ -1,5 +1,6 @@
 // Carga segura de escudos (D9): el archivo se decodifica en un `<img>`, donde un SVG no ejecuta
 // código ni carga recursos externos, y solo se guarda el PNG redibujado.
+import { PALETTE_SAMPLE_SIDE, type Pixels } from '../domain/logo-palette';
 import type { CoverImage, TeamLogo } from '../domain/project';
 import {
   COVER_IMAGE_MAX_SIDE,
@@ -10,15 +11,22 @@ import {
 } from '../domain/team-logo';
 
 export type LogoResult =
-  | { readonly ok: true; readonly logo: TeamLogo }
+  /** `pixels`: la imagen reducida para sacar su paleta (`colores-desde-el-escudo`). */
+  | { readonly ok: true; readonly logo: TeamLogo; readonly pixels: Pixels }
   | { readonly ok: false; readonly error: string };
 
 export type CoverImageResult =
   | { readonly ok: true; readonly image: CoverImage }
   | { readonly ok: false; readonly error: string };
 
+export interface Rasterized {
+  readonly logo: TeamLogo;
+  /** La misma imagen reducida a `PALETTE_SAMPLE_SIDE` de lado largo. */
+  readonly pixels: Pixels;
+}
+
 /** Convierte una imagen en un PNG de `maxSide` como mucho; falla si no se puede decodificar. */
-export type Rasterize = (image: Blob, maxSide: number) => Promise<TeamLogo>;
+export type Rasterize = (image: Blob, maxSide: number) => Promise<Rasterized>;
 
 export async function loadLogo(
   file: Blob,
@@ -33,7 +41,7 @@ export async function loadLogo(
     const type = logoFileType(bytes);
     if (!type) return rejected('El archivo no es una imagen PNG, JPEG, WebP o SVG.');
     // El tipo es el del contenido, no el que sugiera el nombre.
-    return { ok: true, logo: await rasterize(new Blob([bytes], { type }), maxSide) };
+    return { ok: true, ...(await rasterize(new Blob([bytes], { type }), maxSide)) };
   } catch (error) {
     console.error('No se ha podido leer el escudo', error);
     return rejected('No se ha podido leer la imagen; puede que esté dañada.');
@@ -49,7 +57,29 @@ export async function loadCoverImage(
   return result.ok ? { ok: true, image: result.logo } : result;
 }
 
-async function rasterizeInBrowser(image: Blob, maxSide: number): Promise<TeamLogo> {
+/** Los píxeles reducidos de un escudo ya guardado, para su paleta. */
+export async function logoPixels(logo: TeamLogo): Promise<Pixels> {
+  const source = await decodeImage(new Blob([logo.png], { type: 'image/png' }));
+  return reducedPixels(source, logo.width, logo.height);
+}
+
+/**
+ * Dibuja la imagen a `PALETTE_SAMPLE_SIDE` de lado largo, sin suavizar: el suavizado mezcla los
+ * colores de los bordes y la paleta ofrecería tonos que el escudo no tiene.
+ */
+function reducedPixels(source: CanvasImageSource, width: number, height: number): Pixels {
+  const scale = Math.min(1, PALETTE_SAMPLE_SIDE / Math.max(width, height, 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('El navegador no permite dibujar la imagen.');
+  context.imageSmoothingEnabled = false;
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+async function rasterizeInBrowser(image: Blob, maxSide: number): Promise<Rasterized> {
   const source = await decodeImage(image);
   const { width, height } = logoSize(
     source.naturalWidth,
@@ -66,7 +96,10 @@ async function rasterizeInBrowser(image: Blob, maxSide: number): Promise<TeamLog
 
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!png) throw new Error('El navegador no ha podido generar el PNG.');
-  return { png: new Uint8Array(await png.arrayBuffer()), width, height };
+  return {
+    logo: { png: new Uint8Array(await png.arrayBuffer()), width, height },
+    pixels: reducedPixels(canvas, width, height),
+  };
 }
 
 /** Con una URL `data:` y no `blob:`, para que ningún SVG deje el lienzo sin poder leerse. */
