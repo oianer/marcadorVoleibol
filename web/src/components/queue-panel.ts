@@ -13,7 +13,8 @@ import { describeProgress } from '../services/video-progress';
 import type { VideoQueueWatcher } from '../services/video-queue';
 import { choiceDialog } from './choice-dialog';
 import { element } from './element';
-import { arrowDownIcon, arrowUpIcon, folderIcon, playIcon, trashIcon } from './icons';
+import { arrowDownIcon, arrowUpIcon, folderIcon, gripIcon, playIcon, trashIcon } from './icons';
+import { bindGrip, QueueDrag, type DragFeedback, type DragHost, type DragRow } from './queue-drag';
 
 /** El que está abierto: no se abren dos a la vez. */
 let opened: HTMLDialogElement | null = null;
@@ -32,11 +33,12 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
   const live = element('p', { className: 'visually-hidden', role: 'status' });
   const error = element('p', { className: 'error', role: 'alert' });
   const body = element('div', { className: 'queue-panel__body' });
+  const scroll = element('div', { className: 'queue-panel__scroll' }, live, error, body);
   const dialog = element(
     'dialog',
     { className: 'queue-panel' },
     element('header', { className: 'queue-panel__header' }, title, close),
-    element('div', { className: 'queue-panel__scroll' }, live, error, body),
+    scroll,
   );
   dialog.setAttribute('aria-labelledby', title.id);
 
@@ -45,6 +47,8 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
   let shownKey = '';
   let current: VideoQueue = queue.queue;
   let busy = false;
+  /** La última cola recibida mientras se arrastra: el panel no se dibuja de nuevo hasta soltar. */
+  let pending: VideoQueue | null = null;
 
   const announce = (text: string) => {
     live.textContent = text;
@@ -77,17 +81,81 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
     return node;
   };
 
+  /** Cambia el orden con lo que pida `request` y anuncia el nuevo puesto, o que ya no se puede mover. */
+  const reorder = (job: VideoJob, request: () => Promise<boolean>) =>
+    act('No se ha podido cambiar el orden.', async () => {
+      if (!(await request())) return `«${job.name}» ya no se puede mover.`;
+      await queue.refresh();
+      const place = waitingPlace(queue.queue, job.id);
+      return place === null ? undefined : `«${job.name}» pasa al puesto ${place}.`;
+    });
+
+  /** La copia que sigue al puntero y la línea de destino, dentro de la zona que se desplaza. */
+  let layer: { source: HTMLElement; clone: HTMLElement; line: HTMLElement; height: number } | null = null;
+
+  const waitingRows = () => [...body.querySelectorAll<HTMLElement>('[data-waiting]')];
+
+  const dragHost: DragHost = {
+    rows: () =>
+      waitingRows().map((row): DragRow => {
+        const { top, bottom } = row.getBoundingClientRect();
+        return { id: row.dataset['job'] ?? '', top, bottom };
+      }),
+    view: () => scroll.getBoundingClientRect(),
+    area: () => dialog.getBoundingClientRect(),
+    scrollBy: (dy) => {
+      scroll.scrollTop += dy;
+    },
+    show: ({ id, y, line }: DragFeedback) => {
+      const area = scroll.getBoundingClientRect();
+      if (!layer) {
+        const source = waitingRows().find((row) => row.dataset['job'] === id);
+        if (!source) return;
+        const rect = source.getBoundingClientRect();
+        const left = `${rect.left - area.left + scroll.scrollLeft}px`;
+        const clone = source.cloneNode(true) as HTMLElement;
+        for (const name of ['data-job', 'data-waiting', 'tabindex']) clone.removeAttribute(name);
+        for (const node of clone.querySelectorAll('[data-key]')) node.removeAttribute('data-key');
+        clone.classList.add('queue-job--floating');
+        clone.setAttribute('aria-hidden', 'true');
+        clone.inert = true;
+        Object.assign(clone.style, { left, width: `${rect.width}px` });
+        const mark = element('div', { className: 'queue-drop-line' });
+        Object.assign(mark.style, { left, width: `${rect.width}px` });
+        source.classList.add('queue-job--dragging');
+        scroll.append(clone, mark);
+        layer = { source, clone, line: mark, height: clone.offsetHeight };
+      }
+      const inContent = (screenY: number) => screenY - area.top + scroll.scrollTop;
+      // Un poco por encima del puntero (o del dedo), para que no tape la línea de destino.
+      layer.clone.style.top = `${inContent(y) - layer.height - 8}px`;
+      layer.line.style.top = `${inContent(line)}px`;
+    },
+    clear: () => {
+      if (layer) {
+        layer.source.classList.remove('queue-job--dragging');
+        layer.clone.remove();
+        layer.line.remove();
+        layer = null;
+      }
+      // Lo que llegó durante el arrastre se dibuja ahora.
+      const next = pending;
+      pending = null;
+      if (next) receive(next);
+    },
+    requestFrame: (callback) => requestAnimationFrame(callback),
+    cancelFrame: (handle) => cancelAnimationFrame(handle),
+  };
+
+  const drag = new QueueDrag(dragHost, (id, place) => {
+    const job = current.jobs.find((candidate) => candidate.id === id);
+    if (job) void reorder(job, () => desktop.moveVideoTo(id, place));
+  });
+
   const moveButton = (job: VideoJob, offset: -1 | 1) => {
     const up = offset === -1;
     const node = button(up ? 'Subir' : 'Bajar', `${job.id}:${up ? 'up' : 'down'}`, job, 'button--tinted', up ? arrowUpIcon() : arrowDownIcon());
-    node.addEventListener('click', () =>
-      act('No se ha podido cambiar el orden.', async () => {
-        if (!(await desktop.moveVideo(job.id, offset))) return `«${job.name}» ya no se puede mover.`;
-        await queue.refresh();
-        const place = waitingPlace(queue.queue, job.id);
-        return place === null ? undefined : `«${job.name}» pasa al puesto ${place}.`;
-      }),
-    );
+    node.addEventListener('click', () => reorder(job, () => desktop.moveVideo(job.id, offset)));
     return node;
   };
 
@@ -154,6 +222,17 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
     return node;
   };
 
+  /** Los que esperan llevan un asa para arrastrarlos; con teclado se usan «Subir» y «Bajar». */
+  const waitingItem = (job: VideoJob, ...rest: (Node | string)[]) => {
+    const grip = element('span', { className: 'queue-job__grip', title: 'Arrastrar' }, gripIcon());
+    grip.setAttribute('aria-hidden', 'true');
+    bindGrip(grip, job.id, drag);
+    const node = item(job, grip, ...rest);
+    node.classList.add('queue-job--sortable');
+    node.dataset['waiting'] = '';
+    return node;
+  };
+
   const section = (label: string, ...content: Node[]) =>
     element('section', { className: 'queue-section', ariaLabel: label }, element('h3', {}, label), ...content);
 
@@ -184,7 +263,7 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
             'ol',
             { className: 'queue-list' },
             ...waiting.map((job) =>
-              item(
+              waitingItem(
                 job,
                 element(
                   'div',
@@ -265,18 +344,49 @@ export function openQueuePanel(desktop: Desktop, queue: VideoQueueWatcher): void
     }
   };
 
-  const unsubscribe = queue.subscribe((next) => {
+  const receive = (next: VideoQueue) => {
     const notes = describeChanges(current, next);
     current = next;
     render(next);
     if (notes.length > 0) announce(notes.join('. '));
+  };
+
+  const unsubscribe = queue.subscribe((next) => {
+    if (!drag.active) return receive(next);
+    // Con un arrastre en curso no se dibuja de nuevo: se espera a soltar, salvo que ya no se pueda mover.
+    const id = drag.jobId;
+    if (id === null || waitingPlace(next, id) !== null) {
+      pending = next;
+      return;
+    }
+    const name = current.jobs.find((job) => job.id === id)?.name ?? '';
+    const notes = describeChanges(current, next);
+    drag.cancel();
+    receive(next);
+    announce([...notes, `«${name}» ya no se puede mover`].join('. '));
   });
 
   const closePanel = () => dialog.close();
   close.addEventListener('click', closePanel);
   window.addEventListener('hashchange', closePanel);
+  /** `Esc` durante un arrastre solo lo cancela: el panel no se cierra. */
+  let swallowCancel = false;
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !drag.active) return;
+    event.preventDefault();
+    event.stopPropagation();
+    swallowCancel = true;
+    setTimeout(() => (swallowCancel = false), 0);
+    drag.cancel();
+  };
+  document.addEventListener('keydown', onKeydown, true);
+  dialog.addEventListener('cancel', (event) => {
+    if (swallowCancel || drag.active) event.preventDefault();
+  });
   dialog.addEventListener('close', () => {
+    drag.cancel();
     unsubscribe();
+    document.removeEventListener('keydown', onKeydown, true);
     window.removeEventListener('hashchange', closePanel);
     dialog.remove();
     opened = null;

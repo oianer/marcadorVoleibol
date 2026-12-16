@@ -53,6 +53,7 @@ beforeEach(() => {
     video_queue: async () => ({ paused: false, jobs: [] }),
     cancel_video: async () => false,
     move_video: async () => false,
+    move_video_to: async () => false,
     remove_video: async () => false,
     resume_videos: async () => {},
     open_video_folder: async () => {},
@@ -355,4 +356,18 @@ it('estimar el peso máximo pasa el vídeo, el peso, el modo, la presentación y
   const estimate = vi.spyOn(api, 'estimate_limit');
   await createDesktop(api).estimateLimit('C:\\v.mp4', 2_000_000_000, 'slow', 18_000, 8000);
   expect(estimate).toHaveBeenCalledWith('C:\\v.mp4', 2_000_000_000, 'slow', 18_000, 8000);
+});
+
+it('mover un vídeo a un puesto lo hace en una sola llamada al puente', async () => {
+  const move = vi.spyOn(api, 'move_video_to').mockResolvedValue(true);
+  const moveOne = vi.spyOn(api, 'move_video');
+  expect(await createDesktop(api).moveVideoTo('job-5', 0)).toBe(true);
+  expect(move).toHaveBeenCalledOnce();
+  expect(move).toHaveBeenCalledWith('job-5', 0);
+  expect(moveOne).not.toHaveBeenCalled();
+});
+
+it('si el vídeo ya no espera, mover a un puesto devuelve false', async () => {
+  vi.spyOn(api, 'move_video_to').mockResolvedValue(false);
+  expect(await createDesktop(api).moveVideoTo('job-5', 2)).toBe(false);
 });

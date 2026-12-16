@@ -131,6 +131,12 @@ class Bridge:
             raise ValueError("Invalid offset")
         return self._jobs.move(_text(job_id), offset)
 
+    def move_video_to(self, job_id, place):
+        """To the final `place` among those waiting (0 is the first). `False` if it cannot be moved."""
+        if isinstance(place, bool) or not isinstance(place, int) or place < 0:
+            raise ValueError("Invalid place")
+        return self._jobs.move_to(_text(job_id), place)
+
     def remove_video(self, job_id):
         """One waiting or finished. `False` if it is running or no longer there."""
         return self._jobs.remove(_text(job_id))
