@@ -347,15 +347,36 @@ class VideoJobs:
         has just started, or there is nowhere to go."""
         if offset not in (-1, 1):
             raise ValueError("Invalid offset")
+        return self._reorder(job_id, lambda place: place + offset, clamp=False)
+
+    def move_to(self, job_id: str, place: int) -> bool:
+        """To the final `place` among those waiting (0 is the first), in one step under the lock with which
+        the thread takes the next one; a `place` past the end is the last. `False` if it is not waiting,
+        maybe because it has just started."""
+        if isinstance(place, bool) or not isinstance(place, int) or place < 0:
+            raise ValueError("Invalid place")
+        return self._reorder(job_id, lambda _: place, clamp=True)
+
+    def _reorder(self, job_id: str, target: Callable[[int], int], *, clamp: bool) -> bool:
         with self._lock:
             waiting = [index for index, job in enumerate(self._jobs) if job.state == WAITING]
             place = next(
                 (place for place, index in enumerate(waiting) if self._jobs[index].id == job_id), None
             )
-            if place is None or not 0 <= place + offset < len(waiting):
+            if place is None:
                 return False
-            first, second = waiting[place], waiting[place + offset]
-            self._jobs[first], self._jobs[second] = self._jobs[second], self._jobs[first]
+            final = target(place)
+            if clamp:
+                final = min(final, len(waiting) - 1)
+            elif not 0 <= final < len(waiting):
+                return False
+            if final == place:
+                return True
+            # Only the positions of those waiting are rewritten: the one running and the finished stay put.
+            order = [self._jobs[index] for index in waiting]
+            order.insert(final, order.pop(place))
+            for index, job in zip(waiting, order, strict=True):
+                self._jobs[index] = job
         self._save()
         return True
 

@@ -194,6 +194,7 @@ dialog.queue-panel[open] {
 }
 
 .queue-panel__scroll {
+  position: relative;
   display: grid;
   flex: 1;
   align-content: start;
@@ -249,6 +250,61 @@ dialog.queue-panel[open] {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--bg-canvas);
+}
+
+.queue-job--sortable {
+  position: relative;
+  padding-left: calc(var(--space-4) + 28px);
+}
+
+/* El asa ocupa toda la altura de la fila, para que con el dedo no haya que acertar. */
+.queue-job__grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--space-1);
+  display: grid;
+  width: 32px;
+  place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.queue-job__grip:hover {
+  color: var(--text-primary);
+}
+
+.queue-job--dragging {
+  opacity: 0.35;
+}
+
+/* La copia que sigue al puntero y la línea que marca dónde quedará. */
+.queue-job--floating {
+  position: absolute;
+  z-index: 2;
+  background: var(--bg-surface);
+  /* En oscuro no hay sombra: el borde de acento distingue la copia. */
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+/* Solo el nombre: la copia es pequeña y deja ver la línea de destino. */
+.queue-job--floating > :not(.queue-job__name, .queue-job__grip) {
+  display: none;
+}
+
+.queue-drop-line {
+  position: absolute;
+  z-index: 3;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 .queue-job:focus-visible {

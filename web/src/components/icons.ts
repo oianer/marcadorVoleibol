@@ -105,4 +105,8 @@ export const sunIcon = (): SVGSVGElement =>
 
 export const arrowUpIcon = (): SVGSVGElement => icon('<path d="M12 19V5M6 11l6-6 6 6"/>');
 
+/** Seis puntos, el asa para arrastrar. */
+export const gripIcon = (): SVGSVGElement =>
+  icon('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>');
+
 export const arrowDownIcon = (): SVGSVGElement => icon('<path d="M12 5v14M6 13l6 6 6-6"/>');

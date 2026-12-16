@@ -279,6 +279,87 @@ def test_move_one_that_has_just_started(jobs, prepare, fake):
     assert by_id(jobs, ids[1])["state"] == "running"
 
 
+def names(jobs):
+    return [name for name, _, _ in states(jobs)]
+
+
+def test_move_to_from_the_last_to_the_first(jobs, prepare, fake):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3, 4, 5)]
+    wait(lambda: fake.started == ["Set 1"])
+    assert jobs.move_to(ids[4], 0)
+    assert names(jobs) == ["Set 1.mp4", "Set 5.mp4", "Set 2.mp4", "Set 3.mp4", "Set 4.mp4"]
+    assert [position for _, _, position in states(jobs)] == [1, 2, 3, 4, 5]
+    for name in ("Set 1", "Set 5", "Set 2", "Set 3", "Set 4"):
+        fake.end(name)
+    idle(jobs)
+    assert fake.started == ["Set 1", "Set 5", "Set 2", "Set 3", "Set 4"]
+
+
+def test_move_to_in_the_middle_and_down(jobs, prepare, fake):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3, 4, 5)]
+    wait(lambda: fake.started == ["Set 1"])
+    assert jobs.move_to(ids[1], 2)
+    assert names(jobs) == ["Set 1.mp4", "Set 3.mp4", "Set 4.mp4", "Set 2.mp4", "Set 5.mp4"]
+
+
+def test_move_to_out_of_range_is_the_last(jobs, prepare, fake):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3, 4)]
+    wait(lambda: fake.started == ["Set 1"])
+    assert jobs.move_to(ids[1], 99)
+    assert names(jobs) == ["Set 1.mp4", "Set 3.mp4", "Set 4.mp4", "Set 2.mp4"]
+    # Where it already is: nothing changes, and it is not an error.
+    assert jobs.move_to(ids[1], 99) and jobs.move_to(ids[2], 0)
+    assert names(jobs) == ["Set 1.mp4", "Set 3.mp4", "Set 4.mp4", "Set 2.mp4"]
+
+
+@pytest.mark.parametrize("place", [-1, True, 1.5, "1", None])
+def test_move_to_invalid_place(jobs, prepare, place):
+    job_id = prepare("Set 1")
+    with pytest.raises(ValueError):
+        jobs.move_to(job_id, place)
+
+
+def test_move_to_leaves_the_running_and_the_finished_alone(jobs, prepare, fake):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3, 4)]
+    fake.end("Set 1")
+    wait(lambda: fake.started == ["Set 1", "Set 2"])
+    # 1 is finished, 2 is running: neither moves, nor does anything go above them.
+    assert not jobs.move_to(ids[0], 0) and not jobs.move_to(ids[1], 1) and not jobs.move_to("other", 0)
+    assert jobs.move_to(ids[3], 0)
+    # The queue lists the one running, those waiting, and then the finished.
+    assert names(jobs) == ["Set 2.mp4", "Set 4.mp4", "Set 3.mp4", "Set 1.mp4"]
+    assert [state for _, state, _ in states(jobs)] == ["running", "waiting", "waiting", "done"]
+
+
+def test_move_to_one_that_has_just_started(jobs, prepare, fake):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3)]
+    fake.end("Set 1")
+    wait(lambda: fake.started == ["Set 1", "Set 2"])
+    assert not jobs.move_to(ids[1], 1)
+    assert names(jobs) == ["Set 2.mp4", "Set 3.mp4", "Set 1.mp4"]
+
+
+def test_moving_to_while_they_start(jobs, prepare, fake):
+    """Whatever the moment: none is generated twice and none is lost."""
+    fake.instant = True
+    pause(jobs)
+    ids = [prepare(f"Set {number}") for number in range(1, 9)]
+    stop = Event()
+
+    def shuffle():
+        while not stop.is_set():
+            for job_id in ids:
+                jobs.move_to(job_id, 0)
+
+    mover = threading.Thread(target=shuffle)
+    mover.start()
+    jobs.resume()
+    idle(jobs)
+    stop.set()
+    mover.join()
+    assert sorted(fake.started) == sorted(f"Set {number}" for number in range(1, 9))
+
+
 def test_moving_while_they_start(jobs, prepare, fake):
     """Whatever the moment: none is generated twice and none is lost."""
     fake.instant = True
@@ -649,6 +730,25 @@ def test_saved_on_each_change(jobs, prepare, fake, cola):
     assert entry["state"] == "done"
 
 
+def test_order_by_move_to_is_kept_when_reopening(jobs, prepare, fake, cola):
+    ids = [prepare(f"Set {number}") for number in (1, 2, 3, 4)]
+    wait(lambda: fake.started == ["Set 1"])
+    assert jobs.move_to(ids[3], 0)
+    assert saved_names(cola) == [
+        ("Set 1", "running"), ("Set 4", "waiting"), ("Set 2", "waiting"), ("Set 3", "waiting"),
+    ]  # fmt: skip
+    jobs.close()
+    again, render = reopen(cola)
+    try:
+        assert again.queue()["paused"]
+        assert names(again) == ["Set 1.mp4", "Set 4.mp4", "Set 2.mp4", "Set 3.mp4"]
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 4", "Set 2", "Set 3"]
+    finally:
+        again.close()
+
+
 def test_close_and_resume(jobs, prepare, fake, cola, make_package, folder):
     prepare(
         "Set 1", content=make_package(timeline=TIMELINE | {"states": TIMELINE["states"][:1]}).read_bytes()
@@ -891,6 +991,8 @@ def test_bridge(api, jobs, fake, package, video, folder):
     assert api.enqueue_video(third) == 3
     wait(lambda: fake.started)
     assert api.move_video(third, -1) and not api.move_video(third, -1)
+    assert api.move_video_to(third, 5) and api.move_video_to(third, 0)
+    assert not api.move_video_to(first, 0)
     assert api.remove_video(second)
     assert [job["name"] for job in api.video_queue()["jobs"]] == ["Set 1.mp4", "Set 3.mp4"]
     with pytest.raises(ValueError):
@@ -911,6 +1013,8 @@ def test_bridge(api, jobs, fake, package, video, folder):
 @pytest.mark.parametrize("call, args", [
     ("enqueue_video", (3,)), ("cancel_video", (3,)), ("move_video", ("a", 2)), ("move_video", ("a", True)),
     ("move_video", ("a", "1")), ("move_video", (None, 1)), ("remove_video", (None,)),
+    ("move_video_to", ("a", -1)), ("move_video_to", ("a", True)), ("move_video_to", ("a", "1")),
+    ("move_video_to", ("a", 1.5)), ("move_video_to", (None, 1)),
     ("open_video_folder", (1,)), ("open_video_folder", ("a",)),
 ])  # fmt: skip
 def test_bridge_invalid_arguments(api, call, args):

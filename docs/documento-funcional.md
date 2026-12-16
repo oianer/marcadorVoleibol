@@ -912,13 +912,25 @@ Un panel que se abre por la derecha (en una ventana estrecha, desde abajo) con *
 | Apartado | Qué muestra | Qué se puede hacer |
 |---|---|---|
 | **En marcha** | El nombre del vídeo y del proyecto, el peso máximo con su modo si lo tiene (por ejemplo, «Peso máximo: 2,0 GB · Lento»), y la fase, el porcentaje y el tiempo restante con su barra | **Cancelar**, con confirmación «¿Cancelar el vídeo?» y las opciones **Seguir generando** y **Cancelar el vídeo**. No deja ningún archivo y empieza el siguiente |
-| **En cola** | Los que esperan, en el orden en que se generarán. Si la cola está en pausa, encima dice **En pausa** con el botón **Reanudar** | **Reanudar** empieza a generarlos, en ese orden. **Subir** y **Bajar** cambian su puesto entre los que esperan (el primero no tiene **Subir** y el último no tiene **Bajar**); **Quitar de la cola** lo saca sin afectar a los demás. El que está en marcha no se mueve |
+| **En cola** | Los que esperan, en el orden en que se generarán, cada uno con un asa de seis puntos a la izquierda. Si la cola está en pausa, encima dice **En pausa** con el botón **Reanudar** | **Reanudar** empieza a generarlos, en ese orden. Se arrastran desde el asa a otro puesto (ver [Arrastrar para cambiar el orden](#arrastrar-para-cambiar-el-orden)); **Subir** y **Bajar** los cambian de puesto de uno en uno (el primero no tiene **Subir** y el último no tiene **Bajar**); **Quitar de la cola** lo saca sin afectar a los demás. El que está en marcha no se mueve |
 | **Terminados** | Cada vídeo ya acabado: **Terminado**, **Cancelado** o **No se ha podido generar** con su motivo | **Abrir carpeta** (solo los terminados), **Quitar** de la lista y **Quitar los terminados** |
 
 - Se guardan hasta 20 terminados; al pasar de ahí se olvidan los más antiguos.
 - Al abrirlo, el foco va al título; al cambiar un puesto, se queda en el trabajo movido; al cerrarlo (**Cerrar** o Escape), vuelve a donde estaba. Se maneja entera con el teclado.
 - Los lectores de pantalla oyen cuándo empieza, termina, falla o se cancela un vídeo, o cuando se cambia un puesto, pero no el porcentaje.
 - El panel se actualiza solo mientras está abierto.
+
+##### Arrastrar para cambiar el orden
+
+Con ratón, dedo o lápiz, se agarra el asa de un trabajo que espera y se suelta en el puesto que se quiere, entre los que esperan:
+
+- Mientras se arrastra, una copia con el nombre sigue al puntero, el trabajo original queda atenuado y una **línea de destino** marca dónde quedará.
+- La línea no sale del conjunto de los que esperan: por encima del que se está generando, el destino es el primer puesto de los que esperan, y por debajo de ellos, el último. El que está en marcha y los terminados no tienen asa y no se pueden arrastrar.
+- Cerca del borde superior o inferior de la lista, esta se desplaza sola mientras se mantiene el puntero ahí.
+- **Esc**, o soltar fuera del panel, cancela: el trabajo vuelve a su puesto y el orden no cambia. **Esc** durante un arrastre no cierra el panel.
+- Soltar cambia el orden en un solo paso y se anuncia «pasa al puesto 1». Los trabajos se generan en el nuevo orden, que también se conserva si se cierra el programa y se vuelve a abrir.
+- Mientras se arrastra, el panel no se actualiza. Si el trabajo que se arrastra empieza a generarse antes de soltarlo, el arrastre se cancela, el orden de los demás no cambia y se avisa «ya no se puede mover».
+- El asa no es un control de teclado: con el teclado se usan **Subir** y **Bajar**.
 
 #### Cerrar y reanudar la cola
 

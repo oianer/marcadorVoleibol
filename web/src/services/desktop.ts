@@ -163,6 +163,8 @@ export interface Desktop {
   cancelVideo(jobId: string): Promise<boolean>;
   /** Un puesto arriba (-1) o abajo (+1) entre los que esperan. `false` si no se puede. */
   moveVideo(jobId: string, offset: -1 | 1): Promise<boolean>;
+  /** Al puesto `place` entre los que esperan (0 es el primero), en un solo paso. `false` si ya no espera. */
+  moveVideoTo(jobId: string, place: number): Promise<boolean>;
   /** Uno que espera o ya terminado. */
   removeVideo(jobId: string): Promise<boolean>;
   resumeVideos(): Promise<void>;
@@ -209,6 +211,7 @@ export interface PythonApi {
   video_queue(): Promise<VideoQueue>;
   cancel_video(job_id: string): Promise<boolean>;
   move_video(job_id: string, offset: -1 | 1): Promise<boolean>;
+  move_video_to(job_id: string, place: number): Promise<boolean>;
   remove_video(job_id: string): Promise<boolean>;
   resume_videos(): Promise<void>;
   open_video_folder(job_id: string): Promise<void>;
@@ -269,6 +272,7 @@ export function createDesktop(api: PythonApi): Desktop {
     videoQueue: () => api.video_queue(),
     cancelVideo: (jobId) => api.cancel_video(jobId),
     moveVideo: (jobId, offset) => api.move_video(jobId, offset),
+    moveVideoTo: (jobId, place) => api.move_video_to(jobId, place),
     removeVideo: (jobId) => api.remove_video(jobId),
     resumeVideos: () => api.resume_videos(),
     openVideoFolder: (jobId) => api.open_video_folder(jobId),

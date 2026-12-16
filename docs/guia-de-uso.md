@@ -223,7 +223,7 @@ Se generan uno detrás de otro, en el orden en que los pediste, sin que tengas q
 Para ver y cambiar lo que hay pendiente, pulsa el texto de la barra de abajo, **Ver la cola** en **Vídeo** o el botón que aparece en la portada: se abre **Trabajos pendientes**.
 
 - **En marcha**: el vídeo que se genera, con lo que lleva y lo que queda. **Cancelar** lo detiene (te pregunta antes) y empieza el siguiente.
-- **En cola**: los que esperan, en orden. Con **Subir** y **Bajar** cambias el orden (el que ya se está generando no se mueve) y con **Quitar de la cola** sacas uno sin que pase nada con los demás.
+- **En cola**: los que esperan, en orden. Para cambiar el orden, agarra el asa de seis puntos de un trabajo, arrástralo hasta el puesto que quieras (una línea marca dónde quedará) y suéltalo; con **Esc** o soltándolo fuera del panel se queda donde estaba. También puedes usar **Subir** y **Bajar**, que lo mueven un puesto. El que ya se está generando no se mueve. Con **Quitar de la cola** sacas uno sin que pase nada con los demás.
 - **Terminados**: los que ya han acabado, fallado o se han cancelado. **Abrir carpeta** lleva al vídeo y **Quitar** o **Quitar los terminados** limpian la lista.
 
 Deja el ordenador encendido y conectado: mientras genera no se suspende por inactividad, pero con la tapa cerrada sí. Si cierras el programa (te lo pregunta antes), el vídeo en marcha se para y, con los que esperaban, queda en pausa: al volver a abrirlo, pulsa **Reanudar** en **Trabajos pendientes**. El que se paró empieza de cero.
