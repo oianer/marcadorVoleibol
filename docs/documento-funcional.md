@@ -537,7 +537,7 @@ Si los principales de los dos equipos se parecen, por elegirlos a mano o en un p
 
 ![Sets con las reglas oficiales](capturas/exe-10-sets.png)
 
-Normalmente no hay que tocar nada. Arriba, un texto resume las reglas: las oficiales, o, en un **Amistoso**, «sets a 25 con 2 de diferencia; el partido termina cuando se indique». Dos interruptores despliegan lo demás:
+Normalmente no hay que tocar nada. Arriba, un texto resume las reglas: las oficiales, o, en un **Amistoso**, «sets a 25 con 2 de diferencia; el partido termina cuando se indique». Bajo el texto, en un partido al mejor de 3 o de 5, está la casilla **Jugar todos los sets**, siempre visible y apagada de partida (ver más abajo). Dos interruptores despliegan lo demás:
 
 ![Sets con las dos opciones desplegadas](capturas/exe-11-sets-opciones.png)
 
@@ -546,6 +546,9 @@ Normalmente no hay que tocar nada. Arriba, un texto resume las reglas: las ofici
 | **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set; en un amistoso, una sola fila, **Todos los sets**. Al apagarlo vuelven las oficiales |
 | **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo**. En un amistoso, el set en que empieza se escribe (de 1 a 99), los resultados anteriores pueden ser empates y los sets ganados pueden sumar menos que los sets jugados (la diferencia son sets empatados) |
 
+![Sets con «Jugar todos los sets» activada](capturas/exe-76-sets-todos-los-sets.png)
+
+- **Jugar todos los sets** (solo al mejor de 3 o de 5; en un **Amistoso** no se ofrece): al activarla, el texto de las reglas pasa a decir «Partido al mejor de 3 sets; se juegan los 3 aunque uno ya esté ganado.». Las reglas de cada set no cambian (el último, a 15), pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no empieza al principio del partido** admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda bajo él. Al pasar a **Amistoso** en **Partido** la opción se pierde, y al volver está apagada. En la pantalla **Partido**, el formato se cambia sin perderla entre 3 y 5.
 - Cada opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
 - Los cambios no se guardan hasta que el conjunto es válido. Los motivos se listan al pie del recuadro de la opción a la que afectan, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
 - Con eventos ya registrados se avisa de que los sets empezados conservan sus reglas, su marcador inicial y su saque.
@@ -656,6 +659,8 @@ Cada evento toma el momento en que está el vídeo, en marcha o en pausa. El tie
 Al ganar un equipo el set, se cierra solo, se avisa y se propone el siguiente:
 
 ![Set terminado](capturas/exe-16-marcador-set-terminado.png)
+
+Con **Jugar todos los sets** (ver [Sets](#45-sets)), cuando un equipo gana los sets necesarios para el partido, bajo el título del set y encima de los equipos aparece la línea **Ganador: Ibaiondo · queda 1 set** (o «quedan N sets»). El partido no termina: se propone el set siguiente como siempre, con **Finalizar set** y el resto de controles, y la línea se mantiene hasta que se cierra el último set, que termina el partido. Si se corrige un set cerrado y el equipo deja de tener los sets necesarios, la línea desaparece. En el vídeo, el marcador de partido terminado y el letrero «FIN DEL PARTIDO» salen con el punto que gana el último set; en los sets anteriores, el marcador se comporta como en cualquier set ganado. En **Diseño**, el **Momento** del último punto muestra el letrero.
 
 #### Amistoso: cerrar el set y terminar el partido
 

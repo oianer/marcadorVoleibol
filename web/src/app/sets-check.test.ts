@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSetRules } from '../domain/create-project';
 import type { InitialState, MatchRules } from '../domain/project';
-import { checkSets, EMPTY_FIELDS, ruleKey, SET_NUMBER_KEY, scoreKey } from './sets-check';
+import { checkSets, EMPTY_FIELDS, officialRulesText, ruleKey, SET_NUMBER_KEY, scoreKey } from './sets-check';
 
 const rules: MatchRules = { bestOf: 5, sets: defaultSetRules(5) };
 const NAN = Number.NaN;
@@ -120,5 +120,27 @@ describe('checkSets', () => {
         fields: [SET_NUMBER_KEY],
       });
     });
+  });
+});
+
+describe('jugar todos los sets', () => {
+  const best3: MatchRules = { bestOf: 3, sets: defaultSetRules(3) };
+  const thirdSetAfter20 = startingAtSet3({ kind: 'results', results: [{ A: 25, B: 10 }, { A: 25, B: 12 }] });
+
+  it('con la opción, empezar en el set 3 con 2-0 vale: es el vídeo del último set', () => {
+    const problems = checkSets({ rules: { ...best3, playAllSets: true }, initialState: thirdSetAfter20 });
+    expect(problems.start.messages).toEqual([]);
+  });
+
+  it('sin la opción, el mismo estado se rechaza: el partido ya habría terminado', () => {
+    const problems = checkSets({ rules: best3, initialState: thirdSetAfter20 });
+    expect(problems.start.messages.length).toBeGreaterThan(0);
+  });
+
+  it('el texto de las reglas dice que se juegan todos cuando está marcada', () => {
+    expect(officialRulesText(3, true)).toBe(
+      'Partido al mejor de 3 sets; se juegan los 3 aunque uno ya esté ganado. El formato se cambia en Partido.',
+    );
+    expect(officialRulesText(5, false)).toBe('Partido al mejor de 5 sets. El formato se cambia en Partido.');
   });
 });

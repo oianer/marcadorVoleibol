@@ -9,10 +9,11 @@ import {
   segmentedRow,
 } from '../components/field';
 import { defaultSetRules } from '../domain/create-project';
+import { currentState, playAllSetsProblem } from '../domain/match-state';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
 import { isFriendly, MAX_FRIENDLY_SETS, MAX_TIMEOUTS, previousSetsWon } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
-import { checkSets, ruleKey, SET_NUMBER_KEY, scoreKey, type Problems } from './sets-check';
+import { checkSets, officialRulesText, ruleKey, SET_NUMBER_KEY, scoreKey, type Problems } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -129,6 +130,22 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     timeouts.clear();
   });
 
+  // «Jugar todos los sets» (T4): solo en 3 y 5. Se puede cambiar mientras el partido lo permita (T3).
+  const allSets = element('input', { type: 'checkbox', checked: rules.playAllSets === true });
+  const allSetsError = element('p', { id: 'sets-all-sets-error', className: 'error', role: 'alert' });
+  const rulesText = element('p', {}, officialRulesText(bestOf, allSets.checked));
+  allSets.addEventListener('input', () => {
+    const problem = playAllSetsProblem(
+      currentState(store.state.project!),
+      { bestOf },
+      allSets.checked,
+    );
+    if (problem) allSets.checked = !allSets.checked;
+    allSetsError.textContent = problem ?? '';
+    allSets.ariaInvalid = problem ? 'true' : null;
+    rulesText.textContent = officialRulesText(bestOf, allSets.checked);
+  });
+
   // El aviso de cada opción, al pie de su recuadro.
   const rulesErrors = element('p', { id: 'sets-rules-error', className: 'error', role: 'alert' });
   const startErrors = element('p', { id: 'sets-start-error', className: 'error', role: 'alert' });
@@ -157,7 +174,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
           minLead: readNumber(set.minLead),
           maxTimeouts: readNumber(set.maxTimeouts),
         })),
-        ...(rules.playAllSets && { playAllSets: true }),
+        ...(allSets.checked && { playAllSets: true }),
       },
       initialState: {
         setNumber: number,
@@ -241,17 +258,30 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       : [
           'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
             'diferencia de 2. Dos tiempos muertos por set y equipo.',
-          `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`,
         ]),
   ];
 
   const form = element(
     'form',
     { className: 'sets-view', noValidate: true },
-    element('div', { className: 'sets-intro' }, ...intro.map((text) => element('p', {}, text))),
+    element(
+      'div',
+      { className: 'sets-intro' },
+      ...intro.map((text) => element('p', {}, text)),
+      ...(friendly ? [] : [rulesText]),
+    ),
     element(
       'div',
       { className: 'sets-options' },
+      ...(friendly
+        ? []
+        : [
+            element(
+              'section',
+              { className: 'sets-options__all', ariaLabel: 'Final del partido' },
+              element('div', { className: 'ios-list' }, choice(allSets, 'Jugar todos los sets'), allSetsError),
+            ),
+          ]),
       element(
         'section',
         { ariaLabel: 'Reglas' },

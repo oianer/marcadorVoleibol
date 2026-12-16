@@ -1,4 +1,4 @@
-import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
+import type { BestOf, InitialState, MatchRules, Score, TeamId } from '../domain/project';
 import { validateInitialState, validateSetRules } from '../domain/volleyball-rules';
 
 export const EMPTY_FIELDS = 'Completa con números todos los campos.';
@@ -67,4 +67,11 @@ export function checkSets(setup: { rules: MatchRules; initialState: InitialState
   const startMessages =
     rulesProblems.messages.length > 0 ? [] : validateInitialState(rules, initialState);
   return { rules: rulesProblems, start: { messages: startMessages, fields: [] } };
+}
+
+/** El formato de un partido al mejor de 3 o de 5, con la opción de jugar todos los sets (T4). */
+export function officialRulesText(bestOf: BestOf, playAllSets: boolean): string {
+  return playAllSets
+    ? `Partido al mejor de ${bestOf} sets; se juegan los ${bestOf} aunque uno ya esté ganado. El formato se cambia en Partido.`
+    : `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`;
 }
