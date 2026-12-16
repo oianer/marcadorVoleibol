@@ -12,12 +12,12 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 
 ## 2. [OPUS] Piezas: modelo, apariciones y dibujo
 
-- [ ] 2.1 `sponsors` (copias) y `sponsorPieces` en `project.ts` con los seis tipos (S2) y máximo de 8; documentar en `docs/formato-proyecto.md`
-- [ ] 2.2 `sponsorAppearances` (S3): ventanas, carrusel por turnos, cortinilla por turnos, pausas desde la cronología (eventos movidos y sin tiempo), hueco de la portada encima y recorte al final. Pruebas con los escenarios de `sponsor-overlays`
-- [ ] 2.3 Avisos de solape entre piezas y con la caja del marcador. Pruebas
-- [ ] 2.4 Dibujo SVG de cada estado de cada pieza, de la tira de la barra y de la pantalla final, con la tipografía y los colores del diseño. Pruebas de SVG como las de `presentation-svg.test.ts`
-- [ ] 2.5 Paquete: `assets/sponsors/`, `sponsorPieces` y `timeline.json` con `sponsors` y `closing`; `packageVersion` con la condición de piezas (S5); «Actualizar desde la biblioteca» y «Añadir a la biblioteca» al importar. Pruebas de ida y vuelta y de versión
-- [ ] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 `sponsors` (copias) y `sponsorPieces` en `project.ts` con los seis tipos (S2) y máximo de 8; documentar en `docs/formato-proyecto.md`
+- [x] 2.2 `sponsorAppearances` (S3): ventanas, carrusel por turnos, cortinilla por turnos, pausas desde la cronología (eventos movidos y sin tiempo), hueco de la portada encima y recorte al final. Pruebas con los escenarios de `sponsor-overlays`
+- [x] 2.3 Avisos de solape entre piezas y con la caja del marcador. Pruebas
+- [x] 2.4 Dibujo SVG de cada estado de cada pieza, de la tira de la barra y de la pantalla final, con la tipografía y los colores del diseño. Pruebas de SVG como las de `presentation-svg.test.ts`
+- [x] 2.5 Paquete: `assets/sponsors/`, `sponsorPieces` y `timeline.json` con `sponsors` y `closing`; `packageVersion` con la condición de piezas (S5); «Actualizar desde la biblioteca» y «Añadir a la biblioteca» al importar. Pruebas de ida y vuelta y de versión
+- [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [OPUS] Piezas en el renderer
 
@@ -30,7 +30,7 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 
 ## 4. [SONNET] Pantalla «Patrocinadores» del proyecto y portada
 
-- [ ] 4.1 Ruta y entrada en el menú del proyecto; «Del proyecto» (elegir y ordenar) y «Piezas» (añadir, opciones en plegados, quitar) (S6)
+- [ ] 4.1 Ruta y entrada en el menú del proyecto; «Del proyecto» (elegir, ordenar y «Actualizar desde la biblioteca», con `newerInLibrary` y `updateFromLibrary`) y «Piezas» (añadir, opciones en plegados, quitar) (S6)
 - [ ] 4.2 Vista previa sobre un fotograma con el marcador, barra de tiempo, barra de desplazamiento animada, arrastre de las piezas posicionables y avisos de solape
 - [ ] 4.3 «Añadir › Patrocinador» en el editor de la portada, que lo añade a los del proyecto
 - [ ] 4.4 Aviso en «Vídeo» si hay barra siempre visible y peso máximo

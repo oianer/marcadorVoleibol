@@ -3,9 +3,10 @@ import { applyTemplate, materializeCover } from '../domain/cover';
 import { createDesign, createProject } from '../domain/create-project';
 import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { withPresentation } from '../domain/presentation.testing';
-import type { MatchEvent, Project, TeamId, TeamLogo } from '../domain/project';
+import type { MatchEvent, Project, SponsorPiece, TeamId, TeamLogo } from '../domain/project';
 import { placeScoreboard, positionOf } from '../domain/scoreboard-placement';
 import { drawScoreboard, scoreboardSlots } from '../domain/scoreboard-svg';
+import { createSponsorPiece } from '../domain/sponsor-pieces';
 import { scoreboardPreview } from '../domain/timeline';
 import type { ExportOptions } from './export-project';
 
@@ -37,6 +38,7 @@ export const SAMPLE_OPTIONS: ExportOptions = {
   now: new Date('2026-12-07T20:00:00Z'),
   version: '0.0.0',
   reduceLogos: async (teams) => teams,
+  reduceLogo: async (logo) => logo,
 };
 
 /** Siempre el mismo: con escudos, dos diseños y todos los tipos de evento. Apto para vídeo. */
@@ -208,6 +210,34 @@ export function coverOverProject(): Project {
       },
       lineup: DEFAULT_PRESENTATION.lineup,
     },
+  };
+}
+
+/**
+ * El partido con las seis piezas de patrocinio (versión 6) y dos patrocinadores, en una grabación de
+ * 2:10 para que dé tiempo a que salgan la cortinilla y la barra a intervalos.
+ */
+export function sponsorsProject(): Project {
+  const sample = sampleProject();
+  const updatedAt = '2026-12-01T10:00:00.000Z';
+  const ids = ['goxua', 'optica-mar'];
+  const pieces: SponsorPiece[] = [
+    { ...createSponsorPiece('fixed', ids, 'fijo'), opacity: 0.8, position: { anchor: 'top-right', offsetX: 2, offsetY: 4 } },
+    { ...createSponsorPiece('carousel', ids, 'carrusel'), window: { kind: 'range', fromMs: 5000, toMs: 40_000 } },
+    { ...createSponsorPiece('ticker', ids, 'barra'), schedule: { kind: 'every', everyMs: 60_000, durationMs: 10_000 } },
+    { ...createSponsorPiece('bumper', ids, 'cortinilla'), everyMs: 60_000, durationMs: 5000 },
+    { ...createSponsorPiece('breaks', ids, 'pausas'), timeoutMs: 10_000 },
+    { ...createSponsorPiece('closing', ids, 'final'), durationMs: 3000 },
+  ];
+  return {
+    ...sample,
+    id: uuid(0xa5),
+    match: { ...sample.match, name: 'Con patrocinadores', videoDurationMs: 130_000 },
+    sponsors: [
+      { id: 'goxua', name: 'Panadería Goxua', slogan: 'Pan de siempre', logo: LOGOS.A, updatedAt },
+      { id: 'optica-mar', name: 'Óptica Mar', slogan: '', logo: LOGOS.B, updatedAt },
+    ],
+    sponsorPieces: pieces,
   };
 }
 

@@ -2,6 +2,7 @@ import {
   coverImageFile,
   LOGO_FILES,
   packageVersion,
+  sponsorImageFile,
   type ProjectFile,
   type ScoreboardFile,
 } from '../domain/package-format';
@@ -18,7 +19,7 @@ interface DiskProject {
   readonly schema_version: number;
   readonly project: ProjectFile;
   readonly scoreboard: ScoreboardFile;
-  /** Por su ruta en el paquete: los escudos y las imágenes de la portada. */
+  /** Por su ruta en el paquete: los escudos, las imágenes de la portada y los logos de los patrocinadores. */
   readonly logos: Readonly<Record<string, string>>;
 }
 
@@ -73,6 +74,7 @@ function serialize(project: Project): string {
   for (const [id, { png }] of Object.entries(project.presentation.cover.design?.images ?? {})) {
     logos[coverImageFile(id)] = toBase64(png);
   }
+  for (const { id, logo } of project.sponsors ?? []) logos[sponsorImageFile(id)] = toBase64(logo.png);
   const file: DiskProject = {
     schema_version: packageVersion(project),
     project: toProjectFile(project),

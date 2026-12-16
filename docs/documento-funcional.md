@@ -401,6 +401,10 @@ Abre directamente la sección **Partido** con el nombre «Partido sin nombre» s
 
 ![El proyecto del ZIP ya existe](capturas/exe-43-dialogo-zip-conflicto.png)
 
+Si trae patrocinadores que no están en la [biblioteca](#38-biblioteca-de-patrocinadores), un aviso los nombra y ofrece **Añadir a la biblioteca** o **Ahora no**. El proyecto los conserva en los dos casos. Si ya hay uno con el mismo nombre, se pregunta **Sustituir** o **Conservar los dos**:
+
+![Patrocinadores que no están en la biblioteca](capturas/exe-72-dialogo-patrocinadores.png)
+
 **Partido anotado en directo** (anotado en la web; necesita internet):
 
 1. En **Código o enlace del partido** se escribe el código o se pega el enlace para seguirlo (`/v/<código>` o `#/ver/<código>`) y se pulsa **Buscar**.

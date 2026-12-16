@@ -1,6 +1,6 @@
 // Biblioteca de patrocinadores (S1 de `patrocinadores-en-el-video`): reglas de los datos, sin
 // acceso al navegador.
-import type { TeamLogo } from './project';
+import type { Project, TeamLogo } from './project';
 
 export const SPONSOR_NAME_MAX = 60;
 export const SPONSOR_SLOGAN_MAX = 80;
@@ -52,19 +52,39 @@ export function isSponsorId(id: unknown): id is string {
   return typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 }
 
-/** Lo que de un proyecto hace falta para saber si usa un patrocinador. */
-interface UsesSponsors {
-  readonly sponsors?: readonly { readonly id: string }[];
+/** Cuántos proyectos tienen una copia del patrocinador. */
+export function projectsUsing(
+  sponsorId: string,
+  projects: readonly Pick<Project, 'sponsors'>[],
+): number {
+  return projects.filter(({ sponsors }) => sponsors?.some(({ id }) => id === sponsorId)).length;
 }
 
-/**
- * Cuántos proyectos tienen una copia del patrocinador. El campo `sponsors` lo añade el proyecto
- * en el grupo 2 del cambio; hasta entonces, ninguno.
- */
-export function projectsUsing(sponsorId: string, projects: readonly object[]): number {
-  return projects.filter((project) =>
-    (project as UsesSponsors).sponsors?.some(({ id }) => id === sponsorId),
-  ).length;
+/** Los de un proyecto que no están en la biblioteca, para ofrecer añadirlos. */
+export function missingFromLibrary(
+  { sponsors = [] }: Pick<Project, 'sponsors'>,
+  library: readonly Sponsor[],
+): Sponsor[] {
+  const known = new Set(library.map(({ id }) => id));
+  return sponsors.filter(({ id }) => !known.has(id));
+}
+
+/** Los de un proyecto que se han cambiado después en la biblioteca, ya como están en ella. */
+export function newerInLibrary(
+  { sponsors = [] }: Pick<Project, 'sponsors'>,
+  library: readonly Sponsor[],
+): Sponsor[] {
+  return sponsors.flatMap((sponsor) => {
+    const current = library.find(({ id }) => id === sponsor.id);
+    return current && Date.parse(current.updatedAt) > Date.parse(sponsor.updatedAt) ? [current] : [];
+  });
+}
+
+/** «Actualizar desde la biblioteca»: el mismo proyecto si no hay nada más reciente. */
+export function updateFromLibrary(project: Project, library: readonly Sponsor[]): Project {
+  const newer = new Map(newerInLibrary(project, library).map((sponsor) => [sponsor.id, sponsor]));
+  if (!project.sponsors || newer.size === 0) return project;
+  return { ...project, sponsors: project.sponsors.map((sponsor) => newer.get(sponsor.id) ?? sponsor) };
 }
 
 /** En la biblioteca: por nombre, sin distinguir mayúsculas. */

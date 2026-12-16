@@ -2,9 +2,11 @@ import { projectHash } from '../app/routes';
 import type { Project } from '../domain/project';
 import { importProject, type ConflictChoice } from '../import/import-project';
 import type { ProjectStore } from '../services/project-store';
+import type { SponsorStore } from '../services/sponsor-store';
 import { choiceDialog } from './choice-dialog';
 import { element } from './element';
 import { errorMessage, field } from './field';
+import { offerSponsors } from './sponsor-dialogs';
 
 /** Importar el archivo elegido. Devuelve el problema, para mostrarlo, o nada. */
 export type ImportFile = (file: File) => Promise<string | void>;
@@ -44,11 +46,16 @@ export function createImportForm(label: string, importFile: ImportFile): HTMLEle
 }
 
 /** El ZIP como proyecto propio. Al terminar lo abre. */
-export function importAsProject(store: ProjectStore, signal: AbortSignal): ImportFile {
+export function importAsProject(
+  store: ProjectStore,
+  sponsors: SponsorStore,
+  signal: AbortSignal,
+): ImportFile {
   return async (file) => {
     const result = await importProject(store, file, askConflict);
     if (result.kind === 'failed') return result.error;
     if (result.kind === 'imported') {
+      await offerSponsors(result.project, sponsors, signal);
       // Si mientras tanto se ha ido a otra parte, no se le saca de allí: se vuelve a mostrar,
       // porque al importar ha quedado abierto el proyecto del archivo.
       if (signal.aborted) window.dispatchEvent(new HashChangeEvent('hashchange'));

@@ -8,12 +8,15 @@ import { usedCoverImages } from '../domain/cover';
 import {
   coverImageFile,
   LOGO_FILES,
+  sponsorImageFile,
   type CoverDesignFile,
   type CoverImagePath,
   type ImageFile,
   type PresentationFile,
   type ProjectFile,
   type ScoreboardFile,
+  type SponsorFile,
+  type SponsorImagePath,
   type TeamFile,
 } from '../domain/package-format';
 import {
@@ -37,8 +40,19 @@ import {
   type PreviousSets,
   type ScoreboardDesign,
   type SetRules,
+  type SponsorPiece,
+  type SponsorPosition,
+  type SponsorWindow,
   type TeamId,
+  type TickerPiece,
+  type TickerSchedule,
 } from '../domain/project';
+import { isSponsorId, SPONSOR_NAME_MAX, SPONSOR_SLOGAN_MAX } from '../domain/sponsor';
+import {
+  CLOSING_TITLE_MAX,
+  PIECE_LIMITS,
+  sponsorPiecesProblem,
+} from '../domain/sponsor-pieces';
 import {
   MAX_PLAYER_NUMBER,
   MAX_SCREEN_MS,
@@ -57,6 +71,8 @@ export function parseProjectFile(value: unknown): ProjectFile {
     const [problem] = playerProblems(players);
     if (problem) throw new PackageError(`La alineación de ${name || `el equipo ${team}`} no es válida. ${problem}`);
   }
+  const problem = sponsorPiecesProblem(project.sponsorPieces ?? [], project.sponsors ?? []);
+  if (problem) throw new PackageError(`Los patrocinadores del proyecto no son válidos. ${problem}`);
   return project;
 }
 
@@ -402,7 +418,113 @@ const event = variant<MatchEvent>('type', {
   match_end: object<EventOf<'match_end'>>({ ...eventBase, type: oneOf('match_end'), payload: noPayload }),
 });
 
-const projectFile = object<ProjectFile>({
+// --- Patrocinadores (S1, S2) ---
+
+const anchor = oneOf<Anchor>(
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-left',
+  'middle-center',
+  'middle-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+);
+const position = object<SponsorPosition>({ anchor, offsetX: percent, offsetY: percent });
+
+const sponsorFields = object<SponsorFile>({
+  id: check<string>(isSponsorId),
+  name: string((value) => value.trim() !== '' && value.length <= SPONSOR_NAME_MAX),
+  slogan: string((value) => value.length <= SPONSOR_SLOGAN_MAX),
+  updatedAt: timestamp,
+  logo: object<ImageFile<SponsorImagePath>>({
+    file: check<SponsorImagePath>((value) => typeof value === 'string'),
+    width: integer(1),
+    height: integer(1),
+  }),
+});
+
+const sponsor: Parser<SponsorFile> = (value, path) => {
+  const parsed = sponsorFields(value, path);
+  if (parsed.logo.file !== sponsorImageFile(parsed.id)) throw invalid(`${path} → logo → file`);
+  return parsed;
+};
+
+const within = ({ min, max }: { readonly min: number; readonly max: number }) => number(min, max);
+const msWithin = ({ min, max }: { readonly min: number; readonly max: number }) => integer(min, max);
+
+type PieceOf<Kind extends SponsorPiece['kind']> = Extract<SponsorPiece, { kind: Kind }>;
+
+const pieceBase = { id, sponsorIds: list(text) };
+
+const sponsorWindow = variant<SponsorWindow>('kind', {
+  all: object<Extract<SponsorWindow, { kind: 'all' }>>({ kind: oneOf('all') }),
+  range: object<Extract<SponsorWindow, { kind: 'range' }>>({
+    kind: oneOf('range'),
+    fromMs: integer(0),
+    toMs: integer(1),
+  }),
+});
+
+const sponsorPiece = variant<SponsorPiece>('kind', {
+  fixed: object<PieceOf<'fixed'>>({
+    ...pieceBase,
+    kind: oneOf('fixed'),
+    arrangement: oneOf('row', 'column'),
+    position,
+    size: within(PIECE_LIMITS.logoSize),
+    opacity: within(PIECE_LIMITS.opacity),
+    window: sponsorWindow,
+  }),
+  carousel: object<PieceOf<'carousel'>>({
+    ...pieceBase,
+    kind: oneOf('carousel'),
+    position,
+    size: within(PIECE_LIMITS.logoSize),
+    everyMs: msWithin(PIECE_LIMITS.carouselEveryMs),
+    window: sponsorWindow,
+  }),
+  ticker: object<PieceOf<'ticker'>>({
+    ...pieceBase,
+    kind: oneOf('ticker'),
+    edge: oneOf('top', 'bottom'),
+    height: within(PIECE_LIMITS.tickerHeight),
+    speed: oneOf('slow', 'medium', 'fast'),
+    showSlogans: flag,
+    background: object<TickerPiece['background']>({ color, opacity: number(0, 1) }),
+    schedule: variant<TickerSchedule>('kind', {
+      always: object<Extract<TickerSchedule, { kind: 'always' }>>({ kind: oneOf('always') }),
+      every: object<Extract<TickerSchedule, { kind: 'every' }>>({
+        kind: oneOf('every'),
+        everyMs: msWithin(PIECE_LIMITS.tickerEveryMs),
+        durationMs: msWithin(PIECE_LIMITS.tickerDurationMs),
+      }),
+    }),
+  }),
+  bumper: object<PieceOf<'bumper'>>({
+    ...pieceBase,
+    kind: oneOf('bumper'),
+    position,
+    durationMs: msWithin(PIECE_LIMITS.bumperDurationMs),
+    everyMs: msWithin(PIECE_LIMITS.bumperEveryMs),
+  }),
+  breaks: object<PieceOf<'breaks'>>({
+    ...pieceBase,
+    kind: oneOf('breaks'),
+    timeouts: flag,
+    betweenSets: flag,
+    timeoutMs: msWithin(PIECE_LIMITS.timeoutMs),
+  }),
+  closing: object<PieceOf<'closing'>>({
+    ...pieceBase,
+    kind: oneOf('closing'),
+    title: string((value) => value.length <= CLOSING_TITLE_MAX),
+    durationMs: msWithin(PIECE_LIMITS.closingMs),
+  }),
+});
+
+const projectFile = withoutMissing(object<ProjectFile>({
   id,
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -442,7 +564,9 @@ const projectFile = object<ProjectFile>({
     object<LiveSource>({ code: string((value) => normalizeReadCode(value) === value), setNumber: nullable(integer(1)) }),
     undefined,
   ),
-});
+  sponsors: optional<readonly SponsorFile[] | undefined>(listById(sponsor), undefined),
+  sponsorPieces: optional<readonly SponsorPiece[] | undefined>(listById(sponsorPiece), undefined),
+}));
 
 // --- Partido en directo ---
 
@@ -479,18 +603,6 @@ const cloudMatch = object<
 
 // --- design/scoreboard.json ---
 
-const anchor = oneOf<Anchor>(
-  'top-left',
-  'top-center',
-  'top-right',
-  'middle-left',
-  'middle-center',
-  'middle-right',
-  'bottom-left',
-  'bottom-center',
-  'bottom-right',
-);
-
 const design = object<ScoreboardDesign>({
   id,
   name: text,
@@ -520,7 +632,7 @@ const design = object<ScoreboardDesign>({
   radius: measure,
   gap: measure,
   finish: optional(oneOf('flat', 'broadcast'), 'flat'),
-  position: object<ScoreboardDesign['position']>({ anchor, offsetX: percent, offsetY: percent }),
+  position,
   scale: number(0.01, 100),
 });
 

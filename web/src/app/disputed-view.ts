@@ -22,7 +22,7 @@ import { projectHash, SPONSORS_HASH } from './routes';
 export function createDisputedView(
   store: ProjectStore,
   signal: AbortSignal,
-  { desktop, videos, queue }: AppContext,
+  { desktop, videos, queue, sponsors }: AppContext,
 ): HTMLElement {
   const list = element('section', { ariaLabel: 'Proyectos guardados' });
   const status = element('p', { className: 'error', role: 'alert' });
@@ -139,7 +139,7 @@ export function createDisputedView(
 
   const disclosure = disclosureGroup();
   const imports = disclosure('Importar proyecto', [
-    createImportForm('Importar un proyecto (archivo ZIP)', importAsProject(store, signal)),
+    createImportForm('Importar un proyecto (archivo ZIP)', importAsProject(store, sponsors, signal)),
     // El ejecutable se sirve en local: lee de la web publicada.
     createLiveImportForm(
       new LiveCloudClient(undefined, desktop ? PUBLISHED_WEB_URL : ''),

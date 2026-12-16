@@ -15,6 +15,7 @@ import {
   presentationProject,
   SAMPLE_OPTIONS,
   sampleProject,
+  sponsorsProject,
 } from './sample-project.testing';
 
 async function pack(project: Project, options = SAMPLE_OPTIONS) {
@@ -378,4 +379,119 @@ it.each([
   ['🏐'.repeat(100), '', `${'🏐'.repeat(80)}.zip`],
 ])('nombre de archivo de %s', (name, date, expected) => {
   expect(exportFileName({ match: { ...sampleProject().match, name, date } })).toBe(expected);
+});
+
+describe('patrocinadores', () => {
+  const states = ({ timeline }: { timeline: TimelineFile }, index: number) => {
+    const piece = timeline.sponsors!.pieces[index]!;
+    return piece.kind === 'frames' ? piece.states.map(({ fromMs, frame }) => [fromMs, frame]) : [];
+  };
+
+  it('sus logos, sus piezas de abajo arriba y la pantalla final', async () => {
+    const { names, files, json, text, timeline } = await pack(sponsorsProject());
+    expect(names).toContain('assets/sponsors/goxua.png');
+    expect(files.get('assets/sponsors/optica-mar.png')).toEqual(sponsorsProject().sponsors![1]!.logo.png);
+    expect(json<ProjectFile>('project.json').sponsors![0]).toEqual({
+      id: 'goxua',
+      name: 'Panadería Goxua',
+      slogan: 'Pan de siempre',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+      logo: { file: 'assets/sponsors/goxua.png', width: 16, height: 16 },
+    });
+    // La barra, debajo de las demás.
+    expect(timeline.sponsors!.pieces.map(({ kind }) => kind)).toEqual([
+      'ticker',
+      'frames',
+      'frames',
+      'frames',
+      'frames',
+    ]);
+    expect(timeline.closing!.durationMs).toBe(3000);
+    expect(texts(text(timeline.closing!.frame))).toEqual(['Gracias a nuestros patrocinadores']);
+    const drawn = names.filter((name) => name.startsWith('overlay/sponsors/'));
+    const used = timeline.sponsors!.pieces.flatMap((piece) =>
+      piece.kind === 'ticker' ? [piece.strip] : piece.states.flatMap(({ frame }) => frame ?? []),
+    );
+    expect(new Set([...used, timeline.closing!.frame])).toEqual(new Set(drawn));
+  });
+
+  it('cada imagen mide lo que dice su pieza', async () => {
+    const { text, timeline } = await pack(sponsorsProject());
+    for (const piece of timeline.sponsors!.pieces) {
+      const frames = piece.kind === 'ticker' ? [piece.strip] : piece.states.map(({ frame }) => frame);
+      for (const frame of frames) {
+        if (frame === null) continue;
+        expect(text(frame)).toContain(` width="${piece.size.width}" height="${piece.size.height}" `);
+      }
+    }
+  });
+
+  it('los estados: reutilizan imágenes y dejan huecos', async () => {
+    const packed = await pack(sponsorsProject());
+    const frame = (number: number) => `overlay/sponsors/000${number}.svg`;
+    expect(packed.timeline.sponsors!.pieces[0]).toMatchObject({
+      edge: 'bottom',
+      speed: 1 / 12,
+      intervals: [
+        { fromMs: 60_000, toMs: 70_000 },
+        { fromMs: 120_000, toMs: null },
+      ],
+    });
+    // El logo fijo, hasta el final de la grabación.
+    expect(states(packed, 1)).toEqual([[0, frame(2)]]);
+    expect(states(packed, 2)).toEqual([
+      [5000, frame(3)],
+      [15_000, frame(4)],
+      [25_000, frame(3)],
+      [35_000, frame(4)],
+      [40_000, null],
+    ]);
+    expect(states(packed, 3)).toEqual([
+      [60_000, frame(5)],
+      [65_000, null],
+      [120_000, frame(6)],
+      [125_000, null],
+    ]);
+    // El tiempo muerto y el descanso.
+    expect(states(packed, 4)).toEqual([
+      [27_000, frame(7)],
+      [37_000, null],
+      [40_000, frame(7)],
+      [45_000, null],
+    ]);
+  });
+
+  it('el número de imágenes no depende de lo que dure la grabación', async () => {
+    const project = sponsorsProject();
+    const long = { ...project, match: { ...project.match, videoDurationMs: 2 * 60 * 60 * 1000 } };
+    const count = async (one: Project) => (await pack(one)).names.filter((name) => name.startsWith('overlay/sponsors/')).length;
+    expect(await count(long)).toBe(await count(project));
+    expect(await count({ ...project, match: { ...project.match, videoDurationMs: null } })).toBe(await count(project));
+  });
+
+  it('versión 6 solo si hay alguna pieza', async () => {
+    const version = async (project: Project) =>
+      (await pack(project)).json<VersionFile>('metadata/version.json').schema_version;
+    const project = sponsorsProject();
+    expect(await version(project)).toBe(6);
+    expect(await version({ ...project, sponsorPieces: [] })).toBe(3);
+    expect(await version({ ...customCoverProject(), sponsors: project.sponsors! })).toBe(5);
+    expect(await version({ ...friendlyProject(), sponsors: project.sponsors!, sponsorPieces: project.sponsorPieces! })).toBe(6);
+  });
+
+  it('sin piezas, el vídeo se genera como siempre aunque haya patrocinadores elegidos', async () => {
+    const project = { ...sponsorsProject(), sponsorPieces: [] };
+    const { names, timeline } = await pack(project);
+    expect(names).toContain('assets/sponsors/goxua.png');
+    expect(names.some((name) => name.startsWith('overlay/sponsors/'))).toBe(false);
+    expect(timeline).not.toHaveProperty('sponsors');
+    expect(timeline).not.toHaveProperty('closing');
+  });
+
+  it('una pieza sin patrocinadores no se incluye, ni nada si no es apto para vídeo', async () => {
+    const project = sponsorsProject();
+    const empty = project.sponsorPieces!.map((piece) => ({ ...piece, sponsorIds: [] }));
+    expect((await pack({ ...project, sponsorPieces: empty })).timeline).not.toHaveProperty('sponsors');
+    expect((await pack({ ...project, events: [] })).timeline).not.toHaveProperty('closing');
+  });
 });
