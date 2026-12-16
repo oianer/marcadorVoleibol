@@ -160,6 +160,19 @@ export function closingMs(project: Pick<Project, 'sponsors' | 'sponsorPieces'>):
   return closing && pieceSponsors(project, closing).length > 0 ? closing.durationMs : 0;
 }
 
+/**
+ * Aviso para «Vídeo» con peso máximo: una barra siempre a la vista mueve la imagen todo el rato y con
+ * el mismo peso deja menos calidad. `null` si no hay ninguna barra así.
+ */
+export function tickerLimitWarning(project: Pick<Project, 'sponsors' | 'sponsorPieces'>): string | null {
+  const always = project.sponsorPieces?.some(
+    (piece) => piece.kind === 'ticker' && piece.schedule.kind === 'always' && pieceSponsors(project, piece).length > 0,
+  );
+  return always
+    ? 'Con peso máximo, la barra de desplazamiento siempre visible puede empeorar la calidad del vídeo. Puedes mostrarla solo a intervalos.'
+    : null;
+}
+
 // --- Apariciones (S3) ---
 
 /** Un tramo de la grabación en el que una pieza se ve siempre igual. */

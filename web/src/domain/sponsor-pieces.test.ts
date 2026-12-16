@@ -11,6 +11,7 @@ import {
   pieceSponsors,
   sponsorAppearances,
   sponsorPiecesProblem,
+  tickerLimitWarning,
   tickerOffset,
 } from './sponsor-pieces';
 import { sampleSponsor } from './sponsor.testing';
@@ -312,5 +313,21 @@ describe('lo que alarga el vídeo', () => {
     expect(closingMs(projectWith([fixed]))).toBe(0);
     expect(closingMs(projectWith([createSponsorPiece('closing', [])]))).toBe(0);
     expect(closingMs(createProject({ name: 'Final' }))).toBe(0);
+  });
+});
+
+describe('tickerLimitWarning', () => {
+  const ticker = createSponsorPiece('ticker', ['a']);
+
+  it('avisa si hay una barra siempre visible', () => {
+    expect(tickerLimitWarning(projectWith([ticker]))).toMatch(/peso máximo/);
+  });
+
+  it('no avisa con la barra a intervalos, sin patrocinadores o sin barra', () => {
+    const every = { ...ticker, schedule: { kind: 'every', everyMs: 300_000, durationMs: 30_000 } } as const;
+    expect(tickerLimitWarning(projectWith([every]))).toBeNull();
+    expect(tickerLimitWarning(projectWith([{ ...ticker, sponsorIds: [] }]))).toBeNull();
+    expect(tickerLimitWarning(projectWith([createSponsorPiece('fixed', ['a'])]))).toBeNull();
+    expect(tickerLimitWarning(createProject({ name: 'Final' }))).toBeNull();
   });
 });

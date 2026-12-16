@@ -47,7 +47,7 @@ flowchart LR
 | Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
 | Web y Windows | Biblioteca de patrocinadores | `#/patrocinadores` | [3.8](#38-biblioteca-de-patrocinadores) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
-| Windows | Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
+| Windows | Partido, Equipos, Sets, Marcador, Cronología, Diseño, Patrocinadores, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.10](#410-vídeo) |
 
 Una dirección que no se reconoce lleva a la portada. En la web no se gestionan proyectos; en el programa no se anota en directo.
 
@@ -497,7 +497,7 @@ Con **Vista previa** en **Portada**, la vista previa es también el editor: es l
 | **Fondo** | **Color** (el del diseño, o el que se elija, con **Color del diseño** para volver), **Degradado** (dos colores y su **Dirección** en grados: 0, de izquierda a derecha; 90, de arriba abajo), **Imagen** (**Elegir imagen…**, **Recortada** para cubrir la portada o **Entera**, con el color del diseño alrededor) o **Primer fotograma** (sin pintar: se ve la grabación detrás). Debajo, un velo de color con su **Opacidad** de 0 a 100 %. Si cambia el fondo, la imagen anterior se descarta |
 | **Mostrar** | Un interruptor por elemento: competición y categoría, nombre del partido, escudo y nombre de cada equipo, «vs», fecha y hora, lugar y texto libre, y los añadidos. Un elemento cuyo dato está vacío no se ve ni deja hueco, y lo dice con «(sin dato)» |
 | **Elemento seleccionado** | **Elemento** (para elegirlo también desde la lista, aunque esté oculto), **Texto** (en los textos añadidos), **Ancho** y **Alto** en %, **Alineación** (izquierda, centro, derecha), **Color**, **Opacidad** y **Tipografía** (la del diseño, salvo que se elija otra), **Traer delante** y **Enviar atrás** (se desactivan en el extremo) y **Quitar**. Quitar un añadido lo borra, con su imagen si nadie más la usa; quitar uno de los datos del partido lo oculta |
-| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo) y **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos). Si no es una imagen válida se explica el motivo bajo el botón |
+| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo), **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos) y **Añadir patrocinador…** (uno de la [biblioteca](#38-biblioteca-de-patrocinadores), como imagen con su logo; si el proyecto no lo tenía, se suma a sus [patrocinadores](#49-patrocinadores)). Si no es una imagen válida se explica el motivo bajo el botón |
 
 Con **Primer fotograma** como fondo, o con la portada **Encima del vídeo**, y con el vídeo del proyecto abierto, la vista previa se dibuja sobre un fotograma de la grabación (el primero, o el del momento de **Empieza en**) y toma las proporciones del vídeo. Sin vídeo, o en un navegador, se ve sobre el color de fondo del diseño y un aviso lo dice.
 
@@ -786,7 +786,58 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 
 «Cuándo se ve» es del proyecto y vale para todos sus diseños. «Apariencia», «Posición y escala» y «Cuándo se ve» no llevan textos explicativos al pie; solo, en «Cuándo se ve», un aviso con ⚠ si el marcador desaparece antes de aparecer y no llegará a verse. Arrastrar el marcador en la vista previa sigue funcionando.
 
-### 4.9 Vídeo
+### 4.9 Patrocinadores
+
+Pantalla del proyecto para montar los patrocinadores de un torneo: qué patrocinadores usa el proyecto y con qué piezas se ven en el vídeo. Está entre **Diseño** y **Vídeo**, en `#/proyecto/<id>/patrocinadores`. Se ve en claro u oscuro, en vertical y en horizontal, y se maneja con el teclado.
+
+| Piezas sobre el fotograma, en 00:30 | Opciones de una pieza |
+|---|---|
+| ![Patrocinadores del proyecto](capturas/exe-73-patrocinadores-proyecto.png) | ![Opciones de la barra de desplazamiento](capturas/exe-74-patrocinadores-piezas.png) |
+
+#### Vista previa
+
+Arriba, las piezas sobre un fotograma del vídeo del proyecto (o sobre un fondo neutro, si no tiene vídeo, y entonces un aviso lo dice), con el marcador y una barra de tiempo para ver qué se ve en cada momento. La vista previa se queda fija arriba al desplazarse.
+
+| Elemento | Notas |
+|---|---|
+| Barra de tiempo | Recorre la grabación y, al final, la pantalla final, si la hay. Se maneja con las flechas. Junto a ella, el tiempo en mm:ss |
+| **Ir a** | Salta a cada aparición de las piezas (**Cortinilla · 05:00**…) y a la **Pantalla final** |
+| Barra de desplazamiento | En la vista previa se mueve con la misma fórmula que en el vídeo, a la misma velocidad respecto al ancho. Con «reducir movimiento» activado en el sistema, se queda quieta |
+| Arrastrar | **Logo fijo**, **Carrusel** y **Cortinilla** se mueven arrastrándolos, con ratón o con el dedo, o con las flechas (0,5 % en 0,5 %; 5 % con `Mayús`); `Esc` cancela un arrastre. **Pausas** va siempre en el centro, y la barra en un borde |
+| Avisos de solape | Bajo la vista previa, uno por cada pieza que, a la vez en el tiempo y en el sitio, tapa al marcador («Se solapa con el marcador») o a otra pieza («Se solapa con «Barra de desplazamiento»»; la que queda encima es la que avisa). Es solo un aviso: se puede generar el vídeo igualmente |
+
+Mientras la portada va encima del vídeo no se ve ninguna pieza, y la vista previa lo dice.
+
+#### Del proyecto
+
+| Elemento | Notas |
+|---|---|
+| Lista de patrocinadores del proyecto | Con su logo y su nombre. **Subir** y **Bajar** cambian el orden, que es el que siguen las piezas que muestran varios a la vez o por turnos. **Quitar** lo saca del proyecto y de las piezas que lo mostraban; las piezas se conservan |
+| **De la biblioteca** | Los de la [biblioteca](#38-biblioteca-de-patrocinadores) que el proyecto aún no tiene, cada uno con **Añadir**. El proyecto guarda su propia copia. Con la biblioteca vacía, **Añadir el primero** lleva a ella |
+| **Actualizar desde la biblioteca** | Aparece si se ha cambiado en la biblioteca algún patrocinador del proyecto (su nombre, su lema o su logo). Hasta pulsarlo, el proyecto no cambia |
+
+#### Piezas
+
+**Añadir una pieza…** ofrece las seis. Como mucho hay 8 piezas, y solo una **Pantalla final**; lo que no se puede añadir aparece desactivado. Cada pieza es un plegado que dice su tipo y a cuántos patrocinadores muestra; dentro, un interruptor por patrocinador del proyecto, sus opciones y **Quitar**. Cada cambio válido se guarda al momento; un valor fuera de rango se explica y se conserva el anterior. Sin piezas, el vídeo sale como siempre.
+
+| Pieza | Qué muestra y opciones |
+|---|---|
+| **Logo fijo** | Uno o varios logos juntos, **En fila** o **En columna**. **Posición** (esquina, borde o centro) y distancias horizontal y vertical en % del vídeo; **Tamaño** (alto del logo, de 40 a 400); **Opacidad** de 10 a 100 %; **Cuándo se ve**: **Todo el vídeo** o **Un intervalo** (**Desde** y **Hasta** en mm:ss de la grabación) |
+| **Carrusel** | Los logos de uno en uno, por turnos, en el mismo hueco, con un fundido. **Posición**, **Tamaño**, **Cambia cada** de 5 a 60 segundos y **Cuándo se ve** |
+| **Barra de desplazamiento** | Una franja de toda la anchura, **Arriba** o **Abajo**, por la que pasan de derecha a izquierda los logos y, si se activa **Mostrar los lemas**, sus lemas. **Alto de la franja**, **Velocidad** (lenta, media o rápida), **Color de la franja** y su **Opacidad**, y **Cuándo se ve**: **Siempre** o **A intervalos** (**Se ve cada** de 1 a 30 minutos, **Durante** de 5 segundos a 10 minutos, siempre menos que el tiempo entre una vez y la siguiente) |
+| **Cortinilla** | Un rótulo con el logo, el nombre y el lema de un patrocinador, uno distinto cada vez, por turnos. **Posición**, **Dura** de 5 a 30 segundos y **Sale cada** de 1 a 30 minutos |
+| **Pausas** | Un panel con los logos en cada tiempo muerto (**En los tiempos muertos**, que dura de 10 a 60 segundos) y en cada descanso entre sets (**Entre sets**, desde el final de un set hasta el inicio del siguiente). Un tiempo muerto que todavía no tiene su tiempo no muestra panel |
+| **Pantalla final** | Una pantalla después de la grabación, con **Título** («Gracias a nuestros patrocinadores», hasta 80 caracteres) y los logos, con los colores del diseño. **Dura** de 3 a 30 segundos. Alarga el vídeo exactamente eso, con silencio |
+
+Un proyecto con alguna pieza se exporta con una versión de paquete más nueva, que las aplicaciones anteriores no abren; sin piezas, la versión es la de siempre.
+
+#### Patrocinador en la portada
+
+En el editor de la portada (§[4.3](#editor-de-la-portada)), **Añadir** ofrece también **Añadir patrocinador…**: un diálogo con los de la biblioteca (o, si está vacía, un aviso que lo dice). El elegido se añade como imagen con su logo, centrada y delante de todo, y se mueve y se ajusta como cualquier otro elemento. Si el proyecto no lo tenía, se suma a sus patrocinadores.
+
+![Elegir un patrocinador para la portada](capturas/exe-75-portada-anadir-patrocinador.png)
+
+### 4.10 Vídeo
 
 Genera el MP4 con el marcador.
 
@@ -798,7 +849,7 @@ Genera el MP4 con el marcador.
 | **Carpeta de destino** | La del vídeo, salvo que se cambie |
 | **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
 | **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida. Se aparta mientras hay un peso máximo |
-| **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo) |
+| **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo). Si hay una barra de desplazamiento siempre visible, debajo aparece un aviso: con peso máximo, el movimiento continuo puede empeorar la calidad, y se sugiere mostrarla solo a intervalos |
 | **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué. Si ya se está generando otro vídeo (de este proyecto o de otro), el botón dice **Poner en cola**: ver [Varios vídeos seguidos](#varios-vídeos-seguidos) |
 | **Ver la cola** | Aparece mientras haya algún trabajo, de este proyecto o de otro, y abre el panel [Trabajos pendientes](#trabajos-pendientes) |
 
@@ -941,7 +992,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 - El vídeo dura lo mismo que la grabación más las pantallas previas y la pantalla final de patrocinadores, si la hay.
 - Si la portada va encima de la grabación, no la alarga: se ve encima desde el momento indicado durante su duración, entera y centrada, con la grabación alrededor y, si no tiene fondo, también detrás. Entra y sale con un fundido de medio segundo, y mientras está no se ve el marcador, que vuelve con el resultado de ese momento. Con alineación, el vídeo empieza por ella y la portada se ve sobre la grabación, que va después. Sin pantallas previas, el audio se copia tal cual.
 - Una portada sin fondo antes de la grabación deja ver detrás el primer fotograma.
-- Las piezas de patrocinio del proyecto (hoy, solo las que trae un proyecto importado: todavía no hay pantalla para añadirlas) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
+- Las piezas de patrocinio del proyecto (se montan en [Patrocinadores](#49-patrocinadores)) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
 - La pantalla final de patrocinadores va justo después de la grabación. Durante ella no hay sonido, y el audio de la grabación se copia tal cual si no hay pantallas previas.
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
 - Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».

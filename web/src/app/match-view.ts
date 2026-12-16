@@ -29,10 +29,10 @@ import type { AppContext } from './app-context';
 export function createMatchView(
   store: ProjectStore,
   signal: AbortSignal,
-  { player }: AppContext,
+  { player, sponsors }: AppContext,
 ): HTMLElement {
   const { match, rules } = store.state.project!;
-  const preview = createPresentationPreview(store, signal, player);
+  const preview = createPresentationPreview(store, signal, player, sponsors);
   const save = (change: Partial<MatchInfo>) => {
     store.update((project) => ({ ...project, match: { ...project.match, ...change } }));
     preview.refresh();

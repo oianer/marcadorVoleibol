@@ -19,6 +19,8 @@ import {
   setBox,
 } from '../domain/cover-edit';
 import { setCoverBackground } from '../domain/cover';
+import type { Sponsor } from '../domain/sponsor';
+import { choiceDialog } from './choice-dialog';
 import { activeDesign } from '../domain/designs';
 import {
   FONT_FAMILIES,
@@ -37,6 +39,10 @@ import { choice, errorMessage, numberInput, readNumber, row, segmented, segmente
 
 export interface PanelContext {
   readonly signal: AbortSignal;
+  /** La biblioteca de patrocinadores; `null` si no hay. */
+  readonly sponsors: { list(): Promise<Sponsor[]> } | null;
+  /** Añade el patrocinador a la portada, y al proyecto si no lo tenía, y devuelve el elemento nuevo. */
+  readonly addSponsor: (sponsor: Sponsor) => string;
   readonly project: () => Project;
   /** El diseño que se está editando, con lo que se haya movido y aún no se haya guardado. */
   readonly design: () => CoverDesign;
@@ -413,9 +419,34 @@ export function createCoverPanels(context: PanelContext) {
     });
     context.select(added);
   });
+  const addSponsorButton = textButton('Añadir patrocinador…');
+  addSponsorButton.hidden = context.sponsors === null;
+  addSponsorButton.addEventListener('click', async () => {
+    if (!context.sponsors) return;
+    addError.textContent = '';
+    let library: Sponsor[];
+    try {
+      library = await context.sponsors.list();
+    } catch (cause) {
+      console.error('No se ha podido leer la biblioteca de patrocinadores', cause);
+      addError.textContent = 'No se ha podido leer la biblioteca de patrocinadores.';
+      return;
+    }
+    if (signal.aborted) return;
+    const empty = library.length === 0;
+    const chosen = await choiceDialog(
+      empty
+        ? 'La biblioteca no tiene patrocinadores. Añádelos en «Patrocinadores», en la portada de la aplicación.'
+        : 'Elige el patrocinador que quieres poner en la portada.',
+      library.map(({ id, name }) => ({ value: id, label: name })),
+      { title: 'Añadir patrocinador', cancelLabel: empty ? 'Cerrar' : 'Cancelar', signal },
+    );
+    const sponsor = library.find(({ id }) => id === chosen);
+    if (sponsor && !signal.aborted) context.select(context.addSponsor(sponsor));
+  });
   const addPanel = fold(
     'Añadir',
-    list(element('div', { className: 'ios-row actions' }, addTextButton, addImageButton, imageFile)),
+    list(element('div', { className: 'ios-row actions' }, addTextButton, addImageButton, addSponsorButton, imageFile)),
     addError,
   );
 

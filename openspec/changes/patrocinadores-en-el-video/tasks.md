@@ -30,14 +30,14 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 
 ## 4. [SONNET] Pantalla «Patrocinadores» del proyecto y portada
 
-- [ ] 4.1 Ruta y entrada en el menú del proyecto; «Del proyecto» (elegir, ordenar y «Actualizar desde la biblioteca», con `newerInLibrary` y `updateFromLibrary`) y «Piezas» (añadir, opciones en plegados, quitar) (S6)
-- [ ] 4.2 Vista previa sobre un fotograma con el marcador, barra de tiempo, barra de desplazamiento animada, arrastre de las piezas posicionables y avisos de solape
-- [ ] 4.3 «Añadir › Patrocinador» en el editor de la portada, que lo añade a los del proyecto
-- [ ] 4.4 Aviso en «Vídeo» si hay barra siempre visible y peso máximo
-- [ ] 4.5 Accesibilidad, claro y oscuro, vertical y horizontal
+- [x] 4.1 Ruta y entrada en el menú del proyecto; «Del proyecto» (elegir, ordenar y «Actualizar desde la biblioteca», con `newerInLibrary` y `updateFromLibrary`) y «Piezas» (añadir, opciones en plegados, quitar) (S6)
+- [x] 4.2 Vista previa sobre un fotograma con el marcador, barra de tiempo, barra de desplazamiento animada, arrastre de las piezas posicionables y avisos de solape
+- [x] 4.3 «Añadir › Patrocinador» en el editor de la portada, que lo añade a los del proyecto
+- [x] 4.4 Aviso en «Vídeo» si hay barra siempre visible y peso máximo
+- [x] 4.5 Accesibilidad, claro y oscuro, vertical y horizontal
 - [ ] 4.6 Verificar en el `.exe` de desarrollo: un vídeo corto con logo fijo, carrusel, barra a intervalos, pausas y pantalla final; comparar fotogramas con la vista previa
 - [ ] 4.7 Documentación: la pantalla en `documento-funcional.md` y `guia-de-uso.md` (cómo montar los patrocinadores de un torneo); capturas de la pantalla y de un fotograma del vídeo con piezas
-- [ ] 4.8 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 4.8 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 

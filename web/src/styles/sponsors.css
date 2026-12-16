@@ -65,3 +65,129 @@
   border-radius: var(--radius-control);
   background: repeating-conic-gradient(#64748b 0 25%, #94a3b8 0 50%) 0 0 / 1rem 1rem;
 }
+
+/* Pantalla «Patrocinadores» del proyecto (S6). */
+.project-sponsors {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  align-content: start;
+}
+
+/* La vista previa se queda a la vista mientras se ajustan las piezas. */
+.project-sponsors__preview {
+  position: sticky;
+  top: var(--header-height, 0px);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) 0;
+  background: var(--bg-canvas);
+}
+
+.sponsor-preview {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  justify-items: center;
+}
+
+.sponsor-preview > .ios-list {
+  width: 100%;
+}
+
+.sponsor-preview__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.sponsor-preview__bar input[type='range'] {
+  width: 100%;
+  min-height: var(--tap-min);
+}
+
+.sponsor-preview__time {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sponsor-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.sponsor-row .sponsor-logo {
+  width: 3rem;
+  height: 3rem;
+}
+
+.sponsor-row__name {
+  overflow-wrap: anywhere;
+}
+
+.sponsor-row .actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.sponsor-update {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sponsor-pieces {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 0;
+}
+
+.sponsor-pieces .ios-group {
+  margin: 0;
+}
+
+/* Con poca altura, fija taparía los controles. */
+@media (max-height: 32rem) {
+  .project-sponsors__preview {
+    position: static;
+  }
+}
+
+@media (min-width: 40rem) {
+  .sponsor-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .sponsor-row .actions {
+    grid-column: auto;
+  }
+}
+
+/* Más baja que la del diseño: debajo hay mucho que ajustar. */
+.project-sponsors .preview-stack {
+  width: min(100%, 30vh * var(--ratio, 1.7778));
+}
+
+/* Al enfocar un control, que no quede detrás de la vista previa fija ni de la barra de estado. */
+.project-sponsors :is(summary, input, select, button, a) {
+  scroll-margin-top: calc(var(--header-height, 0px) + var(--sponsor-sticky, 0px) + var(--space-3));
+  scroll-margin-bottom: 3rem;
+}
+
+@media (max-height: 32rem) {
+  .project-sponsors :is(summary, input, select, button, a) {
+    scroll-margin-top: calc(var(--header-height, 0px) + var(--space-3));
+  }
+}
+
+.sponsor-piece .ios-group__title {
+  padding-top: var(--space-3);
+}
