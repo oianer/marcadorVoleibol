@@ -14,11 +14,11 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 
 ## 2. [SONNET] Estudio
 
-- [ ] 2.1 «Sets»: casilla «Jugar todos los sets» en 3 y 5 y texto de las reglas (T4); errores de T3 al marcarla o desmarcarla. Pruebas de componentes
-- [ ] 2.2 Panel del marcador: línea «Ganador: … · queda N sets» y siguiente set tras el que da el ganador; la vista previa del diseñador con el punto del último set muestra el letrero
-- [ ] 2.3 Verificar a mano un proyecto al mejor de 3 con todos los sets 2-0 + set 3 y generar un vídeo corto en el `.exe` de desarrollo: sin letrero hasta el final del set 3
-- [ ] 2.4 Documentación: la opción en `documento-funcional.md` y `guia-de-uso.md` (torneos a tres sets); captura de «Sets» con la casilla
-- [ ] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 «Sets»: casilla «Jugar todos los sets» en 3 y 5 y texto de las reglas (T4); errores de T3 al marcarla o desmarcarla. Pruebas de componentes
+- [x] 2.2 Panel del marcador: línea «Ganador: … · queda N sets» y siguiente set tras el que da el ganador; la vista previa del diseñador con el punto del último set muestra el letrero
+- [x] 2.3 Verificar a mano un proyecto al mejor de 3 con todos los sets 2-0 + set 3 y generar un vídeo corto en el `.exe` de desarrollo: sin letrero hasta el final del set 3
+- [x] 2.4 Documentación: la opción en `documento-funcional.md` y `guia-de-uso.md` (torneos a tres sets); captura de «Sets» con la casilla
+- [x] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [SONNET] Anotar, «Seguir» y «Partidos anteriores»
 

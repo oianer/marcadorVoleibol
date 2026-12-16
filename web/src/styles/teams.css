@@ -158,6 +158,11 @@
   .sets-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* «Jugar todos los sets» va sola, sobre las dos opciones. */
+  .sets-options__all {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Aviso de colores parecidos, sobre las dos columnas; sin aviso no ocupa sitio. */

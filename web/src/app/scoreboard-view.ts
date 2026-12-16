@@ -11,6 +11,7 @@ import { currentState, type MatchState } from '../domain/match-state';
 import type { Project, Score, TeamId } from '../domain/project';
 import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
+import { winnerLine } from '../domain/winner-line';
 import {
   canCloseSet,
   hasTimeoutsLeft,
@@ -166,6 +167,8 @@ export function createScoreboardView(
 
   const panels = { A: teamPanel('A'), B: teamPanel('B') };
   const heading = element('h3', { className: 'console__heading' });
+  // Con todos los sets: quién gana el partido y cuántos sets quedan (T4).
+  const winnerNote = element('p', { className: 'console__winner', role: 'status' });
   const notice = element('p', { className: 'notice', role: 'status' });
   const serveButton = button('', changeServe);
   const undoLabel = element('span');
@@ -419,6 +422,9 @@ export function createScoreboardView(
     heading.textContent = shownRules
       ? `Set ${between ? next.setNumber : set!.setNumber} · a ${shownRules.targetPoints} puntos, diferencia de ${shownRules.minLead}`
       : 'El partido no ha empezado';
+    const winning = winnerLine(setsWon, project.rules, (team) => teams[team].name);
+    winnerNote.textContent = winning ?? '';
+    winnerNote.hidden = winning === null;
     for (const team of TEAMS) {
       const panel = panels[team];
       panel.score.textContent = String(shownPoints[team]);
@@ -527,6 +533,7 @@ export function createScoreboardView(
     'section',
     { className: 'console', ariaLabel: 'Consola del marcador' },
     heading,
+    winnerNote,
     teamsRow,
     notice,
     element(
