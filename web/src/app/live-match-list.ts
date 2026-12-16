@@ -6,6 +6,8 @@ import { projectFromSavedMatch } from '../domain/live-import';
 import { viewLiveMatch, type LiveMatch } from '../domain/live-match';
 import { isDraw } from '../domain/match-end';
 import { matchTitle } from '../domain/match-share';
+import { winnerLine } from '../domain/winner-line';
+import type { Score } from '../domain/project';
 import { exportFileName } from '../export/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { availableMatches } from '../services/live-match-pruner';
@@ -141,7 +143,11 @@ export function createLiveMatchList(
       ? [`Empate ${state.setsWon.A}–${state.setsWon.B}`]
       : finished
         ? ['terminado']
-        : [`Sets ${state.setsWon.A}–${state.setsWon.B}`, `set ${state.set?.setNumber ?? 1}`];
+        : [
+            `Sets ${state.setsWon.A}–${state.setsWon.B}`,
+            `set ${state.set?.setNumber ?? 1}`,
+            ...winnerNote(match, state.setsWon),
+          ];
     const title = matchTitle(match.teams);
     const open = finished
       ? // El resultado abre el historial: al seguirlo por su código o, sin él, al anotar, que también muestra el final.
@@ -184,4 +190,10 @@ async function zipFile(match: LiveMatch): Promise<File> {
 
 function canShareFiles(): boolean {
   return canShareFile(new File([''], 'partido.zip', { type: ZIP_TYPE }));
+}
+
+/** «Ganador: … · queda 1 set», con todos los sets y un equipo que ya tiene los necesarios (T4). */
+function winnerNote(match: LiveMatch, setsWon: Score): string[] {
+  const line = winnerLine(setsWon, match.rules, (team) => match.teams[team].name);
+  return line ? [line] : [];
 }

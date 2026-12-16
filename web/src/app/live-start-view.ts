@@ -1,6 +1,6 @@
 import { colorButton } from '../components/color-picker';
 import { element } from '../components/element';
-import { listGroup, row, segmented, segmentedRow } from '../components/field';
+import { choice, listGroup, row, segmented, segmentedRow } from '../components/field';
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
 import type { TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
@@ -42,6 +42,14 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     ],
     '5',
   );
+  // «Jugar todos los sets»: solo en 3 y 5; en un amistoso no se ofrece.
+  const allSets = element('input', { type: 'checkbox', name: 'play-all-sets' });
+  const allSetsRow = choice(allSets, 'Jugar todos los sets');
+  const showAllSets = () => {
+    allSetsRow.hidden = bestOf.value === 'friendly';
+    if (allSetsRow.hidden) allSets.checked = false;
+  };
+  bestOf.node.addEventListener('change', showAllSets);
   const firstServe = segmented<TeamId>(
     'Saca primero',
     'serve',
@@ -56,6 +64,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
   // Separado de «Se juega» por espacio, sin raya.
   serveRow.classList.add('live-start__spaced');
 
+  showAllSets();
   const submit = element('button', { className: 'button button--filled' }, 'Empezar a anotar');
   const problem = element('p', { className: 'error', role: 'alert' });
 
@@ -63,7 +72,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'form',
     { className: 'form', noValidate: true },
     listGroup('Equipos', ...local.fields, ...visitor.fields),
-    listGroup('Partido', segmentedRow('Se juega', bestOf), serveRow),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), allSetsRow, serveRow),
     problem,
     submit,
   );
@@ -74,6 +83,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
       B: { name: visitor.name.value, color: visitor.color.value() },
     },
     bestOf: parseBestOf(bestOf.value),
+    ...(bestOf.value !== 'friendly' && allSets.checked && { playAllSets: true }),
     firstServe: firstServe.value,
   });
 

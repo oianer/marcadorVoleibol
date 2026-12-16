@@ -102,6 +102,7 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 | **Nombre del equipo local / visitante** | Texto, opcional. El campo tiene una línea fina azul para que se vea dónde escribir. Los dos miden lo mismo: junto a su etiqueta si cabe un nombre de unos 25 caracteres y, si no (en el móvil), los dos debajo | «Local» / «Visitante» |
 | **Color del local / visitante** | Muestra redonda del color, junto al nombre de su equipo, que abre el [selector de color](#elegir-el-color-de-un-equipo): solo una raya separa el bloque del local del del visitante | Azul / rojo |
 | **Se juega** | Control segmentado: al mejor de 5 sets, al mejor de 3 o **Amistoso**, sin número de sets fijo (ver [Amistoso al anotar](#amistoso-al-anotar)) | 5 |
+| **Jugar todos los sets** | Interruptor bajo «Se juega», solo al mejor de 5 o de 3 (con **Amistoso** desaparece y se apaga). Encendido, el partido termina al cerrarse el último set aunque un equipo ya haya ganado los necesarios (ver [Jugar todos los sets al anotar](#jugar-todos-los-sets-al-anotar)) | Apagado |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
 
 En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya.
@@ -130,7 +131,7 @@ La **ventana de color personalizado** se abre encima, con los mismos botones:
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
-- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets y el set en juego, «terminado» o, si un amistoso acabó con los mismos sets, «Empate 1–1», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios, o eliminados) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets y el set en juego (con [todos los sets](#jugar-todos-los-sets-al-anotar) y un equipo ya ganador, también «Ganador: … · queda 1 set»), «terminado» o, si un amistoso acabó con los mismos sets, «Empate 1–1», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios, o eliminados) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
   - **Descargar** y **Compartir** son solo un icono (el nombre lo anuncia el lector de pantalla). El archivo es un ZIP de proyecto, «AAAA-MM-DD Local - Visitante.zip», con lo anotado hasta ese momento: equipos, colores, reglas y eventos, sin tiempos de vídeo. El programa de Windows lo importa como cualquier otro ZIP ([4](#4-programa-de-windows)). Funciona sin conexión.
   - **Descargar** lo guarda en el dispositivo, sin más avisos.
   - **Compartir** abre el menú de compartir del sistema con el archivo. Solo aparece en móviles y tabletas cuyo navegador permite compartir archivos. Si el navegador rechaza el ZIP, el archivo se descarga.
@@ -188,7 +189,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 | Grupo | Contenido |
 |---|---|
 | **Equipos** | Nombre de cada equipo y la muestra de su color, que abre el [selector de color](#elegir-el-color-de-un-equipo) |
-| **Partido** | Solo el selector, sin recuadro ni título de fila: al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado |
+| **Partido** | El selector, sin recuadro ni título de fila: al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado. Debajo, en 3 y 5, el interruptor **Jugar todos los sets** (ver [Jugar todos los sets al anotar](#jugar-todos-los-sets-al-anotar)) |
 | **Sets** | Plegado, como **Pausas**: se abre al tocar su título y siempre empieza cerrado. Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian. En un amistoso, una sola fila, **Todos los sets**, que vale para el set en curso y los siguientes |
 | **Pausas** | Plegado: se abre al tocar su título y siempre empieza cerrado. **Tiempo muerto**, en segundos (de 10 a 300, 30 por defecto), y **Descanso**, en minutos (de 1 a 15, 3 por defecto): lo que duran las cuentas atrás |
 
@@ -206,10 +207,22 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 |---|---|---|---|
 | <img src="capturas/web-09-anotar-set-ganado.png" width="200" alt="Set ganado"> | <img src="capturas/web-10-dialogo-descanso.png" width="200" alt="Cuenta atrás del descanso"> | <img src="capturas/web-11-anotar-quien-saca.png" width="200" alt="Entre sets"> | <img src="capturas/web-14-anotar-partido-terminado.png" width="200" alt="Partido terminado"> |
 
-1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»). **Sí** lo cierra. **No**, como el **Cancelar** del resto de diálogos, es un botón con fondo azul suave, no un texto suelto. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
+1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»; con [todos los sets](#jugar-todos-los-sets-al-anotar), si es el que le da el partido, «Ibaiondo gana el set 25-23 y el partido.»). **Sí** lo cierra. **No**, como el **Cancelar** del resto de diálogos, es un botón con fondo azul suave, no un texto suelto. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos por defecto, o lo que indiquen los ajustes). Se puede cerrar y no vuelve a salir.
 3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
 4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: el título **Partido terminado** (o **Empate**, en un [amistoso](#amistoso-al-anotar) con los mismos sets) y, debajo, dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas**, que abre la [pantalla de estadísticas](#estadísticas-del-partido), y **Compartir**, que abre el [menú «Compartir»](#compartir-imagen-pdf-e-historial). En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. De la cabecera desaparece el recuadro **Resultado partido**, que ya está en la ventana; el resto se mantiene, con su **Compartir**. En horizontal, la ventana ocupa todo el ancho, **Deshacer** y **Volver** van en una fila debajo, en la parte inferior, y el título **Partido terminado** pasa a la franja de arriba, entre los botones de la izquierda y los de la derecha, en lugar del recuadro **Resultado partido**.
+
+#### Jugar todos los sets al anotar
+
+Para torneos en los que se juegan los tres (o cinco) sets aunque uno de los equipos ya haya ganado el partido, el interruptor **Jugar todos los sets** está en el formulario de partido nuevo y en los [ajustes del partido](#ajustes-y-nombres), solo al mejor de 3 o de 5; en un [amistoso](#amistoso-al-anotar) no se ofrece. Las reglas de cada set no cambian (el último, a 15).
+
+<img src="capturas/web-31-anotar-todos-los-sets.png" width="250" alt="Anotar el set 3 con el ganador ya decidido">
+
+- Cuando un equipo gana el set que le da el partido, la pregunta **¿Cerrar set?** dice «… gana el set 25-20 y el partido.». Al confirmarla hay descanso y se ofrece el set siguiente, como siempre.
+- Desde que ese set está cerrado, bajo *En curso: Set 3* sale la línea **Ganador: Ibaiondo · queda 1 set** (o «quedan N sets»). **Deshacer** el cierre la quita.
+- El partido termina, con su ventana de fin, al cerrar el último set, sin descanso: 3-0 o 2-1 al mejor de 3. El ganador es quien llegó antes a la mayoría.
+- Se puede encender mientras el partido no haya terminado y apagar solo mientras ningún equipo tenga los sets necesarios. Si no se puede, el interruptor vuelve a su sitio y debajo se explica: «El partido ya tiene ganador: no se puede dejar de jugar todos los sets.» o «El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.». Pasar a **Amistoso** lo apaga.
+- Quien lo sigue ve la misma línea del ganador en la cabecera, y en **Partidos anteriores** el partido sigue con **Continuar** y la línea «Ganador: … · queda 1 set» hasta que se cierra el último set.
 
 #### Amistoso al anotar
 
@@ -302,6 +315,8 @@ Es de solo lectura y no necesita cuenta. Como la de anotar, se ve en claro salvo
 | Luna / sol | A la derecha de la cabecera. Cambia entre claro y oscuro |
 | Zonas de equipo | Nombre, puntos, marcas de tiempos muertos (un reloj y un círculo por cada uno permitido en el set, relleno si se ha pedido) y **Saque**. Sobre un color claro, todo va en negro, también el borde y la pastilla de quien saca |
 | Pie | **Sets terminados**, mientras se juega; un set empatado de un amistoso dice «Empate» en lugar del equipo ganador |
+
+Con [todos los sets](#jugar-todos-los-sets-al-anotar), la cabecera muestra bajo el set «Ganador: … · queda 1 set» desde que un equipo tiene los sets necesarios, y el partido no se da por terminado hasta que se cierra el último.
 
 Con el partido terminado, en lugar de las zonas y del pie se ve la misma **ventana de fin de partido** que al anotar, y la cabecera ya no lleva el set ni los sets ganados. **Estadísticas** abre la [pantalla de estadísticas](#estadísticas-del-partido) y su **Volver** regresa a esta ventana; **Compartir** abre el mismo [menú](#compartir-imagen-pdf-e-historial) que al anotar. El enlace que se pasó durante el partido sirve así para ver después el resultado, mientras el partido siga en la nube.
 

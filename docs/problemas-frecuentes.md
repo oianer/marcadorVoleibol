@@ -154,6 +154,10 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 Sale «Este partido ya no está disponible»: el partido ya no está en la nube. Pasa 30 días después de su último cambio, o en cuanto quien lo anotó lo elimina de **Partidos anteriores**. Si lo necesitas, pide a quien lo anotó el archivo (**Descargar** o la imagen y el PDF, si aún lo tiene en su dispositivo).
 
+## Seguir no muestra bien un partido con todos los sets
+
+Si el navegador de quien sigue guardó una versión antigua de la web, un partido con **Jugar todos los sets** puede verse sin la línea «Ganador: … · queda 1 set» y darse por terminado al ganar un equipo los sets necesarios, aunque queden sets por jugar. Basta con recargar la página, o cerrarla y volver a abrirla: la web se actualiza sola. En el móvil que anota, una versión antigua puede quitar la opción al seguir anotando: recarga antes de anotar.
+
 ## Un amistoso no se ve al seguirlo
 
 Si el navegador de quien sigue guardó una versión antigua de la web, un amistoso puede no cargarse («No se puede cargar el partido ahora»). Basta con recargar la página, o cerrarla y volver a abrirla: la web se actualiza sola. Lo mismo vale en el móvil que anota si un partido amistoso no se deja crear.

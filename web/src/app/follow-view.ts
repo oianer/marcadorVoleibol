@@ -9,6 +9,7 @@ import { normalizeReadCode } from '../domain/live-cloud';
 import { formatAge } from '../domain/live-age';
 import type { LiveSummary } from '../domain/live-summary';
 import { isDraw } from '../domain/match-end';
+import { winnerLine } from '../domain/winner-line';
 import { matchShare, type MatchShare } from '../domain/match-share';
 import type { TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
@@ -110,7 +111,7 @@ export function createFollowView(
         ...(finished
           ? []
           : [
-              element('span', { className: 'follow-set' }, headline(summary)),
+              element('span', { className: 'follow-set' }, headline(summary), ...winnerNote(summary)),
               element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
             ]),
         themeToggle,
@@ -159,6 +160,13 @@ function connectionNotice(state: Extract<FollowState, { kind: 'live' }>): string
 /** El partido terminado sin ganador. */
 function summaryDraw({ phase, winner }: LiveSummary): boolean {
   return isDraw(phase === 'finished', winner);
+}
+
+/** «Ganador: … · queda 1 set»: con todos los sets, mientras queda alguno por jugar (T4). */
+function winnerNote({ teams, setsWon, bestOf, playAllSets, phase }: LiveSummary): HTMLElement[] {
+  if (phase === 'finished' || phase === 'set_won') return [];
+  const text = winnerLine(setsWon, { bestOf, ...(playAllSets && { playAllSets }) }, (team) => teams[team].name);
+  return text ? [element('span', { className: 'follow-winner' }, text)] : [];
 }
 
 function headline({ phase, setNumber }: LiveSummary): string {
