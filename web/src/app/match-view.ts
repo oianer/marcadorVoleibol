@@ -9,6 +9,7 @@ import {
   segmentedRow,
   stackedRow,
 } from '../components/field';
+import { createCoverPlacement } from '../components/cover-editor';
 import { createPresentationPreview } from '../components/presentation-preview';
 import { withBestOf } from '../domain/create-project';
 import {
@@ -21,11 +22,17 @@ import {
 import type { BestOf, MatchInfo } from '../domain/project';
 import { validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
+import type { VideoPlayer } from '../services/video-player';
+import type { AppContext } from './app-context';
 
 /** Datos del partido y formato. Cada cambio válido se guarda al momento. */
-export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLElement {
+export function createMatchView(
+  store: ProjectStore,
+  signal: AbortSignal,
+  { player }: AppContext,
+): HTMLElement {
   const { match, rules } = store.state.project!;
-  const preview = createPresentationPreview(() => store.state.project!, signal);
+  const preview = createPresentationPreview(store, signal, player);
   const save = (change: Partial<MatchInfo>) => {
     store.update((project) => ({ ...project, match: { ...project.match, ...change } }));
     preview.refresh();
@@ -113,7 +120,7 @@ export function createMatchView(store: ProjectStore, signal: AbortSignal): HTMLE
     'div',
     { className: 'match-view' },
     form,
-    presentationCard(store, preview),
+    presentationCard(store, signal, player, preview),
   );
 }
 
@@ -125,6 +132,8 @@ const SCREENS: readonly { kind: PresentationScreenKind; label: string }[] = [
 /** Qué pantallas van antes de la grabación, cuánto dura cada una y cómo se ven. */
 function presentationCard(
   store: ProjectStore,
+  signal: AbortSignal,
+  player: VideoPlayer | null,
   preview: ReturnType<typeof createPresentationPreview>,
 ): HTMLElement {
   const project = () => store.state.project!;
@@ -172,9 +181,13 @@ function presentationCard(
       error('');
     });
 
+    // La portada también puede ir encima de la grabación.
+    const placement =
+      kind === 'cover' ? createCoverPlacement(store, signal, player, () => preview.refresh()).nodes : [];
     return listGroup(
       label,
       choice(toggle, `${label} en el vídeo`),
+      ...placement,
       row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds, 'short'),
       error.node,
     );
