@@ -45,7 +45,7 @@ async function read(zip: ZipReader): Promise<Project> {
   );
 }
 
-type ReadFile = (name: string) => Promise<Uint8Array<ArrayBuffer>>;
+export type ReadFile = (name: string) => Promise<Uint8Array<ArrayBuffer>>;
 
 /** Migra y valida un proyecto, venga de un paquete o del disco. */
 export async function buildProject(
@@ -121,7 +121,7 @@ async function readCoverDesign(readFile: ReadFile, design: CoverDesignFile): Pro
   return { ...design, images: Object.fromEntries(images) };
 }
 
-async function readPng(
+export async function readPng(
   readFile: ReadFile,
   { file, width, height }: ImageFile,
   maxSide: number,

@@ -160,6 +160,20 @@ Si el navegador de quien sigue guardó una versión antigua de la web, un amisto
 
 Un amistoso exportado desde la web se abre en el programa de Windows solo si es una versión reciente; si no, el programa avisa de que hace falta actualizarlo (ver [Descargar el programa](guia-de-uso.md#1-descargar-el-programa)). Los partidos al mejor de 3 o de 5 se abren con cualquier versión.
 
+## Han desaparecido los patrocinadores
+
+La biblioteca de patrocinadores se guarda en el navegador de ese dispositivo (en Windows, en el de la ventana del programa), aparte de los proyectos. Si se borran los datos del navegador o del sitio, o se usa otro navegador u otro ordenador, la biblioteca aparece vacía. Los proyectos no se ven afectados: guardan su propia copia de los patrocinadores que usan.
+
+Para recuperarla, **Importar patrocinadores** en **Patrocinadores** con un archivo `.patrocinadores.zip` que hayas exportado antes. Conviene exportarla de vez en cuando.
+
+## No me deja añadir un patrocinador
+
+Hace falta un nombre y un logo en PNG, JPEG, WebP o SVG de hasta 10 MB; el lema, de hasta 80 caracteres, es opcional. Si falta algo, el archivo no es una imagen (aunque se llame `.png`) o está dañado, el motivo sale bajo el formulario y no se guarda nada.
+
+## No me deja importar patrocinadores
+
+Solo se importan los archivos `.patrocinadores.zip` que exporta **Patrocinadores**. Un ZIP de un proyecto, un archivo dañado, uno creado con una versión posterior o uno con un logo no válido se rechaza con su motivo y la biblioteca no cambia.
+
 ## No me deja eliminar un partido anterior
 
 - **«Hace falta conexión para eliminar…»**: eliminar borra también de la nube, y sin conexión no se borra nada. Vuelve a intentarlo con conexión.

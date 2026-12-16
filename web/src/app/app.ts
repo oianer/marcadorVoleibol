@@ -24,6 +24,7 @@ import {
 } from './routes';
 import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
+import { createSponsorsView } from './sponsors-view';
 import { createFollowStatsView, createLiveStatsView } from './stats-view';
 import { createTeamsView } from './teams-view';
 import { createTimelineView } from './timeline-view';
@@ -71,6 +72,8 @@ function createOtherView(
     case 'follow-stats':
       if (live) return createFollowStatsView(route.code, signal);
       break;
+    case 'sponsors':
+      return createSponsorsView(store, signal, context);
     case 'home':
       if (live) return createHomeView();
       break;
@@ -144,7 +147,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
 
     // El tema de la portada y del formulario de partido nuevo es el mismo que el de anotar y seguir (D1); la
     // señal lo quita al salir.
-    if ((route.kind === 'home' || route.kind === 'live-new') && context.live !== null) {
+    if ((route.kind === 'home' || route.kind === 'live-new' || route.kind === 'sponsors') && context.live !== null) {
       const themeButton = createLiveThemeToggle(signal);
       themeButton.classList.add('app-header__theme');
       headerRow.append(themeButton);

@@ -2,7 +2,7 @@ import { disclosureGroup } from '../components/disclosure';
 import { element } from '../components/element';
 import { field } from '../components/field';
 import { createVersionLine } from '../components/version-line';
-import { followHash, LIVE_NEW_HASH } from './routes';
+import { followHash, LIVE_NEW_HASH, SPONSORS_HASH } from './routes';
 
 /** Portada de la web: anotar en directo o seguir un partido. */
 export function createHomeView(): HTMLElement {
@@ -29,6 +29,7 @@ export function createHomeView(): HTMLElement {
       { className: 'menu home' },
       element('a', { className: 'button button--filled', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
       ...disclosure('Seguir un partido', [follow]).nodes,
+      element('a', { className: 'button menu__library', href: SPONSORS_HASH }, 'Patrocinadores'),
     ),
     createVersionLine(null),
   );

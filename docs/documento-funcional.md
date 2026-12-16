@@ -45,6 +45,7 @@ flowchart LR
 | Web | Estadísticas del partido | `#/anotar/<id>/estadisticas` o `#/ver/<código>/estadisticas` | [3.3](#estadísticas-del-partido) |
 | Web | Tomar el control | `#/anotar/<id>?k=<clave>` | [3.5](#35-relevo-tomar-el-control) |
 | Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
+| Web y Windows | Biblioteca de patrocinadores | `#/patrocinadores` | [3.8](#38-biblioteca-de-patrocinadores) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
 | Windows | Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
 
@@ -81,6 +82,7 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 |---|---|
 | **Anotar un partido en directo** | Botón azul relleno, el que más destaca. Abre el formulario de un partido nuevo |
 | **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
+| **Patrocinadores** | Botón azul claro bajo los otros dos. Abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores) |
 | Pie | Versión de la aplicación |
 
 La portada se ve en claro hasta que se elige oscuro con el botón de la cabecera: una **luna** (en claro) o un **sol** (en oscuro), arriba a la derecha, en la fila del logotipo y **Marcador**. Es la elección de todo el dispositivo (ver el inicio de esta sección); no sigue el tema del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
@@ -315,6 +317,28 @@ Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla l
 
 Los tres ofrecen **Volver al inicio**.
 
+### 3.8 Biblioteca de patrocinadores
+
+Los patrocinadores de un club o torneo se guardan una sola vez, aparte de los proyectos, para usarlos en cualquiera. La pantalla se abre con **Patrocinadores**, en la portada de la web y en el inicio del programa de Windows (§[4.2](#42-inicio)); es la misma en las dos, con su propia biblioteca en cada una. Se ve en claro u oscuro, en vertical y en horizontal, y se maneja con el teclado.
+
+| Biblioteca | Nombre repetido al importar |
+|---|---|
+| <img src="capturas/web-29-patrocinadores-biblioteca.png" width="280" alt="Biblioteca con dos patrocinadores"> | <img src="capturas/web-30-patrocinadores-repetido.png" width="280" alt="Aviso de un nombre repetido"> |
+
+| Elemento | Función |
+|---|---|
+| **‹ Volver** | Vuelve a la portada |
+| **Añadir patrocinador** | Formulario con **Nombre** (hasta 60 caracteres), **Lema (opcional)** (hasta 80) y **Logo** (PNG, JPEG, WebP o SVG, hasta 10 MB). El logo se valida como un escudo: se mira el contenido y no la extensión, y de un SVG solo se guarda la imagen, nunca su código. Sin nombre, con un logo que no es una imagen o con uno dañado, se explica bajo el formulario y no se guarda nada |
+| Lista | Un patrocinador por fila, por orden alfabético, con su logo sobre un fondo de cuadros para ver las transparencias, su nombre y su lema |
+| **Editar** | Lleva el patrocinador al formulario, ahora **Editar «nombre»**. Si no se elige un logo nuevo, se conserva el actual. **Guardar cambios** o **Cancelar** |
+| **Quitar** | Pide confirmar. Si lo usan proyectos, dice cuántos y recuerda que **conservan su propia copia**: quitar o editar un patrocinador de la biblioteca no cambia ningún proyecto |
+| **Exportar** | Guarda toda la biblioteca en un archivo `Patrocinadores AAAA-MM-DD.patrocinadores.zip`: en la web se descarga; en Windows se elige dónde guardarlo. Sin patrocinadores, no se puede |
+| **Importar patrocinadores (archivo ZIP)** | Añade los de un archivo exportado en otra instalación, de la web o del programa. Un archivo que no es una biblioteca, está dañado, es de una versión posterior o lleva un logo no válido se rechaza con su motivo y la biblioteca no cambia |
+
+Al importar, un patrocinador con el mismo nombre que otro de la biblioteca (sin distinguir mayúsculas ni acentos) no se duplica sin más: un aviso pregunta **Sustituir** (toma el logo y el lema del archivo y conserva el patrocinador de la biblioteca, para que los proyectos que lo usan puedan actualizarse) o **Conservar los dos**. **Cancelar** deja la biblioteca como estaba, aunque ya se hubiera aceptado algún otro.
+
+La biblioteca vive en el navegador (en Windows, en el de la ventana del programa). Si se borran los datos del navegador, se pierde: **Exportar** sirve de copia de seguridad.
+
 ---
 
 ## 4. Programa de Windows
@@ -356,6 +380,8 @@ Si no se puede escribir en el disco, la barra de estado lo dice en naranja («No
 Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Importar proyecto** y **Abrir proyecto existente**, azul claro, despliegan su contenido pegado a ellos y en su mismo color, de uno en uno. En una ventana ancha los tres van en fila y lo desplegado ocupa todo el ancho. Al pie se ve la versión y su fecha. Sigue el tema claro u oscuro del sistema.
 
 ![Inicio](capturas/exe-01-inicio.png)
+
+Bajo los tres botones, **Patrocinadores** abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores).
 
 Si hay vídeos generándose o esperando, junto a **Nuevo proyecto** aparece un botón («Generando un vídeo», «3 vídeos en cola») que abre el panel [Trabajos pendientes](#trabajos-pendientes); si solo quedan terminados, dice «Ver los vídeos generados». Sin ningún trabajo, el botón no aparece. Tras cerrar el programa con vídeos pendientes, al volver a abrirlo dice «3 vídeos en pausa» (ver [Cerrar y reanudar la cola](#cerrar-y-reanudar-la-cola)).
 

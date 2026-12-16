@@ -9,6 +9,7 @@ import {
   parseHash,
   projectHash,
   SECTIONS,
+  SPONSORS_HASH,
   timeProblemsHash,
 } from './routes';
 
@@ -98,5 +99,16 @@ describe('rutas del marcador en directo', () => {
     expect(parseHash('#/anotar/abc')).toMatchObject({ kind: 'live' });
     expect(parseHash('#/ver/K7M2QX')).toMatchObject({ kind: 'follow' });
     expect(parseHash('#/ver/K7M2QX/otra')).toEqual({ kind: 'home' });
+  });
+});
+
+describe('ruta de la biblioteca de patrocinadores', () => {
+  it('la dirección lleva a la biblioteca, con o sin barra final', () => {
+    expect(parseHash(SPONSORS_HASH)).toEqual({ kind: 'sponsors' });
+    expect(parseHash('#/patrocinadores/')).toEqual({ kind: 'sponsors' });
+  });
+
+  it('una dirección más larga no es la biblioteca', () => {
+    expect(parseHash('#/patrocinadores/otra')).toEqual({ kind: 'home' });
   });
 });

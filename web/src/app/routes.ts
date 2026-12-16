@@ -17,6 +17,8 @@ export type Route =
   | { readonly kind: 'home' }
   /** Partidos ya disputados: proyectos nuevos, importados o guardados. */
   | { readonly kind: 'disputed' }
+  /** La biblioteca de patrocinadores, aparte de los proyectos (S6 de `patrocinadores-en-el-video`). */
+  | { readonly kind: 'sponsors' }
   /** Formulario para empezar a anotar un partido en directo (L1). */
   | { readonly kind: 'live-new' }
   /**
@@ -44,9 +46,11 @@ const TIME_PROBLEMS_QUERY = '?problemas';
 
 export const HOME_HASH = '#/';
 export const DISPUTED_HASH = '#/disputado';
+export const SPONSORS_HASH = '#/patrocinadores';
 
 const PROJECT_HASH = /^#\/proyecto\/([^/?]+)(?:\/([^/?]*))?(\?.*)?$/;
 const DISPUTED_PATTERN = /^#\/disputado\/?(?:\?.*)?$/;
+const SPONSORS_PATTERN = /^#\/patrocinadores\/?(?:\?.*)?$/;
 const LIVE_NEW_PATTERN = /^#\/anotar\/?(?:\?.*)?$/;
 // Tras `?` puede ir el secreto de edición (`?k=…`).
 const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(\?.*)?$/;
@@ -57,6 +61,7 @@ const FOLLOW_STATS_PATTERN = /^#\/ver\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
 /** Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. */
 export function parseHash(hash: string): Route {
   if (DISPUTED_PATTERN.test(hash)) return { kind: 'disputed' };
+  if (SPONSORS_PATTERN.test(hash)) return { kind: 'sponsors' };
   if (LIVE_NEW_PATTERN.test(hash)) return { kind: 'live-new' };
   const statsMatchId = LIVE_STATS_PATTERN.exec(hash)?.[1];
   if (statsMatchId) return { kind: 'live-stats', matchId: statsMatchId };

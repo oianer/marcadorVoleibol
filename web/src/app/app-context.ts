@@ -1,4 +1,5 @@
 import type { Desktop } from '../services/desktop';
+import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { VideoQueueWatcher } from '../services/video-queue';
 import type { LiveMatchRepository } from '../storage/live-match-repository';
@@ -16,6 +17,8 @@ export interface AppContext {
   readonly player: VideoPlayer | null;
   /** La cola de vídeos, consultada una sola vez para toda la interfaz. `null` en un navegador. */
   readonly queue: VideoQueueWatcher | null;
+  /** La biblioteca de patrocinadores: la misma en la web y en el ejecutable. */
+  readonly sponsors: SponsorStore;
   /** Partidos anotados en directo en este dispositivo. `null` en el ejecutable: ahí no se anota. */
   readonly live: LiveMatchRepository | null;
 }

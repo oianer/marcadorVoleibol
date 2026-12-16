@@ -15,18 +15,21 @@ import './styles/follow.css';
 import './styles/match-end.css';
 import './styles/stats.css';
 import './styles/share.css';
+import './styles/sponsors.css';
 import { startApp } from './app/app';
 import { choiceDialog } from './components/choice-dialog';
 import { confirmDialog } from './components/confirm-dialog';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
+import { SponsorStore } from './services/sponsor-store';
 import { VideoPlayer } from './services/video-player';
 import { describeClosing, VideoQueueWatcher, videosStoppedByClosing } from './services/video-queue';
 import { DesktopProjectRepository } from './storage/desktop-project-repository';
 import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbLiveMatchRepository } from './storage/live-match-repository';
 import { IndexedDbProjectRepository } from './storage/project-repository';
+import { IndexedDbSponsorRepository } from './storage/sponsor-repository';
 import { browserShortcuts, desktopShortcuts } from './storage/shortcut-storage';
 import { VideoSettings } from './storage/video-settings';
 
@@ -41,6 +44,7 @@ async function start(): Promise<void> {
   const player = desktop && videos ? new VideoPlayer(desktop, videos) : null;
   const queue = desktop ? new VideoQueueWatcher(desktop) : null;
   queue?.start();
+  const sponsors = new SponsorStore(new IndexedDbSponsorRepository());
   const live = desktop ? null : new IndexedDbLiveMatchRepository();
 
   if (desktop) {
@@ -68,7 +72,7 @@ async function start(): Promise<void> {
   }
 
   const root = document.querySelector<HTMLDivElement>('#app');
-  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, live });
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live });
 }
 
 void start();

@@ -167,6 +167,19 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
 - Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1920 píxeles de lado. La única referencia admitida es el relleno de un rectángulo con un degradado lineal del mismo dibujo, `fill="url(#id)"`, para el fondo de la portada. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 
+## Biblioteca de patrocinadores
+
+No forma parte de ningún proyecto: se guarda en su propia base de datos de IndexedDB (`volleyscore-sponsors`), con un registro por patrocinador (`id`, `name`, `slogan`, `logo` en PNG con su ancho y alto, `updatedAt`).
+
+Al exportarla se crea un ZIP `*.patrocinadores.zip` con:
+
+| Archivo | Contenido |
+|---|---|
+| `sponsors.json` | `format` (`volleyscore-sponsors`), `version` (1), `application`, `createdAt` y `sponsors`: por patrocinador, `id`, `name`, `slogan`, `updatedAt` y `logo` (`file`, `width`, `height`) |
+| `logos/<id>.png` | El logo, ya convertido a PNG de 1024 px como máximo |
+
+`id` solo lleva minúsculas, cifras y guiones, y `logo.file` es siempre `logos/<id>.png`. Se rechaza el archivo entero si falta `sponsors.json`, su `format` no es el esperado, su `version` es posterior, hay más de 200 patrocinadores, un `id` se repite, un nombre está vacío o un lema pasa de 80 caracteres, falta un logo o no es un PNG con las medidas declaradas. Al importar, el nombre repetido (sin distinguir mayúsculas ni acentos) se resuelve con «Sustituir» (conserva el `id` de la biblioteca y renueva `updatedAt`) o «Conservar los dos».
+
 ## Paquetes de prueba
 
 Los de `fixtures/` son el contrato entre las dos aplicaciones: las pruebas web comprueban que se generan con el mismo contenido y las del renderer los leen. Se regeneran con `npm run fixtures`, en `web/`, salvo `match-v1.zip` y `match-web.zip`.

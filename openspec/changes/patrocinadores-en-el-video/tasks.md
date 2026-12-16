@@ -4,11 +4,11 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 
 ## 1. [SONNET] Biblioteca de patrocinadores
 
-- [ ] 1.1 `Sponsor` y almacén `sponsor-store` aparte de los proyectos (S1); alta, edición y baja con la validación de logos de `logo-loader.ts`. Pruebas del almacén y de nombre vacío, logo falso y SVG con script
-- [ ] 1.2 Exportar e importar la biblioteca (`*.patrocinadores.zip`), con «Sustituir» / «Conservar los dos» para nombres repetidos y rechazo de archivos no válidos (S1). Pruebas de ida y vuelta y de archivos dañados
-- [ ] 1.3 Pantalla de la biblioteca desde el menú de la portada de la aplicación (S6), con aviso de cuántos proyectos usan uno al quitarlo; claro y oscuro, vertical y horizontal, teclado
-- [ ] 1.4 Documentación: la biblioteca en `documento-funcional.md` y `guia-de-uso.md`; «Han desaparecido los patrocinadores» en `problemas-frecuentes.md`; captura de la biblioteca
-- [ ] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 `Sponsor` y almacén `sponsor-store` aparte de los proyectos (S1); alta, edición y baja con la validación de logos de `logo-loader.ts`. Pruebas del almacén y de nombre vacío, logo falso y SVG con script
+- [x] 1.2 Exportar e importar la biblioteca (`*.patrocinadores.zip`), con «Sustituir» / «Conservar los dos» para nombres repetidos y rechazo de archivos no válidos (S1). Pruebas de ida y vuelta y de archivos dañados
+- [x] 1.3 Pantalla de la biblioteca desde el menú de la portada de la aplicación (S6), con aviso de cuántos proyectos usan uno al quitarlo; claro y oscuro, vertical y horizontal, teclado
+- [x] 1.4 Documentación: la biblioteca en `documento-funcional.md` y `guia-de-uso.md`; «Han desaparecido los patrocinadores» en `problemas-frecuentes.md`; captura de la biblioteca
+- [x] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [OPUS] Piezas: modelo, apariciones y dibujo
 
