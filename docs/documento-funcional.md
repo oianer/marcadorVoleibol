@@ -479,17 +479,29 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 
 | Sin rellenar | Completo |
 |---|---|
-| ![Equipos por defecto](capturas/exe-07-equipos-vacio.png) | ![Equipos rellenos](capturas/exe-08-equipos.png) |
+| ![Equipos por defecto](capturas/exe-07-equipos-vacio.png) | ![Equipos con escudos, sus colores y la paleta «Del escudo»](capturas/exe-08-equipos.png) |
 
 | Campo | Notas |
 |---|---|
 | **Nombre** y **Abreviatura** | Obligatorios. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
 | **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
-| **Colores** | Principal, secundario y texto |
-| **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa y **Quitar escudo** |
+| **Colores** | Principal, secundario y texto. Con escudo, debajo, **Del escudo**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
+| **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Con vista previa, **Tomar colores del escudo** y **Quitar escudo**. Quitar el escudo no cambia los colores |
 | **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
+
+**Colores sugeridos por el escudo.** Al cargar o sustituir un escudo, o con **Tomar colores del escudo**, los colores del equipo se rellenan con los del escudo:
+
+- **Principal**: el color más representativo. No cuenta lo transparente ni un fondo liso que llegue a los bordes (el blanco de un JPEG), salvo que el escudo no tenga otro color. Un color vivo pequeño puede adelantar a un gris grande.
+- **Secundario**: otro color del escudo que se distinga del principal; si no hay, blanco o negro.
+- **Texto**: blanco o negro, el que mejor se lea sobre el principal.
+
+Si el otro equipo ya tiene escudo o colores propios y el principal sugerido se le parece, se usa el siguiente color del escudo que se distinga (el sugerido pasa a secundario); si no hay ninguno, el sugerido se aclara u oscurece hasta distinguirse. Solo cambia el equipo del escudo.
+
+Bajo los colores aparece durante 8 segundos «Colores tomados del escudo.» (o «…; se ha aclarado para diferenciarlo.» / «…; se ha oscurecido para diferenciarlo.») con **Deshacer**, que devuelve los colores anteriores y conserva el escudo. Los colores se pueden cambiar después; el escudo no vuelve a cambiarlos.
+
+Si los principales de los dos equipos se parecen, por elegirlos a mano o en un proyecto anterior, arriba se avisa «Los colores de los equipos se parecen.» con **Diferenciar**, que cambia los del equipo B: con su escudo, como al cargarlo; sin escudo, aclarando u oscureciendo su principal. Abrir un proyecto anterior no cambia sus colores.
 
 ### 4.5 Sets
 

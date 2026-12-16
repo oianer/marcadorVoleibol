@@ -19,6 +19,12 @@ export const UNTITLED_NAME = 'Partido sin nombre';
 /** Los de un proyecto nuevo, que se cambian en la sección Equipos. */
 export const DEFAULT_TEAM_NAMES = { A: 'Equipo A', B: 'Equipo B' } as const;
 
+/** Los colores de los equipos de un proyecto nuevo. */
+export const DEFAULT_TEAM_COLORS: Readonly<Record<'A' | 'B', TeamColors>> = {
+  A: { primary: '#1d4ed8', secondary: '#1e3a8a', text: '#ffffff' },
+  B: { primary: '#b91c1c', secondary: '#7f1d1d', text: '#ffffff' },
+};
+
 /** Crea un proyecto con los valores por defecto. Lanza un error si falta el nombre. */
 export function createProject(input: NewProject, now = new Date()): Project {
   const name = input.name.trim();
@@ -41,8 +47,8 @@ export function createProject(input: NewProject, now = new Date()): Project {
       videoDurationMs: null,
     },
     teams: {
-      A: createTeam(DEFAULT_TEAM_NAMES.A, 'A', { primary: '#1d4ed8', secondary: '#1e3a8a', text: '#ffffff' }),
-      B: createTeam(DEFAULT_TEAM_NAMES.B, 'B', { primary: '#b91c1c', secondary: '#7f1d1d', text: '#ffffff' }),
+      A: createTeam(DEFAULT_TEAM_NAMES.A, 'A', DEFAULT_TEAM_COLORS.A),
+      B: createTeam(DEFAULT_TEAM_NAMES.B, 'B', DEFAULT_TEAM_COLORS.B),
     },
     rules: { bestOf: 5, sets: defaultSetRules(5) },
     initialState: {

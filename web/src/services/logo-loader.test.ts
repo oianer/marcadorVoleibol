@@ -5,7 +5,8 @@ import { COVER_IMAGE_MAX_SIDE, LOGO_MAX_SIDE, MAX_LOGO_BYTES } from '../domain/t
 import { loadCoverImage, loadLogo, type Rasterize } from './logo-loader';
 
 const LOGO: TeamLogo = { png: new Uint8Array([1, 2, 3]), width: 1024, height: 1024 };
-const rasterizer = () => vi.fn<Rasterize>(async () => LOGO);
+const PIXELS = { width: 1, height: 1, data: new Uint8ClampedArray([255, 0, 0, 255]) };
+const rasterizer = () => vi.fn<Rasterize>(async () => ({ logo: LOGO, pixels: PIXELS }));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -46,7 +47,7 @@ describe('carga de escudos', () => {
 
     // Se decodifica como imagen SVG, y lo guardado es únicamente lo que sale del dibujo.
     expect(rasterize.mock.calls[0]![0].type).toBe('image/svg+xml');
-    expect(result).toEqual({ ok: true, logo: LOGO });
+    expect(result).toEqual({ ok: true, logo: LOGO, pixels: PIXELS });
   });
 });
 

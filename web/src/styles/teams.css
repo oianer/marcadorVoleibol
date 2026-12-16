@@ -159,3 +159,61 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Aviso de colores parecidos, sobre las dos columnas; sin aviso no ocupa sitio. */
+.teams-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-4);
+}
+
+.teams-warning > p {
+  margin: 0;
+}
+
+.teams-warning:has(> p:empty) {
+  margin-bottom: 0;
+}
+
+/* Paleta del escudo: hasta seis muestras en una fila. */
+.logo-palette {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 2.75rem));
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* «Colores tomados del escudo» con «Deshacer»; vacío, la región sigue ahí para leerse al aparecer. */
+.color-notice {
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.color-notice > p {
+  margin: 0;
+  font-size: var(--font-note);
+}
+
+.color-notice:has(> p:empty) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.color-notice:has(> p:empty)::before {
+  content: none;
+}
