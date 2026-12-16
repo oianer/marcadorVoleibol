@@ -811,7 +811,7 @@ Al escribir un peso aparecen estos elementos y la **Calidad** queda apartada, si
 | Elemento | Notas |
 |---|---|
 | **Modo** | **Rápido** (de partida) o **Lento**, sin más texto. En **Rápido** se genera en un solo paso, como sin máximo, y puede pasarse un poco; si ocurre, se avisa al terminar. **Lento** analiza antes todo el vídeo, tarda más o menos el doble y se acerca mucho al máximo sin pasarse |
-| **Aviso de cuánto se notará** | Con el peso estimado: «Sin pérdida apreciable», «Se nota algo» o «Se verá bastante peor». Se calcula con la resolución, las imágenes por segundo, la duración y el audio del vídeo, no con su contenido: nunca promete que sea igual al original. Se actualiza solo, un instante después de dejar de escribir; mientras tanto dice «Calculando…» |
+| **Aviso de cuánto se notará** | Con el peso estimado: «Sin pérdida apreciable», «Se nota algo» o «Se verá bastante peor». Se calcula con la resolución, las imágenes por segundo, la duración (con las pantallas previas y la final) y el audio del vídeo, no con su contenido: nunca promete que sea igual al original. Se actualiza solo, un instante después de dejar de escribir; mientras tanto dice «Calculando…» |
 | **Propuesta de resolución** | Solo si se verá bastante peor y una resolución menor lo mejora (por ejemplo, Full HD en vez de 4K): se dice cómo quedaría y se puede **Usar esa resolución** o **Dejar como está**. Después se puede cambiar de idea con **Usar la resolución del vídeo** o **Ver la propuesta**. No se recuerda: se decide cada vez. Cambia solo el tamaño; la velocidad, los fotogramas y la duración se conservan, y el marcador mantiene su posición y proporción |
 
 Si el peso máximo es mayor del que necesita la calidad Alta, se dice que sobra y que el vídeo pesará menos: no se infla hasta llegar a él. Si el programa no sabe cuánto ocupa el audio del original, indica que la estimación es aproximada. Si ninguna resolución basta, se dice cuánto haría falta para que solo se note algo.
@@ -938,9 +938,11 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 |---|---|---|
 | ![Portada](capturas/video-01-portada.png) | ![Alineación](capturas/video-02-alineacion.png) | ![Marcador sobre la grabación](capturas/video-03-marcador.png) |
 
-- El vídeo dura lo mismo que la grabación más las pantallas previas.
+- El vídeo dura lo mismo que la grabación más las pantallas previas y la pantalla final de patrocinadores, si la hay.
 - Si la portada va encima de la grabación, no la alarga: se ve encima desde el momento indicado durante su duración, entera y centrada, con la grabación alrededor y, si no tiene fondo, también detrás. Entra y sale con un fundido de medio segundo, y mientras está no se ve el marcador, que vuelve con el resultado de ese momento. Con alineación, el vídeo empieza por ella y la portada se ve sobre la grabación, que va después. Sin pantallas previas, el audio se copia tal cual.
 - Una portada sin fondo antes de la grabación deja ver detrás el primer fotograma.
+- Las piezas de patrocinio del proyecto (hoy, solo las que trae un proyecto importado: todavía no hay pantalla para añadirlas) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
+- La pantalla final de patrocinadores va justo después de la grabación. Durante ella no hay sonido, y el audio de la grabación se copia tal cual si no hay pantallas previas.
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
 - Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».
 

@@ -385,6 +385,9 @@ def test_estimate_limit(api, make_video):
     assert api.estimate_limit(video, 10 * MB, "slow") == estimate
     with_intro = api.estimate_limit(video, 10 * MB, "fast", 60_000)["limit"]
     assert with_intro["minimumBytes"] > limit["minimumBytes"]
+    # And the closing screen.
+    with_closing = api.estimate_limit(video, 10 * MB, "fast", 60_000, 30_000)["limit"]
+    assert with_closing["minimumBytes"] > with_intro["minimumBytes"]
     small = api.estimate_limit(video, 1000, "fast")
     assert not small["limit"]["fits"] and "como mínimo" in small["errors"][0]
 

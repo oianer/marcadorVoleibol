@@ -1,4 +1,4 @@
-"""The final MP4: the intro, the video with the scoreboard, and its audio (D3, D12, F2).
+"""The final MP4: the intro, the video with the scoreboard, the closing screen, and its audio (D3, D12, F2).
 
 With a size limit, also how much it can weigh and how much that will show (D1-D5 of
 `limite-de-tamano-del-video`).
@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .errors import RendererError
-from .intro import IntroImages, audio_filter
+from .intro import ClosingImage, IntroImages, audio_filter, silence_until
 from .overlay import KEEP_TIMESTAMPS, Overlay, composition_filter
 from .video_info import LOCAL_ONLY, VideoInfo
 
@@ -93,14 +93,16 @@ class Encoding:
         return args
 
 
-def encoding_for(quality: Quality, limit: SizeLimit | None, video: VideoInfo, intro_ms: int = 0) -> Encoding:
+def encoding_for(
+    quality: Quality, limit: SizeLimit | None, video: VideoInfo, intro_ms: int = 0, closing_ms: int = 0
+) -> Encoding:
     """`video` with the size of the result. Without a limit, that of the quality, as before."""
     if limit is None:
         return Encoding(quality.preset, quality.crf)
-    available = max(_MIN_VIDEO_BPS, available_video_bps(video, limit.max_bytes, intro_ms))
+    available = max(_MIN_VIDEO_BPS, available_video_bps(video, limit.max_bytes, intro_ms, closing_ms))
     if limit.slow:
         # Not more than "Alta" would need: it would only make the file bigger (D3).
-        return Encoding(BALANCED.preset, rate=min(available, _high_video_bps(video, intro_ms)))
+        return Encoding(BALANCED.preset, rate=min(available, _high_video_bps(video, intro_ms + closing_ms)))
     return Encoding(BALANCED.preset, HIGH.crf, max_rate=available)
 
 
@@ -110,14 +112,15 @@ def mp4_args(
     quality: Quality | Encoding,
     output: Path,
     intro: IntroImages | None = None,
+    closing: ClosingImage | None = None,
     *,
     size: tuple[int, int] | None = None,
     pass_number: int | None = None,
 ) -> list[str]:
-    """To be run in the overlay folder, where the intro images also are. `overlay` and `intro` prepared for
+    """To be run in the overlay folder, where the images of the screens also are. All of them prepared for
     `size`, that of the result if it is not that of the video.
 
-    The first of two passes only writes the analysis, in that folder. Without intro, size or limit, the same
+    The first of two passes only writes the analysis, in that folder. Without screens, size or limit, the same
     command as before they existed.
     """
     width, height = size or (video.width, video.height)
@@ -126,31 +129,36 @@ def mp4_args(
             f"El vídeo mide {width}x{height} píxeles y el vídeo final solo admite medidas pares."
         )
     encoding = quality if isinstance(quality, Encoding) else Encoding(quality.preset, quality.crf)
-    graph = composition_filter(video, overlay, intro, size=size)
+    graph = composition_filter(video, overlay, intro, closing, size=size)
     analysis = encoding.passes == 2 and pass_number == 1
+    total_ms = None
+    if closing:
+        total_ms = (intro.duration_ms if intro else 0) + video.duration_ms + closing.duration_ms
     audio = []
     for number, stream in enumerate(() if analysis else _audio_streams(video)):
         if intro:
             # Copying cannot add the silence (F2).
             label = f"[audio{number}]"
-            graph += ";" + audio_filter(f"[0:a:{stream}]", intro, label)
+            graph += ";" + audio_filter(f"[0:a:{stream}]", intro, label, total_ms)
             audio += ["-map", label, f"-c:a:{number}", "aac", f"-b:a:{number}", f"{_AUDIO_KBPS}k"]
             continue
         audio += ["-map", f"0:a:{stream}"]
         if video.audio_codecs[stream] in _COPIED_AUDIO:
+            # With a closing screen it just ends before the picture, which players take as silence (S4).
             audio += [f"-c:a:{number}", "copy"]
         else:
             audio += [
                 f"-c:a:{number}", "aac", f"-b:a:{number}", f"{_AUDIO_KBPS}k",
                 # Gaps become silence; otherwise what follows would be heard too early.
-                f"-filter:a:{number}", "aresample=async=1",
+                f"-filter:a:{number}",
+                "aresample=async=1" + ("" if total_ms is None else "," + silence_until(total_ms)),
             ]  # fmt: skip
     target = ["-an", "-f", "null", "-"] if analysis else [
         *audio, "-movflags", "+faststart", "-f", "mp4", str(output.absolute()),
     ]  # fmt: skip
     return [
         *LOCAL_ONLY, "-i", str(video.path), *overlay.input_args, *(intro.input_args if intro else ()),
-        *overlay.layer_args,
+        *overlay.layer_args, *overlay.sponsor_args, *(closing.input_args if closing else ()),
         "-filter_complex", graph, "-map", "[out]",
         "-c:v", "libx264", *encoding.args(pass_number), "-pix_fmt", "yuv420p", *KEEP_TIMESTAMPS, *target,
     ]  # fmt: skip
@@ -183,28 +191,29 @@ def audio_notices(video: VideoInfo, intro_ms: int = 0) -> list[str]:
     return notices
 
 
-def estimate_mp4_bytes(video: VideoInfo, quality: Quality, intro_ms: int = 0) -> int:
+def estimate_mp4_bytes(video: VideoInfo, quality: Quality, intro_ms: int = 0, closing_ms: int = 0) -> int:
     audio_bps, _ = audio_bps_of(video, intro_ms)
-    return round(_picture_bytes(video, quality, intro_ms) + audio_bps / 8 * _seconds(video, intro_ms))
+    screens_ms = intro_ms + closing_ms
+    return round(_picture_bytes(video, quality, screens_ms) + audio_bps / 8 * _seconds(video, screens_ms))
 
 
-def _picture_bytes(video: VideoInfo, quality: Quality, intro_ms: int) -> float:
+def _picture_bytes(video: VideoInfo, quality: Quality, screens_ms: int) -> float:
     bits = video.width * video.height * float(video.frame_rate) * video.duration_ms / 1000
     ordinary, original = bits * quality.bits_per_pixel / 8, original_bytes(video)
     # A simple picture takes up little in both, and a complex one a lot; but the original may be hardly
     # compressed.
     picture = min(ordinary, original * 3) if original < ordinary else min(original, ordinary * 4)
-    # The intro is still: it is counted as the recording, which is more than it takes.
-    return picture * (1 + intro_ms / max(1, video.duration_ms))
+    # The screens are still: they are counted as the recording, which is more than they take.
+    return picture * (1 + screens_ms / max(1, video.duration_ms))
 
 
 def original_bytes(video: VideoInfo) -> int:
     return video.path.stat().st_size
 
 
-def _seconds(video: VideoInfo, intro_ms: int) -> float:
-    """Of the result."""
-    return (video.duration_ms + intro_ms) / 1000
+def _seconds(video: VideoInfo, screens_ms: int) -> float:
+    """Of the result, with its screens before and after the recording."""
+    return (video.duration_ms + screens_ms) / 1000
 
 
 def audio_bps_of(video: VideoInfo, intro_ms: int = 0) -> tuple[int, bool]:
@@ -222,21 +231,21 @@ def audio_bps_of(video: VideoInfo, intro_ms: int = 0) -> tuple[int, bool]:
     return total, known
 
 
-def available_video_bps(video: VideoInfo, max_bytes: int, intro_ms: int = 0) -> int:
-    """What is left for the picture of the whole result, intro included. Zero or less if nothing."""
+def available_video_bps(video: VideoInfo, max_bytes: int, intro_ms: int = 0, closing_ms: int = 0) -> int:
+    """What is left for the picture of the whole result, screens included. Zero or less if nothing."""
     audio_bps, _ = audio_bps_of(video, intro_ms)
-    return math.floor(max_bytes * _MARGIN * 8 / _seconds(video, intro_ms)) - audio_bps
+    return math.floor(max_bytes * _MARGIN * 8 / _seconds(video, intro_ms + closing_ms)) - audio_bps
 
 
-def _high_video_bps(video: VideoInfo, intro_ms: int) -> int:
+def _high_video_bps(video: VideoInfo, screens_ms: int) -> int:
     """What "Alta" is estimated to take, the same figure as `estimate_mp4_bytes`."""
-    return math.ceil(_picture_bytes(video, HIGH, intro_ms) * 8 / _seconds(video, intro_ms))
+    return math.ceil(_picture_bytes(video, HIGH, screens_ms) * 8 / _seconds(video, screens_ms))
 
 
-def _bytes_for(video: VideoInfo, video_bps: float, intro_ms: int) -> int:
+def _bytes_for(video: VideoInfo, video_bps: float, intro_ms: int, closing_ms: int) -> int:
     """The maximum that leaves that rate for the picture."""
     audio_bps, _ = audio_bps_of(video, intro_ms)
-    return math.ceil((video_bps + audio_bps) * _seconds(video, intro_ms) / 8 / _MARGIN)
+    return math.ceil((video_bps + audio_bps) * _seconds(video, intro_ms + closing_ms) / 8 / _MARGIN)
 
 
 def bits_per_pixel(video: VideoInfo, video_bps: float) -> float:
@@ -298,51 +307,57 @@ class LimitEstimate:
 
 
 def estimate_limit(
-    video: VideoInfo, max_bytes: int, intro_ms: int = 0, short_side: int | None = None
+    video: VideoInfo,
+    max_bytes: int,
+    intro_ms: int = 0,
+    short_side: int | None = None,
+    closing_ms: int = 0,
 ) -> LimitEstimate:
     """`short_side`, if the user has accepted a smaller size; it is then the current one."""
     _, known = audio_bps_of(video, intro_ms)
-    minimum = _bytes_for(video, _MIN_VIDEO_BPS, intro_ms)
-    current = _option(video, max_bytes, intro_ms, short_side)
+    minimum = _bytes_for(video, _MIN_VIDEO_BPS, intro_ms, closing_ms)
+    screens = (intro_ms, closing_ms)
+    current = _option(video, max_bytes, screens, short_side)
     proposal = needed = None
     if current.level == POOR and short_side is None:
-        options = [_option(video, max_bytes, intro_ms, side) for side in smaller_short_sides(video)]
+        options = [_option(video, max_bytes, screens, side) for side in smaller_short_sides(video)]
         # The largest without loss, or else the largest where it only shows a little.
         proposal = next(
             (option for level in (GOOD, SOME) for option in options if option.level == level), None
         )
         if proposal is None:
             pixels = video.width * video.height * float(video.frame_rate)
-            needed = _bytes_for(video, _LEVELS[-1][1] * pixels, intro_ms)
+            needed = _bytes_for(video, _LEVELS[-1][1] * pixels, *screens)
     output = resized(video, short_side)
     return LimitEstimate(
         current=current,
         minimum_bytes=minimum,
         fits=max_bytes >= minimum,
-        unneeded=available_video_bps(output, max_bytes, intro_ms) > _high_video_bps(output, intro_ms),
+        unneeded=available_video_bps(output, max_bytes, *screens) > _high_video_bps(output, sum(screens)),
         approximate=not known,
         proposal=proposal,
         needed_bytes=needed,
     )
 
 
-def _option(video: VideoInfo, max_bytes: int, intro_ms: int, short_side: int | None) -> Option:
+def _option(video: VideoInfo, max_bytes: int, screens: tuple[int, int], short_side: int | None) -> Option:
+    """`screens`: what those before and after the recording last."""
     output = resized(video, short_side)
-    available = available_video_bps(output, max_bytes, intro_ms)
-    high = _high_video_bps(output, intro_ms)
+    available = available_video_bps(output, max_bytes, *screens)
+    high = _high_video_bps(output, sum(screens))
     bits = bits_per_pixel(output, max(0, available))
     # With room for what "Alta" needs, nothing is lost, even if it is little for a simple picture.
     level = GOOD if available >= high else level_of(bits)
-    audio_bps, _ = audio_bps_of(video, intro_ms)
+    audio_bps, _ = audio_bps_of(video, screens[0])
     # Asking for more than "Alta" needs does not make it bigger.
-    estimated = round((max(0, min(available, high)) + audio_bps) * _seconds(video, intro_ms) / 8)
+    estimated = round((max(0, min(available, high)) + audio_bps) * _seconds(video, sum(screens)) / 8)
     return Option(output.width, output.height, short_side, bits, level, estimated)
 
 
-def analysis_bytes(video: VideoInfo, intro_ms: int = 0) -> int:
+def analysis_bytes(video: VideoInfo, screens_ms: int = 0) -> int:
     """What the files of the analysis of two passes take, with `video` at the size of the result."""
     blocks = math.ceil(video.width / 16) * math.ceil(video.height / 16)
-    frames = math.ceil(float(video.frame_rate) * _seconds(video, intro_ms))
+    frames = math.ceil(float(video.frame_rate) * _seconds(video, screens_ms))
     return frames * (_ANALYSIS_BYTES_PER_FRAME + blocks * _ANALYSIS_BYTES_PER_BLOCK)
 
 

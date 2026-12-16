@@ -25,7 +25,7 @@ from .composition import (
 )
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
-from .intro import IntroImages, prepare_intro
+from .intro import ClosingImage, IntroImages, prepare_closing, prepare_intro
 from .overlay import Overlay, prepare_overlay
 from .project_package import ProjectPackage
 from .result_check import check_result, original_end_ms
@@ -98,13 +98,15 @@ def output_bytes(job: RenderJob) -> int:
     return (
         limit.max_bytes
         if limit
-        else estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms)
+        else estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms, job.package.closing_ms)
     )
 
 
 def _analysis_bytes(job: RenderJob) -> int:
     limit = job.size_limit
-    return analysis_bytes(job.output_video, job.package.intro.duration_ms) if limit and limit.slow else 0
+    if not limit or not limit.slow:
+        return 0
+    return analysis_bytes(job.output_video, job.package.intro.duration_ms + job.package.closing_ms)
 
 
 def space_shortage(
@@ -212,10 +214,12 @@ def render(
             # At the size of the result, so that they are sharp.
             overlay = prepare_overlay(job.package, job.output_video, Path(folder))
             intro = prepare_intro(job.package.intro, job.output_video, Path(folder))
+            background = job.package.intro.background
+            closing = prepare_closing(job.package.closing, background, job.output_video, Path(folder))
             _stop_if(cancel)
             partial = _create_partial(job.output)
             on_partial(partial)
-            _make(job, overlay, intro, partial, on_progress, cancel)
+            _make(job, overlay, intro, closing, partial, on_progress, cancel)
         _stop_if(cancel)
         file = _publish(partial, job.output)
     finally:
@@ -250,6 +254,7 @@ def _make(
     job: RenderJob,
     overlay: Overlay,
     intro: IntroImages | None,
+    closing: ClosingImage | None,
     partial: Path,
     on_progress: Callable[[Progress], None],
     cancel: Event,
@@ -257,17 +262,18 @@ def _make(
     video, tools, output = job.video, job.tools, job.output_video
     # The recording starts after the intro.
     intro_ms = intro.duration_ms if intro else 0
-    end_ms = intro_ms + original_end_ms(video, tools)
-    encoding = encoding_for(job.quality, job.size_limit, output, intro_ms)
+    closing_ms = closing.duration_ms if closing else 0
+    end_ms = intro_ms + original_end_ms(video, tools) + closing_ms
+    encoding = encoding_for(job.quality, job.size_limit, output, intro_ms, closing_ms)
     size = (output.width, output.height) if job.short_side else None
-    duration_ms = intro_ms + video.duration_ms
+    duration_ms = intro_ms + video.duration_ms + closing_ms
     if encoding.passes == 2:
         # It only writes the analysis, in the temporary folder: if it is cancelled, it goes with it.
-        args = mp4_args(video, overlay, encoding, partial, intro, size=size, pass_number=1)
+        args = mp4_args(video, overlay, encoding, partial, intro, closing, size=size, pass_number=1)
         on_time = _phase_progress(duration_ms, on_progress, ANALYZING, another_pass=True)
         run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
         _stop_if(cancel)
-    args = mp4_args(video, overlay, encoding, partial, intro, size=size, pass_number=encoding.passes)
+    args = mp4_args(video, overlay, encoding, partial, intro, closing, size=size, pass_number=encoding.passes)
     on_time = _phase_progress(duration_ms, on_progress, GENERATING)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)

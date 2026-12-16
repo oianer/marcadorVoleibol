@@ -8,7 +8,15 @@ import pytest
 
 from conftest import FIXTURES
 from volleyscore_renderer.errors import RendererError
-from volleyscore_renderer.project_package import Intro, IntroScreen, Layer, read_package
+from volleyscore_renderer.project_package import (
+    Closing,
+    Intro,
+    IntroScreen,
+    Layer,
+    OverlayState,
+    SponsorTicker,
+    read_package,
+)
 
 FRAME = "overlay/frames/0001.svg"
 PNG = (
@@ -87,6 +95,33 @@ def test_reads_the_cover_over_the_video_with_version_5():
     assert hidden == [(35000, "overlay/frames/0007.svg"), (40000, None), (48000, "overlay/frames/0008.svg"),
                       (50000, "overlay/frames/0009.svg")]  # fmt: skip
     assert None not in package.frames
+
+
+def test_reads_the_sponsor_pieces_with_version_6():
+    with zipfile.ZipFile(FIXTURES / "sponsors.zip") as source:
+        assert json.loads(source.read("metadata/version.json"))["schema_version"] == 6
+        svgs = {n: source.read(f"overlay/sponsors/{n:04}.svg").decode() for n in range(1, 9)}
+    package = read_package(FIXTURES / "sponsors.zip")
+    ticker, fixed, carousel, bumper, breaks = package.sponsors
+    assert ticker == SponsorTicker(
+        strip=svgs[1], width=510, height=80, edge="bottom", speed=1 / 12, color="#0f172a", opacity=0.8,
+        intervals=((60_000, 70_000), (120_000, None)),
+    )  # fmt: skip
+    assert (fixed.width, fixed.height, fixed.scale, fixed.fade_ms) == (200, 100, 1, 0)
+    assert (fixed.anchor, fixed.offset_x, fixed.offset_y) == ("top-right", 2, 4)
+    assert fixed.states == (OverlayState(0, "overlay/sponsors/0002.svg"),)
+    assert list(carousel.frames.values()) == [svgs[3], svgs[4]] and carousel.fade_ms == 500
+    assert [state.from_ms for state in carousel.states] == [5000, 15000, 25000, 35000, 40000]
+    assert carousel.states[-1].frame is None
+    assert list(bumper.frames.values()) == [svgs[5], svgs[6]]
+    assert list(breaks.frames.values()) == [svgs[7]]
+    assert package.closing == Closing(svgs[8], 3000)
+    assert package.closing_ms == 3000
+
+
+def test_without_sponsors():
+    package = read_package(FIXTURES / "match.zip")
+    assert (package.sponsors, package.closing, package.closing_ms) == ((), None, 0)
 
 
 def test_without_layers():
@@ -168,7 +203,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (6, "Actualiza el programa"),
+    (7, "Actualiza el programa"),
     (2, "Vuelve a intentarlo"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),
@@ -270,6 +305,83 @@ def test_invalid_transparent_screen(make_package, transparent):
     intro = INTRO | {"screens": [{"frame": SCREEN, "durationMs": 3000, "transparent": transparent}]}
     path = make_package(timeline={"intro": intro}, base="presentation.zip")
     assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+SPONSOR = "overlay/sponsors/0002.svg"
+FRAMES_PIECE = {
+    "kind": "frames", "size": {"width": 200, "height": 100}, "fadeMs": 500,
+    "position": {"anchor": "top-right", "offsetX": 2, "offsetY": 4},
+    "states": [{"fromMs": 0, "frame": SPONSOR}],
+}  # fmt: skip
+TICKER = {
+    "kind": "ticker", "strip": "overlay/sponsors/0001.svg", "size": {"width": 510, "height": 80},
+    "edge": "top", "speed": 0.1, "background": {"color": "#000000", "opacity": 0},
+    "intervals": [{"fromMs": 0, "toMs": 1000}, {"fromMs": 1000, "toMs": None}],
+}  # fmt: skip
+
+
+def test_accepts_the_limits_of_the_pieces(make_package):
+    pieces = [FRAMES_PIECE, TICKER] * 4
+    package = read_package(make_package(timeline={"sponsors": {"pieces": pieces}}, base="sponsors.zip"))
+    assert len(package.sponsors) == 8
+    assert package.sponsors[1].intervals == ((0, 1000), (1000, None))
+
+
+@pytest.mark.parametrize("pieces", [
+    None,
+    {},
+    [],
+    [FRAMES_PIECE] * 9,
+    [FRAMES_PIECE | {"kind": "video"}],
+    [FRAMES_PIECE | {"size": {"width": 0, "height": 100}}],
+    [FRAMES_PIECE | {"size": {"width": 100_001, "height": 100}}],
+    [FRAMES_PIECE | {"position": {"anchor": "bottom", "offsetX": 0, "offsetY": 0}}],
+    [FRAMES_PIECE | {"position": {"anchor": "top-left", "offsetX": 101, "offsetY": 0}}],
+    [FRAMES_PIECE | {"fadeMs": -1}],
+    [FRAMES_PIECE | {"fadeMs": 5001}],
+    [FRAMES_PIECE | {"states": []}],
+    [FRAMES_PIECE | {"states": [{"fromMs": 0, "frame": SPONSOR}] * 2}],
+    [FRAMES_PIECE | {"states": [{"fromMs": 0, "frame": "overlay/frames/0001.svg"}]}],
+    [FRAMES_PIECE | {"states": [{"fromMs": 0, "frame": "overlay/sponsors/../../project.json"}]}],
+    [TICKER | {"strip": "overlay/frames/0001.svg"}],
+    [TICKER | {"size": {"width": 510, "height": 1081}}],
+    [TICKER | {"edge": "left"}],
+    [TICKER | {"speed": 0}],
+    [TICKER | {"speed": float("nan")}],
+    [TICKER | {"background": {"color": "red", "opacity": 1}}],
+    [TICKER | {"background": {"color": "#000000", "opacity": 1.1}}],
+    [TICKER | {"intervals": []}],
+    [TICKER | {"intervals": [{"fromMs": 1000, "toMs": 1000}]}],
+    [TICKER | {"intervals": [{"fromMs": 0, "toMs": 2000}, {"fromMs": 1999, "toMs": 3000}]}],
+    [TICKER | {"intervals": [{"fromMs": 0, "toMs": None}, {"fromMs": 5000, "toMs": 6000}]}],
+])  # fmt: skip
+def test_invalid_sponsors(make_package, pieces):
+    path = make_package(timeline={"sponsors": {"pieces": pieces}}, base="sponsors.zip")
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+CLOSING = {"frame": "overlay/sponsors/0008.svg", "durationMs": 3000}
+
+
+@pytest.mark.parametrize("closing", [
+    None,
+    {},
+    CLOSING | {"durationMs": 0},
+    CLOSING | {"durationMs": 30_001},
+    CLOSING | {"frame": "overlay/intro/0001.svg"},
+])  # fmt: skip
+def test_invalid_closing(make_package, closing):
+    path = make_package(timeline={"closing": closing}, base="sponsors.zip")
+    assert "overlay/timeline.json del proyecto no es válido" in error_of(path)
+
+
+# The strip, an image of a piece and the closing screen.
+@pytest.mark.parametrize("number", [1, 3, 8])
+def test_missing_or_unsafe_sponsor_image(make_package, number):
+    name = f"overlay/sponsors/{number:04}.svg"
+    assert f"falta el archivo {name}" in error_of(make_package({name: None}, base="sponsors.zip"))
+    # Of another size.
+    assert f"La imagen {name}" in error_of(make_package({name: svg()}, base="sponsors.zip"))
 
 
 def test_missing_or_unsafe_layer(make_package):

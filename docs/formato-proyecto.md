@@ -195,7 +195,7 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ### Al generar el vídeo
 
-- Solo se admiten las versiones de la 3 a la 5: el renderer lee la línea de tiempo y no necesita entender el amistoso ni el diseño de la portada. De la 5 usa los estados vacíos, las pantallas transparentes y `layers`; las imágenes de `assets/cover/` no las lee, porque van incrustadas en los SVG. La 6, la de las piezas de patrocinio, todavía no la admite (incidencia #246). No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
+- Solo se admiten las versiones de la 3 a la 6: el renderer lee la línea de tiempo y no necesita entender el amistoso ni el diseño de la portada. De la 5 usa los estados vacíos, las pantallas transparentes y `layers`; las imágenes de `assets/cover/` no las lee, porque van incrustadas en los SVG. De la 6, `sponsors` (hasta 8 piezas, con imágenes de hasta 100 000 unidades de lado) y `closing`; los logos de `assets/sponsors/` tampoco los lee. No se extrae nada: los archivos necesarios se leen por su nombre y, descomprimidos, no pueden pasar de 500 MB.
 - Se rechaza si no es apto para vídeo o si las huellas de `sources` no coinciden.
 - Las imágenes, también las de la presentación, solo pueden usar los elementos y atributos que dibuja la web, medir lo que indica `size` e incrustar PNG de hasta 1920 píxeles de lado. La única referencia admitida es el relleno de un rectángulo con un degradado lineal del mismo dibujo, `fill="url(#id)"`, para el fondo de la portada. Si el dibujo del marcador empieza a usar otros, hay que añadirlos en [`safe_svg.py`](../renderer/src/volleyscore_renderer/safe_svg.py).
 

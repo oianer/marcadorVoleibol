@@ -145,12 +145,16 @@ export interface Desktop {
       readonly shortSide: number | null;
     },
   ): Promise<PreparedVideo>;
-  /** Cuánto se notará un peso máximo y qué pesará; `introMs`, lo que duran las pantallas de presentación. */
+  /**
+   * Cuánto se notará un peso máximo y qué pesará; `introMs`, lo que duran las pantallas de presentación, y
+   * `closingMs`, la final.
+   */
   estimateLimit(
     video: string,
     maxBytes: number,
     mode: LimitMode,
     introMs: number,
+    closingMs: number,
   ): Promise<SizeLimitCheck>;
   /** Al final de la cola; `id` es el del último preparado. Devuelve su puesto: 1 si empieza ya. */
   enqueueVideo(id: string): Promise<number>;
@@ -188,6 +192,7 @@ export interface PythonApi {
     max_bytes: number,
     mode: LimitMode,
     intro_ms: number,
+    closing_ms: number,
   ): Promise<SizeLimitCheck>;
   prepare_video(
     id: string,
@@ -242,8 +247,8 @@ export function createDesktop(api: PythonApi): Desktop {
     chooseFolder: (current) => api.choose_folder(current),
     checkVideo: (path) => api.check_video(path),
     playVideo: (path) => api.play_video(path),
-    estimateLimit: (video, maxBytes, mode, introMs) =>
-      api.estimate_limit(video, maxBytes, mode, introMs),
+    estimateLimit: (video, maxBytes, mode, introMs, closingMs) =>
+      api.estimate_limit(video, maxBytes, mode, introMs, closingMs),
     prepareVideo: async (
       projectId,
       zip,

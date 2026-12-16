@@ -154,6 +154,12 @@ export function pieceSponsors(
   return sponsors.filter(({ id }) => sponsorIds.includes(id));
 }
 
+/** Lo que la pantalla final alarga el vídeo; 0 si no hay o no tiene a quién mostrar. */
+export function closingMs(project: Pick<Project, 'sponsors' | 'sponsorPieces'>): Milliseconds {
+  const closing = project.sponsorPieces?.find((piece) => piece.kind === 'closing');
+  return closing && pieceSponsors(project, closing).length > 0 ? closing.durationMs : 0;
+}
+
 // --- Apariciones (S3) ---
 
 /** Un tramo de la grabación en el que una pieza se ve siempre igual. */

@@ -71,7 +71,9 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
   - `overlay.py`: imágenes y lista temporal para FFmpeg y filtro de composición.
   - `composition.py`: MP4 final, calidades y audio.
-  - `intro.py`: pantallas de la presentación antes de la grabación, en la misma codificación.
+  - `intro.py`: pantallas antes y después de la grabación, en la misma codificación.
+  - `sponsors.py`: piezas de patrocinio: imágenes con sus fundidos y barra de desplazamiento.
+  - `image_list.py`: listas de imágenes con su duración para FFmpeg.
   - `render_job.py`: proceso completo, con progreso, cancelación y archivo parcial.
   - `result_check.py`: comprobación del archivo generado.
 - `tests/`: pruebas con `pytest`.

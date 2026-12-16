@@ -1,14 +1,17 @@
-"""The screens before the recording, for FFmpeg, in the same encoding as the rest (F2)."""
+"""The screens before the recording, and the one after it, for FFmpeg, in the same encoding as the rest (F2,
+and S4 of `patrocinadores-en-el-video`)."""
 
 from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import RendererError
-from .project_package import Intro
+from .image_list import list_args
+from .project_package import Closing, Intro
 from .rasterizer import rasterize_screen
 from .video_info import VideoInfo
 
 _LIST = "intro.ffconcat"
+_CLOSING = "closing.png"
 # Of the filter graph, where the instants are exact (see overlay.KEEP_TIMESTAMPS).
 _TICKS_PER_MS = 90
 
@@ -22,7 +25,19 @@ class IntroImages:
     @property
     def input_args(self) -> tuple[str, ...]:
         """To be run in the folder of the images."""
-        return ("-protocol_whitelist", "file", "-f", "concat", "-safe", "0", "-i", _LIST)
+        return list_args(_LIST)
+
+
+@dataclass(frozen=True)
+class ClosingImage:
+    duration_ms: int
+    # As that of `IntroImages`.
+    frame_count: int
+
+    @property
+    def input_args(self) -> tuple[str, ...]:
+        """To be run in the folder of the image: a single frame, that is repeated."""
+        return ("-i", _CLOSING)
 
 
 def prepare_intro(intro: Intro, video: VideoInfo, folder: Path) -> IntroImages | None:
@@ -46,27 +61,50 @@ def prepare_intro(intro: Intro, video: VideoInfo, folder: Path) -> IntroImages |
     except OSError as error:
         raise RendererError("No se han podido guardar las imágenes de la presentación.") from error
     duration_ms = intro.duration_ms
+    return IntroImages(duration_ms, _frame_count(duration_ms, video))
+
+
+def prepare_closing(
+    closing: Closing | None, background: str, video: VideoInfo, folder: Path
+) -> ClosingImage | None:
+    """Writes the screen, at the size of the video, in an existing folder. `None` if there is none."""
+    if closing is None:
+        return None
+    png = rasterize_screen(closing.frame, video.width, video.height, background)
+    try:
+        (folder / _CLOSING).write_bytes(png)
+    except OSError as error:
+        raise RendererError("No se ha podido guardar la imagen de la pantalla final.") from error
+    return ClosingImage(closing.duration_ms, _frame_count(closing.duration_ms, video))
+
+
+def _frame_count(duration_ms: int, video: VideoInfo) -> int:
     # `concat` takes the length of a segment from its average frame duration: at least two frames.
-    frame_count = max(2, round(duration_ms * video.frame_rate / 1000))
-    return IntroImages(duration_ms, frame_count)
+    return max(2, round(duration_ms * video.frame_rate / 1000))
 
 
-def intro_filter(intro: IntroImages, first: str, recording: str, screens: str, output: str) -> str:
-    """The intro and then the recording, as `output`.
+def screens_filter(
+    images: IntroImages | ClosingImage, first: str, screens: str, output: str, name: str
+) -> str:
+    """The screens as a video to go before or after the recording, as `output`.
 
-    `first` gives the first frame of the video, in a time base of 1/90000: the intro keeps its size, aspect
-    and colors, which `concat` needs equal. The images of `screens` cover it, except the transparent ones.
+    `first` gives the first frame of the video, in a time base of 1/90000: they keep its size, aspect and
+    colors, which `concat` needs equal. The images of `screens` cover it, except the transparent ones.
     """
-    ticks = intro.duration_ms * _TICKS_PER_MS
-    count = intro.frame_count
+    ticks = images.duration_ms * _TICKS_PER_MS
+    count = images.frame_count
     return (
-        # Evenly spaced from 0, so that the recording starts exactly at `ticks`.
-        f"{first}trim=end_frame=1,loop=loop={count - 1}:size=1,setpts=round(N*{ticks}/{count})[intro_base];"
-        f"[intro_base]{screens}overlay=0:0:format=yuv420:eof_action=repeat[intro];"
-        f"[intro]{recording}concat=n=2:v=1:a=0{output}"
+        # Evenly spaced from 0, so that what follows starts exactly at `ticks`.
+        f"{first}trim=end_frame=1,loop=loop={count - 1}:size=1,setpts=round(N*{ticks}/{count})[{name}_base];"
+        f"[{name}_base]{screens}overlay=0:0:format=yuv420:eof_action=repeat{output}"
     )
 
 
-def audio_filter(stream: str, intro: IntroImages, output: str) -> str:
-    """The audio later, with silence before it."""
-    return f"{stream}asetpts=PTS+{intro.duration_ms / 1000}/TB,aresample=async=1:first_pts=0{output}"
+def audio_filter(stream: str, intro: IntroImages, output: str, total_ms: int | None = None) -> str:
+    """The audio later, with silence before it and, with `total_ms`, after it until then."""
+    end = "" if total_ms is None else "," + silence_until(total_ms)
+    return f"{stream}asetpts=PTS+{intro.duration_ms / 1000}/TB,aresample=async=1:first_pts=0{end}{output}"
+
+
+def silence_until(total_ms: int) -> str:
+    return f"apad=whole_dur={total_ms}ms"

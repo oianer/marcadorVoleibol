@@ -1,9 +1,11 @@
 """Draws the SVG of the scoreboard. The only module that knows resvg (D2)."""
 
+import base64
 import re
 import sys
 import xml.etree.ElementTree as ET
 from functools import cache
+from math import ceil
 from pathlib import Path
 
 import resvg_py
@@ -47,6 +49,53 @@ def rasterize_screen(svg: str, width: int, height: int, background: str | None) 
     page.append(screen)
     ET.register_namespace("", _NAMESPACE)
     return rasterize(ET.tostring(page, encoding="unicode"), width, height)
+
+
+def rasterize_strip(
+    svg: str, period: float, width: int, height: int, top: int, color: str, opacity: float
+) -> bytes:
+    """PNG with the strip repeated every `period` pixels until it fills `width`, over a band of that color,
+    and with `top` transparent rows above."""
+    if not _COLOR.fullmatch(color):
+        raise RendererError("No se ha podido dibujar la barra de patrocinadores.")
+    strip = ET.fromstring(svg)
+    if "viewBox" not in strip.attrib:
+        strip.set("viewBox", f"0 0 {strip.get('width')} {strip.get('height')}")
+    # The height is rounded to whole pixels and the width is not.
+    strip.set("preserveAspectRatio", "none")
+    strip.set("y", str(top))
+    strip.set("width", f"{period:.12g}")
+    strip.set("height", str(height))
+    page = ET.Element(f"{{{_NAMESPACE}}}svg", width=str(width), height=str(height + top))
+    band = {"y": str(top), "width": str(width), "height": str(height), "fill": color}
+    ET.SubElement(page, f"{{{_NAMESPACE}}}rect", band, opacity=f"{opacity:g}")
+    group = ET.SubElement(page, f"{{{_NAMESPACE}}}g", id="volleyscore-strip")
+    group.append(strip)
+    for number in range(1, ceil(width / period)):
+        position = f"{number * period:.12g}"
+        ET.SubElement(page, f"{{{_NAMESPACE}}}use", href="#volleyscore-strip", x=position)
+    ET.register_namespace("", _NAMESPACE)
+    return rasterize(ET.tostring(page, encoding="unicode"), width, height + top)
+
+
+def mixed(first: bytes, second: bytes, share: float, width: int, height: int) -> bytes:
+    """Between two PNG of that size, with that share of the second one. What is opaque in both stays opaque,
+    unlike with one fading over the other."""
+    area = f'x="0" y="0" width="{width}" height="{height}"'
+    return rasterize(
+        f'<svg xmlns="{_NAMESPACE}" width="{width}" height="{height}"><defs>'
+        f'<filter id="mix" filterUnits="userSpaceOnUse" {area} color-interpolation-filters="sRGB">'
+        f'<feImage {area} href="{_png_url(second)}" result="second"/>'
+        f'<feComposite in="SourceGraphic" in2="second" operator="arithmetic" k1="0" k2="{1 - share:g}" '
+        f'k3="{share:g}" k4="0"/></filter></defs>'
+        f'<g filter="url(#mix)"><image {area} href="{_png_url(first)}"/></g></svg>',
+        width,
+        height,
+    )
+
+
+def _png_url(png: bytes) -> str:
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 
 def transparent(width: int, height: int) -> bytes:

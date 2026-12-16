@@ -610,6 +610,12 @@ def test_nothing_outside_windows(monkeypatch):
 
 
 def saved(cola):
+    for _ in range(50):
+        try:
+            return json.loads((cola / "cola.json").read_text(encoding="utf-8"))
+        except PermissionError:
+            # Windows denies it for a moment while the program replaces the file.
+            time.sleep(0.02)
     return json.loads((cola / "cola.json").read_text(encoding="utf-8"))
 
 
