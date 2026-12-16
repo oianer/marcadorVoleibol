@@ -231,6 +231,8 @@ def test_without_limit_nothing_changes(tmp_path):
         placement=place_scoreboard(make_project([0]), 1920, 1080),
         layers=(),
         layer_args=(),
+        sponsors=(),
+        sponsor_args=(),
     )
     encoding = encoding_for(BALANCED, None, video)
     before = mp4_args(video, overlay, BALANCED, tmp_path / "a.mp4")
