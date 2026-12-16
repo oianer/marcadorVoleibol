@@ -99,6 +99,17 @@ Para llevarlos a otro ordenador o al móvil, pulsa **Exportar** (se guarda un ar
 
 Al importar un proyecto de otro equipo que trae patrocinadores que no tienes, se ofrece **Añadir a la biblioteca**.
 
+### Patrocinadores en el vídeo (solo en el programa de Windows)
+
+Para montar los patrocinadores de un torneo en el vídeo, abre el proyecto y entra en **Patrocinadores**:
+
+1. En **De la biblioteca**, pulsa **Añadir** en cada patrocinador que quieras en este proyecto. Con **Subir** y **Bajar** les das el orden. Si más tarde cambias uno en la biblioteca, aquí aparece **Actualizar desde la biblioteca**.
+2. En **Piezas**, elige **Añadir una pieza…**: **Logo fijo** (siempre en una esquina), **Carrusel** (uno detrás de otro), **Barra de desplazamiento** (los logos pasan por una franja), **Cortinilla** (un rótulo cada pocos minutos), **Pausas** (un panel en cada tiempo muerto y entre sets) o **Pantalla final** (después del partido).
+3. Abre la pieza para elegir qué patrocinadores muestra y ajustar su posición, tamaño y horario. Las piezas con posición también se arrastran en la vista previa.
+4. Mueve la barra de tiempo, o usa **Ir a**, para ver cómo queda en cada momento. Si una pieza tapa al marcador o a otra, aparece un aviso debajo de la vista previa; puedes dejarlo así.
+
+Un patrocinador también puede ir en la portada: en el editor de la portada, **Añadir** › **Añadir patrocinador…**. Si activas un **Peso máximo** y tienes una barra siempre visible, **Vídeo** te avisa de que la calidad puede salir peor; muéstrala a intervalos para evitarlo.
+
 ## 3. Anotar el partido en **Marcador**
 
 Pulsa **Elegir vídeo…** y el vídeo del partido se ve ahí mismo. El programa lo recuerda para ese proyecto; no lo copia, así que no lo muevas ni le cambies el nombre.

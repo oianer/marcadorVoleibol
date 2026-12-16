@@ -5,6 +5,7 @@ import { drawPresentationScreen, INTRO_LOGO_SIZE } from '../domain/presentation-
 import type { PerTeam, Project, Team } from '../domain/project';
 import type { VideoPlayer } from '../services/video-player';
 import type { ProjectStore } from '../services/project-store';
+import type { SponsorStore } from '../services/sponsor-store';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { createCoverEditor } from './cover-editor';
@@ -26,6 +27,7 @@ export function createPresentationPreview(
   store: ProjectStore,
   signal: AbortSignal,
   player: VideoPlayer | null,
+  sponsors: SponsorStore | null = null,
 ) {
   const project = () => store.state.project!;
   const measurer = loadTextMeasurer();
@@ -56,7 +58,7 @@ export function createPresentationPreview(
   const cover = createCoverEditor(store, signal, player, async (current) => {
     const [measure, teams] = await Promise.all([measurer, reducedLogos(current.teams, activeDesign(current))]);
     return { measure, teams };
-  });
+  }, sponsors);
   const message = element('p', { className: 'muted', role: 'status' });
   const error = element('p', { className: 'error', role: 'alert' });
 

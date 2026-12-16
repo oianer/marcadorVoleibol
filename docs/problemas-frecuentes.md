@@ -166,6 +166,18 @@ La biblioteca de patrocinadores se guarda en el navegador de ese dispositivo (en
 
 Para recuperarla, **Importar patrocinadores** en **Patrocinadores** con un archivo `.patrocinadores.zip` que hayas exportado antes, o importa un proyecto que los use y elige **Añadir a la biblioteca**. Conviene exportarla de vez en cuando.
 
+## No veo los patrocinadores en el vídeo
+
+Un patrocinador solo sale si hay una pieza que lo muestre. En **Patrocinadores**, comprueba que el proyecto los tiene en **Del proyecto**, que hay alguna pieza en **Piezas** y que el interruptor de cada patrocinador está activado dentro de la pieza. Mientras la portada va encima del vídeo no se ve ninguna pieza, y las piezas que dependen de los tiempos muertos solo salen en los que ya tienen su tiempo.
+
+## Una pieza tapa el marcador
+
+Bajo la vista previa aparece «Se solapa con el marcador». Arrastra la pieza en la vista previa a otro sitio, o cambia su **Posición**. Si no lo cambias, el vídeo se genera igual y la pieza se ve encima.
+
+## No me deja añadir una pieza
+
+Como mucho hay 8 piezas y solo una **Pantalla final**. Quita alguna para poder añadir otra.
+
 ## No me deja añadir un patrocinador
 
 Hace falta un nombre y un logo en PNG, JPEG, WebP o SVG de hasta 10 MB; el lema, de hasta 80 caracteres, es opcional. Si falta algo, el archivo no es una imagen (aunque se llame `.png`) o está dañado, el motivo sale bajo el formulario y no se guarda nada.

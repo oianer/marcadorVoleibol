@@ -9,7 +9,9 @@ import { drawPresentationScreen } from '../domain/presentation-svg';
 import type { CoverDesign, PerTeam, Project, Team } from '../domain/project';
 import type { TextMeasurer } from '../domain/scoreboard-svg';
 import { formatTime, parseTime } from '../domain/video-time';
+import { addSponsorToCover } from '../domain/sponsor-edit';
 import type { ProjectStore } from '../services/project-store';
+import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import { createCoverPanels } from './cover-panels';
 import { createCoverPreview, type CoverView } from './cover-preview';
@@ -28,6 +30,7 @@ export function createCoverEditor(
   signal: AbortSignal,
   player: VideoPlayer | null,
   load: (project: Project) => Promise<CoverSource>,
+  sponsors: SponsorStore | null = null,
 ) {
   const project = () => store.state.project!;
   /** Mientras se arrastra: el diseño con la caja nueva, que todavía no se ha guardado. */
@@ -47,6 +50,18 @@ export function createCoverEditor(
   });
   const panels = createCoverPanels({
     signal,
+    sponsors,
+    addSponsor: (sponsor) => {
+      let id = '';
+      working = null;
+      store.update((current) => {
+        const added = addSponsorToCover(current, sponsor);
+        id = added.id;
+        return added.project;
+      });
+      render();
+      return id;
+    },
     project,
     design,
     commit: (change) => commit(change),

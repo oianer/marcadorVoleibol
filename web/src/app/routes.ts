@@ -8,6 +8,7 @@ export const SECTIONS = [
   { id: 'scoreboard', slug: 'marcador', label: 'Marcador' },
   { id: 'timeline', slug: 'cronologia', label: 'Cronología' },
   { id: 'design', slug: 'diseno', label: 'Diseño' },
+  { id: 'sponsors', slug: 'patrocinadores', label: 'Patrocinadores' },
   { id: 'video', slug: 'video', label: 'Vídeo' },
 ] as const;
 

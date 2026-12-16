@@ -5,7 +5,7 @@ import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { coverOverProblem, presentationWarnings, shownScreens } from '../domain/presentation';
-import { closingMs } from '../domain/sponsor-pieces';
+import { closingMs, tickerLimitWarning } from '../domain/sponsor-pieces';
 import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
@@ -151,6 +151,7 @@ function createGenerator(
   const limitError = alert();
   limitError.className = 'error limit-error';
   const limitInfo = element('div', { className: 'limit-info' });
+  const tickerNote = element('p', { className: 'ios-group__footer', role: 'status' });
   const proposalText = element('p');
   const useProposal = button('Usar esa resolución');
   const keepSize = button('Dejar como está');
@@ -328,6 +329,8 @@ function createGenerator(
     // Con peso máximo la calidad no se usa: no se describe.
     show(qualityNote, limited ? '' : QUALITY_LABELS[quality.value][1]);
     modeRow.hidden = !limited;
+    show(tickerNote, limited ? (tickerLimitWarning(store.state.project ?? project) ?? '') : '');
+    tickerNote.hidden = tickerNote.textContent === '';
     show(limitError, limitProblem());
     maxText.ariaInvalid = typed.kind === 'invalid' || limitProblem() ? 'true' : null;
 
@@ -545,6 +548,7 @@ function createGenerator(
       qualityNote,
       limitError,
       limitDetails,
+      tickerNote,
     ),
     element(
       'div',

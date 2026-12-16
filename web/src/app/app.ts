@@ -22,6 +22,7 @@ import {
   type Route,
   type SectionId,
 } from './routes';
+import { createProjectSponsorsView } from './project-sponsors-view';
 import { createScoreboardView } from './scoreboard-view';
 import { createSetsView } from './sets-view';
 import { createSponsorsView } from './sponsors-view';
@@ -45,6 +46,7 @@ const VIEWS: Record<SectionId, View> = {
   scoreboard: createScoreboardView,
   timeline: createTimelineView,
   design: createDesignView,
+  sponsors: createProjectSponsorsView,
   video: createVideoView,
 };
 
