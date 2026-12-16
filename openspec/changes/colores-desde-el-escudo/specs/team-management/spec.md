@@ -25,12 +25,20 @@ Al cargar o sustituir el escudo de un equipo, el sistema MUST rellenar sus color
 - **WHEN** se quita el escudo
 - **THEN** los colores se quedan como estaban
 
-### Requirement: Deshacer los colores sugeridos
-Tras rellenar los colores desde el escudo, el sistema MUST mostrar un aviso breve «Colores tomados del escudo» con «Deshacer», que devuelve los colores anteriores sin quitar el escudo.
+### Requirement: Escudo antes que los colores
+En «Equipos», el grupo «Escudo» MUST ir justo debajo de los nombres y antes de los colores, para que los colores se precarguen al cargar el escudo y se puedan cambiar después. Los colores MUST aparecer sin aviso ni «Deshacer». Con escudo, el selector de archivos MUST desaparecer y quedar, bajo la vista previa, «Quitar escudo» (en rojo) y «Cambiar escudo» (con el icono de una foto), del mismo tamaño.
 
-#### Scenario: Deshacer
-- **WHEN** se carga un escudo sobre un equipo con colores elegidos a mano y se pulsa «Deshacer»
-- **THEN** vuelven los colores elegidos a mano y el escudo nuevo se conserva
+#### Scenario: Orden de los grupos
+- **WHEN** se abre «Equipos»
+- **THEN** los grupos van en este orden: «Nombres», «Escudo», «Colores» y «Alineación»
+
+#### Scenario: Escudo cargado
+- **WHEN** se carga un escudo desde un archivo
+- **THEN** los colores se rellenan sin aviso, desaparece el selector de archivos y quedan «Quitar escudo» y «Cambiar escudo»
+
+#### Scenario: Cambiar escudo
+- **WHEN** se pulsa «Cambiar escudo»
+- **THEN** se abre la elección de archivo y el nuevo escudo sustituye al anterior con sus colores
 
 ### Requirement: Paleta del escudo
 Si el equipo tiene escudo, junto a sus colores MUST verse una paleta con los colores del escudo, hasta seis, de más a menos representativos, que se puedan aplicar al principal, al secundario o al texto con un toque, con el teclado y con un nombre accesible.
@@ -44,7 +52,7 @@ Si el equipo tiene escudo, junto a sus colores MUST verse una paleta con los col
 - **THEN** no se muestra la paleta
 
 ### Requirement: Equipos que se distinguen
-Los colores principales de los dos equipos MUST distinguirse a simple vista. Si el principal sugerido para un equipo se parece demasiado al del otro, el sistema MUST usar el siguiente color del escudo que se distinga y, si no hay ninguno, aclarar u oscurecer el sugerido hasta que se distinga, diciéndolo en el aviso. Cambia solo el equipo cuyo escudo se acaba de cargar.
+Los colores principales de los dos equipos MUST distinguirse a simple vista. Si el principal sugerido para un equipo se parece demasiado al del otro, el sistema MUST usar el siguiente color del escudo que se distinga y, si no hay ninguno, aclarar u oscurecer el sugerido hasta que se distinga, sin avisar. Cambia solo el equipo cuyo escudo se acaba de cargar.
 
 #### Scenario: Dos equipos rojos
 - **WHEN** el local es rojo y se carga para el visitante un escudo rojo y blanco
@@ -52,7 +60,7 @@ Los colores principales de los dos equipos MUST distinguirse a simple vista. Si 
 
 #### Scenario: Sin alternativa en el escudo
 - **WHEN** el local es azul oscuro y el escudo del visitante solo tiene un azul parecido
-- **THEN** el principal del visitante es ese azul aclarado hasta distinguirse y el aviso dice que se ha aclarado para diferenciarlo
+- **THEN** el principal del visitante es ese azul aclarado hasta distinguirse y queda aclarado hasta distinguirse
 
 ### Requirement: Aviso de colores parecidos
 Si los colores principales de los dos equipos se parecen demasiado, por haberlos elegido a mano o en un proyecto existente, el sistema MUST avisar en «Equipos» y ofrecer «Diferenciar», que cambia el visitante con la regla de equipos que se distinguen.
@@ -66,8 +74,16 @@ Si los colores principales de los dos equipos se parecen demasiado, por haberlos
 - **THEN** cambian los colores del visitante y desaparece el aviso
 
 ### Requirement: Proyectos existentes
-Abrir un proyecto existente MUST NOT cambiar sus colores. En cada equipo con escudo MUST ofrecerse «Tomar colores del escudo», que aplica las sugerencias con su aviso y «Deshacer».
+Abrir un proyecto existente MUST NOT cambiar sus colores. «Tomar colores del escudo» MUST ofrecerse solo si el equipo tiene escudo y sus colores ya no son los que sugiere el escudo; al aplicarlo desaparece.
 
 #### Scenario: Abrir un proyecto antiguo
-- **WHEN** se abre un proyecto creado antes de este cambio con escudos
+- **WHEN** se abre un proyecto creado antes de este cambio con escudos y colores distintos a los del escudo
 - **THEN** sus colores son los mismos y se ofrece «Tomar colores del escudo»
+
+#### Scenario: Colores precargados
+- **WHEN** se carga un escudo y no se tocan los colores
+- **THEN** no se ofrece «Tomar colores del escudo»
+
+#### Scenario: Colores cambiados
+- **WHEN** tras cargar el escudo se cambia un color a mano
+- **THEN** se ofrece «Tomar colores del escudo»
