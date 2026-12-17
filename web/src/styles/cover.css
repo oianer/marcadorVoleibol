@@ -1,24 +1,4 @@
-/* Editor de la portada: la vista previa editable y los paneles plegados. */
-
-.cover-editor {
-  display: grid;
-  gap: var(--space-2);
-}
-
-/* Siempre a la vista mientras se ajusta; con poca altura, fija taparía los controles. */
-.cover-screen {
-  position: sticky;
-  top: var(--header-height, 0px);
-  z-index: 1;
-  padding: var(--space-2) 0;
-  background: var(--bg-canvas);
-}
-
-@media (max-height: 32rem) {
-  .cover-screen {
-    position: static;
-  }
-}
+/* Editor de la portada: la vista previa editable, en la ventana de «Diseño», y los paneles plegados. */
 
 .cover-stack {
   position: relative;

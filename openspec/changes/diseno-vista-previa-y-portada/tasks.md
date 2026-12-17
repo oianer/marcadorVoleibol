@@ -14,14 +14,14 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; el 1 es independ
 
 ## 2. [OPUS] Sección «Vista previa» y «Formato» en Diseño
 
-- [ ] 2.1 Sección «Vista previa» con el interruptor «Partido / Portada / Alineación» y una sola ventana (D1); quitar el interruptor de `presentation-preview.ts`
-- [ ] 2.2 Partir `createCoverEditor` en vista y paneles (D2); la vista va a la ventana, los paneles quedan de momento donde estaban
+- [x] 2.1 Sección «Vista previa» con el interruptor «Partido / Portada / Alineación» y una sola ventana (D1); quitar el interruptor de `presentation-preview.ts`
+- [x] 2.2 Partir `createCoverEditor` en vista y paneles (D2); la vista va a la ventana, los paneles quedan de momento donde estaban
 - [ ] 2.3 Un solo dueño del vídeo: recolocarlo al cambiar de vista. Verificar a mano marcador sobre el fotograma, portada encima del vídeo y vuelta a «Partido» arrastrando el marcador
-- [ ] 2.4 Quitar «Modificar valores marcador» (y su icono si nadie más lo usa)
-- [ ] 2.5 «Resolución» y «Momento» al final de «Formato»; «Momento» oculto sin eventos (D4). Comprobar que se conserva la resolución al cambiar de diseño
-- [ ] 2.6 Columnas: izquierda «Vista previa», portada y alineación; derecha «Diseño» y ajustes; en estrecho, vista previa fija arriba. Comprobar a 1280 px y en móvil vertical
+- [x] 2.4 Quitar «Modificar valores marcador» (y su icono si nadie más lo usa)
+- [x] 2.5 «Resolución» y «Momento» al final de «Formato»; «Momento» oculto sin eventos (D4). Comprobar que se conserva la resolución al cambiar de diseño
+- [x] 2.6 Columnas: izquierda «Vista previa», portada y alineación; derecha «Diseño» y ajustes; en estrecho, vista previa fija arriba. Comprobar a 1280 px y en móvil vertical
 - [ ] 2.7 Documentación y capturas de «Diseño»
-- [ ] 2.8 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.8 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [OPUS] Recuadros «Portada» y «Alineación»
 

@@ -64,12 +64,14 @@ const HORIZONTAL: Record<HorizontalAnchor, string> = {
 
 /**
  * `design` da los valores de partida; los cambios se piden a `change`. `showPosition` refleja la
- * posición cuando se mueve el marcador en la vista previa.
+ * posición cuando se mueve el marcador en la vista previa. `previewRows` («Resolución» y «Momento»)
+ * son de la vista previa y van al final de «Formato».
  */
 export function createDesignControls(
   { teams, initialState }: Pick<Project, 'teams' | 'initialState'>,
   design: ScoreboardDesign,
   change: Change,
+  previewRows: readonly HTMLElement[] = [],
 ): { nodes: HTMLElement[]; showPosition: (position: ScoreboardDesign['position']) => void } {
   const check = (label: string, checked: boolean, apply: (checked: boolean) => void) => {
     const input = element('input', { type: 'checkbox', checked });
@@ -218,6 +220,7 @@ export function createDesignControls(
         'Formato',
         segmentedRow('Formato', layout),
         segmentedRow('Nombre que se muestra', nameStyle),
+        ...previewRows,
       ),
     ),
     section(

@@ -41,6 +41,8 @@ interface Moves {
   readonly moving: (position: Position) => void;
   /** Al soltar o con una flecha. */
   readonly moved: (position: Position) => void;
+  /** Si el vídeo puede ir aquí: solo cuando esta vista es la que se ve. */
+  readonly ownsVideo: () => boolean;
 }
 
 /** Los equipos y los eventos no cambian mientras se está en la pantalla de diseño. */
@@ -48,7 +50,7 @@ export function createDesignPreview(
   project: Project,
   signal: AbortSignal,
   player: VideoPlayer | null,
-  { moving, moved }: Moves,
+  { moving, moved, ownsVideo }: Moves,
 ) {
   const { teams } = project;
   const moments = momentsOf(project);
@@ -84,6 +86,8 @@ export function createDesignPreview(
   );
   frame.append(picture, handle);
   const caption = element('p', { className: 'ios-group__footer', role: 'status' });
+  /** El momento del vídeo al entrar: la portada lo mueve y al volver se recupera. */
+  let frameTimeS: number | null = null;
 
   const stack = element('div', { className: 'preview-stack' });
   stack.append(frame);
@@ -103,9 +107,14 @@ export function createDesignPreview(
     const video = onVideo
       ? { width: player!.media.videoWidth, height: player!.media.videoHeight }
       : RESOLUTIONS[Number(resolution.value)]!;
-    // El vídeo va debajo; si no, la cuadrícula.
-    if (onVideo) stack.prepend(player!.media);
-    else player?.media.remove();
+    // El vídeo va debajo; si no, la cuadrícula. Solo hay uno: lo coge la vista que se ve.
+    const media = player?.media;
+    if (onVideo && ownsVideo()) {
+      if (media!.parentNode !== stack) {
+        stack.prepend(media!);
+        if (frameTimeS !== null && media!.currentTime !== frameTimeS) media!.currentTime = frameTimeS;
+      }
+    } else if (media?.parentNode === stack) media.remove();
     stack.style.aspectRatio = `${video.width} / ${video.height}`;
     stack.style.setProperty('--ratio', String(video.width / video.height));
     stack.classList.toggle('on-video', onVideo);
@@ -206,6 +215,7 @@ export function createDesignPreview(
   const offerFrame = () => {
     if (player?.status !== 'ready' || resolution.querySelector(`[value="${FRAME}"]`)) return;
     const { videoWidth, videoHeight } = player.media;
+    frameTimeS = player.media.currentTime;
     const label = `Fotograma del vídeo (${videoWidth} × ${videoHeight})`;
     resolution.prepend(element('option', { value: FRAME }, label));
     resolution.value = FRAME;
@@ -215,17 +225,26 @@ export function createDesignPreview(
     // Quieto en el momento en que estaba.
     player.media.pause();
     const unsubscribe = player.subscribe(offerFrame);
-    signal.addEventListener('abort', unsubscribe);
+    signal.addEventListener('abort', () => {
+      unsubscribe();
+      // Al salir, el vídeo vuelve al momento en que estaba.
+      if (frameTimeS !== null && player.media.currentTime !== frameTimeS) player.media.currentTime = frameTimeS;
+    });
     void player.open(project.id);
   }
 
+  const momentRow = row('Momento', moment);
+  // Con solo el estado inicial no hay nada que elegir.
+  momentRow.hidden = moments.length === 1;
+
   return {
-    /** Sueltos, para que el fotograma pueda quedarse fijo al desplazar la página. */
-    nodes: [
-      element('div', { className: 'ios-list' }, row('Resolución', resolution), row('Momento', moment)),
-      screen,
-      caption,
-    ],
+    screen,
+    caption,
+    /** Van al final de «Formato»; se reutilizan al rehacer los ajustes para no perder lo elegido. */
+    resolutionRow: row('Resolución', resolution),
+    momentRow,
+    /** Vuelve a colocar el marcador; al volver a esta vista, el vídeo con él. */
+    redraw: () => render(),
     show(next: ScoreboardDesign) {
       design = next;
       offerFrame();

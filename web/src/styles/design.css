@@ -1,6 +1,7 @@
 /*
- * «Diseño»: las listas por bloque junto al escenario con la vista previa. En estrecho, todo en una
- * columna y la vista previa fija arriba mientras se ajusta.
+ * «Diseño»: a la izquierda, la sección «Vista previa» (una ventana con «Partido», «Portada» y
+ * «Alineación») y los recuadros de la presentación; a la derecha, los diseños y sus ajustes. En
+ * estrecho, todo en una columna y la ventana fija arriba mientras se ajusta.
  */
 .design-view {
   display: grid;
@@ -12,7 +13,8 @@
   margin-bottom: 0;
 }
 
-.design-view__preview {
+.design-view__preview,
+.preview-section {
   display: contents;
 }
 
@@ -22,10 +24,6 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-}
-
-.design-view__scoreboard {
-  justify-self: center;
 }
 
 /* En estrecho, la portada y la alineación van al final, tras los ajustes del marcador. */
@@ -40,15 +38,50 @@
   justify-content: center;
 }
 
-/* Siempre a la vista mientras se ajusta el diseño. */
-.preview-screen {
+/* La ventana con el interruptor: siempre a la vista mientras se ajusta el diseño. */
+.preview-window {
   position: sticky;
   top: var(--header-height, 0px);
   z-index: 1;
   display: grid;
-  justify-items: center;
+  gap: var(--space-2);
   padding: var(--space-2) 0;
   background: var(--bg-canvas);
+}
+
+.preview-section > .ios-group__title {
+  margin: 0;
+}
+
+/* Las tres vistas, del mismo ancho y centradas. */
+.preview-window__views {
+  display: grid;
+  justify-items: center;
+}
+
+.preview-window__views > * {
+  width: 100%;
+}
+
+.preview-screen,
+.cover-screen {
+  display: grid;
+  justify-items: center;
+}
+
+.preview-window .intro-preview {
+  width: min(100%, 40vh * 16 / 9);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.intro-preview__empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 /*
@@ -92,7 +125,7 @@
 
 /* Con poca altura, fija taparía los controles. */
 @media (max-height: 32rem) {
-  .preview-screen {
+  .preview-window {
     position: static;
   }
 }
@@ -112,10 +145,16 @@
     grid-template-columns: minmax(0, 1fr);
     grid-column: 1;
     grid-row: 1 / span 2;
+    gap: var(--space-4);
+  }
+
+  .preview-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 
-  .preview-screen {
+  .preview-window {
     position: static;
     padding: 0;
   }

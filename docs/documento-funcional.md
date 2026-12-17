@@ -740,7 +740,7 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 #### Diseños guardados
 
-Los ajustes están en listas agrupadas junto a la vista previa. En una ventana ancha, la columna izquierda lleva la vista previa del marcador, **Modificar valores marcador**, **Resolución** y **Momento**, y debajo la portada y la alineación; la derecha, los diseños guardados y sus ajustes. La columna izquierda no queda fija: con la portada debajo es más alta que la ventana. En una estrecha, todo va en una sola columna: la vista previa encima, que se queda a la vista al desplazarse, y la portada y la alineación al final, tras los ajustes del marcador.
+Los ajustes están en listas agrupadas junto a la vista previa. En una ventana ancha, la columna izquierda lleva la sección **Vista previa** y, debajo, la portada y la alineación; la derecha, los diseños guardados y sus ajustes, empezando por **Formato**. La columna izquierda no queda fija: con la portada debajo es más alta que la ventana. En una estrecha, todo va en una sola columna: la ventana de la vista previa, con su control segmentado, encima, que se queda a la vista al desplazarse, y la portada y la alineación al final, tras los ajustes del marcador. «Diseño» no tiene botón para volver a **Marcador**: se vuelve con su pestaña.
 
 **Diseño en uso**, **Nombre del diseño** y **Nuevo**, **Duplicar** y **Eliminar** (no se puede eliminar el único).
 
@@ -748,12 +748,14 @@ Los ajustes están en listas agrupadas junto a la vista previa. En una ventana a
 
 #### Vista previa
 
-- Se ve sobre el [escenario](#escenario); un filete marca dónde acaba el fotograma.
-- **Resolución:** fotograma del vídeo, o 1280 × 720, 1920 × 1080 o 3840 × 2160 sobre la cuadrícula.
-- **Momento:** cualquier evento, para ver cómo quedará el marcador entonces.
-- El marcador se **arrastra** con el ratón o el dedo, o se mueve con las flechas (0,5 % del vídeo; con Mayús, 5 %).
-- Debajo se indican su tamaño y posición en píxeles.
-- **Modificar valores marcador** vuelve a la sección **Marcador**.
+Una sola ventana, sobre el [escenario](#escenario), con un control segmentado encima: **Partido** (elegido al entrar), **Portada** y **Alineación**. Las tres se pueden ver aunque la portada o la alineación no vayan en el vídeo. El vídeo solo se ve en una vista a la vez: al cambiar, pasa a la que se ve, y al volver a **Partido** el marcador sigue sobre el fotograma en que estaba.
+
+- **Partido**: el marcador; un filete marca dónde acaba el fotograma.
+  - **Resolución** y **Momento** están al final de **Formato**, en los ajustes. **Resolución**: fotograma del vídeo, o 1280 × 720, 1920 × 1080 o 3840 × 2160 sobre la cuadrícula. **Momento**: cualquier evento, para ver cómo quedará el marcador entonces; solo aparece si hay algún evento anotado (sin eventos, se ve el estado inicial). Lo elegido se conserva al cambiar de diseño.
+  - El marcador se **arrastra** con el ratón o el dedo, o se mueve con las flechas (0,5 % del vídeo; con Mayús, 5 %).
+  - Debajo se indican su tamaño y posición en píxeles.
+- **Portada**: la portada tal como saldrá, que se edita ahí mismo (ver [Editor de la portada](#editor-de-la-portada)).
+- **Alineación**: la pantalla de la alineación, con los colores y la tipografía del diseño en uso. Si ningún equipo la tiene, la ventana dice que hay que añadirla en **Equipos**.
 
 | Momento de tiempo muerto | Formato apilado con sets anteriores |
 |---|---|
@@ -761,7 +763,7 @@ Los ajustes están en listas agrupadas junto a la vista previa. En una ventana a
 
 #### Portada y alineación (opcionales)
 
-Debajo de **Modificar valores marcador**, en la columna de la vista previa, un grupo para la portada y otro para la alineación, cada uno con su interruptor y su duración, y debajo la vista previa de estas pantallas. El grupo de la portada, además, dice dónde va. En «Partido» ya no están: allí solo se ven los datos del partido y el formato. Si se cambia un dato en «Partido» (por ejemplo, la competición), la vista previa lo muestra al volver a «Diseño».
+Debajo de la sección **Vista previa**, un grupo para la portada y otro para la alineación, cada uno con su interruptor y su duración; se ven en la propia ventana de la vista previa, con **Portada** o **Alineación**. El grupo de la portada, además, dice dónde va. En «Partido» ya no están: allí solo se ven los datos del partido y el formato. Si se cambia un dato en «Partido» (por ejemplo, la competición), la vista previa lo muestra al volver a «Diseño».
 
 | Elemento | Notas |
 |---|---|
@@ -769,7 +771,6 @@ Debajo de **Modificar valores marcador**, en la columna de la vista previa, un g
 | **Dónde va** | Control segmentado **Antes del vídeo / Encima del vídeo**. Antes del vídeo, la portada es una pantalla aparte y alarga el vídeo lo que dure. Encima, se ve sobre la grabación desde el momento que se escribe en **Empieza en (mm:ss)** (al principio, por defecto) y no la alarga; el marcador no se ve mientras tanto. Si el momento más la duración pasa del final de la grabación, un aviso lo dice, y el vídeo no se genera hasta corregirlo |
 | **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
 | Duración | De 3 a 30 segundos cada pantalla. El campo va a la derecha, en la misma línea que su etiqueta, con el ancho justo para dos cifras y el mismo en la portada y en la alineación |
-| **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
 
 La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
 
@@ -777,7 +778,7 @@ La portada va siempre antes que la alineación. Si la alineación está activada
 
 #### Editor de la portada
 
-Con **Vista previa** en **Portada**, la vista previa es también el editor: es la misma imagen que saldrá en el vídeo (solo cambia el suavizado de los bordes) y se edita directamente. Debajo, cuatro paneles plegados y un quinto para **Añadir**. Cada cambio válido se guarda al momento. Mientras no se toca nada, el proyecto no guarda diseño propio: la portada es la **Clásica** de siempre, con los datos de cada momento.
+Con **Portada** en la **Vista previa**, la ventana es también el editor: es la misma imagen que saldrá en el vídeo (solo cambia el suavizado de los bordes) y se edita directamente. Tras los grupos de la portada y la alineación, cuatro paneles plegados y un quinto para **Añadir**. Cada cambio válido se guarda al momento. Mientras no se toca nada, el proyecto no guarda diseño propio: la portada es la **Clásica** de siempre, con los datos de cada momento.
 
 | Cara a cara, con un elemento seleccionado | Encima del vídeo, desde 00:07 |
 |---|---|
@@ -806,6 +807,8 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 |---|---|---|
 | Formato | **Formato** | Control segmentado: Horizontal o Apilado |
 | | **Nombre que se muestra** | Control segmentado: completo, abreviatura o corto. En un diseño nuevo está elegida la abreviatura; los diseños ya creados conservan lo que tenían |
+| | **Resolución** | De la vista previa: fotograma del vídeo, 1280 × 720, 1920 × 1080 o 3840 × 2160 |
+| | **Momento** | De la vista previa: «Antes del primer evento» o cualquier evento. Solo si hay eventos |
 | Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
 | Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, **Principal** y **Secundario**, solo con el interruptor desactivado (ocultarlos no cambia su valor). **Fondo** y **Texto** van después, sin sangría y siempre visibles, porque se usan en la caja y en la presentación |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |

@@ -109,11 +109,6 @@
   display: block;
 }
 
-.intro-preview-box {
-  display: grid;
-  gap: var(--space-2);
-}
-
 .intro-preview {
   width: 100%;
   aspect-ratio: 16 / 9;
