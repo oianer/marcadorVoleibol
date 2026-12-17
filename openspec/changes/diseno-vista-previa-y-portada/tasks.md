@@ -25,13 +25,13 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; el 1 es independ
 
 ## 3. [OPUS] Recuadros «Portada» y «Alineación»
 
-- [ ] 3.1 `presentation-card.ts` con dos recuadros plegables por su interruptor y los avisos al pie de cada uno (D3)
-- [ ] 3.2 Paneles de `cover-panels.ts` dentro del recuadro «Portada», sin fondo propio; «Plantilla» como fila con «Restablecer»; «Elemento seleccionado» pasa a «Personalizar elementos»; elegir un elemento desde el panel pasa la vista previa a «Portada» (D2)
-- [ ] 3.3 Imagen de fondo con «Elegir imagen», o «Cambiar imagen» y «Eliminar imagen» (D5). Pruebas de la función que quita la imagen sin uso
-- [ ] 3.4 «Añadir patrocinador» con la biblioteca vacía lleva a «Patrocinadores» del proyecto (D6)
+- [x] 3.1 `presentation-card.ts` con dos recuadros plegables por su interruptor y los avisos al pie de cada uno (D3)
+- [x] 3.2 Paneles de `cover-panels.ts` dentro del recuadro «Portada», sin fondo propio; «Plantilla» como fila con «Restablecer»; «Elemento seleccionado» pasa a «Personalizar elementos»; elegir un elemento desde el panel pasa la vista previa a «Portada» (D2)
+- [x] 3.3 Imagen de fondo con «Elegir imagen», o «Cambiar imagen» y «Eliminar imagen» (D5). Pruebas de la función que quita la imagen sin uso
+- [x] 3.4 «Añadir patrocinador» con la biblioteca vacía lleva a «Patrocinadores» del proyecto (D6)
 - [ ] 3.5 Verificar a mano: desactivar y activar la portada conserva los ajustes; portada encima del vídeo; plantilla y «Restablecer»; patrocinador con y sin biblioteca
-- [ ] 3.6 Documentación y capturas de «Diseño» con la portada y la alineación
-- [ ] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.6 Documentación y capturas de «Diseño» con la portada y la alineación
+- [x] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 

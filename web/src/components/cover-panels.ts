@@ -1,8 +1,10 @@
-// Los paneles plegados del editor de la portada (P6): plantilla, fondo, qué se muestra, el elemento
-// seleccionado y qué añadir. Cada cambio válido se aplica al momento.
+// Las filas del editor de la portada (P6) para el recuadro «Portada»: la plantilla y los apartados
+// plegados «Fondo», «Mostrar», «Personalizar elementos» y «Añadir». Cada cambio válido se aplica al
+// momento.
 import { applyTemplate, COVER_TEMPLATES, defaultElementColor, hasContent } from '../domain/cover';
 import {
   addImage,
+  removeBackgroundImage,
   addText,
   elementById,
   elementLabel,
@@ -50,6 +52,10 @@ export interface PanelContext {
   readonly commit: (change: (design: CoverDesign) => CoverDesign) => void;
   readonly selected: () => string | null;
   readonly select: (id: string | null) => void;
+  /** Pasa la ventana de la vista previa a «Portada», para que se vea el elemento elegido. */
+  readonly showCover: () => void;
+  /** Abre «Patrocinadores» del proyecto, cuando la biblioteca está vacía (D6). */
+  readonly openSponsors: () => void;
 }
 
 const TEMPLATE_NAMES: Record<CoverTemplate, string> = {
@@ -169,7 +175,7 @@ export function createCoverPanels(context: PanelContext) {
   });
   const reset = textButton('Restablecer');
   reset.addEventListener('click', () => commit((design) => applyTemplate(design, design.template, data())));
-  const templatePanel = fold('Plantilla', list(template.node, element('div', { className: 'ios-row actions' }, reset)));
+  const templateRows = [template.node, element('div', { className: 'ios-row actions' }, reset)];
 
   // --- Fondo ---
 
@@ -238,10 +244,20 @@ export function createCoverPanels(context: PanelContext) {
       return background.kind === 'image' ? setCoverBackground(design, { ...background, fit: fit.value }) : design;
     }),
   );
+  const fitRow = segmentedRow('Imagen', fit);
   const backgroundFile = element('input', { type: 'file', accept: IMAGE_TYPES, hidden: true });
   const backgroundError = element('p', { className: 'error', role: 'alert' });
   const chooseBackground = textButton('Elegir imagen…');
   chooseBackground.addEventListener('click', () => backgroundFile.click());
+  const changeBackground = textButton('Cambiar imagen…');
+  changeBackground.addEventListener('click', () => backgroundFile.click());
+  const removeBackground = textButton('Eliminar imagen', 'button button--destructive');
+  removeBackground.addEventListener('click', () => {
+    backgroundError.textContent = '';
+    // Sigue en «Imagen», a la espera de otra, como al elegirla antes de cargar el archivo.
+    waitingForImage = true;
+    commit(removeBackgroundImage);
+  });
   backgroundFile.addEventListener('change', async () => {
     const file = backgroundFile.files?.[0];
     backgroundFile.value = '';
@@ -264,8 +280,8 @@ export function createCoverPanels(context: PanelContext) {
   const imageGroup = element(
     'div',
     {},
-    element('div', { className: 'ios-row actions' }, chooseBackground, backgroundFile),
-    segmentedRow('Imagen', fit),
+    element('div', { className: 'ios-row actions' }, chooseBackground, changeBackground, removeBackground, backgroundFile),
+    fitRow,
     backgroundError,
   );
 
@@ -308,11 +324,15 @@ export function createCoverPanels(context: PanelContext) {
   };
   const shownPanel = fold('Mostrar', shownList);
 
-  // --- Elemento seleccionado ---
+  // --- Personalizar elementos ---
 
   const picker = selectField('Elemento', [['', 'Ninguno']]);
   let pickerKey = '';
-  picker.select.addEventListener('change', () => context.select(picker.select.value || null));
+  picker.select.addEventListener('change', () => {
+    const id = picker.select.value || null;
+    context.select(id);
+    if (id) context.showCover();
+  });
 
   const text = element('input', { autocomplete: 'off' });
   const textRow = row('Texto', text);
@@ -385,7 +405,7 @@ export function createCoverPanels(context: PanelContext) {
     element('div', { className: 'ios-row actions' }, front, back, remove),
   );
   const nothing = element('p', { className: 'muted cover-panel__empty' }, 'Elige un elemento en la vista previa o en la lista.');
-  const selectedPanel = fold('Elemento seleccionado', list(picker.node), nothing, selectedBody);
+  const selectedPanel = fold('Personalizar elementos', list(picker.node), nothing, selectedBody);
 
   // --- Añadir ---
 
@@ -433,13 +453,11 @@ export function createCoverPanels(context: PanelContext) {
       return;
     }
     if (signal.aborted) return;
-    const empty = library.length === 0;
+    if (library.length === 0) return context.openSponsors();
     const chosen = await choiceDialog(
-      empty
-        ? 'La biblioteca no tiene patrocinadores. Añádelos en «Patrocinadores», en la portada de la aplicación.'
-        : 'Elige el patrocinador que quieres poner en la portada.',
+      'Elige el patrocinador que quieres poner en la portada.',
       library.map(({ id, name }) => ({ value: id, label: name })),
-      { title: 'Añadir patrocinador', cancelLabel: empty ? 'Cerrar' : 'Cancelar', signal },
+      { title: 'Añadir patrocinador', signal },
     );
     const sponsor = library.find(({ id }) => id === chosen);
     if (sponsor && !signal.aborted) context.select(context.addSponsor(sponsor));
@@ -464,6 +482,11 @@ export function createCoverPanels(context: PanelContext) {
     colorGroup.hidden = shownKind !== 'color';
     gradientGroup.hidden = shownKind !== 'gradient';
     imageGroup.hidden = shownKind !== 'image';
+    const hasImage = background.kind === 'image';
+    chooseBackground.hidden = hasImage;
+    changeBackground.hidden = !hasImage;
+    removeBackground.hidden = !hasImage;
+    fitRow.hidden = !hasImage;
     flat.set(background.kind === 'color' ? (background.color ?? colors.background) : colors.background);
     useDesignColor.hidden = !(background.kind === 'color' && background.color !== undefined);
     if (background.kind === 'gradient') {
@@ -519,7 +542,7 @@ export function createCoverPanels(context: PanelContext) {
   }
 
   return {
-    nodes: [templatePanel, backgroundPanel, shownPanel, selectedPanel, addPanel],
+    nodes: [...templateRows, backgroundPanel, shownPanel, selectedPanel, addPanel],
     /** Abre el panel del elemento al seleccionarlo desde la vista previa. */
     openSelected: () => {
       selectedPanel.open = true;

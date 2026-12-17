@@ -8,7 +8,7 @@ import type { ProjectStore } from '../services/project-store';
 import type { SponsorStore } from '../services/sponsor-store';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
-import { createCoverEditor } from './cover-editor';
+import { createCoverEditor, type CoverEditorHost } from './cover-editor';
 import { element } from './element';
 import { createStage } from './stage';
 
@@ -23,8 +23,7 @@ export function createPresentationPreview(
   signal: AbortSignal,
   player: VideoPlayer | null,
   sponsors: SponsorStore | null,
-  /** Si la portada es la vista que se ve: solo entonces lleva el vídeo. */
-  coverShown: () => boolean,
+  host: CoverEditorHost,
 ) {
   const project = () => store.state.project!;
   const measurer = loadTextMeasurer();
@@ -55,7 +54,7 @@ export function createPresentationPreview(
       return { measure, teams };
     },
     sponsors,
-    coverShown,
+    host,
   );
   const error = element('p', { className: 'error', role: 'alert' });
 
