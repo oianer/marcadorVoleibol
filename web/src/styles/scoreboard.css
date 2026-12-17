@@ -309,6 +309,23 @@
   display: block;
 }
 
+/*
+ * Sin divisores entre las filas del estado inicial, salvo uno, entre el marcador inicial y «Tiempos
+ * muertos ya pedidos», a la misma distancia de una y otra fila.
+ */
+.initial-state .ios-list > *::before {
+  content: none;
+}
+
+.initial-state .ios-list > .initial-state__split::before {
+  content: '';
+}
+
+.initial-state__split {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
 /* Cada set de «Sets anteriores»: la etiqueta y los puntos de los dos equipos en la misma fila. */
 .score-pair {
   display: flex;

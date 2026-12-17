@@ -45,14 +45,15 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
     const fields = new Map<string, HTMLInputElement>();
 
     /** Título de un bloque de filas. */
-    const heading = (title: string) => element('div', { className: 'ios-list__heading' }, title);
+    const heading = (title: string, split = false) =>
+      element('div', { className: split ? 'ios-list__heading initial-state__split' : 'ios-list__heading' }, title);
 
     /** Bajo un título, una fila por equipo. */
-    const scoreInputs = (title: string, group: string, value: Score) => {
+    const scoreInputs = (title: string, group: string, value: Score, split = false) => {
       const inputs = { A: numberInput(value.A, 0), B: numberInput(value.B, 0) };
       for (const team of TEAMS) fields.set(scoreKey(group, team), inputs[team]);
       return {
-        nodes: [heading(title), ...TEAMS.map((team) => row(teams[team].name, inputs[team]))],
+        nodes: [heading(title, split), ...TEAMS.map((team) => row(teams[team].name, inputs[team]))],
         read: (): Score => ({
           A: readNumber(inputs.A),
           B: readNumber(inputs.B),
@@ -129,7 +130,7 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
     ];
 
     const score = scoreInputs('Marcador inicial', 'score', initialState.score);
-    const timeouts = scoreInputs('Tiempos muertos ya pedidos', 'timeouts', initialState.timeouts);
+    const timeouts = scoreInputs('Tiempos muertos ya pedidos', 'timeouts', initialState.timeouts, true);
     // El aviso, al pie del recuadro.
     const errors = element('p', {
       id: 'initial-state-error',

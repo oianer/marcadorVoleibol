@@ -55,7 +55,7 @@ interface Options {
 
 /** Plano salvo que se pida otro: es el dibujo de antes de existir el acabado. */
 function draw(options: Options = {}) {
-  const design = { ...createDesign('x'), finish: 'flat' as const, ...options.design };
+  const design = { ...createDesign('x'), nameStyle: 'short' as const, finish: 'flat' as const, ...options.design };
   return drawScoreboard(
     { ...design, visible: { ...design.visible, ...options.visible } },
     { A: { ...teams.A, ...options.A }, B: { ...teams.B, ...options.B } },

@@ -49,7 +49,7 @@ export function createShortcutSettings(
     return { id, label, button };
   });
 
-  const reset = element('button', { type: 'button', className: 'button button--plain' }, 'Restablecer');
+  const reset = element('button', { type: 'button', className: 'button button--tinted' }, 'Restablecer');
   reset.addEventListener('click', () => apply(DEFAULT_SHORTCUTS));
 
   const apply = (changed: Shortcuts) => {

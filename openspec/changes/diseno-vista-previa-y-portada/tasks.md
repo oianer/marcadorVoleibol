@@ -4,13 +4,13 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; el 1 es independ
 
 ## 1. [SONNET] Retoques de Equipos, Marcador y ajustes del diseño
 
-- [ ] 1.1 Recuadro blanco de «Alineación» en `teams-view.ts`/`teams.css` desde el principio (D10). Comprobar sin nadie y con dos personas
-- [ ] 1.2 «El vídeo no comienza con el principio del partido»/«Modificar los puntos de partida» y «Restablecer» de atajos con `button--tinted` (D9)
-- [ ] 1.3 Estado inicial desplegado con una sola línea, entre «Equipo B» y «Tiempos muertos ya pedidos», centrada (D9). Comprobar empezando en el set 1 y en el 3
-- [ ] 1.4 «Nombre que se muestra»: orden completo, abreviatura, corto y `abbreviation` por defecto en `createDesign` (D7). Pruebas: proyecto nuevo, «Nuevo», proyecto con `short`
-- [ ] 1.5 «Fondo» y «Texto» sin sangría y siempre visibles; solo «Principal» y «Secundario» anidados (D8)
+- [x] 1.1 Recuadro blanco de «Alineación» en `teams-view.ts`/`teams.css` desde el principio (D10). Comprobar sin nadie y con dos personas
+- [x] 1.2 «El vídeo no comienza con el principio del partido»/«Modificar los puntos de partida» y «Restablecer» de atajos con `button--tinted` (D9)
+- [x] 1.3 Estado inicial desplegado con una sola línea, entre «Equipo B» y «Tiempos muertos ya pedidos», centrada (D9). Comprobar empezando en el set 1 y en el 3
+- [x] 1.4 «Nombre que se muestra»: orden completo, abreviatura, corto y `abbreviation` por defecto en `createDesign` (D7). Pruebas: proyecto nuevo, «Nuevo», proyecto con `short`
+- [x] 1.5 «Fondo» y «Texto» sin sangría y siempre visibles; solo «Principal» y «Secundario» anidados (D8)
 - [ ] 1.6 Documentación y capturas de «Equipos», «Marcador» con el estado inicial y «Apariencia»
-- [ ] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [OPUS] Sección «Vista previa» y «Formato» en Diseño
 

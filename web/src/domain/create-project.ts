@@ -107,7 +107,7 @@ export function createDesign(name: string): ScoreboardDesign {
     id: crypto.randomUUID(),
     name,
     layout: 'horizontal',
-    nameStyle: 'short',
+    nameStyle: 'abbreviation',
     visible: {
       name: { A: true, B: true },
       logo: { A: true, B: true },
