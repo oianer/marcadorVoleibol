@@ -20,13 +20,13 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; los grupos 1, 2 
 
 ## 3. [OPUS] Estado inicial en «Marcador» y sin pestaña «Sets»
 
-- [ ] 3.1 Formulario de estado inicial sacado de `sets-view.ts` (D1) en la tarjeta de inicio de set, tras «El vídeo no comienza con el principio del partido», solo sin ningún `set_start`; desplegado al entrar si el estado no es el de partida (D4)
-- [ ] 3.2 «Saca» de la tarjeta guarda `initialState.serving` antes del primer set; la tarjeta se recalcula con cada cambio válido; textos de la confirmación sin «Sets». Pruebas de los escenarios de `scoring-and-events`
-- [ ] 3.3 Quitar la sección `sets` y `sets-view.ts` (D8); `#/proyecto/<id>/sets` lleva a «Partido». Prueba en `routes.test.ts`
-- [ ] 3.4 Textos que mencionan «Sets»: aviso del formato (D5), `design-controls.ts` y comentarios
-- [ ] 3.5 Verificar a mano: proyecto que empieza en el set 3 con resultados anteriores, empezar el set, comprobar el marcador en «Diseño» y que el set 2 ofrece «Modificar los puntos de partida»
+- [x] 3.1 Formulario de estado inicial sacado de `sets-view.ts` (D1) en la tarjeta de inicio de set, tras «El vídeo no comienza con el principio del partido», solo sin ningún `set_start`; desplegado al entrar si el estado no es el de partida (D4)
+- [x] 3.2 «Saca» de la tarjeta guarda `initialState.serving` antes del primer set; la tarjeta se recalcula con cada cambio válido; textos de la confirmación sin «Sets». Pruebas de los escenarios de `scoring-and-events`
+- [x] 3.3 Quitar la sección `sets` y `sets-view.ts` (D8); `#/proyecto/<id>/sets` lleva a «Partido». Prueba en `routes.test.ts`
+- [x] 3.4 Textos que mencionan «Sets»: aviso del formato (D5), `design-controls.ts` y comentarios
+- [x] 3.5 Verificar a mano: proyecto que empieza en el set 3 con resultados anteriores, empezar el set, comprobar el marcador en «Diseño» y que el set 2 ofrece «Modificar los puntos de partida»
 - [ ] 3.6 Documentación: quitar «Sets» y describir el estado inicial en «Marcador» en `documento-funcional.md`, `guia-de-uso.md` y, si aplica, `problemas-frecuentes.md`; capturas de «Marcador» con el estado inicial desplegado; retirar las de «Sets» (`exe-10`, `exe-11`, `exe-76`)
-- [ ] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 4. [SONNET] Portada y alineación en «Diseño»
 

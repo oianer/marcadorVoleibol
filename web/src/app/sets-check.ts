@@ -6,7 +6,7 @@ export const EMPTY_FIELDS = 'Completa con números todos los campos.';
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 const RULE_FIELDS = ['targetPoints', 'minLead', 'maxTimeouts'] as const;
 
-/** Qué falla en una opción de «Sets»: los avisos y los campos que los causan. */
+/** Qué falla en las reglas o en el estado inicial: los avisos y los campos que los causan. */
 export interface Problems {
   messages: string[];
   /** Claves de campo (`ruleKey`, `scoreKey`) que hay que marcar. */
@@ -14,9 +14,9 @@ export interface Problems {
 }
 
 export interface SetsProblems {
-  /** «Este partido usa otras reglas». */
+  /** Las reglas, en el recuadro «Formato» de «Partido». */
   rules: Problems;
-  /** «El vídeo no empieza al principio del partido». */
+  /** El estado inicial, en la tarjeta del primer set de «Marcador». */
   start: Problems;
 }
 
@@ -26,7 +26,7 @@ export const SET_NUMBER_KEY = 'setNumber';
 export const scoreKey = (group: string, team: TeamId) => `${group}.${team}`;
 
 /**
- * Lo que impide guardar lo escrito, repartido entre las dos opciones. Un campo vacío es `NaN`.
+ * Lo que impide guardar lo escrito, repartido entre las reglas y el estado inicial. Un campo vacío es `NaN`.
  * Si las reglas no valen, el estado inicial no se comprueba: depende de ellas.
  */
 export function checkSets(setup: { rules: MatchRules; initialState: InitialState }): SetsProblems {

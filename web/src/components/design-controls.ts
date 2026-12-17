@@ -155,7 +155,7 @@ export function createDesignControls(
   const showMissingResults = (shown: boolean) => {
     missingResults.textContent =
       shown && resultsMissing
-        ? '⚠ Faltan los resultados de los sets anteriores al vídeo y no saldrán. Escríbelos en «Sets», eligiendo «Con sus resultados».'
+        ? '⚠ Faltan los resultados de los sets anteriores al vídeo y no saldrán. Escríbelos en «Marcador» antes de empezar el primer set, eligiendo «Con sus resultados».'
         : '';
   };
   showMissingResults(design.visible.previousSets);

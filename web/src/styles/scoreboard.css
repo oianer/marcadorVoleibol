@@ -159,12 +159,14 @@
 
 /* ── Formularios de las tarjetas ─────────────────────────────────────────────────────────────── */
 
-.control-panel .card:not(.player) label {
+/* El estado inicial del primer set usa las filas de lista (`ios-row`) de los formularios: no lleva estos. */
+
+.control-panel .card:not(.player) label:not(.initial-state *) {
   display: grid;
   gap: var(--space-1);
 }
 
-.control-panel .card:not(.player) label > span:first-child {
+.control-panel .card:not(.player) label:not(.initial-state *) > span:first-child {
   color: var(--text-secondary);
   font-size: var(--font-note);
 }
@@ -181,14 +183,14 @@
   font-size: inherit;
 }
 
-.control-panel .card input[type='radio'] {
+.control-panel .card input[type='radio']:not(.initial-state *) {
   width: 1.25rem;
   height: 1.25rem;
   margin: 0;
   accent-color: var(--accent);
 }
 
-.control-panel .card input[type='number'] {
+.control-panel .card input[type='number']:not(.initial-state *) {
   width: 100%;
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
@@ -201,12 +203,12 @@
   transition: box-shadow var(--ease-out);
 }
 
-.control-panel .card input[type='number']:focus-visible {
+.control-panel .card input[type='number']:not(.initial-state *):focus-visible {
   outline: 0;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.control-panel .card fieldset {
+.control-panel .card fieldset:not(.initial-state *) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
@@ -218,7 +220,7 @@
 }
 
 /* Flotada, la leyenda ocupa su fila como un título más. */
-.control-panel .card legend {
+.control-panel .card legend:not(.initial-state *) {
   float: left;
   grid-column: 1 / -1;
   width: 100%;
@@ -300,6 +302,34 @@
 .set-start .edit-start {
   margin-left: auto;
   font-size: 0.9375rem;
+}
+
+/* El estado inicial, antes del primer set: un recuadro de filas bajo los botones. */
+.set-start .initial-state > .ios-list > .error > span {
+  display: block;
+}
+
+/* Cada set de «Sets anteriores»: la etiqueta y los puntos de los dos equipos en la misma fila. */
+.score-pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.score-pair > input {
+  width: calc(5ch + var(--space-4));
+  background-color: transparent;
+  text-align: center;
+}
+
+/* Los nombres de los equipos, sobre las columnas de puntos. */
+.score-caption {
+  min-height: 0;
+  padding-block: var(--space-2) 0;
+  justify-content: flex-end;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
 }
 
 /* ── Atajos de teclado ───────────────────────────────────────────────────────────────────────── */

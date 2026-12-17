@@ -110,67 +110,6 @@
   display: block;
 }
 
-/* «Sets»: las dos opciones, una al lado de otra; en una ventana estrecha, una bajo otra. */
-.sets-intro {
-  margin-bottom: var(--space-5);
-  padding: 0 var(--space-4);
-  text-align: center;
-}
-
-.sets-intro p {
-  margin: var(--space-2) 0;
-}
-
-.sets-options {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-
-/* Cada opción es un solo recuadro: la casilla y, debajo, lo que despliega. */
-.sets-options > section > .ios-list {
-  margin-bottom: var(--space-2);
-}
-
-/* Cada set de «Sets anteriores»: la etiqueta y los puntos de los dos equipos en la misma fila. */
-.score-pair {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.score-pair > input {
-  width: calc(5ch + var(--space-4));
-  background-color: transparent;
-  text-align: center;
-}
-
-/* Los nombres de los equipos, sobre las columnas de puntos. */
-.score-caption {
-  min-height: 0;
-  padding-block: var(--space-2) 0;
-  justify-content: flex-end;
-  color: var(--text-secondary);
-  font-size: var(--font-note);
-}
-
-.sets-options .ios-list > .error > span {
-  display: block;
-}
-
-@media (min-width: 48rem) {
-  .sets-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* «Jugar todos los sets» va sola, sobre las dos opciones. */
-  .sets-options__all {
-    grid-column: 1 / -1;
-  }
-}
-
 /* Aviso de colores parecidos, sobre las dos columnas; sin aviso no ocupa sitio. */
 .teams-warning {
   display: flex;

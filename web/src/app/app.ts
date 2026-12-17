@@ -24,7 +24,6 @@ import {
 } from './routes';
 import { createProjectSponsorsView } from './project-sponsors-view';
 import { createScoreboardView } from './scoreboard-view';
-import { createSetsView } from './sets-view';
 import { createSponsorsView } from './sponsors-view';
 import { createFollowStatsView, createLiveStatsView } from './stats-view';
 import { createTeamsView } from './teams-view';
@@ -42,7 +41,6 @@ type View = (
 const VIEWS: Record<SectionId, View> = {
   match: createMatchView,
   teams: createTeamsView,
-  sets: createSetsView,
   scoreboard: createScoreboardView,
   timeline: createTimelineView,
   design: createDesignView,

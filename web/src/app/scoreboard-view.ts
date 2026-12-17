@@ -23,6 +23,15 @@ import {
 } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
+import { createInitialStateForm } from './initial-state-form';
+import {
+  beforeFirstSet,
+  headStartMismatch,
+  headStartOf,
+  initialStateAfterStart,
+  startOptions,
+  startsAtBeginning,
+} from './set-start-text';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -120,7 +129,7 @@ export function createScoreboardView(
   const confirmStartOver = async () => {
     const message =
       `Se borrarán ${countEvents(eventCount())} de la cronología. ` +
-      'Equipos, sets, diseños, portada y vídeo se conservan. «Deshacer» devuelve los eventos.';
+      'Equipos, formato, diseños, portada y vídeo se conservan. «Deshacer» devuelve los eventos.';
     if (!(await confirmDialog(message, 'Empezar de nuevo'))) return;
     report('');
     store.updateEvents(clearEvents);
@@ -280,15 +289,12 @@ export function createScoreboardView(
   const startTitle = element('h3');
   const startError = element('p', { className: 'error', role: 'alert' });
 
-  /** Lo indicado en «Sets» si el vídeo empieza con el set ya en marcha; si no, `null`. */
-  const headStart = (): Score | null => {
-    const score = proposal?.score;
-    return score && (score.A > 0 || score.B > 0) ? score : null;
-  };
+  const headStart = () => headStartOf(proposal);
 
   /**
    * Empieza el set propuesto, con sus reglas, desde el marcador que se indique; con `scorer`, además
-   * suma su primer punto. El primer set del proyecto deja en «Sets» el marcador con el que empieza.
+   * suma su primer punto. El primer set del proyecto deja en el estado inicial el marcador con el
+   * que empieza.
    */
   const startSet = async (from: Pick<SetStart, 'score' | 'timeouts'>, scorer?: TeamId) => {
     if (!proposal) return;
@@ -308,16 +314,13 @@ export function createScoreboardView(
     const isFirst = !state().set;
     const expected = headStart();
     if (isFirst && expected && (score.A !== expected.A || score.B !== expected.B)) {
-      const chosen = `${score.A}-${score.B}`;
-      const message =
-        `Vas a empezar el set ${payload.setNumber} desde ${chosen}, pero en «Sets» está indicado ` +
-        `que el vídeo empieza con ${expected.A}-${expected.B}. «Sets» pasará a indicar ${chosen}.`;
-      if (!(await confirmDialog(message, `Empezar desde ${chosen}`))) return;
+      const message = headStartMismatch(payload.setNumber, score, expected);
+      if (!(await confirmDialog(message, `Empezar desde ${score.A}-${score.B}`))) return;
     }
     if (isFirst) {
       store.update((project) => ({
         ...project,
-        initialState: { ...project.initialState, score, timeouts, serving: payload.serving },
+        initialState: initialStateAfterStart(project.initialState, payload),
       }));
     }
     const start = { type: 'set_start', payload } as const;
@@ -339,15 +342,36 @@ export function createScoreboardView(
     accumulatedButton,
   );
   accumulatedForm.id = 'set-accumulated';
-  const accumulatedToggle = button('Modificar los puntos de partida', () =>
-    showAccumulated(accumulatedToggle.ariaExpanded !== 'true'),
-  );
+  // Antes del primer set, el estado inicial completo sustituye al formulario pequeño (D4).
+  const initialForm = createInitialStateForm(store, () => showStartButtons());
+  let firstSet = beforeFirstSet(store.state.project!);
+  // Desplegado al entrar si el vídeo no empieza al principio del partido.
+  let initialOpen = !startsAtBeginning(store.state.project!.initialState);
+  const accumulatedToggle = button('', () => showAccumulated(accumulatedToggle.ariaExpanded !== 'true'));
   accumulatedToggle.className = 'button button--plain edit-start';
-  accumulatedToggle.setAttribute('aria-controls', accumulatedForm.id);
   const showAccumulated = (open: boolean) => {
-    accumulatedForm.hidden = !open;
+    // Plegado, no puede quedar a medias: vuelve a lo guardado.
+    if (firstSet && !open && !initialForm.valid()) initialForm.reset();
+    if (firstSet) initialOpen = open;
+    accumulatedForm.hidden = firstSet || !open;
+    initialForm.node.hidden = !firstSet || !open;
     accumulatedToggle.ariaExpanded = String(open);
+    accumulatedToggle.setAttribute('aria-controls', firstSet ? initialForm.node.id : accumulatedForm.id);
+    showStartButtons();
   };
+  /** Con el estado inicial a medio escribir, empezar el set usaría el guardado, que ya no se ve. */
+  const showStartButtons = () => {
+    const disabled = firstSet && !initialForm.valid();
+    zeroButton.disabled = disabled;
+    headStartButton.disabled = disabled;
+  };
+  // Antes del primer set, «Saca» es la del estado inicial.
+  for (const team of TEAMS) {
+    serving[team].addEventListener('change', () => {
+      if (!firstSet || !serving[team].checked) return;
+      store.update((project) => ({ ...project, initialState: { ...project.initialState, serving: team } }));
+    });
+  }
   // «Modificar» va en la línea del botón destacado, que es lo que modifica.
   const zeroRow = element('div', { className: 'start-row' }, zeroButton);
   const headStartRow = element('div', { className: 'start-row' }, headStartButton);
@@ -359,30 +383,37 @@ export function createScoreboardView(
     zeroRow,
     headStartRow,
     accumulatedForm,
+    initialForm.node,
     startError,
   );
 
   /** Solo al cambiar la propuesta: si no, se perdería lo que se esté escribiendo. */
   const showProposal = (next: SetStart | null) => {
     startCard.hidden = !next;
-    if (JSON.stringify(next) === JSON.stringify(proposal)) return;
+    const wasFirst = firstSet;
+    firstSet = beforeFirstSet(store.state.project!);
+    // Al deshacer el inicio del primer set, los campos vuelven a lo guardado.
+    if (firstSet) initialForm.sync();
+    if (JSON.stringify(next) === JSON.stringify(proposal) && wasFirst === firstSet) return;
     proposal = next;
     startError.textContent = '';
     if (!next) return;
     const { setNumber, score, timeouts } = next;
-    startTitle.textContent = `Set ${setNumber}`;
-    const expected = headStart();
-    zeroButton.textContent = `Empezar el set ${setNumber} desde 0-0`;
+    const options = startOptions(next, firstSet);
+    startTitle.textContent = options.title;
+    zeroButton.textContent = options.zero;
     // Destaca el que corresponde a lo indicado.
-    zeroButton.className = `button ${expected ? 'button--tinted' : 'button--filled'}`;
-    headStartRow.hidden = !expected;
-    (expected ? headStartRow : zeroRow).append(accumulatedToggle);
-    headStartButton.textContent = `Empezar el set ${setNumber} desde ${score.A}-${score.B}`;
+    zeroButton.className = `button ${options.headStart ? 'button--tinted' : 'button--filled'}`;
+    headStartRow.hidden = !options.headStart;
+    (options.headStart ? headStartRow : zeroRow).append(accumulatedToggle);
+    headStartButton.textContent = options.headStart ?? '';
+    accumulatedToggle.textContent = options.toggle;
     accumulatedButton.textContent = `Empezar el set ${setNumber} con este marcador`;
     accumulated.score.write(score);
     accumulated.timeouts.write(timeouts);
     serving[next.serving].checked = true;
-    showAccumulated(false);
+    // El estado inicial sigue desplegado mientras se cambia: cada cambio recalcula la propuesta.
+    showAccumulated(firstSet && initialOpen);
   };
 
   // --- Estado del partido ---

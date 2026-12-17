@@ -4,7 +4,6 @@ import { isEditKey } from '../domain/live-cloud';
 export const SECTIONS = [
   { id: 'match', slug: 'partido', label: 'Partido' },
   { id: 'teams', slug: 'equipos', label: 'Equipos' },
-  { id: 'sets', slug: 'sets', label: 'Sets' },
   { id: 'scoreboard', slug: 'marcador', label: 'Marcador' },
   { id: 'timeline', slug: 'cronologia', label: 'Cronología' },
   { id: 'design', slug: 'diseno', label: 'Diseño' },
@@ -59,7 +58,10 @@ const FOLLOW_PATTERN = /^#\/ver\/([^/?]+)\/?(?:\?.*)?$/;
 const LIVE_STATS_PATTERN = /^#\/anotar\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
 const FOLLOW_STATS_PATTERN = /^#\/ver\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
 
-/** Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. */
+/**
+ * Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. También la
+ * antigua «Sets» (`#/proyecto/<id>/sets`), repartida entre «Partido» y «Marcador» (D8).
+ */
 export function parseHash(hash: string): Route {
   if (DISPUTED_PATTERN.test(hash)) return { kind: 'disputed' };
   if (SPONSORS_PATTERN.test(hash)) return { kind: 'sponsors' };
