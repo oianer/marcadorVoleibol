@@ -4,10 +4,10 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; los grupos 1, 2 
 
 ## 1. [SONNET] Botón «Patrocinadores» y «Sugerencias»
 
-- [ ] 1.1 Botón «Patrocinadores» de `home-view.ts` y `disputed-view.ts` oculto si la biblioteca está vacía (D7). Pruebas: vacía, con uno, tras quitar el último
-- [ ] 1.2 «Sugerencias» en la fila de la paleta de `teams-view.ts` y su etiqueta accesible (D9)
+- [x] 1.1 Botón «Patrocinadores» de `home-view.ts` y `disputed-view.ts` oculto si la biblioteca está vacía (D7). Pruebas: vacía, con uno, tras quitar el último
+- [x] 1.2 «Sugerencias» en la fila de la paleta de `teams-view.ts` y su etiqueta accesible (D9)
 - [ ] 1.3 Documentación: botón de la biblioteca y «Sugerencias» en `documento-funcional.md` y `guia-de-uso.md`; capturas del inicio sin patrocinadores y de «Equipos» con escudo
-- [ ] 1.4 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.4 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [OPUS] Formato con reglas oficiales en «Partido»
 

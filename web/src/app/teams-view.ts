@@ -196,12 +196,12 @@ function colorControls(
   const swatches = element('div', {
     className: 'logo-palette',
     role: 'radiogroup',
-    ariaLabel: `Colores del escudo del equipo ${id}`,
+    ariaLabel: `Colores sugeridos por el escudo del equipo ${id}`,
   });
   const paletteRow = element(
     'div',
     { className: 'ios-row ios-row--stacked' },
-    element('span', { ariaHidden: 'true' }, 'Del escudo'),
+    element('span', { ariaHidden: 'true' }, 'Sugerencias'),
     target.node,
     swatches,
   );

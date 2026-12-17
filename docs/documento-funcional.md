@@ -82,7 +82,7 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 |---|---|
 | **Anotar un partido en directo** | Botón azul relleno, el que más destaca. Abre el formulario de un partido nuevo |
 | **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
-| **Patrocinadores** | Botón azul claro bajo los otros dos. Abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores) |
+| **Patrocinadores** | Botón azul claro bajo los otros dos. Abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores). Solo se ve si la biblioteca tiene algún patrocinador: con la biblioteca vacía no aparece (en las capturas, vacía), y se llega a ella desde **Patrocinadores** de un proyecto, con **Añadir el primero**. Reaparece al añadir el primero y vuelve a ocultarse al quitar el último |
 | Pie | Versión de la aplicación |
 
 La portada se ve en claro hasta que se elige oscuro con el botón de la cabecera: una **luna** (en claro) o un **sol** (en oscuro), arriba a la derecha, en la fila del logotipo y **Marcador**. Es la elección de todo el dispositivo (ver el inicio de esta sección); no sigue el tema del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
@@ -334,7 +334,7 @@ Los tres ofrecen **Volver al inicio**.
 
 ### 3.8 Biblioteca de patrocinadores
 
-Los patrocinadores de un club o torneo se guardan una sola vez, aparte de los proyectos, para usarlos en cualquiera. La pantalla se abre con **Patrocinadores**, en la portada de la web y en el inicio del programa de Windows (§[4.2](#42-inicio)); es la misma en las dos, con su propia biblioteca en cada una. Se ve en claro u oscuro, en vertical y en horizontal, y se maneja con el teclado.
+Los patrocinadores de un club o torneo se guardan una sola vez, aparte de los proyectos, para usarlos en cualquiera. La pantalla se abre con **Patrocinadores**, en la portada de la web y en el inicio del programa de Windows (§[4.2](#42-inicio)), siempre que la biblioteca tenga algún patrocinador; si está vacía, se llega a ella desde **Patrocinadores** de un proyecto, con **Añadir el primero**. Es la misma en las dos, con su propia biblioteca en cada una. Se ve en claro u oscuro, en vertical y en horizontal, y se maneja con el teclado.
 
 | Biblioteca | Nombre repetido al importar |
 |---|---|
@@ -396,7 +396,7 @@ Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Impo
 
 ![Inicio](capturas/exe-01-inicio.png)
 
-Bajo los tres botones, **Patrocinadores** abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores).
+Bajo los tres botones, **Patrocinadores** abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores). Solo se ve si la biblioteca tiene algún patrocinador (en las capturas, vacía); con la biblioteca vacía se llega a ella desde **Patrocinadores** de un proyecto, con **Añadir el primero**.
 
 Si hay vídeos generándose o esperando, junto a **Nuevo proyecto** aparece un botón («Generando un vídeo», «3 vídeos en cola») que abre el panel [Trabajos pendientes](#trabajos-pendientes); si solo quedan terminados, dice «Ver los vídeos generados». Sin ningún trabajo, el botón no aparece. Tras cerrar el programa con vídeos pendientes, al volver a abrirlo dice «3 vídeos en pausa» (ver [Cerrar y reanudar la cola](#cerrar-y-reanudar-la-cola)).
 
@@ -524,14 +524,14 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 
 | Sin rellenar | Completo |
 |---|---|
-| ![Equipos por defecto](capturas/exe-07-equipos-vacio.png) | ![Equipos con escudos, sus colores y la paleta «Del escudo»](capturas/exe-08-equipos.png) |
+| ![Equipos por defecto](capturas/exe-07-equipos-vacio.png) | ![Equipos con escudos, sus colores y la paleta «Sugerencias»](capturas/exe-08-equipos.png) |
 
 | Campo | Notas |
 |---|---|
 | **Nombre** y **Abreviatura** | Obligatorios. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
 | **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
 | **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Sin escudo se muestra el selector de archivos. Con escudo desaparece el selector y quedan la vista previa y, debajo, **Quitar escudo** (en rojo) y **Cambiar escudo** (con el icono de una foto), del mismo tamaño; **Tomar colores del escudo** va encima y solo aparece si se han cambiado los colores precargados. Quitar el escudo no cambia los colores |
-| **Colores** | Principal, secundario y texto. Con escudo, debajo, **Del escudo**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
+| **Colores** | Principal, secundario y texto. Con escudo, debajo, **Sugerencias**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
 | **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.

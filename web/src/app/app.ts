@@ -77,7 +77,7 @@ function createOtherView(
     case 'sponsors':
       return createSponsorsView(store, signal, context);
     case 'home':
-      if (live) return createHomeView();
+      if (live) return createHomeView(context.sponsors);
       break;
     case 'disputed':
       break;

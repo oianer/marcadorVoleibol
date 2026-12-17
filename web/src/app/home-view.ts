@@ -1,11 +1,13 @@
 import { disclosureGroup } from '../components/disclosure';
 import { element } from '../components/element';
 import { field } from '../components/field';
+import { createLibraryLink } from '../components/library-link';
 import { createVersionLine } from '../components/version-line';
-import { followHash, LIVE_NEW_HASH, SPONSORS_HASH } from './routes';
+import type { SponsorStore } from '../services/sponsor-store';
+import { followHash, LIVE_NEW_HASH } from './routes';
 
 /** Portada de la web: anotar en directo o seguir un partido. */
-export function createHomeView(): HTMLElement {
+export function createHomeView(sponsors: SponsorStore): HTMLElement {
   const code = element('input', { name: 'code', autocomplete: 'off', autocapitalize: 'characters' });
   const follow = element(
     'form',
@@ -29,7 +31,7 @@ export function createHomeView(): HTMLElement {
       { className: 'menu home' },
       element('a', { className: 'button button--filled', href: LIVE_NEW_HASH }, 'Anotar un partido en directo'),
       ...disclosure('Seguir un partido', [follow]).nodes,
-      element('a', { className: 'button menu__library', href: SPONSORS_HASH }, 'Patrocinadores'),
+      createLibraryLink(sponsors),
     ),
     createVersionLine(null),
   );
