@@ -419,10 +419,8 @@ function playerControls(
     'div',
     { className: 'players-editor ios-group', role: 'group', ariaLabel: `Alineación del equipo ${id}` },
     element('span', { className: 'ios-group__title' }, 'Alineación'),
-    list,
-    count,
-    errors,
-    add,
+    // El recuadro blanco es de todo el bloque, no de la lista: se ve igual sin nadie.
+    element('div', { className: 'players-card' }, list, count, errors, add),
   );
 }
 

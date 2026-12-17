@@ -40,8 +40,8 @@ const FINISHES = [
 
 const NAME_STYLES: Record<NameStyle, string> = {
   full: 'Nombre completo',
-  short: 'Nombre corto',
   abbreviation: 'Abreviatura',
+  short: 'Nombre corto',
 };
 
 const COLORS = [
@@ -84,20 +84,20 @@ export function createDesignControls(
   };
 
   /**
-   * Los colores generales van bajo «Usar los colores de cada equipo». Con él activado solo se ven
-   * «Fondo» y «Texto», que siguen usándose en la caja y en la presentación; ocultar no cambia el valor.
+   * «Principal» y «Secundario» van anidados bajo «Usar los colores de cada equipo» y se ven solo con
+   * él desactivado. «Fondo» y «Texto» van después, sin sangría y siempre visibles, porque se usan en
+   * la caja y en la presentación; ocultar no cambia el valor.
    */
   const generalColors = COLORS.map(({ key, label }) => {
     const node = color(label, design.colors[key], (value) =>
       change(({ colors }) => ({ colors: { ...colors, [key]: value } })),
     );
-    node.classList.add('ios-row--nested');
-    return { key, node };
+    const nested = key === 'primary' || key === 'secondary';
+    if (nested) node.classList.add('ios-row--nested');
+    return { nested, node };
   });
   const showGeneralColors = (useTeamColors: boolean) => {
-    for (const { key, node } of generalColors) {
-      node.hidden = useTeamColors && (key === 'primary' || key === 'secondary');
-    }
+    for (const { nested, node } of generalColors) node.hidden = useTeamColors && nested;
   };
   showGeneralColors(design.useTeamColors);
 

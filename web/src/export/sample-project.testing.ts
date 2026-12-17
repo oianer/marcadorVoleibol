@@ -124,7 +124,7 @@ export function sampleProject(): Project {
     ],
     overlay: { start: 'first_set_start', endMs: 55_000 },
     designs: [
-      { ...createDesign('Marcador'), id: uuid(0xd1), finish: 'flat' },
+      { ...createDesign('Marcador'), id: uuid(0xd1), finish: 'flat', nameStyle: 'short' },
       {
         ...createDesign('Compacto'),
         id: uuid(0xd2),
@@ -369,7 +369,7 @@ export function friendlyProject(): Project {
   const sample = sampleProject();
   const common = (id: number, videoTimeMs: number) => ({ id: uuid(id), videoTimeMs, recordedAt: RECORDED_AT });
   const base = createDesign('Amistoso');
-  const design = { ...base, id: uuid(0xd4), visible: { ...base.visible, previousSets: true } };
+  const design = { ...base, id: uuid(0xd4), nameStyle: 'short' as const, visible: { ...base.visible, previousSets: true } };
   return {
     ...sample,
     id: uuid(0xa3),
@@ -414,7 +414,7 @@ export function allSetsProject(): Project {
   const rule = { targetPoints: 25, minLead: 2, maxTimeouts: 2 };
   const start = { serving: 'A', timeouts: { A: 0, B: 0 } } as const;
   const base = createDesign('Todos los sets');
-  const design = { ...base, id: uuid(0xd5), visible: { ...base.visible, previousSets: true } };
+  const design = { ...base, id: uuid(0xd5), nameStyle: 'short' as const, visible: { ...base.visible, previousSets: true } };
   return {
     ...sample,
     id: uuid(0xa4),

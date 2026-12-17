@@ -348,7 +348,7 @@ export function createScoreboardView(
   // Desplegado al entrar si el vídeo no empieza al principio del partido.
   let initialOpen = !startsAtBeginning(store.state.project!.initialState);
   const accumulatedToggle = button('', () => showAccumulated(accumulatedToggle.ariaExpanded !== 'true'));
-  accumulatedToggle.className = 'button button--plain edit-start';
+  accumulatedToggle.className = 'button button--tinted edit-start';
   const showAccumulated = (open: boolean) => {
     // Plegado, no puede quedar a medias: vuelve a lo guardado.
     if (firstSet && !open && !initialForm.valid()) initialForm.reset();

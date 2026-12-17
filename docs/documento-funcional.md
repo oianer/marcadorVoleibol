@@ -509,7 +509,7 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 | **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
 | **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Sin escudo se muestra el selector de archivos. Con escudo desaparece el selector y quedan la vista previa y, debajo, **Quitar escudo** (en rojo) y **Cambiar escudo** (con el icono de una foto), del mismo tamaño; **Tomar colores del escudo** va encima y solo aparece si se han cambiado los colores precargados. Quitar el escudo no cambia los colores |
 | **Colores** | Principal, secundario y texto. Con escudo, debajo, **Sugerencias**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
-| **Alineación** | Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
+| **Alineación** | En su recuadro blanco desde el principio, aunque aún no haya nadie, con **Añadir a la alineación** dentro. Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
 
@@ -612,7 +612,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 - En la línea del botón destacado, más discreto, **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos del set propuesto.
 - Si el primer set se empieza con un marcador distinto del indicado, se pide confirmación («…pero en el estado inicial está indicado que el vídeo empieza con 13-10. El estado inicial pasará a indicar 0-0.») y el estado inicial pasa a indicar el nuevo. El marcador, los tiempos muertos y el saque con los que empieza el primer set quedan siempre en el estado inicial.
 
-**Vídeo empezado a mitad del partido.** Antes del primer set (sin ningún set empezado), en lugar de **Modificar los puntos de partida** está **El vídeo no comienza con el principio del partido**, que despliega en la tarjeta el estado inicial completo:
+**Vídeo empezado a mitad del partido.** Antes del primer set (sin ningún set empezado), en lugar de **Modificar los puntos de partida** está **El vídeo no comienza con el principio del partido**, que despliega en la tarjeta el estado inicial completo. Ese botón, como **Modificar los puntos de partida** y **Restablecer** de «Atajos de teclado», tiene forma de botón, con fondo de color suave. Entre las filas del estado inicial no hay líneas, salvo una, centrada, entre el marcador inicial y **Tiempos muertos ya pedidos**:
 
 ![Estado inicial desplegado antes del primer set](capturas/exe-77-marcador-estado-inicial.png)
 
@@ -805,9 +805,9 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 | Grupo | Ajuste | Opciones o intervalo |
 |---|---|---|
 | Formato | **Formato** | Control segmentado: Horizontal o Apilado |
-| | **Nombre que se muestra** | Control segmentado: completo, corto o abreviatura |
+| | **Nombre que se muestra** | Control segmentado: completo, abreviatura o corto. En un diseño nuevo está elegida la abreviatura; los diseños ya creados conservan lo que tenían |
 | Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
-| Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, los colores generales: desactivado, **Principal**, **Secundario**, **Fondo** y **Texto**; activado, solo **Fondo** y **Texto**, que se siguen usando en la caja y en la presentación. Ocultar un color no cambia su valor |
+| Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, **Principal** y **Secundario**, solo con el interruptor desactivado (ocultarlos no cambia su valor). **Fondo** y **Texto** van después, sin sangría y siempre visibles, porque se usan en la caja y en la presentación |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
 | | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
 | Tamaños | Números, nombres y escudos | 12–200, 8–150 y 8–250 |

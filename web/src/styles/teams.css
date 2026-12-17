@@ -28,23 +28,44 @@
 .players-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* El recuadro blanco, como el de los demás grupos, aunque aún no haya a nadie en la lista. */
+.players-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
 }
 
-.players-editor > .ios-list {
+.players-card > .players {
   justify-self: stretch;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.players:empty {
+/* Vacía, la lista no ocupa sitio ni deja hueco: el contador hace de primera fila. */
+.players-card > .players:empty,
+.players-card > .error:empty {
   display: none;
 }
 
-.players-editor > .ios-group__footer {
-  margin-bottom: var(--space-2);
+.players-card > .players:empty + .ios-group__footer {
+  margin-top: var(--space-3);
 }
 
-.players-editor > .error:not(:empty) {
-  margin-bottom: var(--space-2);
+.players-card > .ios-group__footer {
+  margin-bottom: 0;
+}
+
+.players-card > .error,
+.players-card > .button {
+  margin: 0 var(--space-4);
 }
 
 .player-row {

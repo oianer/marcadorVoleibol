@@ -29,6 +29,17 @@ describe('diseños guardados', () => {
     expect(back.designs).toBe(two.designs);
   });
 
+  it('un proyecto nuevo y «Nuevo» muestran la abreviatura', () => {
+    expect(first.nameStyle).toBe('abbreviation');
+    expect(activeDesign(addDesign(project)).nameStyle).toBe('abbreviation');
+  });
+
+  it('«Duplicar» y los diseños con nombre corto conservan el suyo', () => {
+    const short = updateActiveDesign(project, () => ({ nameStyle: 'short' }));
+    expect(activeDesign(duplicateActiveDesign(short)).nameStyle).toBe('short');
+    expect(activeDesign(selectDesign(addDesign(short), first.id)).nameStyle).toBe('short');
+  });
+
   it('elegir uno que no existe no cambia nada', () => {
     expect(selectDesign(project, 'otro')).toBe(project);
   });

@@ -189,7 +189,7 @@ Desde **Marcador**, el botón **Modificar diseño**, junto al de elegir vídeo, 
 La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en que hayas dejado el vídeo; en **Resolución** puedes verlo también sobre una cuadrícula. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
 
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
-- **Nombre que se muestra**: el completo, el corto (el de partida) o la abreviatura. Si un equipo no tiene el elegido, sale su nombre completo.
+- **Nombre que se muestra**: el completo, la abreviatura (la de partida en un diseño nuevo) o el corto. Si un equipo no tiene el elegido, sale su nombre completo.
 - **Se muestra**: activa solo lo que quieras ver, incluidas las **Marcas de tiempos muertos** (un cuadradito por cada uno que permite el set, encendido si se ha pedido) y el **Letrero de tiempo muerto**.
 - **Resultado de los sets anteriores**, también en **Se muestra**, está desactivado de partida. Añade los puntos de cada set ya terminado, con los del ganador en un recuadro: en columnas en el apilado y en una franja inferior en el horizontal. Un set se añade al empezar el siguiente y el último, al terminar el partido. Si el vídeo empieza en el 2.º set o más tarde, escribe en **Marcador**, antes de empezar el primer set, cómo quedaron los anteriores, con **Con sus resultados**; si solo indicas cuántos ganó cada equipo, no pueden salir.
 - **Acabado**, en **Apariencia**: **Televisivo**, el de partida, da a las placas un brillo arriba y un filete fino, y pone los nombres en mayúsculas; **Plano** las deja lisas. Los diseños creados antes de existir este ajuste son planos.
