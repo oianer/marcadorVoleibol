@@ -137,10 +137,18 @@ describe('jugar todos los sets', () => {
     expect(problems.start.messages.length).toBeGreaterThan(0);
   });
 
-  it('el texto de las reglas dice que se juegan todos cuando está marcada', () => {
-    expect(officialRulesText(3, true)).toBe(
-      'Partido al mejor de 3 sets; se juegan los 3 aunque uno ya esté ganado. El formato se cambia en Partido.',
+});
+
+describe('officialRulesText', () => {
+  it('al mejor de 3 y de 5 resume las reglas oficiales', () => {
+    const text = 'Sets a 25 puntos, salvo el último, a 15, siempre con diferencia de 2. Dos tiempos muertos por set y equipo.';
+    expect(officialRulesText(3)).toBe(text);
+    expect(officialRulesText(5)).toBe(text);
+  });
+
+  it('en un amistoso dice que el partido termina cuando se indique', () => {
+    expect(officialRulesText('friendly')).toBe(
+      'Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.',
     );
-    expect(officialRulesText(5, false)).toBe('Partido al mejor de 5 sets. El formato se cambia en Partido.');
   });
 });

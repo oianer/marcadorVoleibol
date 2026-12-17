@@ -69,9 +69,9 @@ export function checkSets(setup: { rules: MatchRules; initialState: InitialState
   return { rules: rulesProblems, start: { messages: startMessages, fields: [] } };
 }
 
-/** El formato de un partido al mejor de 3 o de 5, con la opción de jugar todos los sets (T4). */
-export function officialRulesText(bestOf: BestOf, playAllSets: boolean): string {
-  return playAllSets
-    ? `Partido al mejor de ${bestOf} sets; se juegan los ${bestOf} aunque uno ya esté ganado. El formato se cambia en Partido.`
-    : `Partido al mejor de ${bestOf} sets. El formato se cambia en Partido.`;
+/** El texto discreto bajo «Según reglas oficiales» (D3). */
+export function officialRulesText(bestOf: BestOf): string {
+  return bestOf === 'friendly'
+    ? 'Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.'
+    : 'Sets a 25 puntos, salvo el último, a 15, siempre con diferencia de 2. Dos tiempos muertos por set y equipo.';
 }

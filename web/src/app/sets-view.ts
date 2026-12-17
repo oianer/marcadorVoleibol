@@ -8,18 +8,16 @@ import {
   segmented,
   segmentedRow,
 } from '../components/field';
-import { defaultSetRules } from '../domain/create-project';
-import { currentState, playAllSetsProblem } from '../domain/match-state';
 import type { InitialState, MatchRules, Score, TeamId } from '../domain/project';
-import { isFriendly, MAX_FRIENDLY_SETS, MAX_TIMEOUTS, previousSetsWon } from '../domain/volleyball-rules';
+import { isFriendly, MAX_FRIENDLY_SETS, previousSetsWon } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
-import { checkSets, officialRulesText, ruleKey, SET_NUMBER_KEY, scoreKey, type Problems } from './sets-check';
+import { checkSets, SET_NUMBER_KEY, scoreKey, type Problems } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
 /**
- * Reglas de cada set y estado desde el que empieza el proyecto. Como unas dependen del otro,
- * se validan juntos y se guardan en cuanto el conjunto es válido.
+ * Estado desde el que empieza el proyecto. Se valida con las reglas guardadas, que se cambian en
+ * «Partido», y se guarda en cuanto es válido.
  */
 export function createSetsView(store: ProjectStore): HTMLElement {
   const { rules, initialState, teams, events } = store.state.project!;
@@ -27,48 +25,8 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   const friendly = isFriendly(bestOf);
   const { previousSets } = initialState;
 
-  const ruleInputs = rules.sets.map((set, index) => ({
-    targetPoints: numberInput(set.targetPoints, 1),
-    minLead: numberInput(set.minLead, 1),
-    maxTimeouts: numberInput(set.maxTimeouts, 0, MAX_TIMEOUTS),
-    number: index + 1,
-  }));
   // Cada campo con su clave, para marcar los que fallan.
   const fields = new Map<string, HTMLInputElement>();
-  ruleInputs.forEach((set, index) => {
-    fields.set(ruleKey(index, 'targetPoints'), set.targetPoints);
-    fields.set(ruleKey(index, 'minLead'), set.minLead);
-    fields.set(ruleKey(index, 'maxTimeouts'), set.maxTimeouts);
-  });
-
-  // Las oficiales se dan por buenas; las casillas de cada set solo se ven si no valen.
-  const official = defaultSetRules(bestOf);
-  const custom = element('input', {
-    type: 'checkbox',
-    checked: rules.sets.some((set, index) => {
-      const { targetPoints, minLead, maxTimeouts } = official[index]!;
-      return (
-        set.targetPoints !== targetPoints ||
-        set.minLead !== minLead ||
-        set.maxTimeouts !== maxTimeouts
-      );
-    }),
-  });
-  custom.addEventListener('input', () => {
-    if (custom.checked) return;
-    official.forEach((set, index) => {
-      const inputs = ruleInputs[index]!;
-      inputs.targetPoints.value = String(set.targetPoints);
-      inputs.minLead.value = String(set.minLead);
-      inputs.maxTimeouts.value = String(set.maxTimeouts);
-    });
-  });
-  const ruleRows = ruleInputs.flatMap((set) => [
-    heading(friendly ? 'Todos los sets' : `Set ${set.number}`),
-    row('Puntos', set.targetPoints),
-    row('Diferencia', set.minLead),
-    row('Tiempos muertos', set.maxTimeouts),
-  ]);
 
   // Un amistoso no tiene un último set: el número se escribe, de 1 a 99.
   const setNumber = friendly ? freeSetNumber(initialState.setNumber) : officialSetNumber();
@@ -130,29 +88,11 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     timeouts.clear();
   });
 
-  // «Jugar todos los sets» (T4): solo en 3 y 5. Se puede cambiar mientras el partido lo permita (T3).
-  const allSets = element('input', { type: 'checkbox', checked: rules.playAllSets === true });
-  const allSetsError = element('p', { id: 'sets-all-sets-error', className: 'error', role: 'alert' });
-  const rulesText = element('p', {}, officialRulesText(bestOf, allSets.checked));
-  allSets.addEventListener('input', () => {
-    const problem = playAllSetsProblem(
-      currentState(store.state.project!),
-      { bestOf },
-      allSets.checked,
-    );
-    if (problem) allSets.checked = !allSets.checked;
-    allSetsError.textContent = problem ?? '';
-    allSets.ariaInvalid = problem ? 'true' : null;
-    rulesText.textContent = officialRulesText(bestOf, allSets.checked);
-  });
-
   // El aviso de cada opción, al pie de su recuadro.
-  const rulesErrors = element('p', { id: 'sets-rules-error', className: 'error', role: 'alert' });
   const startErrors = element('p', { id: 'sets-start-error', className: 'error', role: 'alert' });
   const summary = element('p', { className: 'muted', role: 'status' });
 
   const showVisibleFields = () => {
-    ruleRows.forEach((node) => (node.hidden = !custom.checked));
     stateRows.forEach((node) => (node.hidden = !midMatch.checked));
     summary.hidden = !midMatch.checked;
     const played = setNumber.played();
@@ -167,15 +107,8 @@ export function createSetsView(store: ProjectStore): HTMLElement {
   const read = (): { rules: MatchRules; initialState: InitialState } => {
     const number = setNumber.read();
     return {
-      rules: {
-        bestOf,
-        sets: ruleInputs.map((set) => ({
-          targetPoints: readNumber(set.targetPoints),
-          minLead: readNumber(set.minLead),
-          maxTimeouts: readNumber(set.maxTimeouts),
-        })),
-        ...(allSets.checked && { playAllSets: true }),
-      },
+      // Las reglas se cambian en «Partido», en el recuadro «Formato».
+      rules: store.state.project!.rules,
       initialState: {
         setNumber: number,
         previousSets:
@@ -197,7 +130,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
       `${initial.score.A}-${initial.score.B} en puntos y saque de ${teams[initial.serving].name}.`;
   };
 
-  const showErrors = (problems: { rules: Problems; start: Problems }) => {
+  const showErrors = (problems: { start: Problems }) => {
     const show = (node: HTMLElement, { messages }: Problems) =>
       node.replaceChildren(
         ...(messages.length
@@ -207,20 +140,16 @@ export function createSetsView(store: ProjectStore): HTMLElement {
             ]
           : []),
       );
-    show(rulesErrors, problems.rules);
     show(startErrors, problems.start);
     // Los campos que fallan, marcados y unidos al aviso de su opción.
-    const failing = new Map<string, string>([
-      ...problems.rules.fields.map((key) => [key, rulesErrors.id] as const),
-      ...problems.start.fields.map((key) => [key, startErrors.id] as const),
-    ]);
+    const failing = new Map<string, string>(problems.start.fields.map((key) => [key, startErrors.id] as const));
     for (const [key, input] of fields) {
       const errorId = failing.get(key);
       input.ariaInvalid = errorId ? 'true' : null;
       if (errorId) input.setAttribute('aria-describedby', errorId);
       else input.removeAttribute('aria-describedby');
     }
-    summary.hidden = !midMatch.checked || problems.rules.messages.length + problems.start.messages.length > 0;
+    summary.hidden = !midMatch.checked || problems.start.messages.length > 0;
   };
 
   const apply = () => {
@@ -228,7 +157,7 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     const setup = read();
     const problems = checkSets(setup);
     showErrors(problems);
-    if (problems.rules.messages.length + problems.start.messages.length > 0) return;
+    if (problems.start.messages.length > 0) return;
     showSummary(setup);
     store.update((project) => ({ ...project, ...setup }));
   };
@@ -242,57 +171,22 @@ export function createSetsView(store: ProjectStore): HTMLElement {
     ...previousRows,
   ];
 
-  const intro = [
-    ...(events.length > 0
-      ? [
-          'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
-            'inicial y su saque.',
-        ]
-      : []),
-    ...(friendly
-      ? [
-          'Amistoso: sets a 25 con 2 de diferencia; el partido termina cuando se indique. ' +
-            'Dos tiempos muertos por set y equipo.',
-          'El formato se cambia en Partido.',
-        ]
-      : [
-          'Reglas oficiales de voleibol: sets a 25 puntos, salvo el último, a 15, siempre con ' +
-            'diferencia de 2. Dos tiempos muertos por set y equipo.',
-        ]),
-  ];
-
   const form = element(
     'form',
     { className: 'sets-view', noValidate: true },
-    element(
-      'div',
-      { className: 'sets-intro' },
-      ...intro.map((text) => element('p', {}, text)),
-      ...(friendly ? [] : [rulesText]),
-    ),
+    ...(events.length > 0
+      ? [
+          element(
+            'p',
+            { className: 'sets-intro' },
+            'Ya hay eventos registrados: los sets empezados conservan sus reglas, su marcador ' +
+              'inicial y su saque.',
+          ),
+        ]
+      : []),
     element(
       'div',
       { className: 'sets-options' },
-      ...(friendly
-        ? []
-        : [
-            element(
-              'section',
-              { className: 'sets-options__all', ariaLabel: 'Final del partido' },
-              element('div', { className: 'ios-list' }, choice(allSets, 'Jugar todos los sets'), allSetsError),
-            ),
-          ]),
-      element(
-        'section',
-        { ariaLabel: 'Reglas' },
-        element(
-          'div',
-          { className: 'ios-list' },
-          choice(custom, 'Este partido usa otras reglas'),
-          ...ruleRows,
-          rulesErrors,
-        ),
-      ),
       element(
         'section',
         { ariaLabel: 'Inicio del vídeo' },

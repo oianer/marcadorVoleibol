@@ -11,12 +11,12 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; los grupos 1, 2 
 
 ## 2. [OPUS] Formato con reglas oficiales en «Partido»
 
-- [ ] 2.1 Formulario de reglas sacado de `sets-view.ts` (D1): «Según reglas oficiales», su texto (D3) y, al desmarcar, «Jugar todos los sets», «Puntos set normal», «Puntos último set», «Diferencia puntos para ganar set» y «Número tiempos muertos»; en amistoso, sin los dos primeros. Dentro del recuadro «Formato», bajo el selector
-- [ ] 2.2 Correspondencia campos ↔ `rules.sets` (D2): sets normales, decisivo, diferencia y tiempos muertos comunes; unificar al guardar. Funciones puras con pruebas: oficiales, 21/11 al mejor de 5, amistoso, sets normales distintos
-- [ ] 2.3 Marcar «Según reglas oficiales» restablece las reglas y quita «Jugar todos los sets», con el rechazo de `playAllSetsProblem`; avisos al pie del recuadro y campos marcados. Pruebas de los escenarios de `volleyball-rules`
-- [ ] 2.4 Quitar de «Sets» las reglas y «Jugar todos los sets» (queda solo el estado inicial hasta el grupo 3)
+- [x] 2.1 Formulario de reglas sacado de `sets-view.ts` (D1): «Según reglas oficiales», su texto (D3) y, al desmarcar, «Jugar todos los sets», «Puntos set normal», «Puntos último set», «Diferencia puntos para ganar set» y «Número tiempos muertos»; en amistoso, sin los dos primeros. Dentro del recuadro «Formato», bajo el selector
+- [x] 2.2 Correspondencia campos ↔ `rules.sets` (D2): sets normales, decisivo, diferencia y tiempos muertos comunes; unificar al guardar. Funciones puras con pruebas: oficiales, 21/11 al mejor de 5, amistoso, sets normales distintos
+- [x] 2.3 Marcar «Según reglas oficiales» restablece las reglas y quita «Jugar todos los sets», con el rechazo de `playAllSetsProblem`; avisos al pie del recuadro y campos marcados. Pruebas de los escenarios de `volleyball-rules`
+- [x] 2.4 Quitar de «Sets» las reglas y «Jugar todos los sets» (queda solo el estado inicial hasta el grupo 3)
 - [ ] 2.5 Documentación: «Partido» y «Formato» en `documento-funcional.md` y `guia-de-uso.md`; capturas de «Partido» con las reglas oficiales y desplegadas
-- [ ] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [OPUS] Estado inicial en «Marcador» y sin pestaña «Sets»
 
