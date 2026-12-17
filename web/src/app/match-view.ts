@@ -24,8 +24,9 @@ import { validateInitialState } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { AppContext } from './app-context';
+import { createFormatRules } from './format-rules-form';
 
-/** Datos del partido y formato. Cada cambio válido se guarda al momento. */
+/** Datos del partido y formato, con sus reglas. Cada cambio válido se guarda al momento. */
 export function createMatchView(
   store: ProjectStore,
   signal: AbortSignal,
@@ -84,6 +85,7 @@ export function createMatchView(
     String(rules.bestOf),
   );
   const formatError = errorMessage('match-format-error', format.node);
+  const formatRules = createFormatRules(store);
   format.node.addEventListener('change', () => {
     const project = store.state.project!;
     const bestOf: BestOf = format.value === 'friendly' ? 'friendly' : (Number(format.value) as 3 | 5);
@@ -97,6 +99,7 @@ export function createMatchView(
     }
     formatError('');
     store.update((current) => ({ ...current, rules: changed }));
+    formatRules.refresh();
   });
 
   const form = element(
@@ -113,7 +116,13 @@ export function createMatchView(
       row('Categoría', text('category'), 'aligned'),
       row('Texto libre para la portada (una línea)', text('note')),
     ),
-    listGroup('Formato', segmentedRow('Se juega al', format), formatError.node),
+    listGroup(
+      'Formato',
+      segmentedRow('Se juega al', format),
+      formatError.node,
+      ...formatRules.rows,
+      formatRules.error,
+    ),
   );
   form.addEventListener('submit', (event) => event.preventDefault());
   return element(

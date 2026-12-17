@@ -477,7 +477,23 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 | **Nombre del partido** | Obligatorio. Da nombre al vídeo. Va en su propia línea, debajo de la etiqueta y a todo el ancho del grupo |
 | **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada. Los campos de fecha y de hora miden lo mismo, lo justo para una fecha (`dd/mm/aaaa`) y el icono del selector. **Lugar, Competición** y **Categoría** también miden lo mismo (lo que deja libre la etiqueta más larga, «Competición») |
 | **Texto libre para la portada** | Opcional, una línea |
-| **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial de **Sets**, se explica y no se cambia |
+| **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial de **Sets**, se explica y no se cambia. Debajo, en el mismo recuadro, las reglas (ver más abajo) |
+
+**Reglas, en el recuadro Formato**: bajo el selector, el interruptor **Según reglas oficiales**, marcado al crear. Marcado, debajo se lee en gris «Sets a 25 puntos, salvo el último, a 15, siempre con diferencia de 2. Dos tiempos muertos por set y equipo.» (en un **Amistoso**, «Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.») y no hay ningún campo de reglas. Un proyecto cuyas reglas no son las oficiales del formato (por ejemplo, el último set a 25) o que juega todos los sets se abre con el interruptor desmarcado y sus valores a la vista.
+
+| Campo, al desmarcarlo | Notas |
+|---|---|
+| **Jugar todos los sets** | Desmarcado de partida. Ver más abajo. No aparece en un amistoso |
+| **Puntos set normal** | Todos los sets salvo el último (el decisivo); en un amistoso, todos. 25 de partida |
+| **Puntos último set** | El decisivo: el 3.º al mejor de 3, el 5.º al mejor de 5. 15 de partida. No aparece en un amistoso |
+| **Diferencia puntos para ganar set** | La misma en todos los sets. 2 de partida |
+| **Número tiempos muertos** | Por set y equipo, los mismos en todos los sets, de 0 a 5. 2 de partida |
+
+- Desmarcar el interruptor no cambia nada: los campos salen con los valores guardados, y cada cambio válido se guarda al momento. Si un proyecto anterior tenía sets normales con puntos distintos, se muestran los del set 1 y, al cambiar cualquier campo, todos los sets normales los toman.
+- Volver a marcarlo restablece las reglas oficiales y quita **Jugar todos los sets**. Si el partido ya tiene ganador y juega todos los sets, se rechaza («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.») y el interruptor sigue desmarcado.
+- Con un valor no válido (vacío, 0 en los puntos o en la diferencia, más de 5 tiempos muertos), el aviso aparece al pie del recuadro, el campo se marca en rojo y las reglas guardadas no cambian. Si las reglas nuevas no son compatibles con el estado inicial de **Sets**, se explica también ahí y no se guardan.
+- **Jugar todos los sets** (solo al mejor de 3 o de 5): las reglas de cada set no cambian, pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no empieza al principio del partido** (en **Sets**) admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda al pie del recuadro. Al pasar a **Amistoso** la opción se pierde, y al volver está apagada; entre 3 y 5 se conserva.
+- No se piden la duración de los tiempos muertos ni el tiempo entre sets: el vídeo no los usa.
 
 **Portada y alineación (opcionales)**: un grupo para cada una, con su interruptor y su duración, y debajo la vista previa. El grupo de la portada, además, dice dónde va.
 
@@ -550,22 +566,18 @@ Si los principales de los dos equipos se parecen, por elegirlos a mano o en un p
 
 ### 4.5 Sets
 
-![Sets con las reglas oficiales](capturas/exe-10-sets.png)
+![Sets](capturas/exe-10-sets.png)
 
-Normalmente no hay que tocar nada. Arriba, un texto resume las reglas: las oficiales, o, en un **Amistoso**, «sets a 25 con 2 de diferencia; el partido termina cuando se indique». Bajo el texto, en un partido al mejor de 3 o de 5, está la casilla **Jugar todos los sets**, siempre visible y apagada de partida (ver más abajo). Dos interruptores despliegan lo demás:
+Normalmente no hay que tocar nada. Las reglas y **Jugar todos los sets** están en **Partido**, en el recuadro **Formato** (ver [Partido](#43-partido)). Un interruptor despliega lo demás:
 
-![Sets con las dos opciones desplegadas](capturas/exe-11-sets-opciones.png)
+![Sets con la opción desplegada](capturas/exe-11-sets-opciones.png)
 
 | Opción | Qué permite |
 |---|---|
-| **Este partido usa otras reglas** | Puntos, diferencia y tiempos muertos de cada set; en un amistoso, una sola fila, **Todos los sets**. Al apagarlo vuelven las oficiales |
 | **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo**. En un amistoso, el set en que empieza se escribe (de 1 a 99), los resultados anteriores pueden ser empates y los sets ganados pueden sumar menos que los sets jugados (la diferencia son sets empatados) |
 
-![Sets con «Jugar todos los sets» activada](capturas/exe-76-sets-todos-los-sets.png)
-
-- **Jugar todos los sets** (solo al mejor de 3 o de 5; en un **Amistoso** no se ofrece): al activarla, el texto de las reglas pasa a decir «Partido al mejor de 3 sets; se juegan los 3 aunque uno ya esté ganado.». Las reglas de cada set no cambian (el último, a 15), pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no empieza al principio del partido** admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda bajo él. Al pasar a **Amistoso** en **Partido** la opción se pierde, y al volver está apagada. En la pantalla **Partido**, el formato se cambia sin perderla entre 3 y 5.
-- Cada opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
-- Los cambios no se guardan hasta que el conjunto es válido. Los motivos se listan al pie del recuadro de la opción a la que afectan, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
+- La opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
+- Se comprueba con las reglas guardadas en **Partido**. Los cambios no se guardan hasta que son válidos. Los motivos se listan al pie del recuadro, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
 - Con eventos ya registrados se avisa de que los sets empezados conservan sus reglas, su marcador inicial y su saque.
 
 ### 4.6 Marcador
@@ -675,7 +687,7 @@ Al ganar un equipo el set, se cierra solo, se avisa y se propone el siguiente:
 
 ![Set terminado](capturas/exe-16-marcador-set-terminado.png)
 
-Con **Jugar todos los sets** (ver [Sets](#45-sets)), cuando un equipo gana los sets necesarios para el partido, bajo el título del set y encima de los equipos aparece la línea **Ganador: Ibaiondo · queda 1 set** (o «quedan N sets»). El partido no termina: se propone el set siguiente como siempre, con **Finalizar set** y el resto de controles, y la línea se mantiene hasta que se cierra el último set, que termina el partido. Si se corrige un set cerrado y el equipo deja de tener los sets necesarios, la línea desaparece. En el vídeo, el marcador de partido terminado y el letrero «FIN DEL PARTIDO» salen con el punto que gana el último set; en los sets anteriores, el marcador se comporta como en cualquier set ganado. En **Diseño**, el **Momento** del último punto muestra el letrero.
+Con **Jugar todos los sets** (ver [Partido](#43-partido)), cuando un equipo gana los sets necesarios para el partido, bajo el título del set y encima de los equipos aparece la línea **Ganador: Ibaiondo · queda 1 set** (o «quedan N sets»). El partido no termina: se propone el set siguiente como siempre, con **Finalizar set** y el resto de controles, y la línea se mantiene hasta que se cierra el último set, que termina el partido. Si se corrige un set cerrado y el equipo deja de tener los sets necesarios, la línea desaparece. En el vídeo, el marcador de partido terminado y el letrero «FIN DEL PARTIDO» salen con el punto que gana el último set; en los sets anteriores, el marcador se comporta como en cualquier set ganado. En **Diseño**, el **Momento** del último punto muestra el letrero.
 
 #### Amistoso: cerrar el set y terminar el partido
 
