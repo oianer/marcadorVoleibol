@@ -4,6 +4,7 @@ import { element } from '../components/element';
 import { disclosureGroup } from '../components/disclosure';
 import { createImportForm, importAsProject } from '../components/import-form';
 import { createLiveImportForm, importAsProjects } from '../components/live-import-form';
+import { createLibraryLink } from '../components/library-link';
 import { openQueuePanel } from '../components/queue-panel';
 import { createVersionLine } from '../components/version-line';
 import { createProject, UNTITLED_NAME } from '../domain/create-project';
@@ -16,7 +17,7 @@ import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
 import { describeHomeQueue } from './queue-panel-text';
-import { projectHash, SPONSORS_HASH } from './routes';
+import { projectHash } from './routes';
 
 /** Partidos ya disputados: crear un proyecto, importarlo o abrir uno guardado. Portada del ejecutable. */
 export function createDisputedView(
@@ -164,7 +165,7 @@ export function createDisputedView(
       videoQueue,
       ...imports.nodes,
       ...existing.nodes,
-      element('a', { className: 'button menu__library', href: SPONSORS_HASH }, 'Patrocinadores'),
+      createLibraryLink(sponsors),
     ),
     createVersionLine(desktop),
   );
