@@ -47,7 +47,7 @@ flowchart LR
 | Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
 | Web y Windows | Biblioteca de patrocinadores | `#/patrocinadores` | [3.8](#38-biblioteca-de-patrocinadores) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
-| Windows | Partido, Equipos, Sets, Marcador, Cronología, Diseño, Patrocinadores, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.10](#410-vídeo) |
+| Windows | Partido, Equipos, Marcador, Cronología, Diseño, Patrocinadores, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
 
 Una dirección que no se reconoce lleva a la portada. En la web no se gestionan proyectos; en el programa no se anota en directo.
 
@@ -370,7 +370,7 @@ La biblioteca vive en el navegador (en Windows, en el de la ventana del programa
 | **Marcador** (logotipo), a la izquierda | Vuelve al inicio |
 | Nombre del partido y **lápiz**, a la derecha | Cambia el nombre allí mismo, en un campo como los demás (fondo, línea fina azul y anillo al escribir, de unos 16 caracteres como mínimo): Intro guarda, Esc cancela; un nombre vacío no se admite |
 | **‹ Volver** | Vuelve al inicio |
-| Secciones | **Partido, Equipos, Sets, Marcador, Cronología, Diseño, Vídeo**, como un control segmentado bajo el nombre, con la actual resaltada. Se puede pasar de una a otra en cualquier orden. Si la ventana es estrecha, se desplaza en horizontal hasta la sección actual |
+| Secciones | **Partido, Equipos, Marcador, Cronología, Diseño, Vídeo**, como un control segmentado bajo el nombre, con la actual resaltada. No hay sección **Sets**: una dirección guardada de la antigua (`#/proyecto/<id>/sets`) abre **Partido**. Se puede pasar de una a otra en cualquier orden. Si la ventana es estrecha, se desplaza en horizontal hasta la sección actual |
 
 - Al pie de las pantallas de un proyecto, una **barra de estado** discreta muestra:
 
@@ -477,7 +477,7 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 | **Nombre del partido** | Obligatorio. Da nombre al vídeo. Va en su propia línea, debajo de la etiqueta y a todo el ancho del grupo |
 | **Fecha, Hora, Lugar, Competición, Categoría** | Opcionales. Salen en la portada. Los campos de fecha y de hora miden lo mismo, lo justo para una fecha (`dd/mm/aaaa`) y el icono del selector. **Lugar, Competición** y **Categoría** también miden lo mismo (lo que deja libre la etiqueta más larga, «Competición») |
 | **Texto libre para la portada** | Opcional, una línea |
-| **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial de **Sets**, se explica y no se cambia. Debajo, en el mismo recuadro, las reglas (ver más abajo) |
+| **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial (ver [Inicio de set](#inicio-de-set)), se explica y no se cambia: antes del primer set, el aviso añade «Ajústalo antes en Marcador, en «El vídeo no comienza con el principio del partido».»; con algún set empezado, solo da el motivo. Debajo, en el mismo recuadro, las reglas (ver más abajo) |
 
 **Reglas, en el recuadro Formato**: bajo el selector, el interruptor **Según reglas oficiales**, marcado al crear. Marcado, debajo se lee en gris «Sets a 25 puntos, salvo el último, a 15, siempre con diferencia de 2. Dos tiempos muertos por set y equipo.» (en un **Amistoso**, «Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.») y no hay ningún campo de reglas. Un proyecto cuyas reglas no son las oficiales del formato (por ejemplo, el último set a 25) o que juega todos los sets se abre con el interruptor desmarcado y sus valores a la vista.
 
@@ -491,8 +491,8 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 
 - Desmarcar el interruptor no cambia nada: los campos salen con los valores guardados, y cada cambio válido se guarda al momento. Si un proyecto anterior tenía sets normales con puntos distintos, se muestran los del set 1 y, al cambiar cualquier campo, todos los sets normales los toman.
 - Volver a marcarlo restablece las reglas oficiales y quita **Jugar todos los sets**. Si el partido ya tiene ganador y juega todos los sets, se rechaza («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.») y el interruptor sigue desmarcado.
-- Con un valor no válido (vacío, 0 en los puntos o en la diferencia, más de 5 tiempos muertos), el aviso aparece al pie del recuadro, el campo se marca en rojo y las reglas guardadas no cambian. Si las reglas nuevas no son compatibles con el estado inicial de **Sets**, se explica también ahí y no se guardan.
-- **Jugar todos los sets** (solo al mejor de 3 o de 5): las reglas de cada set no cambian, pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no empieza al principio del partido** (en **Sets**) admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda al pie del recuadro. Al pasar a **Amistoso** la opción se pierde, y al volver está apagada; entre 3 y 5 se conserva.
+- Con un valor no válido (vacío, 0 en los puntos o en la diferencia, más de 5 tiempos muertos), el aviso aparece al pie del recuadro, el campo se marca en rojo y las reglas guardadas no cambian. Si las reglas nuevas no son compatibles con el estado inicial, se explica también ahí y no se guardan.
+- **Jugar todos los sets** (solo al mejor de 3 o de 5): las reglas de cada set no cambian, pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no comienza con el principio del partido** (en **Marcador**, antes del primer set) admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda al pie del recuadro. Al pasar a **Amistoso** la opción se pierde, y al volver está apagada; entre 3 y 5 se conserva.
 - No se piden la duración de los tiempos muertos ni el tiempo entre sets: el vídeo no los usa.
 
 **Portada y alineación (opcionales)**: un grupo para cada una, con su interruptor y su duración, y debajo la vista previa. El grupo de la portada, además, dice dónde va.
@@ -528,7 +528,7 @@ Con **Vista previa** en **Portada**, la vista previa es también el editor: es l
 | **Fondo** | **Color** (el del diseño, o el que se elija, con **Color del diseño** para volver), **Degradado** (dos colores y su **Dirección** en grados: 0, de izquierda a derecha; 90, de arriba abajo), **Imagen** (**Elegir imagen…**, **Recortada** para cubrir la portada o **Entera**, con el color del diseño alrededor) o **Primer fotograma** (sin pintar: se ve la grabación detrás). Debajo, un velo de color con su **Opacidad** de 0 a 100 %. Si cambia el fondo, la imagen anterior se descarta |
 | **Mostrar** | Un interruptor por elemento: competición y categoría, nombre del partido, escudo y nombre de cada equipo, «vs», fecha y hora, lugar y texto libre, y los añadidos. Un elemento cuyo dato está vacío no se ve ni deja hueco, y lo dice con «(sin dato)» |
 | **Elemento seleccionado** | **Elemento** (para elegirlo también desde la lista, aunque esté oculto), **Texto** (en los textos añadidos), **Ancho** y **Alto** en %, **Alineación** (izquierda, centro, derecha), **Color**, **Opacidad** y **Tipografía** (la del diseño, salvo que se elija otra), **Traer delante** y **Enviar atrás** (se desactivan en el extremo) y **Quitar**. Quitar un añadido lo borra, con su imagen si nadie más la usa; quitar uno de los datos del partido lo oculta |
-| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo), **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos) y **Añadir patrocinador…** (uno de la [biblioteca](#38-biblioteca-de-patrocinadores), como imagen con su logo; si el proyecto no lo tenía, se suma a sus [patrocinadores](#49-patrocinadores)). Si no es una imagen válida se explica el motivo bajo el botón |
+| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo), **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos) y **Añadir patrocinador…** (uno de la [biblioteca](#38-biblioteca-de-patrocinadores), como imagen con su logo; si el proyecto no lo tenía, se suma a sus [patrocinadores](#48-patrocinadores)). Si no es una imagen válida se explica el motivo bajo el botón |
 
 Con **Primer fotograma** como fondo, o con la portada **Encima del vídeo**, y con el vídeo del proyecto abierto, la vista previa se dibuja sobre un fotograma de la grabación (el primero, o el del momento de **Empieza en**) y toma las proporciones del vídeo. Sin vídeo, o en un navegador, se ve sobre el color de fondo del diseño y un aviso lo dice.
 
@@ -564,23 +564,7 @@ Los colores aparecen sin aviso ni **Deshacer**; el cálculo puede tardar un inst
 
 Si los principales de los dos equipos se parecen, por elegirlos a mano o en un proyecto anterior, arriba se avisa «Los colores de los equipos se parecen.» con **Diferenciar**, que cambia los del equipo B: con su escudo, como al cargarlo; sin escudo, aclarando u oscureciendo su principal. Abrir un proyecto anterior no cambia sus colores.
 
-### 4.5 Sets
-
-![Sets](capturas/exe-10-sets.png)
-
-Normalmente no hay que tocar nada. Las reglas y **Jugar todos los sets** están en **Partido**, en el recuadro **Formato** (ver [Partido](#43-partido)). Un interruptor despliega lo demás:
-
-![Sets con la opción desplegada](capturas/exe-11-sets-opciones.png)
-
-| Opción | Qué permite |
-|---|---|
-| **El vídeo no empieza al principio del partido** | Set en que empieza, marcador, tiempos muertos ya pedidos y quién saca. A partir del set 2, los **Sets anteriores**: **Con sus resultados** o **Solo cuántos ganó cada equipo**. En un amistoso, el set en que empieza se escribe (de 1 a 99), los resultados anteriores pueden ser empates y los sets ganados pueden sumar menos que los sets jugados (la diferencia son sets empatados) |
-
-- La opción es un único recuadro: lo que despliega queda dentro, debajo de su interruptor. Los **Sets anteriores** llevan una fila por set (**Set 1**, **Set 2**…) con los puntos de los dos equipos juntos.
-- Se comprueba con las reglas guardadas en **Partido**. Los cambios no se guardan hasta que son válidos. Los motivos se listan al pie del recuadro, y los campos que faltan o no valen se marcan en rojo; aviso y marcas desaparecen al corregirlos.
-- Con eventos ya registrados se avisa de que los sets empezados conservan sus reglas, su marcador inicial y su saque.
-
-### 4.6 Marcador
+### 4.5 Marcador
 
 Panel para anotar el partido sobre el vídeo: arriba el vídeo sobre el [escenario](#escenario) y debajo la consola, con los dos equipos y los botones que corrigen.
 
@@ -663,9 +647,25 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 ![Antes de empezar el primer set](capturas/exe-13-marcador-inicio-set.png)
 
 - Se elige quién saca y **Empezar el set N desde 0-0**, o se pulsa directamente el primer punto, que empieza el set y cuenta.
-- Si en **Sets** se indicó un marcador de partida, aparece además **Empezar el set N desde** ese resultado.
-- **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos.
-- Si el primer set se empieza con un marcador distinto del indicado en **Sets**, se pide confirmación y **Sets** pasa a indicar el nuevo.
+- Si en el estado inicial hay un marcador de partida, aparece además, destacado, **Empezar el set N desde** ese resultado.
+- En la línea del botón destacado, más discreto, **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos del set propuesto.
+- Si el primer set se empieza con un marcador distinto del indicado, se pide confirmación («…pero en el estado inicial está indicado que el vídeo empieza con 13-10. El estado inicial pasará a indicar 0-0.») y el estado inicial pasa a indicar el nuevo. El marcador, los tiempos muertos y el saque con los que empieza el primer set quedan siempre en el estado inicial.
+
+**Vídeo empezado a mitad del partido.** Antes del primer set (sin ningún set empezado), en lugar de **Modificar los puntos de partida** está **El vídeo no comienza con el principio del partido**, que despliega en la tarjeta el estado inicial completo:
+
+![Estado inicial desplegado antes del primer set](capturas/exe-77-marcador-estado-inicial.png)
+
+| Campo | Qué indica |
+|---|---|
+| **Empieza en el set** | Un botón por set al mejor de 3 o de 5; en un amistoso se escribe, de 1 a 99 |
+| **Marcador inicial** | Puntos de cada equipo al empezar el vídeo |
+| **Tiempos muertos ya pedidos** | Por equipo, en ese set |
+| **Sets anteriores** | A partir del set 2: **Con sus resultados** (una fila por set, **Set 1**, **Set 2**…, con los puntos de los dos equipos juntos) o **Solo cuántos ganó cada equipo**. En un amistoso, los resultados pueden ser empates y los sets ganados pueden sumar menos que los jugados (la diferencia son sets empatados) |
+
+- Quién saca es la elección **Saca** de la propia tarjeta: antes del primer set, cambiarla lo guarda en el estado inicial.
+- Se comprueba con las reglas guardadas en **Partido**. Cada cambio válido se guarda al momento, y la tarjeta se recalcula: set propuesto, botón destacado (por ejemplo, **Empezar el set 3 desde 4-6**) y sets ganados de la consola. Si falta un dato o no vale, los motivos se listan al pie del recuadro («Completa con números todos los campos.»), los campos se marcan en rojo, lo guardado no cambia y los botones de empezar el set se desactivan hasta corregirlo.
+- Se ve desplegado al entrar si el estado guardado no es set 1, 0-0 y sin tiempos muertos. Plegarlo no cambia lo guardado; si estaba a medio corregir, los campos vuelven a lo guardado.
+- Una vez empezado el primer set ya no se ofrece: para cambiar el estado inicial, hay que deshacer el inicio del set.
 
 #### Durante el set
 
@@ -721,7 +721,7 @@ Si el vídeo se ha movido o renombrado, se pide elegirlo de nuevo. Si su formato
 
 ![Vídeo no encontrado](capturas/exe-47-marcador-video-no-encontrado.png)
 
-### 4.7 Cronología
+### 4.6 Cronología
 
 Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproductor que **Marcador**.
 
@@ -773,7 +773,7 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 ![Situar en el vídeo](capturas/exe-23-dialogo-situar.png)
 
-### 4.8 Diseño
+### 4.7 Diseño
 
 ![Diseño](capturas/exe-25-diseno.png)
 
@@ -818,7 +818,7 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 
 «Cuándo se ve» es del proyecto y vale para todos sus diseños. «Apariencia», «Posición y escala» y «Cuándo se ve» no llevan textos explicativos al pie; solo, en «Cuándo se ve», un aviso con ⚠ si el marcador desaparece antes de aparecer y no llegará a verse. Arrastrar el marcador en la vista previa sigue funcionando.
 
-### 4.9 Patrocinadores
+### 4.8 Patrocinadores
 
 Pantalla del proyecto para montar los patrocinadores de un torneo: qué patrocinadores usa el proyecto y con qué piezas se ven en el vídeo. Está entre **Diseño** y **Vídeo**, en `#/proyecto/<id>/patrocinadores`. Se ve en claro u oscuro, en vertical y en horizontal, y se maneja con el teclado.
 
@@ -869,7 +869,7 @@ En el editor de la portada (§[4.3](#editor-de-la-portada)), **Añadir** ofrece 
 
 ![Elegir un patrocinador para la portada](capturas/exe-75-portada-anadir-patrocinador.png)
 
-### 4.10 Vídeo
+### 4.9 Vídeo
 
 Genera el MP4 con el marcador.
 
@@ -1036,7 +1036,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 - El vídeo dura lo mismo que la grabación más las pantallas previas y la pantalla final de patrocinadores, si la hay.
 - Si la portada va encima de la grabación, no la alarga: se ve encima desde el momento indicado durante su duración, entera y centrada, con la grabación alrededor y, si no tiene fondo, también detrás. Entra y sale con un fundido de medio segundo, y mientras está no se ve el marcador, que vuelve con el resultado de ese momento. Con alineación, el vídeo empieza por ella y la portada se ve sobre la grabación, que va después. Sin pantallas previas, el audio se copia tal cual.
 - Una portada sin fondo antes de la grabación deja ver detrás el primer fotograma.
-- Las piezas de patrocinio del proyecto (se montan en [Patrocinadores](#49-patrocinadores)) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
+- Las piezas de patrocinio del proyecto (se montan en [Patrocinadores](#48-patrocinadores)) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
 - La pantalla final de patrocinadores va justo después de la grabación. Durante ella no hay sonido, y el audio de la grabación se copia tal cual si no hay pantallas previas.
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
 - Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».

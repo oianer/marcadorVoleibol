@@ -25,6 +25,7 @@ import type { ProjectStore } from '../services/project-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { AppContext } from './app-context';
 import { createFormatRules } from './format-rules-form';
+import { beforeFirstSet, formatBlocked } from './set-start-text';
 
 /** Datos del partido y formato, con sus reglas. Cada cambio válido se guarda al momento. */
 export function createMatchView(
@@ -94,7 +95,7 @@ export function createMatchView(
     if (reason) {
       format.value = String(project.rules.bestOf);
       const target = bestOf === 'friendly' ? 'amistoso' : `al mejor de ${bestOf}`;
-      formatError(`No se puede cambiar a ${target}. ${reason} Ajústalo antes en Sets.`);
+      formatError(formatBlocked(target, reason, !beforeFirstSet(project)));
       return;
     }
     formatError('');

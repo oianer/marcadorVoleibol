@@ -47,6 +47,16 @@ describe('enrutado por hash', () => {
     },
   );
 
+  it('la antigua dirección de «Sets» lleva a «Partido»', () => {
+    expect(SECTIONS.map(({ slug }) => slug)).not.toContain('sets');
+    expect(parseHash('#/proyecto/abc/sets')).toEqual({
+      kind: 'project',
+      projectId: 'abc',
+      section: 'match',
+      timeProblems: false,
+    });
+  });
+
   it('la cronología puede pedir solo los eventos con problemas de tiempo', () => {
     expect(parseHash(timeProblemsHash('abc'))).toEqual({
       kind: 'project',
