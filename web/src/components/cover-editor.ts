@@ -1,5 +1,5 @@
-// El editor de la portada (P6): la vista previa editable y, debajo, los paneles plegados. Es lo que se
-// ve en «Partido» cuando la vista previa es la portada.
+// El editor de la portada (P6): la vista previa editable, que va en la ventana «Vista previa» de
+// «Diseño», y los paneles plegados, que van aparte. Comparten la selección y el arrastre en curso.
 import { hasContent } from '../domain/cover';
 import { coverDesignOf, editCover, elementLabel, setBox } from '../domain/cover-edit';
 import { activeDesign } from '../domain/designs';
@@ -31,6 +31,8 @@ export function createCoverEditor(
   player: VideoPlayer | null,
   load: (project: Project) => Promise<CoverSource>,
   sponsors: SponsorStore | null = null,
+  /** Si el vídeo puede ir aquí: solo cuando la portada es la vista que se ve. */
+  ownsVideo: () => boolean = () => true,
 ) {
   const project = () => store.state.project!;
   /** Mientras se arrastra: el diseño con la caja nueva, que todavía no se ha guardado. */
@@ -75,13 +77,7 @@ export function createCoverEditor(
   preview.node.setAttribute('role', 'group');
   preview.node.setAttribute('aria-label', 'Vista previa de la portada, que se puede editar');
 
-  const node = element(
-    'div',
-    { className: 'cover-editor' },
-    screen,
-    caption,
-    element('div', { className: 'cover-panels' }, ...panels.nodes),
-  );
+  const panelsNode = element('div', { className: 'cover-panels' }, ...panels.nodes);
 
   function select(id: string | null) {
     if (id === selected) return;
@@ -119,7 +115,7 @@ export function createCoverEditor(
       signal.addEventListener('abort', player.subscribe(render));
       void player.open(current.id);
     }
-    const video = player?.status === 'ready' ? player.media : null;
+    const video = player?.status === 'ready' && ownsVideo() ? player.media : null;
     const frame = needsFrame && video ? { media: video, timeMs: over?.startMs ?? 0 } : null;
     // Sin fotograma, el fondo transparente se ve del color del diseño.
     const drawn: CoverDesign =
@@ -168,7 +164,15 @@ export function createCoverEditor(
     }
   }
 
-  return { node, refresh: () => void refresh() };
+  return {
+    /** La portada que se puede editar, para la ventana de la vista previa. */
+    screen,
+    caption,
+    panels: panelsNode,
+    refresh: () => void refresh(),
+    /** Vuelve a dibujar con lo que ya tiene; al volver a esta vista, coge el vídeo. */
+    redraw: () => render(),
+  };
 }
 
 const NO_VIDEO =

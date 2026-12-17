@@ -2,9 +2,9 @@ import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { createDesignControls } from '../components/design-controls';
 import { createDesignPreview } from '../components/design-preview';
-import { errorMessage, listGroup, row } from '../components/field';
-import { scoreboardIcon } from '../components/icons';
+import { errorMessage, listGroup, row, segmented } from '../components/field';
 import { createOverlayVisibility } from '../components/overlay-visibility';
+import { createPresentationPreview } from '../components/presentation-preview';
 import {
   activeDesign,
   addDesign,
@@ -17,7 +17,14 @@ import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createPresentationCard } from './presentation-card';
-import { projectHash } from './routes';
+
+type PreviewView = 'match' | 'cover' | 'lineup';
+
+const VIEWS: readonly (readonly [PreviewView, string])[] = [
+  ['match', 'Partido'],
+  ['cover', 'Portada'],
+  ['lineup', 'Alineación'],
+];
 
 /** Diseño del marcador: los guardados, sus ajustes, la vista previa, cuándo se ve y la portada. */
 export function createDesignView(
@@ -25,9 +32,13 @@ export function createDesignView(
   signal: AbortSignal,
   context: AppContext,
 ): HTMLElement {
-  const { player } = context;
+  const { player, sponsors } = context;
   const project = () => store.state.project!;
   const controls = element('div', { className: 'design-controls' });
+
+  // Una sola ventana con tres vistas (D1). Se crean una vez y se ocultan, para no perder el arrastre
+  // ni volver a reducir escudos. El vídeo solo puede estar en una: la que se ve lo coge al redibujar.
+  const view = segmented('Vista previa', 'design-preview-view', VIEWS, 'match');
   let showPosition: ReturnType<typeof createDesignControls>['showPosition'];
   const preview = createDesignPreview(project(), signal, player, {
     moving: (position) => showPosition(position),
@@ -35,7 +46,29 @@ export function createDesignView(
       store.update((current) => updateActiveDesign(current, () => ({ position })));
       showPosition(position);
     },
+    ownsVideo: () => view.value === 'match',
   });
+  const presentation = createPresentationPreview(
+    store,
+    signal,
+    player,
+    sponsors,
+    () => view.value === 'cover',
+  );
+  const views: Record<PreviewView, { screen: HTMLElement; caption: HTMLElement; redraw?: () => void }> = {
+    match: preview,
+    cover: presentation.cover,
+    lineup: presentation.lineup,
+  };
+  const showView = () => {
+    for (const [key, { screen, caption }] of Object.entries(views)) {
+      screen.hidden = key !== view.value;
+      caption.hidden = key !== view.value;
+    }
+    views[view.value].redraw?.();
+  };
+  view.node.addEventListener('change', showView);
+  showView();
 
   const saved = element('select');
   const name = element('input', { autocomplete: 'off' });
@@ -60,10 +93,15 @@ export function createDesignView(
     nameError('');
     remove.disabled = project().designs.length === 1;
     remove.title = remove.disabled ? 'Es el único diseño: no se puede eliminar.' : '';
-    const settings = createDesignControls(project(), design, (change) => {
-      store.update((current) => updateActiveDesign(current, change));
-      preview.show(activeDesign(project()));
-    });
+    const settings = createDesignControls(
+      project(),
+      design,
+      (change) => {
+        store.update((current) => updateActiveDesign(current, change));
+        preview.show(activeDesign(project()));
+      },
+      [preview.resolutionRow, preview.momentRow],
+    );
     showPosition = settings.showPosition;
     controls.replaceChildren(...settings.nodes);
     preview.show(design);
@@ -95,6 +133,25 @@ export function createDesignView(
   return element(
     'div',
     { className: 'design-view' },
+    // En ancho, la columna izquierda. En estrecho no se ve la columna: así la ventana de la vista
+    // previa queda fija arriba mientras se baja.
+    element(
+      'div',
+      { className: 'design-view__preview' },
+      element(
+        'section',
+        { className: 'preview-section', ariaLabel: 'Vista previa' },
+        element('h3', { className: 'ios-group__title' }, 'Vista previa'),
+        element(
+          'div',
+          { className: 'preview-window' },
+          view.node,
+          element('div', { className: 'preview-window__views' }, ...Object.values(views).map(({ screen }) => screen)),
+        ),
+        ...Object.values(views).map(({ caption }) => caption),
+      ),
+      createPresentationCard(store, signal, context, presentation),
+    ),
     element(
       'form',
       { className: 'design-view__saved', onsubmit: (event) => event.preventDefault() },
@@ -105,22 +162,6 @@ export function createDesignView(
         nameError.node,
         element('div', { className: 'ios-row actions' }, add, duplicate, remove),
       ),
-    ),
-    // En estrecho no se ve la columna: así la vista previa queda fija mientras se baja.
-    element(
-      'div',
-      { className: 'design-view__preview' },
-      ...preview.nodes,
-      element(
-        'a',
-        {
-          className: 'button button--tinted design-view__scoreboard',
-          href: projectHash(project().id, 'scoreboard'),
-        },
-        scoreboardIcon(),
-        'Modificar valores marcador',
-      ),
-      createPresentationCard(store, signal, context),
     ),
     element('div', { className: 'design-view__controls' }, controls, createOverlayVisibility(store)),
   );

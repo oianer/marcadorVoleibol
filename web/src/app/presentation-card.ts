@@ -1,7 +1,7 @@
 import { element } from '../components/element';
 import { choice, errorMessage, groupFooter, listGroup, row } from '../components/field';
 import { createCoverPlacement } from '../components/cover-editor';
-import { createPresentationPreview } from '../components/presentation-preview';
+import type { createPresentationPreview } from '../components/presentation-preview';
 import {
   MAX_SCREEN_MS,
   MIN_SCREEN_MS,
@@ -18,25 +18,15 @@ const SCREENS: readonly { kind: PresentationScreenKind; label: string }[] = [
 ];
 
 /**
- * Qué pantallas van antes de la grabación, cuánto dura cada una y cómo se ven. Va en «Diseño»,
- * bajo la vista previa del marcador.
+ * Qué pantallas van antes de la grabación, cuánto dura cada una y, de la portada, sus paneles. Va
+ * en «Diseño», bajo la sección «Vista previa», que es donde se ven.
  */
 export function createPresentationCard(
   store: ProjectStore,
   signal: AbortSignal,
-  { player, sponsors }: AppContext,
+  { player }: AppContext,
+  preview: ReturnType<typeof createPresentationPreview>,
 ): HTMLElement {
-  const preview = createPresentationPreview(store, signal, player, sponsors);
-  // El nombre se cambia desde la cabecera y el diseño desde esta pantalla: la vista previa los sigue.
-  let { match, designs, activeDesignId } = store.state.project!;
-  const unsubscribe = store.subscribe(({ project }) => {
-    if (!project) return;
-    if (project.match === match && project.designs === designs && project.activeDesignId === activeDesignId) return;
-    ({ match, designs, activeDesignId } = project);
-    preview.refresh();
-  });
-  signal.addEventListener('abort', unsubscribe);
-
   const project = () => store.state.project!;
   const change = (kind: PresentationScreenKind, screen: Partial<{ enabled: boolean; durationMs: number }>) => {
     store.update((current) => ({
@@ -101,6 +91,6 @@ export function createPresentationCard(
     element('h3', { className: 'visually-hidden' }, 'Portada (opcional)'),
     ...rows,
     groupFooter(warnings),
-    preview.node,
+    preview.cover.panels,
   );
 }

@@ -32,11 +32,6 @@ export const paletteIcon = (): SVGSVGElement =>
     '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2.5a2 2 0 0 0-1.5 3.3c.9 1 .2 2.7-2 2.7Z"/><path d="M7 12h.01M9.5 7.5h.01M14.5 7h.01M17.5 11h.01"/>',
   );
 
-export const scoreboardIcon = (): SVGSVGElement =>
-  icon(
-    '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 4v14M6 9.5 7.5 8.5v5M15.5 9.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2.5-3 4h3M8 22h8M12 18v4"/>',
-  );
-
 export const pencilIcon = (): SVGSVGElement =>
   icon('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4"/>');
 

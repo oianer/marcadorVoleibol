@@ -70,17 +70,17 @@ Se sustituyen los eventos, el estado de partida y las reglas; los datos del part
 
 ### Portada y alineación (opcionales)
 
-En **Diseño**, en la columna de la vista previa, debajo de **Modificar valores marcador**, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
+En **Diseño**, debajo de la **Vista previa**, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
-- **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al cambiar el diseño. Los datos que salen en la portada (competición, fecha, lugar…) se escriben en **Partido**: al volver a **Diseño** los verás reflejados.
+- En la **Vista previa**, **Portada** y **Alineación** muestran cada pantalla tal como saldrá, aunque esté desactivada, con los colores y la tipografía del diseño en uso, y se actualiza al cambiar el diseño. Los datos que salen en la portada (competición, fecha, lugar…) se escriben en **Partido**: al volver a **Diseño** los verás reflejados.
 - **Dónde va la portada**: **Antes del vídeo** (como pantalla aparte) o **Encima del vídeo**, desde el momento que escribas en **Empieza en**; encima no alarga el vídeo y el marcador no se ve mientras está. Si el momento más la duración pasa del final de la grabación, se avisa y no se genera hasta corregirlo.
 - El vídeo final dura lo mismo que la grabación más lo que duren las pantallas antes de la grabación. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin portada ni alineación.
 - Si activas la alineación y ningún equipo la ha rellenado, se avisa en **Diseño** y en **Vídeo**, y esa pantalla no se incluye.
 
 #### Personalizar la portada
 
-Con **Vista previa** en **Portada**, la propia vista previa es el editor:
+Con **Portada** elegida en la **Vista previa**, la propia ventana es el editor:
 
 1. Pulsa un elemento (o llega a él con el tabulador) y arrástralo, o muévelo con las flechas: 0,5 % cada vez, 5 % con `Mayús`. Cerca del centro se imanta y se ve una guía. El cuadrito de su esquina cambia el tamaño.
 2. En **Plantilla** elige **Clásica**, **Cara a cara** o **Franja inferior**; **Restablecer** vuelve a la plantilla sin quitar lo que hayas añadido.
@@ -184,9 +184,9 @@ Los demás eventos quedan a la misma distancia de ese que cuando se anotaron; lo
 
 ## 4. Diseñar el marcador en **Diseño**
 
-Desde **Marcador**, el botón **Modificar diseño**, junto al de elegir vídeo, lleva aquí; **Modificar valores marcador**, bajo la vista previa, te devuelve.
+Desde **Marcador**, el botón **Modificar diseño**, junto al de elegir vídeo, lleva aquí; para volver, usa la pestaña **Marcador**.
 
-La vista previa enseña el marcador mientras lo ajustas, sobre el fotograma en que hayas dejado el vídeo; en **Resolución** puedes verlo también sobre una cuadrícula. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
+La **Vista previa**, con **Partido** elegido, enseña el marcador mientras lo ajustas, sobre el fotograma en que hayas dejado el vídeo; en **Resolución**, al final de **Formato**, puedes verlo también sobre una cuadrícula. Con **Portada** y **Alineación** ves en la misma ventana esas pantallas. Puedes guardar varios diseños; se usa el que figure en **Diseño en uso**.
 
 - **Formato**: **Horizontal**, con un equipo a cada lado, o **Apilado**, con uno encima del otro.
 - **Nombre que se muestra**: el completo, la abreviatura (la de partida en un diseño nuevo) o el corto. Si un equipo no tiene el elegido, sale su nombre completo.
