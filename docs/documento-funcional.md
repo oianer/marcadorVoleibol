@@ -466,11 +466,11 @@ Un proyecto dañado, o de una versión posterior, se señala sin borrarlo; los d
 
 ### 4.3 Partido
 
-Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila por dato, con la etiqueta a la izquierda y el campo a la derecha (debajo, si no caben). Todo campo en el que se escribe lleva una línea fina azul en reposo (el color del foco), para que se vea dónde escribir; los desplegables, interruptores, casillas, colores y archivos no la llevan, ni los campos desactivados. Los títulos de cada grupo y las etiquetas sobre un campo van en un gris más oscuro que el de los textos de nota.
+Datos del partido y su formato, en listas agrupadas: una fila por dato, con la etiqueta a la izquierda y el campo a la derecha (debajo, si no caben). Todo campo en el que se escribe lleva una línea fina azul en reposo (el color del foco), para que se vea dónde escribir; los desplegables, interruptores, casillas, colores y archivos no la llevan, ni los campos desactivados. Los títulos de cada grupo y las etiquetas sobre un campo van en un gris más oscuro que el de los textos de nota.
 
-| Proyecto nuevo | Completo, con portada |
+| Proyecto nuevo | Completo |
 |---|---|
-| ![Partido nuevo](capturas/exe-04-partido-nuevo.png) | ![Partido con portada](capturas/exe-05-partido-portada.png) |
+| ![Partido nuevo](capturas/exe-04-partido-nuevo.png) | ![Partido completo](capturas/exe-05-partido-portada.png) |
 
 | Campo | Notas |
 |---|---|
@@ -494,45 +494,6 @@ Datos del partido y pantallas previas al vídeo, en listas agrupadas: una fila p
 - Con un valor no válido (vacío, 0 en los puntos o en la diferencia, más de 5 tiempos muertos), el aviso aparece al pie del recuadro, el campo se marca en rojo y las reglas guardadas no cambian. Si las reglas nuevas no son compatibles con el estado inicial, se explica también ahí y no se guardan.
 - **Jugar todos los sets** (solo al mejor de 3 o de 5): las reglas de cada set no cambian, pero el partido no termina hasta que se cierra el último set, aunque un equipo ya haya ganado los necesarios; el resultado final cuenta todos los sets jugados. Con esta opción, **El vídeo no comienza con el principio del partido** (en **Marcador**, antes del primer set) admite empezar en el último set con un 2-0 (o 3-0 al mejor de 5) en los sets anteriores, que sin ella se rechaza porque el partido ya habría terminado. Se puede activar mientras el partido no haya terminado («El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.») y apagar solo mientras ningún equipo tenga los sets necesarios («El partido ya tiene ganador: no se puede dejar de jugar todos los sets.»); en ambos casos el interruptor vuelve a su sitio y el aviso queda al pie del recuadro. Al pasar a **Amistoso** la opción se pierde, y al volver está apagada; entre 3 y 5 se conserva.
 - No se piden la duración de los tiempos muertos ni el tiempo entre sets: el vídeo no los usa.
-
-**Portada y alineación (opcionales)**: un grupo para cada una, con su interruptor y su duración, y debajo la vista previa. El grupo de la portada, además, dice dónde va.
-
-| Elemento | Notas |
-|---|---|
-| **Portada en el vídeo** | Escudos, nombres y datos del partido. Activada al crear; 8 s. Los proyectos anteriores conservan lo que tenían |
-| **Dónde va** | Control segmentado **Antes del vídeo / Encima del vídeo**. Antes del vídeo, la portada es una pantalla aparte y alarga el vídeo lo que dure. Encima, se ve sobre la grabación desde el momento que se escribe en **Empieza en (mm:ss)** (al principio, por defecto) y no la alarga; el marcador no se ve mientras tanto. Si el momento más la duración pasa del final de la grabación, un aviso lo dice, y el vídeo no se genera hasta corregirlo |
-| **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
-| Duración | De 3 a 30 segundos cada pantalla. El campo va a la derecha, en la misma línea que su etiqueta, con el ancho justo para dos cifras y el mismo en la portada y en la alineación |
-| **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
-
-La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
-
-<img src="capturas/exe-06-partido-alineacion.png" width="440" alt="Vista previa de la alineación">
-
-#### Editor de la portada
-
-Con **Vista previa** en **Portada**, la vista previa es también el editor: es la misma imagen que saldrá en el vídeo (solo cambia el suavizado de los bordes) y se edita directamente. Debajo, cuatro paneles plegados y un quinto para **Añadir**. Cada cambio válido se guarda al momento. Mientras no se toca nada, el proyecto no guarda diseño propio: la portada es la **Clásica** de siempre, con los datos de cada momento.
-
-| Cara a cara, con un elemento seleccionado | Encima del vídeo, desde 00:07 |
-|---|---|
-| ![Editor de la portada](capturas/exe-70-portada-editor.png) | ![Portada encima del vídeo](capturas/exe-71-portada-encima-del-video.png) |
-
-- **Seleccionar**: con un clic o el tabulador sobre un elemento; se le dibuja un marco con un cuadrito en la esquina de abajo a la derecha. Pulsar donde no hay nada lo deselecciona. Solo se pueden seleccionar los elementos que se ven.
-- **Mover**: arrastrando, con ratón o con el dedo, o con las flechas, de 0,5 % en 0,5 %, y de 5 % en 5 % con `Mayús`. Los elementos quedan siempre enteros dentro de la portada: si se arrastran más allá del borde, se quedan pegados a él. `Esc` cancela un arrastre.
-- **Guías de centrado**: al acercar un elemento a menos de un 1 % del centro, queda centrado en ese eje y se ve una línea discontinua mientras se arrastra. Con las flechas no se imanta.
-- **Tamaño**: arrastrando el cuadrito de la esquina o con las flechas cuando tiene el foco. En los escudos y las imágenes se conserva la proporción; en los textos, el alto de la caja marca el tamaño de la letra, que se reduce sola si el texto no cabe a lo ancho, sin cortarse.
-
-| Panel | Qué hace |
-|---|---|
-| **Plantilla** | **Clásica**, **Cara a cara** o **Franja inferior**. Elegir una vuelve a colocar los elementos de la portada y conserva los que se han añadido; lo que estaba oculto sigue oculto. **Restablecer** vuelve a la plantilla elegida, también sin quitar lo añadido. Si el resultado es la Clásica sin tocar, el proyecto vuelve a no tener diseño propio |
-| **Fondo** | **Color** (el del diseño, o el que se elija, con **Color del diseño** para volver), **Degradado** (dos colores y su **Dirección** en grados: 0, de izquierda a derecha; 90, de arriba abajo), **Imagen** (**Elegir imagen…**, **Recortada** para cubrir la portada o **Entera**, con el color del diseño alrededor) o **Primer fotograma** (sin pintar: se ve la grabación detrás). Debajo, un velo de color con su **Opacidad** de 0 a 100 %. Si cambia el fondo, la imagen anterior se descarta |
-| **Mostrar** | Un interruptor por elemento: competición y categoría, nombre del partido, escudo y nombre de cada equipo, «vs», fecha y hora, lugar y texto libre, y los añadidos. Un elemento cuyo dato está vacío no se ve ni deja hueco, y lo dice con «(sin dato)» |
-| **Elemento seleccionado** | **Elemento** (para elegirlo también desde la lista, aunque esté oculto), **Texto** (en los textos añadidos), **Ancho** y **Alto** en %, **Alineación** (izquierda, centro, derecha), **Color**, **Opacidad** y **Tipografía** (la del diseño, salvo que se elija otra), **Traer delante** y **Enviar atrás** (se desactivan en el extremo) y **Quitar**. Quitar un añadido lo borra, con su imagen si nadie más la usa; quitar uno de los datos del partido lo oculta |
-| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo), **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos) y **Añadir patrocinador…** (uno de la [biblioteca](#38-biblioteca-de-patrocinadores), como imagen con su logo; si el proyecto no lo tenía, se suma a sus [patrocinadores](#48-patrocinadores)). Si no es una imagen válida se explica el motivo bajo el botón |
-
-Con **Primer fotograma** como fondo, o con la portada **Encima del vídeo**, y con el vídeo del proyecto abierto, la vista previa se dibuja sobre un fotograma de la grabación (el primero, o el del momento de **Empieza en**) y toma las proporciones del vídeo. Sin vídeo, o en un navegador, se ve sobre el color de fondo del diseño y un aviso lo dice.
-
-Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con las flechas, y cada elemento, el cuadrito de tamaño y cada control del editor tienen un nombre para los lectores de pantalla. El editor se ve igual en claro y en oscuro, en vertical y en horizontal; en una ventana estrecha, la vista previa queda fija arriba mientras se baja por los paneles.
 
 ### 4.4 Equipos
 
@@ -779,7 +740,7 @@ Indica en qué momento ocurre un evento; los demás se colocan según el tiempo 
 
 #### Diseños guardados
 
-Los ajustes están en listas agrupadas junto a la vista previa: en una ventana ancha, la vista previa queda fija a la izquierda; en una estrecha, encima, y se queda a la vista al desplazarse.
+Los ajustes están en listas agrupadas junto a la vista previa. En una ventana ancha, la columna izquierda lleva la vista previa del marcador, **Modificar valores marcador**, **Resolución** y **Momento**, y debajo la portada y la alineación; la derecha, los diseños guardados y sus ajustes. La columna izquierda no queda fija: con la portada debajo es más alta que la ventana. En una estrecha, todo va en una sola columna: la vista previa encima, que se queda a la vista al desplazarse, y la portada y la alineación al final, tras los ajustes del marcador.
 
 **Diseño en uso**, **Nombre del diseño** y **Nuevo**, **Duplicar** y **Eliminar** (no se puede eliminar el único).
 
@@ -797,6 +758,47 @@ Los ajustes están en listas agrupadas junto a la vista previa: en una ventana a
 | Momento de tiempo muerto | Formato apilado con sets anteriores |
 |---|---|
 | ![Vista previa con tiempo muerto](capturas/exe-26-diseno-tiempo-muerto.png) | ![Vista previa apilada](capturas/exe-27-diseno-apilado.png) |
+
+#### Portada y alineación (opcionales)
+
+Debajo de **Modificar valores marcador**, en la columna de la vista previa, un grupo para la portada y otro para la alineación, cada uno con su interruptor y su duración, y debajo la vista previa de estas pantallas. El grupo de la portada, además, dice dónde va. En «Partido» ya no están: allí solo se ven los datos del partido y el formato. Si se cambia un dato en «Partido» (por ejemplo, la competición), la vista previa lo muestra al volver a «Diseño».
+
+| Elemento | Notas |
+|---|---|
+| **Portada en el vídeo** | Escudos, nombres y datos del partido. Activada al crear; 8 s. Los proyectos anteriores conservan lo que tenían |
+| **Dónde va** | Control segmentado **Antes del vídeo / Encima del vídeo**. Antes del vídeo, la portada es una pantalla aparte y alarga el vídeo lo que dure. Encima, se ve sobre la grabación desde el momento que se escribe en **Empieza en (mm:ss)** (al principio, por defecto) y no la alarga; el marcador no se ve mientras tanto. Si el momento más la duración pasa del final de la grabación, un aviso lo dice, y el vídeo no se genera hasta corregirlo |
+| **Alineación en el vídeo** | Una columna por equipo. Desactivada al crear; 10 s |
+| Duración | De 3 a 30 segundos cada pantalla. El campo va a la derecha, en la misma línea que su etiqueta, con el ancho justo para dos cifras y el mismo en la portada y en la alineación |
+| **Vista previa** | Control segmentado **Portada / Alineación**. La pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, sobre el [escenario](#escenario) |
+
+La portada va siempre antes que la alineación. Si la alineación está activada y ningún equipo la tiene, se avisa y no se incluye.
+
+<img src="capturas/exe-06-partido-alineacion.png" width="440" alt="Vista previa de la alineación">
+
+#### Editor de la portada
+
+Con **Vista previa** en **Portada**, la vista previa es también el editor: es la misma imagen que saldrá en el vídeo (solo cambia el suavizado de los bordes) y se edita directamente. Debajo, cuatro paneles plegados y un quinto para **Añadir**. Cada cambio válido se guarda al momento. Mientras no se toca nada, el proyecto no guarda diseño propio: la portada es la **Clásica** de siempre, con los datos de cada momento.
+
+| Cara a cara, con un elemento seleccionado | Encima del vídeo, desde 00:07 |
+|---|---|
+| ![Editor de la portada](capturas/exe-70-portada-editor.png) | ![Portada encima del vídeo](capturas/exe-71-portada-encima-del-video.png) |
+
+- **Seleccionar**: con un clic o el tabulador sobre un elemento; se le dibuja un marco con un cuadrito en la esquina de abajo a la derecha. Pulsar donde no hay nada lo deselecciona. Solo se pueden seleccionar los elementos que se ven.
+- **Mover**: arrastrando, con ratón o con el dedo, o con las flechas, de 0,5 % en 0,5 %, y de 5 % en 5 % con `Mayús`. Los elementos quedan siempre enteros dentro de la portada: si se arrastran más allá del borde, se quedan pegados a él. `Esc` cancela un arrastre.
+- **Guías de centrado**: al acercar un elemento a menos de un 1 % del centro, queda centrado en ese eje y se ve una línea discontinua mientras se arrastra. Con las flechas no se imanta.
+- **Tamaño**: arrastrando el cuadrito de la esquina o con las flechas cuando tiene el foco. En los escudos y las imágenes se conserva la proporción; en los textos, el alto de la caja marca el tamaño de la letra, que se reduce sola si el texto no cabe a lo ancho, sin cortarse.
+
+| Panel | Qué hace |
+|---|---|
+| **Plantilla** | **Clásica**, **Cara a cara** o **Franja inferior**. Elegir una vuelve a colocar los elementos de la portada y conserva los que se han añadido; lo que estaba oculto sigue oculto. **Restablecer** vuelve a la plantilla elegida, también sin quitar lo añadido. Si el resultado es la Clásica sin tocar, el proyecto vuelve a no tener diseño propio |
+| **Fondo** | **Color** (el del diseño, o el que se elija, con **Color del diseño** para volver), **Degradado** (dos colores y su **Dirección** en grados: 0, de izquierda a derecha; 90, de arriba abajo), **Imagen** (**Elegir imagen…**, **Recortada** para cubrir la portada o **Entera**, con el color del diseño alrededor) o **Primer fotograma** (sin pintar: se ve la grabación detrás). Debajo, un velo de color con su **Opacidad** de 0 a 100 %. Si cambia el fondo, la imagen anterior se descarta |
+| **Mostrar** | Un interruptor por elemento: competición y categoría, nombre del partido, escudo y nombre de cada equipo, «vs», fecha y hora, lugar y texto libre, y los añadidos. Un elemento cuyo dato está vacío no se ve ni deja hueco, y lo dice con «(sin dato)» |
+| **Elemento seleccionado** | **Elemento** (para elegirlo también desde la lista, aunque esté oculto), **Texto** (en los textos añadidos), **Ancho** y **Alto** en %, **Alineación** (izquierda, centro, derecha), **Color**, **Opacidad** y **Tipografía** (la del diseño, salvo que se elija otra), **Traer delante** y **Enviar atrás** (se desactivan en el extremo) y **Quitar**. Quitar un añadido lo borra, con su imagen si nadie más la usa; quitar uno de los datos del partido lo oculta |
+| **Añadir** | **Añadir texto** (aparece «Texto», centrado y delante de todo), **Añadir imagen…** (PNG, JPEG, WebP o SVG de hasta 10 MB, que se reduce a 1920 píxeles de lado; con la misma protección del SVG que los escudos) y **Añadir patrocinador…** (uno de la [biblioteca](#38-biblioteca-de-patrocinadores), como imagen con su logo; si el proyecto no lo tenía, se suma a sus [patrocinadores](#48-patrocinadores)). Si no es una imagen válida se explica el motivo bajo el botón |
+
+Con **Primer fotograma** como fondo, o con la portada **Encima del vídeo**, y con el vídeo del proyecto abierto, la vista previa se dibuja sobre un fotograma de la grabación (el primero, o el del momento de **Empieza en**) y toma las proporciones del vídeo. Sin vídeo, o en un navegador, se ve sobre el color de fondo del diseño y un aviso lo dice.
+
+Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con las flechas, y cada elemento, el cuadrito de tamaño y cada control del editor tienen un nombre para los lectores de pantalla. El editor se ve igual en claro y en oscuro, en vertical y en horizontal; en una ventana estrecha, la vista previa queda fija arriba mientras se baja por los paneles.
 
 #### Ajustes
 
@@ -865,7 +867,7 @@ Un proyecto con alguna pieza se exporta con una versión de paquete más nueva, 
 
 #### Patrocinador en la portada
 
-En el editor de la portada (§[4.3](#editor-de-la-portada)), **Añadir** ofrece también **Añadir patrocinador…**: un diálogo con los de la biblioteca (o, si está vacía, un aviso que lo dice). El elegido se añade como imagen con su logo, centrada y delante de todo, y se mueve y se ajusta como cualquier otro elemento. Si el proyecto no lo tenía, se suma a sus patrocinadores.
+En el editor de la portada (§[4.7](#editor-de-la-portada)), **Añadir** ofrece también **Añadir patrocinador…**: un diálogo con los de la biblioteca (o, si está vacía, un aviso que lo dice). El elegido se añade como imagen con su logo, centrada y delante de todo, y se mueve y se ajusta como cualquier otro elemento. Si el proyecto no lo tenía, se suma a sus patrocinadores.
 
 ![Elegir un patrocinador para la portada](capturas/exe-75-portada-anadir-patrocinador.png)
 

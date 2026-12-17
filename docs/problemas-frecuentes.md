@@ -80,7 +80,7 @@ No tiene el nombre elegido en **Nombre que se muestra**, así que sale el comple
 
 ## La alineación no sale en el vídeo
 
-La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equipos**, en **Alineación**; la **Vista previa** de **Partido** te dice si falta. Comprueba también que **Alineación en el vídeo** está activada.
+La alineación solo se incluye si algún equipo la ha rellenado. Hazlo en **Equipos**, en **Alineación**; la **Vista previa** de la alineación, en **Diseño**, te dice si falta. Comprueba también que **Alineación en el vídeo** está activada.
 
 ## No me deja guardar la alineación
 

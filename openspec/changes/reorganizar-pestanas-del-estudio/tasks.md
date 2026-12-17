@@ -30,11 +30,11 @@ Cada grupo es una incidencia y un PR. El grupo 3 depende del 2; los grupos 1, 2 
 
 ## 4. [SONNET] Portada y alineación en «Diseño»
 
-- [ ] 4.1 `presentationCard` a un componente propio, fuera de `match-view.ts`, y montado en la columna izquierda de `design-view.ts` bajo la resolución y el momento (D6)
-- [ ] 4.2 Estilos: columna izquierda sin `sticky` en ancho; orden en estrecho con la portada al final. Comprobar a 1280 px y en móvil vertical
-- [ ] 4.3 Verificar a mano que activar la portada, su colocación encima del vídeo, las duraciones y los avisos funcionan igual que antes desde «Diseño»
+- [x] 4.1 `presentationCard` a un componente propio, fuera de `match-view.ts`, y montado en la columna izquierda de `design-view.ts` bajo la resolución y el momento (D6)
+- [x] 4.2 Estilos: columna izquierda sin `sticky` en ancho; orden en estrecho con la portada al final. Comprobar a 1280 px y en móvil vertical
+- [x] 4.3 Verificar a mano que activar la portada, su colocación encima del vídeo, las duraciones y los avisos funcionan igual que antes desde «Diseño»
 - [ ] 4.4 Documentación: portada y alineación en «Diseño» en `documento-funcional.md` y `guia-de-uso.md`; capturas de «Partido» y «Diseño» (`exe-05`, `exe-06`, `exe-25`)
-- [ ] 4.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 4.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 

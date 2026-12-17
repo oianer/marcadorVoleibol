@@ -16,14 +16,16 @@ import {
 import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
+import { createPresentationCard } from './presentation-card';
 import { projectHash } from './routes';
 
-/** Diseño del marcador: los guardados, sus ajustes, la vista previa y cuándo se ve. */
+/** Diseño del marcador: los guardados, sus ajustes, la vista previa, cuándo se ve y la portada. */
 export function createDesignView(
   store: ProjectStore,
   signal: AbortSignal,
-  { player }: AppContext,
+  context: AppContext,
 ): HTMLElement {
+  const { player } = context;
   const project = () => store.state.project!;
   const controls = element('div', { className: 'design-controls' });
   let showPosition: ReturnType<typeof createDesignControls>['showPosition'];
@@ -118,6 +120,7 @@ export function createDesignView(
         scoreboardIcon(),
         'Modificar valores marcador',
       ),
+      createPresentationCard(store, signal, context),
     ),
     element('div', { className: 'design-view__controls' }, controls, createOverlayVisibility(store)),
   );

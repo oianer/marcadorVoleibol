@@ -28,6 +28,14 @@
   justify-self: center;
 }
 
+/* En estrecho, la portada y la alineación van al final, tras los ajustes del marcador. */
+.design-view__presentation {
+  order: 1;
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
 .design-view .actions {
   justify-content: center;
 }
@@ -98,9 +106,8 @@
     align-items: start;
   }
 
+  /* Sin fijar: con la portada debajo es más alta que la ventana y quedaría tapada. */
   .design-view__preview {
-    position: sticky;
-    top: calc(var(--header-height, 0px) + var(--space-2));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-column: 1;
