@@ -12,14 +12,15 @@ import {
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 
-const SCREENS: readonly { kind: PresentationScreenKind; label: string }[] = [
-  { kind: 'cover', label: 'Portada' },
-  { kind: 'lineup', label: 'Alineación' },
-];
+const LABELS: Record<PresentationScreenKind, string> = {
+  cover: 'Portada',
+  lineup: 'Alineación',
+};
 
 /**
- * Qué pantallas van antes de la grabación, cuánto dura cada una y, de la portada, sus paneles. Va
- * en «Diseño», bajo la sección «Vista previa», que es donde se ven.
+ * Los recuadros «Portada» y «Alineación» (D3): cada uno empieza por su interruptor y, desactivado,
+ * muestra solo ese interruptor, sin perder los ajustes. Sus avisos van al pie. Van en «Diseño», bajo
+ * la sección «Vista previa», que es donde se ven.
  */
 export function createPresentationCard(
   store: ProjectStore,
@@ -39,17 +40,18 @@ export function createPresentationCard(
     showWarnings();
   };
 
-  const warnings = element('ul', { className: 'warnings' });
+  const lineupWarnings = element('ul', { className: 'warnings' });
   const showWarnings = () => {
-    warnings.replaceChildren(
+    lineupWarnings.replaceChildren(
       ...presentationWarnings(project()).map((text) => element('li', {}, text)),
     );
   };
 
-  const rows = SCREENS.map(({ kind, label }) => {
+  /** Un recuadro: el interruptor, la duración y lo propio de su pantalla, y los avisos al pie. */
+  const card = (kind: PresentationScreenKind, own: (duration: HTMLElement[]) => HTMLElement[], warnings: HTMLElement) => {
+    const label = LABELS[kind];
     const { enabled, durationMs } = project().presentation[kind];
     const toggle = element('input', { type: 'checkbox', checked: enabled });
-    toggle.addEventListener('change', () => change(kind, { enabled: toggle.checked }));
 
     const seconds = element('input', {
       type: 'number',
@@ -72,25 +74,34 @@ export function createPresentationCard(
       error('');
     });
 
-    // La portada también puede ir encima de la grabación.
-    const placement =
-      kind === 'cover' ? createCoverPlacement(store, signal, player, () => preview.refresh()).nodes : [];
-    return listGroup(
+    const group = listGroup(
       label,
       choice(toggle, `${label} en el vídeo`),
-      ...placement,
-      row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds, 'short'),
-      error.node,
+      ...own([row(`Duración de la ${label.toLowerCase()} (segundos)`, seconds, 'short'), error.node]),
     );
-  });
+    group.append(groupFooter(warnings));
+    const list = group.querySelector('.ios-list')!;
+    // Plegado, solo queda el interruptor; lo demás sigue ahí con sus valores.
+    const fold = () => {
+      list.classList.toggle('ios-list--folded', !toggle.checked);
+    };
+    toggle.addEventListener('change', () => {
+      change(kind, { enabled: toggle.checked });
+      fold();
+    });
+    fold();
+    return group;
+  };
+
+  const placement = createCoverPlacement(store, signal, player, () => preview.refresh());
+  const cover = card('cover', (duration) => [...placement.nodes, ...duration, ...preview.cover.rows], placement.warning);
+  const lineup = card('lineup', (duration) => duration, lineupWarnings);
 
   showWarnings();
   return element(
     'section',
     { className: 'design-view__presentation', ariaLabel: 'Portada y alineación' },
-    element('h3', { className: 'visually-hidden' }, 'Portada (opcional)'),
-    ...rows,
-    groupFooter(warnings),
-    preview.cover.panels,
+    cover,
+    lineup,
   );
 }

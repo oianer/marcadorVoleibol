@@ -17,6 +17,7 @@ import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createPresentationCard } from './presentation-card';
+import { projectHash } from './routes';
 
 type PreviewView = 'match' | 'cover' | 'lineup';
 
@@ -48,25 +49,30 @@ export function createDesignView(
     },
     ownsVideo: () => view.value === 'match',
   });
-  const presentation = createPresentationPreview(
-    store,
-    signal,
-    player,
-    sponsors,
-    () => view.value === 'cover',
-  );
+  const presentation = createPresentationPreview(store, signal, player, sponsors, {
+    ownsVideo: () => view.value === 'cover',
+    // Elegir un elemento desde «Personalizar elementos» enseña la portada (D2).
+    showCover: () => {
+      if (view.value === 'cover') return;
+      view.value = 'cover';
+      showView();
+    },
+    openSponsors: () => {
+      location.hash = projectHash(project().id, 'sponsors');
+    },
+  });
   const views: Record<PreviewView, { screen: HTMLElement; caption: HTMLElement; redraw?: () => void }> = {
     match: preview,
     cover: presentation.cover,
     lineup: presentation.lineup,
   };
-  const showView = () => {
+  function showView() {
     for (const [key, { screen, caption }] of Object.entries(views)) {
       screen.hidden = key !== view.value;
       caption.hidden = key !== view.value;
     }
     views[view.value].redraw?.();
-  };
+  }
   view.node.addEventListener('change', showView);
   showView();
 

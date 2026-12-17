@@ -1,5 +1,6 @@
 // El editor de la portada (P6): la vista previa editable, que va en la ventana «Vista previa» de
-// «Diseño», y los paneles plegados, que van aparte. Comparten la selección y el arrastre en curso.
+// «Diseño», y las filas de sus ajustes, que van en el recuadro «Portada» (D2). Comparten la selección
+// y el arrastre en curso.
 import { hasContent } from '../domain/cover';
 import { coverDesignOf, editCover, elementLabel, setBox } from '../domain/cover-edit';
 import { activeDesign } from '../domain/designs';
@@ -25,14 +26,23 @@ export interface CoverSource {
   readonly measure: TextMeasurer;
 }
 
+/** Lo que el editor pide a la pantalla que lo aloja. */
+export interface CoverEditorHost {
+  /** Si el vídeo puede ir aquí: solo cuando la portada es la vista que se ve. */
+  readonly ownsVideo: () => boolean;
+  /** Pasa la ventana de la vista previa a «Portada». */
+  readonly showCover: () => void;
+  /** Abre «Patrocinadores» del proyecto. */
+  readonly openSponsors: () => void;
+}
+
 export function createCoverEditor(
   store: ProjectStore,
   signal: AbortSignal,
   player: VideoPlayer | null,
   load: (project: Project) => Promise<CoverSource>,
-  sponsors: SponsorStore | null = null,
-  /** Si el vídeo puede ir aquí: solo cuando la portada es la vista que se ve. */
-  ownsVideo: () => boolean = () => true,
+  sponsors: SponsorStore | null,
+  { ownsVideo, showCover, openSponsors }: CoverEditorHost,
 ) {
   const project = () => store.state.project!;
   /** Mientras se arrastra: el diseño con la caja nueva, que todavía no se ha guardado. */
@@ -69,6 +79,8 @@ export function createCoverEditor(
     commit: (change) => commit(change),
     selected: () => selected,
     select: (id) => select(id),
+    showCover,
+    openSponsors,
   });
 
   const caption = element('p', { className: 'ios-group__footer', role: 'status' });
@@ -76,8 +88,6 @@ export function createCoverEditor(
   const screen = element('div', { className: 'cover-screen' }, stage.node);
   preview.node.setAttribute('role', 'group');
   preview.node.setAttribute('aria-label', 'Vista previa de la portada, que se puede editar');
-
-  const panelsNode = element('div', { className: 'cover-panels' }, ...panels.nodes);
 
   function select(id: string | null) {
     if (id === selected) return;
@@ -168,7 +178,8 @@ export function createCoverEditor(
     /** La portada que se puede editar, para la ventana de la vista previa. */
     screen,
     caption,
-    panels: panelsNode,
+    /** Las filas del recuadro «Portada»: la plantilla y los apartados plegados. */
+    rows: panels.nodes,
     refresh: () => void refresh(),
     /** Vuelve a dibujar con lo que ya tiene; al volver a esta vista, coge el vídeo. */
     redraw: () => render(),
@@ -236,5 +247,9 @@ export function createCoverPlacement(
   if (player) signal.addEventListener('abort', player.subscribe(shown));
   shown();
 
-  return { nodes: [segmentedRow('Dónde va', kind), startRow, startError.node, warning] };
+  return {
+    nodes: [segmentedRow('Dónde va', kind), startRow, startError.node],
+    /** Si encima del vídeo pasa del final de la grabación: va al pie del recuadro. */
+    warning,
+  };
 }

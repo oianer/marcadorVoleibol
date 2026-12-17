@@ -438,6 +438,11 @@ fieldset.ios-group {
   list-style: none;
 }
 
+/* Recuadro plegado por su interruptor, que es la primera fila: lo demás se oculta con sus valores. */
+.ios-list--folded > :not(:first-child) {
+  display: none;
+}
+
 /* Etiqueta a la izquierda y control o valor a la derecha. */
 .ios-row {
   position: relative;

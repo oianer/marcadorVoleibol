@@ -251,6 +251,15 @@ export function fitBox({ width, height }: Pick<CoverImage, 'width' | 'height'>, 
   };
 }
 
+/**
+ * Quita la imagen de fondo: la portada vuelve al color de fondo del diseño y la imagen se olvida si
+ * ya no la usa ningún elemento (D5). Sin imagen de fondo no cambia nada.
+ */
+export function removeBackgroundImage(design: CoverDesign): CoverDesign {
+  if (design.background.kind !== 'image') return design;
+  return pruneCoverImages({ ...design, background: { kind: 'color' } });
+}
+
 /** Un identificador libre para una imagen de fondo nueva. */
 export function freeBackgroundKey(design: CoverDesign): string {
   return freeId('background', Object.keys(design.images));

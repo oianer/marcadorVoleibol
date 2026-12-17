@@ -16,6 +16,7 @@ import {
   layerEnds,
   moveBox,
   moveLayer,
+  removeBackgroundImage,
   removeElement,
   resizeBox,
   setBox,
@@ -274,6 +275,33 @@ describe('quitar', () => {
   it('un elemento que no existe no cambia nada', () => {
     const design = base();
     expect(removeElement(design, 'nada')).toBe(design);
+  });
+});
+
+describe('imagen de fondo', () => {
+  const withBackground = (design: CoverDesign, key = 'background'): CoverDesign => ({
+    ...design,
+    background: { kind: 'image', image: key, fit: 'contain' },
+    images: { ...design.images, [key]: image },
+  });
+
+  it('se quita y la portada vuelve al color del diseño', () => {
+    const removed = removeBackgroundImage(withBackground(base()));
+    expect(removed.background).toEqual({ kind: 'color' });
+    expect(removed.images).toEqual({});
+  });
+
+  it('se conserva el recurso si un elemento lo usa', () => {
+    const { design, id } = addImage(base(), image);
+    const key = elementById(design, id)!.image!;
+    const removed = removeBackgroundImage(withBackground(design, key));
+    expect(removed.background).toEqual({ kind: 'color' });
+    expect(Object.keys(removed.images)).toEqual([key]);
+  });
+
+  it('sin imagen de fondo no cambia nada', () => {
+    const design = base();
+    expect(removeBackgroundImage(design)).toBe(design);
   });
 });
 

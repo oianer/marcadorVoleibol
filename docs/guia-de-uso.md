@@ -70,7 +70,7 @@ Se sustituyen los eventos, el estado de partida y las reglas; los datos del part
 
 ### Portada y alineación (opcionales)
 
-En **Diseño**, debajo de la **Vista previa**, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
+En **Diseño**, debajo de la **Vista previa**, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Cada una tiene su recuadro: si la desactivas, el recuadro se pliega y solo queda el interruptor; al volver a activarla recuperas lo que tenías. Los proyectos que ya tenías no cambian.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
 - En la **Vista previa**, **Portada** y **Alineación** muestran cada pantalla tal como saldrá, aunque esté desactivada, con los colores y la tipografía del diseño en uso, y se actualiza al cambiar el diseño. Los datos que salen en la portada (competición, fecha, lugar…) se escriben en **Partido**: al volver a **Diseño** los verás reflejados.
@@ -80,13 +80,13 @@ En **Diseño**, debajo de la **Vista previa**, puedes poner delante de la grabac
 
 #### Personalizar la portada
 
-Con **Portada** elegida en la **Vista previa**, la propia ventana es el editor:
+Con **Portada** elegida en la **Vista previa**, la propia ventana es el editor, y sus ajustes están en el recuadro **Portada**:
 
 1. Pulsa un elemento (o llega a él con el tabulador) y arrástralo, o muévelo con las flechas: 0,5 % cada vez, 5 % con `Mayús`. Cerca del centro se imanta y se ve una guía. El cuadrito de su esquina cambia el tamaño.
 2. En **Plantilla** elige **Clásica**, **Cara a cara** o **Franja inferior**; **Restablecer** vuelve a la plantilla sin quitar lo que hayas añadido.
-3. En **Fondo** elige color, degradado, una imagen (con un velo, si quieres que se lean los textos) o **Primer fotograma**, para que se vea la grabación detrás.
-4. En **Mostrar** oculta lo que no quieras; en **Elemento seleccionado** cambia tamaño, alineación, color, opacidad y tipografía, y ponlo delante o detrás de otros.
-5. En **Añadir**, un texto libre (por ejemplo, «Jornada 12») o una imagen (el cartel del torneo).
+3. En **Fondo** elige color, degradado, una imagen (**Elegir imagen…**; luego, **Cambiar imagen…** o **Eliminar imagen**; añade un velo si quieres que se lean los textos) o **Primer fotograma**, para que se vea la grabación detrás.
+4. En **Mostrar** oculta lo que no quieras; en **Personalizar elementos** cambia tamaño, alineación, color, opacidad y tipografía, y ponlo delante o detrás de otros. Si eliges ahí un elemento con otra vista en la ventana, pasa sola a **Portada**.
+5. En **Añadir**, un texto libre (por ejemplo, «Jornada 12»), una imagen (el cartel del torneo) o un patrocinador de la biblioteca. Si la biblioteca está vacía, **Añadir patrocinador…** te lleva a **Patrocinadores** del proyecto.
 
 Si el proyecto tiene vídeo y el fondo es el primer fotograma o la portada va encima, verás la portada sobre un fotograma de la grabación. Un proyecto con la portada personalizada se exporta con una versión de paquete más nueva, que las aplicaciones anteriores no abren.
 
