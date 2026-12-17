@@ -70,13 +70,13 @@ Se sustituyen los eventos, el estado de partida y las reglas; los datos del part
 
 ### Portada y alineación (opcionales)
 
-En **Partido**, junto a los datos, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
+En **Diseño**, en la columna de la vista previa, debajo de **Modificar valores marcador**, puedes poner delante de la grabación una **portada** (escudos, nombres de los equipos y los datos que hayas rellenado) y una **alineación** (una columna por equipo con quienes lo forman). En un proyecto nuevo la portada está activada y la alineación no; activa o desactiva **Portada en el vídeo** y **Alineación en el vídeo**, cada una por separado. Los proyectos que ya tenías no cambian.
 
 - Cada pantalla dura de 3 a 30 segundos: 8 la portada y 10 la alineación, si no cambias nada. Si no es un valor válido se explica y se conserva el anterior. La portada va siempre primero.
-- **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al escribir. Si cambias el diseño en **Diseño**, la verás reflejada al volver.
+- **Vista previa** muestra la pantalla elegida tal como saldrá, con los colores y la tipografía del diseño en uso, y se actualiza al cambiar el diseño. Los datos que salen en la portada (competición, fecha, lugar…) se escriben en **Partido**: al volver a **Diseño** los verás reflejados.
 - **Dónde va la portada**: **Antes del vídeo** (como pantalla aparte) o **Encima del vídeo**, desde el momento que escribas en **Empieza en**; encima no alarga el vídeo y el marcador no se ve mientras está. Si el momento más la duración pasa del final de la grabación, se avisa y no se genera hasta corregirlo.
 - El vídeo final dura lo mismo que la grabación más lo que duren las pantallas antes de la grabación. Los tiempos que anotas siguen siendo los de la grabación original, y el reproductor de **Marcador** también la muestra sin portada ni alineación.
-- Si activas la alineación y ningún equipo la ha rellenado, se avisa en **Partido** y en **Vídeo**, y esa pantalla no se incluye.
+- Si activas la alineación y ningún equipo la ha rellenado, se avisa en **Diseño** y en **Vídeo**, y esa pantalla no se incluye.
 
 #### Personalizar la portada
 
