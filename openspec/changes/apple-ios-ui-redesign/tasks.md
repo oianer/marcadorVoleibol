@@ -49,9 +49,9 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 8. Validación completa
 
-- [ ] 8.1 Pasar `npm test`, `npm run lint` y `npm run build` en `web/` y `pytest` en `renderer/`
-- [ ] 8.2 Regenerar el `.exe` con `build.ps1` y `smoke-test.ps1`; recorrer en claro y oscuro todas las pantallas a 375 y 1280 px y en el `.exe`, sin desplazamiento horizontal
-- [ ] 8.3 Comprobar que `docs/documento-funcional.md`, `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md` describen el nuevo aspecto
+- [x] 8.1 Pasar `npm test`, `npm run lint` y `npm run build` en `web/` y `pytest` en `renderer/`
+- [x] 8.2 Regenerar el `.exe` con `build.ps1` y `smoke-test.ps1`; recorrer en claro y oscuro todas las pantallas a 375 y 1280 px y en el `.exe`, sin desplazamiento horizontal
+- [x] 8.3 Comprobar que `docs/documento-funcional.md`, `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md` describen el nuevo aspecto
 - [ ] 8.4 Enseñar el resultado a la persona usuaria y recoger los ajustes; no seguir al grupo 9 sin su ok final
 
 ## 9. Capturas (solo tras el ok final)
