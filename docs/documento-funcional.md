@@ -818,7 +818,7 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 | Tamaños | **Números**, **Nombres** y **Escudos** | 12–200, 8–150 y 8–250. Tres celdas en una fila, cada una con el nombre encima y un campo estrecho de fondo blanco debajo |
 | Caja | **Opacidad**, **Esquinas** y **Separación** en la primera fila; **Borde** y **Color del borde** en la segunda | 0–100 % (con el «%» detrás del campo), 0–100, 0–60, 0–20 y color. Los lectores de pantalla anuncian «Radio de las esquinas» y «Grosor del borde» |
 | Posición y escala | **Posición** | Nueve anclajes, a la izquierda |
-| | **Horizontal** y **Vertical** | A la derecha de la cuadrícula: distancia al borde, 0–100 % del vídeo. El nombre va justo antes de su campo, a la izquierda, y los campos no se tocan |
+| | **Horizontal** y **Vertical** | Alineados a la derecha de la tarjeta, separados de la cuadrícula: distancia al borde, 0–100 % del vídeo. El nombre va justo antes de su campo y los campos no se tocan |
 | | **Escala** | 10–400 %, debajo de los dos anteriores, con el mismo formato |
 
 Un valor fuera de rango muestra «Entre X y Y.» debajo de la fila de su celda, marca el campo y no cambia el marcador.

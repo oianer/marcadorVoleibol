@@ -207,7 +207,7 @@
 
 /*
  * Tres filas de dos columnas: el nombre (del ancho del más largo, «Horizontal») y a continuación el
- * campo con su «%», todo a la izquierda. El campo es más bajo que la fila, así que los de filas
+ * campo con su «%», todo pegado al borde derecho, lejos de la cuadrícula. El campo es más bajo que la fila, así que los de filas
  * contiguas no se tocan.
  */
 .position-row__fields {
@@ -215,7 +215,7 @@
   min-width: 0;
   flex: 1;
   grid-template-columns: max-content max-content;
-  justify-content: start;
+  justify-content: end;
   column-gap: var(--space-2);
 }
 
