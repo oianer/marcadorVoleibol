@@ -511,6 +511,26 @@ fieldset.ios-group {
   text-align-last: right;
 }
 
+/*
+ * Desplegable con la línea de acento de los campos de texto, solo el de «Plantilla»: ocupa el ancho
+ * sobrante con el texto a la izquierda, y el botón que le sigue pasa debajo si no cabe.
+ */
+.ios-row--field > select.select--outlined {
+  border-radius: var(--radius-control);
+  padding: 0 var(--space-3);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  text-align: left;
+  text-align-last: left;
+}
+
+.ios-row--field > select.select--outlined:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.ios-row--field > .button {
+  flex: none;
+}
+
 /* El desplegable abierto no hereda el fondo transparente. */
 .ios-row--field > select > option {
   background: var(--bg-surface);

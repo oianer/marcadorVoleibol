@@ -149,10 +149,14 @@ function textButton(label: string, className = 'button button--tinted'): HTMLBut
   return element('button', { type: 'button', className }, label);
 }
 
-function selectField<T extends string>(label: string, options: readonly (readonly [T, string])[]) {
+function selectField<T extends string>(
+  label: string,
+  options: readonly (readonly [T, string])[],
+  className?: string,
+) {
   const select = element(
     'select',
-    {},
+    className === undefined ? {} : { className },
     ...options.map(([value, text]) => element('option', { value }, text)),
   );
   return { node: row(label, select), select };
@@ -168,6 +172,7 @@ export function createCoverPanels(context: PanelContext) {
   const template = selectField(
     'Plantilla',
     COVER_TEMPLATES.map((name) => [name, TEMPLATE_NAMES[name]] as const),
+    'select--outlined',
   );
   template.select.addEventListener('change', () => {
     const chosen = template.select.value as CoverTemplate;
@@ -175,7 +180,9 @@ export function createCoverPanels(context: PanelContext) {
   });
   const reset = textButton('Restablecer');
   reset.addEventListener('click', () => commit((design) => applyTemplate(design, design.template, data())));
-  const templateRows = [template.node, element('div', { className: 'ios-row actions' }, reset)];
+  // «Restablecer» va en la fila de «Plantilla», tras el desplegable.
+  template.node.append(reset);
+  const templateRows = [template.node];
 
   // --- Fondo ---
 
