@@ -83,7 +83,7 @@ En **Diseño**, debajo de la **Vista previa**, puedes poner delante de la grabac
 Con **Portada** elegida en la **Vista previa**, la propia ventana es el editor, y sus ajustes están en el recuadro **Portada**:
 
 1. Pulsa un elemento (o llega a él con el tabulador) y arrástralo, o muévelo con las flechas: 0,5 % cada vez, 5 % con `Mayús`. Cerca del centro se imanta y se ve una guía. El cuadrito de su esquina cambia el tamaño.
-2. En **Plantilla** elige **Clásica**, **Cara a cara** o **Franja inferior**; **Restablecer** vuelve a la plantilla sin quitar lo que hayas añadido.
+2. En **Plantilla** elige **Clásica**, **Cara a cara** o **Franja inferior**; **Restablecer**, a su lado, vuelve a la plantilla sin quitar lo que hayas añadido.
 3. En **Fondo** elige color, degradado, una imagen (**Elegir imagen…**; luego, **Cambiar imagen…** o **Eliminar imagen**; añade un velo si quieres que se lean los textos) o **Primer fotograma**, para que se vea la grabación detrás.
 4. En **Mostrar** oculta lo que no quieras; en **Personalizar elementos** cambia tamaño, alineación, color, opacidad y tipografía, y ponlo delante o detrás de otros. Si eliges ahí un elemento con otra vista en la ventana, pasa sola a **Portada**.
 5. En **Añadir**, un texto libre (por ejemplo, «Jornada 12»), una imagen (el cartel del torneo) o un patrocinador de la biblioteca. Si la biblioteca está vacía, **Añadir patrocinador…** te lleva a **Patrocinadores** del proyecto.

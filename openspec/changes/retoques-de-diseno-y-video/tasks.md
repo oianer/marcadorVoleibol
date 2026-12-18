@@ -12,11 +12,11 @@ Cada grupo es una incidencia y un PR; son independientes. Todo PR que cambie alg
 
 ## 2. [SONNET] Portada: «Plantilla» y «Restablecer» en una línea
 
-- [ ] 2.1 «Plantilla», desplegable y «Restablecer» en una sola fila, sin raya entre ellos (D1)
-- [ ] 2.2 Borde de acento en el desplegable de «Plantilla» (D2); comprobar el foco y que los demás desplegables no cambian
-- [ ] 2.3 Comprobar que «Restablecer» sigue devolviendo la plantilla elegida a su estado y que a 360 px no se superponen
+- [x] 2.1 «Plantilla», desplegable y «Restablecer» en una sola fila, sin raya entre ellos (D1)
+- [x] 2.2 Borde de acento en el desplegable de «Plantilla» (D2); comprobar el foco y que los demás desplegables no cambian
+- [x] 2.3 Comprobar que «Restablecer» sigue devolviendo la plantilla elegida a su estado y que a 360 px no se superponen
 - [ ] 2.4 `docs/documento-funcional.md` y `docs/guia-de-uso.md`; captura de «Diseño» con la portada
-- [ ] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 3. [SONNET] Vídeo: «Carpeta de destino» como una etiqueta normal
 
