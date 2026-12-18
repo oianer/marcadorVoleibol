@@ -36,6 +36,7 @@ export function createDesignView(
   const { player, sponsors } = context;
   const project = () => store.state.project!;
   const controls = element('div', { className: 'design-controls' });
+  const overlayVisibility = createOverlayVisibility(store);
 
   // Una sola ventana con tres vistas (D1). Se crean una vez y se ocultan, para no perder el arrastre
   // ni volver a reducir escudos. El vídeo solo puede estar en una: la que se ve lo coge al redibujar.
@@ -107,6 +108,7 @@ export function createDesignView(
         preview.show(activeDesign(project()));
       },
       [preview.resolutionRow, preview.momentRow],
+      overlayVisibility,
     );
     showPosition = settings.showPosition;
     controls.replaceChildren(...settings.nodes);
@@ -169,6 +171,6 @@ export function createDesignView(
         element('div', { className: 'ios-row actions' }, add, duplicate, remove),
       ),
     ),
-    element('div', { className: 'design-view__controls' }, controls, createOverlayVisibility(store)),
+    element('div', { className: 'design-view__controls' }, controls),
   );
 }

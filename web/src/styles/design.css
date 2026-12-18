@@ -205,11 +205,31 @@
   flex: none;
 }
 
+/*
+ * Tres filas de dos columnas: el nombre (del ancho del más largo, «Horizontal») y a continuación el
+ * campo con su «%», todo a la izquierda. El campo es más bajo que la fila, así que los de filas
+ * contiguas no se tocan.
+ */
 .position-row__fields {
-  display: flex;
+  display: grid;
   min-width: 0;
   flex: 1;
-  flex-direction: column;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  column-gap: var(--space-2);
+}
+
+.position-row__fields > .ios-cell--inline {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.position-row__fields .ios-cell__field > input:not([type='color']) {
+  height: calc(var(--tap-min) - var(--space-2));
+  min-height: 0;
 }
 
 /* El aviso de un número va debajo de su fila. */

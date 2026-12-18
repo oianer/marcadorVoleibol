@@ -202,7 +202,7 @@ Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Ti
 
 Al **terminar el partido**, con el punto que lo decide, el marcador muestra los sets ganados, aunque los tengas ocultos, y el letrero «FIN DEL PARTIDO» con los colores del ganador, hasta que desaparece. Si se ve el **Resultado de los sets anteriores**, el del último pasa a verse como los demás y la puntuación en grande se oculta. Para verlo, elige ese punto en **Momento**. Si el vídeo es solo el del último set, elige en **Sets** el set en que empieza y rellena los **Sets anteriores** (basta con **Solo cuántos ganó cada equipo**): sin ellos, el programa no sabe que el partido ha terminado.
 
-En **Cuándo se ve** se decide si el marcador aparece al comenzar el vídeo (lo normal en un proyecto nuevo) o con el primer set, y si desaparece antes de que acabe. Si desaparece antes de aparecer, un aviso con ⚠ te dice que no llegará a verse.
+En **Cuándo se ve**, justo debajo de **Formato**, se decide si el marcador aparece al comenzar el vídeo (lo normal en un proyecto nuevo) o con el primer set, y si desaparece antes de que acabe. Si desaparece antes de aparecer, un aviso con ⚠ te dice que no llegará a verse.
 
 ## 5. Generar el vídeo en **Vídeo**
 
