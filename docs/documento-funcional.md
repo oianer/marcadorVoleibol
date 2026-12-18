@@ -885,7 +885,7 @@ Genera el MP4 con el marcador.
 | Elemento | Notas |
 |---|---|
 | **Vídeo del partido** | Ruta, resolución y duración; **Elegir otro vídeo…** |
-| **Carpeta de destino** | La del vídeo, salvo que se cambie |
+| **Carpeta de destino** | Con el mismo formato que **Nombre del vídeo**: la etiqueta, la ruta a continuación y **Cambiar carpeta…** al final; si la ruta no cabe, ella y el botón pasan a la línea siguiente. Es la del vídeo (se lee «La del vídeo.» mientras no haya vídeo), salvo que se cambie |
 | **Nombre del vídeo** | El del partido, salvo que se escriba otro. Nunca se sobrescribe: se añade un número, como `Final (1).mp4` |
 | **Calidad** | Control segmentado: Rápida, Equilibrada (recomendada) o Alta; debajo se describe la elegida. Se aparta mientras hay un peso máximo |
 | **Peso máximo** | Opcional, vacío de partida: un número y su unidad (MB o GB). Ver [Peso máximo](#peso-máximo). Si hay una barra de desplazamiento siempre visible, debajo aparece un aviso: con peso máximo, el movimiento continuo puede empeorar la calidad, y se sugiere mostrarla solo a intervalos |
