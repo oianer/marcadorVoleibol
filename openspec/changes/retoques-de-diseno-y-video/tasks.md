@@ -4,11 +4,11 @@ Cada grupo es una incidencia y un PR; son independientes. Todo PR que cambie alg
 
 ## 1. [SONNET] Diseño: campos blancos, «Posición y escala» y «Cuándo se ve»
 
-- [ ] 1.1 Fondo blanco en las celdas numéricas de «Tamaños», «Caja» y «Posición y escala» (D3); comprobar que la línea de acento, el foco y el borde rojo de un valor no válido se mantienen
-- [ ] 1.2 «Horizontal», «Vertical» y «Escala» con la etiqueta junto al campo y los campos sin tocarse (D4). Comprobar a 1280 px y a 360 px, y que arrastrar el marcador sigue actualizando «Horizontal» y «Vertical»
-- [ ] 1.3 «Cuándo se ve» tras «Formato» y antes de «Se muestra» (D5); comprobar que sigue guardando y avisando cuando el marcador no llegará a verse
+- [x] 1.1 Fondo blanco en las celdas numéricas de «Tamaños», «Caja» y «Posición y escala» (D3); comprobar que la línea de acento, el foco y el borde rojo de un valor no válido se mantienen
+- [x] 1.2 «Horizontal», «Vertical» y «Escala» con la etiqueta junto al campo y los campos sin tocarse (D4). Comprobar a 1280 px y a 360 px, y que arrastrar el marcador sigue actualizando «Horizontal» y «Vertical»
+- [x] 1.3 «Cuándo se ve» tras «Formato» y antes de «Se muestra» (D5); comprobar que sigue guardando y avisando cuando el marcador no llegará a verse
 - [ ] 1.4 `docs/documento-funcional.md` y `docs/guia-de-uso.md`; capturas de «Diseño» (`exe-25`, `exe-26`, `exe-27`)
-- [ ] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [SONNET] Portada: «Plantilla» y «Restablecer» en una línea
 

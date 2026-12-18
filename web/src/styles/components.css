@@ -613,6 +613,7 @@ fieldset.ios-group {
   width: calc(5ch + var(--space-4));
   min-width: 0;
   padding: 0 var(--space-2);
+  background-color: var(--bg-surface);
 }
 
 .ios-cell__unit {

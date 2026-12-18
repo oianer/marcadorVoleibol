@@ -809,21 +809,21 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 | | **Nombre que se muestra** | Control segmentado: completo, abreviatura o corto. En un diseño nuevo está elegida la abreviatura; los diseños ya creados conservan lo que tenían |
 | | **Resolución** | De la vista previa: fotograma del vídeo, 1280 × 720, 1920 × 1080 o 3840 × 2160 |
 | | **Momento** | De la vista previa: «Antes del primer evento» o cualquier evento. Solo si hay eventos |
+| Cuándo se ve | **Aparece** | Al comenzar el vídeo (al crear el proyecto) o con el primer inicio de set; los proyectos anteriores conservan lo que tenían |
+| | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
 | Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
 | Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, **Principal** y **Secundario**, solo con el interruptor desactivado (ocultarlos no cambia su valor). **Fondo** y **Texto** van después, sin sangría y siempre visibles, porque se usan en la caja y en la presentación |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
 | | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
-| Tamaños | **Números**, **Nombres** y **Escudos** | 12–200, 8–150 y 8–250. Tres celdas en una fila, cada una con el nombre encima y un campo estrecho debajo |
+| Tamaños | **Números**, **Nombres** y **Escudos** | 12–200, 8–150 y 8–250. Tres celdas en una fila, cada una con el nombre encima y un campo estrecho de fondo blanco debajo |
 | Caja | **Opacidad**, **Esquinas** y **Separación** en la primera fila; **Borde** y **Color del borde** en la segunda | 0–100 % (con el «%» detrás del campo), 0–100, 0–60, 0–20 y color. Los lectores de pantalla anuncian «Radio de las esquinas» y «Grosor del borde» |
 | Posición y escala | **Posición** | Nueve anclajes, a la izquierda |
-| | **Horizontal** y **Vertical** | A la derecha de la cuadrícula: distancia al borde, 0–100 % del vídeo |
-| | **Escala** | 10–400 %, debajo de los dos anteriores |
+| | **Horizontal** y **Vertical** | A la derecha de la cuadrícula: distancia al borde, 0–100 % del vídeo. El nombre va justo antes de su campo, a la izquierda, y los campos no se tocan |
+| | **Escala** | 10–400 %, debajo de los dos anteriores, con el mismo formato |
 
 Un valor fuera de rango muestra «Entre X y Y.» debajo de la fila de su celda, marca el campo y no cambia el marcador.
-| Cuándo se ve | **Aparece** | Al comenzar el vídeo (al crear el proyecto) o con el primer inicio de set; los proyectos anteriores conservan lo que tenían |
-| | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
 
-«Cuándo se ve» es del proyecto y vale para todos sus diseños. «Apariencia», «Posición y escala» y «Cuándo se ve» no llevan textos explicativos al pie; solo, en «Cuándo se ve», un aviso con ⚠ si el marcador desaparece antes de aparecer y no llegará a verse. Arrastrar el marcador en la vista previa sigue funcionando.
+«Cuándo se ve» va a continuación de «Formato». Es del proyecto y vale para todos sus diseños. «Apariencia», «Posición y escala» y «Cuándo se ve» no llevan textos explicativos al pie; solo, en «Cuándo se ve», un aviso con ⚠ si el marcador desaparece antes de aparecer y no llegará a verse. Arrastrar el marcador en la vista previa sigue funcionando.
 
 ### 4.8 Patrocinadores
 
