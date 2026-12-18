@@ -536,7 +536,13 @@ function createGenerator(
       {},
       listGroup(
         'Vídeo con marcador',
-        element('div', { className: 'ios-row video-file' }, rowLabel('Carpeta de destino', folderPath), chooseFolder),
+        element(
+          'div',
+          { className: 'ios-row ios-row--field video-file' },
+          element('span', { className: 'ios-row__label' }, 'Carpeta de destino'),
+          folderPath,
+          chooseFolder,
+        ),
         row('Nombre del vídeo', element('span', { className: 'video-name' }, fileName, element('span', {}, '.mp4'))),
         segmentedRow('Calidad', quality),
         row(
@@ -562,11 +568,6 @@ function createGenerator(
       element('div', { className: 'actions' }, generate, cancel, openFolder, viewQueue),
     ),
   );
-}
-
-/** El nombre de lo que se muestra, encima de su valor. */
-function rowLabel(label: string, value: HTMLElement): HTMLElement {
-  return element('div', { className: 'video-folder' }, element('span', {}, label), value);
 }
 
 /** Sin repetir el mismo, que los lectores de pantalla volverían a anunciar. */

@@ -20,10 +20,10 @@ Cada grupo es una incidencia y un PR; son independientes. Todo PR que cambie alg
 
 ## 3. [SONNET] Vídeo: «Carpeta de destino» como una etiqueta normal
 
-- [ ] 3.1 «Carpeta de destino» con el mismo formato que «Nombre del vídeo», la ruta a continuación y «Cambiar carpeta…» al final; quitar `rowLabel` y `.video-folder` (D6)
-- [ ] 3.2 Comprobar con una ruta corta, una larga y sin carpeta elegida («La del vídeo.»), a 1280 px y a 360 px
+- [x] 3.1 «Carpeta de destino» con el mismo formato que «Nombre del vídeo», la ruta a continuación y «Cambiar carpeta…» al final; quitar `rowLabel` y `.video-folder` (D6)
+- [x] 3.2 Comprobar con una ruta corta, una larga y sin carpeta elegida («La del vídeo.»), a 1280 px y a 360 px
 - [ ] 3.3 `docs/documento-funcional.md` y `docs/guia-de-uso.md`; captura de «Vídeo» (`exe-29`)
-- [ ] 3.4 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.4 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 
