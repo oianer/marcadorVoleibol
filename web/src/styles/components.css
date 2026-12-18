@@ -575,6 +575,86 @@ fieldset.ios-group {
   flex: 0 0 7rem;
 }
 
+/*
+ * Celdas de ajustes numéricos: el nombre encima y un campo estrecho debajo, con la unidad detrás. Tres
+ * columnas iguales, para que las celdas queden alineadas entre filas.
+ */
+.ios-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  column-gap: var(--space-3);
+  row-gap: 0;
+}
+
+.ios-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ios-cell__label {
+  overflow: hidden;
+  color: var(--text-label);
+  font-size: var(--font-note);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ios-cell__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ios-cell__field > input:not([type='color']) {
+  flex: none;
+  width: calc(5ch + var(--space-4));
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.ios-cell__unit {
+  color: var(--text-secondary);
+}
+
+/* Con el nombre a la izquierda: una fila de la altura mínima de pulsación. */
+.ios-cell--inline {
+  min-height: var(--tap-min);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Con la cuadrícula al lado queda poco ancho: nombre en tamaño de nota y campo para cuatro cifras. */
+.ios-cell--inline {
+  gap: var(--space-2);
+}
+
+.ios-cell--inline > .ios-cell__label {
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.ios-cell--inline > .ios-cell__field > input:not([type='color']) {
+  width: calc(4.5ch + var(--space-3));
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+
+/* «Color del borde» necesita más que una columna para su nombre. */
+.ios-cell--wide {
+  grid-column: span 2;
+}
+
+/* Los avisos de la fila van debajo de las celdas, a todo su ancho. */
+.ios-list > .ios-cells > .error:not(:empty) {
+  grid-column: 1 / -1;
+  padding: var(--space-1) 0 0;
+  font-size: var(--font-note);
+}
+
 /* Título de un bloque de filas dentro de un mismo recuadro, como el de un grupo pero sin salir de la tarjeta. */
 .ios-list__heading {
   padding: var(--space-3) var(--space-4) var(--space-1);

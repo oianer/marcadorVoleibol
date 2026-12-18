@@ -813,11 +813,13 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 | Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, **Principal** y **Secundario**, solo con el interruptor desactivado (ocultarlos no cambia su valor). **Fondo** y **Texto** van después, sin sangría y siempre visibles, porque se usan en la caja y en la presentación |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
 | | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
-| Tamaños | Números, nombres y escudos | 12–200, 8–150 y 8–250 |
-| Caja | Opacidad, radio, separación, borde | 0–100 %, 0–100, 0–60, 0–20 y color |
-| Posición y escala | **Posición** | Nueve anclajes |
-| | **Distancia al borde** | 0–100 % del vídeo, horizontal y vertical |
-| | **Escala** | 10–400 % |
+| Tamaños | **Números**, **Nombres** y **Escudos** | 12–200, 8–150 y 8–250. Tres celdas en una fila, cada una con el nombre encima y un campo estrecho debajo |
+| Caja | **Opacidad**, **Esquinas** y **Separación** en la primera fila; **Borde** y **Color del borde** en la segunda | 0–100 % (con el «%» detrás del campo), 0–100, 0–60, 0–20 y color. Los lectores de pantalla anuncian «Radio de las esquinas» y «Grosor del borde» |
+| Posición y escala | **Posición** | Nueve anclajes, a la izquierda |
+| | **Horizontal** y **Vertical** | A la derecha de la cuadrícula: distancia al borde, 0–100 % del vídeo |
+| | **Escala** | 10–400 %, debajo de los dos anteriores |
+
+Un valor fuera de rango muestra «Entre X y Y.» debajo de la fila de su celda, marca el campo y no cambia el marcador.
 | Cuándo se ve | **Aparece** | Al comenzar el vídeo (al crear el proyecto) o con el primer inicio de set; los proyectos anteriores conservan lo que tenían |
 | | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
 

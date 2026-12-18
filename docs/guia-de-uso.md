@@ -196,7 +196,7 @@ La **Vista previa**, con **Partido** elegido, enseña el marcador mientras lo aj
 - Los colores generales van bajo **Usar los colores de cada equipo**: si está activado solo ves **Fondo** y **Texto**; si lo desactivas, aparecen también **Principal** y **Secundario**.
 - También puedes cambiar colores, tipografía, tamaños, la caja (opacidad, esquinas, separación y borde) y **Escala**.
 
-Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y la **Distancia al borde**. Al soltarlo cerca del centro, queda centrado.
+Para **colocar el marcador**, arrástralo sobre la vista previa con el ratón o el dedo. Para afinar, pulsa sobre él (o llega con el tabulador) y usa las flechas: cada pulsación lo mueve un 0,5 % del vídeo, o un 5 % con **Mayús**. En **Posición y escala** se ve y se puede escribir lo mismo: junto a qué bordes está y su distancia al borde, en **Horizontal** y **Vertical** (% del vídeo). Al soltarlo cerca del centro, queda centrado.
 
 Para ver cómo saldrá un **tiempo muerto**, elige en **Momento** el evento «Tiempo muerto». En el vídeo, el letrero dura 30 segundos, o menos si antes hay un punto o empieza o termina un set. Sale debajo del marcador si está arriba, y encima si está abajo.
 

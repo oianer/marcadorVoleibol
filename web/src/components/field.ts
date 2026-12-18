@@ -73,6 +73,46 @@ export function row(label: string, control: HTMLElement, variant?: 'short' | 'al
   );
 }
 
+export interface CellOptions {
+  unit?: string | undefined;
+  accessibleName?: string | undefined;
+  inline?: boolean | undefined;
+  /** Ocupa dos columnas de la fila, para un nombre largo. */
+  wide?: boolean | undefined;
+}
+
+/**
+ * Celda de un ajuste: el nombre encima y un campo estrecho debajo, con la unidad detrás. Al ser una
+ * etiqueta, pulsar el nombre enfoca el campo. `accessibleName` es el nombre completo para los lectores
+ * de pantalla, cuando el visible es más corto. `inline` pone el nombre a la izquierda del campo.
+ */
+export function cell(
+  label: string,
+  control: HTMLElement,
+  { unit, accessibleName, inline, wide }: CellOptions = {},
+): HTMLLabelElement {
+  if (accessibleName) control.setAttribute('aria-label', accessibleName);
+  return element(
+    'label',
+    { className: ['ios-cell', inline && 'ios-cell--inline', wide && 'ios-cell--wide'].filter(Boolean).join(' ') },
+    element('span', { className: 'ios-cell__label' }, label),
+    element(
+      'span',
+      { className: 'ios-cell__field' },
+      control,
+      ...(unit ? [element('span', { className: 'ios-cell__unit', ariaHidden: 'true' }, unit)] : []),
+    ),
+  );
+}
+
+/**
+ * Fila de hasta tres celdas en tres columnas iguales. Los avisos de error van debajo de la fila, a
+ * todo su ancho.
+ */
+export function cellRow(cells: readonly HTMLElement[], errors: readonly HTMLElement[] = []): HTMLElement {
+  return element('div', { className: 'ios-row ios-cells' }, ...cells, ...errors);
+}
+
 /** Fila con la etiqueta encima y el campo debajo, a todo el ancho. */
 export function stackedRow(label: string, control: HTMLElement): HTMLLabelElement {
   return element('label', { className: 'ios-row ios-row--stacked' }, element('span', {}, label), control);
