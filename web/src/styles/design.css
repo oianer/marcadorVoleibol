@@ -196,9 +196,20 @@
   left: calc(var(--space-4) + var(--space-5));
 }
 
-.anchor-note {
-  color: var(--text-secondary);
-  font-size: var(--font-note);
+/* La cuadrícula a la izquierda y, a su derecha, los tres números dentro de su alto. */
+.position-row {
+  align-items: flex-end;
+}
+
+.position-row > .ios-cell {
+  flex: none;
+}
+
+.position-row__fields {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
 }
 
 /* El aviso de un número va debajo de su fila. */

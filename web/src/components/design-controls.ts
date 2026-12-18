@@ -12,6 +12,9 @@ import {
 } from '../domain/project';
 import { element } from './element';
 import {
+  type CellOptions,
+  cell,
+  cellRow,
   choice,
   errorMessage,
   groupFooter,
@@ -85,6 +88,13 @@ export function createDesignControls(
     return row(label, input);
   };
 
+  /** «Color del borde» en una celda, para que quede alineado con «Borde». */
+  const colorCell = (label: string, value: string, apply: (value: string) => void) => {
+    const input = element('input', { type: 'color', value });
+    input.addEventListener('input', () => apply(input.value));
+    return cell(label, input, { accessibleName: label, wide: true });
+  };
+
   /**
    * «Principal» y «Secundario» van anidados bajo «Usar los colores de cada equipo» y se ven solo con
    * él desactivado. «Fondo» y «Texto» van después, sin sangría y siempre visibles, porque se usan en
@@ -110,6 +120,7 @@ export function createDesignControls(
     [min, max]: readonly [number, number],
     apply: (value: number) => void,
     step = '1',
+    { unit, accessibleName, inline }: CellOptions = {},
   ) => {
     const input = numberInput(value, min);
     input.max = String(max);
@@ -126,7 +137,7 @@ export function createDesignControls(
       input.value = String(shown);
       error('');
     };
-    return Object.assign(element('div', {}, row(label, input), error.node), { set });
+    return { cell: cell(label, input, { unit, accessibleName: accessibleName ?? label, inline }), error: error.node, set };
   };
 
   const layout = segmented('Formato', 'design-layout', LAYOUTS, design.layout);
@@ -185,9 +196,53 @@ export function createDesignControls(
     number(`size-${key}`, label, design.sizes[key], [min, max], (value) =>
       change(({ sizes }) => ({ sizes: { ...sizes, [key]: value } })),
     );
+  const sizeScore = size('score', 'Números', 12, 200);
+  const sizeName = size('name', 'Nombres', 8, 150);
+  const sizeLogo = size('logo', 'Escudos', 8, 250);
+
+  const opacity = number(
+    'opacity',
+    'Opacidad',
+    Math.round(design.opacity * 100),
+    [0, 100],
+    (value) => change(() => ({ opacity: value / 100 })),
+    '1',
+    { unit: '%', accessibleName: 'Opacidad (%)' },
+  );
+  const radius = number(
+    'radius',
+    'Esquinas',
+    design.radius,
+    [0, 100],
+    (radius) => change(() => ({ radius })),
+    '1',
+    { accessibleName: 'Radio de las esquinas' },
+  );
+  const gap = number('gap', 'Separación', design.gap, [0, 60], (gap) => change(() => ({ gap })));
+  const border = number(
+    'border',
+    'Borde',
+    design.border.width,
+    [0, 20],
+    (width) => change(({ border }) => ({ border: { ...border, width } })),
+    '1',
+    { accessibleName: 'Grosor del borde' },
+  );
+  const borderColor = colorCell('Color del borde', design.border.color, (value) =>
+    change(({ border }) => ({ border: { ...border, color: value } })),
+  );
+  const scale = number(
+    'scale',
+    'Escala',
+    Math.round(design.scale * 100),
+    [10, 400],
+    (value) => change(() => ({ scale: value / 100 })),
+    '1',
+    { unit: '%', accessibleName: 'Escala (%)', inline: true },
+  );
 
   const twoDecimals = (value: number) => Math.round(value * 100) / 100;
-  const offset = (key: 'offsetX' | 'offsetY', label: string) =>
+  const offset = (key: 'offsetX' | 'offsetY', label: string, accessibleName: string) =>
     number(
       key,
       label,
@@ -195,6 +250,7 @@ export function createDesignControls(
       [0, 100],
       (value) => change(({ position }) => ({ position: { ...position, [key]: value } })),
       '0.1',
+      { unit: '%', accessibleName, inline: true },
     );
 
   const anchors = (Object.keys(VERTICAL) as VerticalAnchor[]).flatMap((vertical) =>
@@ -208,8 +264,8 @@ export function createDesignControls(
       return Object.assign(input, { value: anchor });
     }),
   );
-  const offsetX = offset('offsetX', 'Horizontal');
-  const offsetY = offset('offsetY', 'Vertical');
+  const offsetX = offset('offsetX', 'Horizontal', 'Distancia horizontal al borde (% del vídeo)');
+  const offsetY = offset('offsetY', 'Vertical', 'Distancia vertical al borde (% del vídeo)');
 
   const section = (...children: HTMLElement[]) =>
     element('form', { noValidate: true, onsubmit: (event) => event.preventDefault() }, ...children);
@@ -252,27 +308,17 @@ export function createDesignControls(
     section(
       listGroup(
         'Tamaños',
-        size('score', 'Números', 12, 200),
-        size('name', 'Nombres', 8, 150),
-        size('logo', 'Escudos', 8, 250),
+        cellRow(
+          [sizeScore.cell, sizeName.cell, sizeLogo.cell],
+          [sizeScore.error, sizeName.error, sizeLogo.error],
+        ),
       ),
     ),
     section(
       listGroup(
         'Caja',
-        number('opacity', 'Opacidad (%)', Math.round(design.opacity * 100), [0, 100], (value) =>
-          change(() => ({ opacity: value / 100 })),
-        ),
-        number('radius', 'Radio de las esquinas', design.radius, [0, 100], (radius) =>
-          change(() => ({ radius })),
-        ),
-        number('gap', 'Separación', design.gap, [0, 60], (gap) => change(() => ({ gap }))),
-        number('border', 'Grosor del borde', design.border.width, [0, 20], (width) =>
-          change(({ border }) => ({ border: { ...border, width } })),
-        ),
-        color('Color del borde', design.border.color, (value) =>
-          change(({ border }) => ({ border: { ...border, color: value } })),
-        ),
+        cellRow([opacity.cell, radius.cell, gap.cell], [opacity.error, radius.error, gap.error]),
+        cellRow([border.cell, borderColor], [border.error]),
       ),
     ),
     section(
@@ -280,20 +326,32 @@ export function createDesignControls(
         'Posición y escala',
         element(
           'div',
-          { className: 'ios-row' },
-          element('span', { className: 'ios-row__label', ariaHidden: 'true' }, 'Posición'),
+          {},
           element(
             'div',
-            { className: 'anchor-grid', role: 'group', ariaLabel: 'Posición' },
-            // La etiqueta agranda la zona de pulsación.
-            ...anchors.map((input) => element('label', {}, input)),
+            { className: 'ios-row position-row' },
+            element(
+              'div',
+              { className: 'ios-cell' },
+              element('span', { className: 'ios-cell__label', ariaHidden: 'true' }, 'Posición'),
+              element(
+                'div',
+                { className: 'anchor-grid', role: 'group', ariaLabel: 'Posición' },
+                // La etiqueta agranda la zona de pulsación.
+                ...anchors.map((input) => element('label', {}, input)),
+              ),
+            ),
+            element(
+              'div',
+              { className: 'position-row__fields' },
+              offsetX.cell,
+              offsetY.cell,
+              scale.cell,
+            ),
           ),
-        ),
-        element('p', { className: 'ios-row anchor-note' }, 'Distancia al borde (% del vídeo)'),
-        offsetX,
-        offsetY,
-        number('scale', 'Escala (%)', Math.round(design.scale * 100), [10, 400], (value) =>
-          change(() => ({ scale: value / 100 })),
+          offsetX.error,
+          offsetY.error,
+          scale.error,
         ),
       ),
     ),
