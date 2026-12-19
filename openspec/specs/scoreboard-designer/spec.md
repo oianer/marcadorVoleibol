@@ -7,11 +7,15 @@ Personalizar el aspecto del marcador y comprobar, antes de generar el vídeo, c�
 ## Requirements
 
 ### Requirement: Ir y volver entre el marcador y el diseño
-Junto al botón de elegir vídeo, el programa MUST ofrecer «Modificar diseño», con un icono de paleta, que lleva a «Diseño». Bajo la vista previa del diseño MUST ofrecerse «Modificar valores marcador», con un icono de marcador, que lleva a «Marcador».
+Junto al botón de elegir vídeo, el programa MUST ofrecer «Modificar diseño», con un icono de paleta, que lleva a «Diseño». «Diseño» MUST NOT ofrecer un botón para volver a «Marcador»: se vuelve con su pestaña.
 
 #### Scenario: Ida y vuelta
-- **WHEN** en «Marcador» se pulsa «Modificar diseño» y después «Modificar valores marcador»
+- **WHEN** en «Marcador» se pulsa «Modificar diseño» y después la pestaña «Marcador»
 - **THEN** se ve «Diseño» y se vuelve a «Marcador», con el vídeo en el mismo momento
+
+#### Scenario: Sin botón de vuelta
+- **WHEN** se abre «Diseño»
+- **THEN** no aparece «Modificar valores marcador»
 
 ### Requirement: Dos formatos
 El sistema MUST ofrecer un marcador horizontal de estilo televisivo, con un equipo a cada lado, y otro apilado, con un equipo encima del otro.
@@ -62,26 +66,38 @@ El sistema MUST permitir configurar la escala y la posición del marcador: junto
 - **THEN** se reduce proporcionalmente hasta caber
 
 ### Requirement: Vista previa
-El sistema MUST mostrar una vista previa con datos del proyecto, actualizada al instante con cada cambio, a 1280x720, 1920x1080 y 3840x2160, o sobre un fotograma del vídeo del proyecto, con sus proporciones.
+El sistema MUST mostrar una vista previa con datos del proyecto, actualizada al instante con cada cambio, a 1280x720, 1920x1080 y 3840x2160, o sobre un fotograma del vídeo del proyecto, con sus proporciones. La resolución MUST elegirse con el desplegable «Resolución» del recuadro «Formato». Bajo él, «Momento» MUST permitir elegir un evento de la cronología, y MUST verse solo si hay algún evento anotado.
 
 #### Scenario: Cambiar una propiedad
 - **WHEN** el usuario cambia un color
 - **THEN** la vista previa lo refleja de inmediato
 
 #### Scenario: Momento del partido
-- **WHEN** el usuario elige un evento de la cronología
+- **WHEN** hay eventos anotados y el usuario elige uno en «Momento»
 - **THEN** la vista previa muestra el marcador de ese momento
+
+#### Scenario: Sin eventos
+- **WHEN** el proyecto no tiene ningún evento
+- **THEN** «Formato» muestra «Resolución» pero no «Momento», y la vista previa muestra el estado inicial
 
 #### Scenario: Sobre el vídeo
 - **WHEN** el proyecto tiene vídeo y el usuario entra en el diseñador
 - **THEN** el marcador se ve, y se puede arrastrar, sobre el fotograma en que estaba
 
 ### Requirement: Inicio y fin del marcador
-El sistema MUST permitir elegir si el marcador aparece al comenzar el vídeo o con el primer inicio de set (por defecto), y si desaparece al acabar el vídeo (por defecto) o en un tiempo dado.
+El sistema MUST permitir elegir si el marcador aparece al comenzar el vídeo o con el primer inicio de set, y si desaparece al acabar el vídeo (por defecto) o en un tiempo dado. En un proyecto nuevo MUST aparecer al comenzar el vídeo; los proyectos ya creados MUST conservar lo que tenían. La sección MUST NOT explicar con un texto cuándo aparece y desaparece, salvo para avisar de que no llegará a verse.
 
 #### Scenario: Por defecto
-- **WHEN** el primer set empieza en 02:10
-- **THEN** el marcador aparece en 02:10 y permanece hasta el final
+- **WHEN** se crea un proyecto y no se cambia nada
+- **THEN** está elegido «Al comenzar el vídeo» y el marcador se ve desde 00:00 hasta el final
+
+#### Scenario: Proyecto anterior
+- **WHEN** se abre un proyecto guardado con «Con el primer inicio de set»
+- **THEN** sigue elegido y el marcador aparece con el primer inicio de set
+
+#### Scenario: No llegará a verse
+- **WHEN** el marcador desaparece antes de aparecer
+- **THEN** se avisa con ⚠ de que no llegará a verse
 
 ### Requirement: Varios diseños
 El sistema MUST permitir guardar varios diseños con nombre en un proyecto, duplicarlos, eliminarlos y elegir cuál se usa.
@@ -110,7 +126,15 @@ El sistema MUST permitir mover el marcador arrastrándolo sobre la vista previa,
 - **THEN** se desplaza un 0,5 % a la derecha
 
 ### Requirement: Nombre que se muestra
-El sistema MUST permitir elegir en cada diseño, en cualquiera de los dos formatos, si de los equipos se muestra el nombre completo, el nombre corto o la abreviatura. Si un equipo no tiene el elegido, se muestra su nombre completo.
+El sistema MUST permitir elegir en cada diseño, en cualquiera de los dos formatos, si de los equipos se muestra el nombre completo, la abreviatura o el nombre corto, en ese orden. En un diseño nuevo MUST estar elegida la abreviatura; los diseños ya creados MUST conservar lo que tenían. Si un equipo no tiene el elegido, se muestra su nombre completo.
+
+#### Scenario: Diseño nuevo
+- **WHEN** se crea un proyecto, o un diseño con «Nuevo»
+- **THEN** «Nombre que se muestra» ofrece «Nombre completo», «Abreviatura» y «Nombre corto», con «Abreviatura» elegida
+
+#### Scenario: Diseño anterior
+- **WHEN** se abre un proyecto cuyo diseño muestra el nombre corto
+- **THEN** sigue elegido «Nombre corto»
 
 #### Scenario: Apilado estrecho
 - **WHEN** en el apilado se elige la abreviatura
@@ -272,7 +296,7 @@ Al añadirse un resultado, el marcador MUST conservar su tamaño de letra y los 
 - **THEN** se mueve lo que ve, y las distancias son las de su borde visible
 
 ### Requirement: Marcador al terminar el partido
-Desde el evento con el que un equipo gana los sets necesarios para llevarse el partido, y hasta que el marcador desaparece, el sistema MUST mostrar los sets ganados de ambos equipos, incluido el que acaba de terminar. Si la opción de sets anteriores está activada, el resultado del último set MUST pasar a verse como el de los demás y la puntuación actual MUST ocultarse. Los demás elementos MUST seguir visibles u ocultos según el diseño.
+Desde el evento con el que termina el partido (el que da los sets necesarios o, si se juegan todos, el que gana el último) y hasta que el marcador desaparece, el sistema MUST mostrar los sets ganados de ambos equipos, incluido el último. Si la opción de sets anteriores está activada, el resultado del último set MUST pasar a verse como el de los demás y la puntuación actual MUST ocultarse. Los demás elementos MUST seguir visibles u ocultos según el diseño.
 
 #### Scenario: Último punto
 - **WHEN** en un partido al mejor de 5, con 2-1 en sets, el equipo A gana el 4.º por 25-18
@@ -289,6 +313,14 @@ Desde el evento con el que un equipo gana los sets necesarios para llevarse el p
 #### Scenario: Set que no decide el partido
 - **WHEN** un equipo gana un set y aún no ha ganado el partido
 - **THEN** el marcador no cambia más que como hasta ahora
+
+#### Scenario: Todos los sets, ganador decidido
+- **WHEN** al mejor de 3 con todos los sets el equipo A gana el set 2 tras ganar el 1
+- **THEN** el marcador no cambia más que como en cualquier set ganado, sin letrero de fin del partido, y el set 3 se muestra como los demás
+
+#### Scenario: Todos los sets, último set
+- **WHEN** al mejor de 3 con todos los sets se gana el set 3
+- **THEN** desde ese punto se muestra el marcador de partido terminado con el letrero de fin del partido
 
 #### Scenario: El marcador crece
 - **WHEN** los sets estaban ocultos y el marcador está junto al borde derecho
@@ -381,3 +413,125 @@ El acabado televisivo MUST añadir un brillo en la mitad superior de cada placa,
 #### Scenario: Proyecto anterior
 - **WHEN** se abre un proyecto guardado antes de existir el acabado
 - **THEN** su marcador se ve y se genera exactamente igual que antes, con acabado plano
+
+### Requirement: Ajustes numéricos compactos
+En «Diseño», los ajustes numéricos de «Tamaños», «Caja» y «Posición y escala» MUST mostrarse en celdas con el nombre encima y un campo estrecho debajo, con el ancho justo para tres cifras y un decimal, hasta tres celdas por fila y alineadas entre filas, desde 360 px de ancho. La unidad («%») MUST ir detrás del campo y no en el nombre. Cada campo MUST conservar para los lectores de pantalla su nombre completo, con la unidad.
+
+#### Scenario: Tamaños en una fila
+- **WHEN** se abre «Diseño», en cualquier ancho desde 360 px
+- **THEN** «Números», «Nombres» y «Escudos» ocupan una sola fila de celdas
+
+#### Scenario: Caja en dos filas
+- **WHEN** se abre «Diseño»
+- **THEN** «Opacidad», «Esquinas» y «Separación» van en la primera fila y «Borde» y «Color del borde» en la segunda
+
+#### Scenario: Unidad detrás del campo
+- **WHEN** se mira «Opacidad»
+- **THEN** el nombre no lleva «(%)» y el «%» aparece detrás del campo
+
+#### Scenario: Nombre completo para lectores de pantalla
+- **WHEN** un lector de pantalla llega al campo «Esquinas»
+- **THEN** lo anuncia como «Radio de las esquinas»
+
+### Requirement: Posición junto a la cuadrícula
+En «Posición y escala», la cuadrícula de anclajes MUST ir a la izquierda con «Posición» encima, y «Horizontal», «Vertical» y «Escala» MUST ir a su derecha, uno debajo de otro, con la etiqueta al lado del campo y sin pasar del alto de la cuadrícula. MUST NOT haber una nota aparte de «Distancia al borde»; el «%» detrás de «Horizontal» y «Vertical» indica que es un porcentaje del vídeo.
+
+#### Scenario: Disposición
+- **WHEN** se abre «Posición y escala»
+- **THEN** los tres números quedan a la derecha de la cuadrícula, dentro de su alto
+
+#### Scenario: Arrastrar en la vista previa
+- **WHEN** se mueve el marcador en la vista previa
+- **THEN** «Horizontal» y «Vertical» muestran la nueva distancia, como hasta ahora
+
+### Requirement: Validación sin cambios en las celdas
+Los límites y la validación de cada ajuste MUST seguir siendo los mismos. Un valor fuera de rango MUST mostrar «Entre X y Y.» debajo de la fila de su celda, marcar el campo como no válido y no cambiar el marcador.
+
+#### Scenario: Valor fuera de rango
+- **WHEN** se escribe 300 en «Números»
+- **THEN** aparece «Entre 12 y 200.» debajo de la fila y el marcador no cambia
+
+#### Scenario: Corregir el valor
+- **WHEN** después se escribe 60
+- **THEN** el aviso desaparece y los números del marcador pasan a 60
+
+### Requirement: Columna de la vista previa en «Diseño»
+En una ventana ancha, la columna izquierda de «Diseño» MUST llevar, de arriba abajo, la sección «Vista previa», el recuadro «Portada» y el recuadro «Alineación». La columna derecha MUST llevar los diseños guardados y sus ajustes, empezando por «Formato». En una ventana estrecha MUST verse todo en una sola columna, con la vista previa arriba, fija mientras se baja, y «Portada» y «Alineación» al final.
+
+#### Scenario: Ventana ancha
+- **WHEN** se abre «Diseño» en una ventana de 1280 px de ancho
+- **THEN** a la izquierda están «Vista previa», «Portada» y «Alineación», y a la derecha «Diseño», «Formato» con la resolución y los demás ajustes
+
+#### Scenario: Ventana estrecha
+- **WHEN** se abre «Diseño» en un móvil en vertical
+- **THEN** la vista previa queda arriba y «Portada» y «Alineación» aparecen después de los ajustes del marcador
+
+### Requirement: Campos numéricos con fondo blanco
+En «Diseño», los campos numéricos de «Tamaños», «Caja» y «Posición y escala» MUST tener el mismo fondo blanco que el resto de los campos de texto de la aplicación, con la misma línea de color de acento y el mismo aspecto al enfocarse o con un valor no válido.
+
+#### Scenario: Mismo fondo que los demás campos
+- **WHEN** se abre «Diseño»
+- **THEN** los campos de «Números», «Opacidad» y «Horizontal» tienen el mismo fondo que «Nombre del diseño»
+
+#### Scenario: Valor no válido
+- **WHEN** se escribe un valor fuera de rango
+- **THEN** el campo sigue con fondo blanco y se marca con el borde de aviso
+
+### Requirement: Etiqueta junto al campo en Posición y escala
+En «Posición y escala», cada etiqueta de «Horizontal», «Vertical» y «Escala» MUST ir inmediatamente antes de su campo, sin un hueco entre ambos, y los campos de las tres filas MUST NOT tocarse ni superponerse, desde 360 px de ancho.
+
+#### Scenario: Etiqueta y campo juntos
+- **WHEN** se abre «Posición y escala»
+- **THEN** cada etiqueta queda a continuación de su campo y a la derecha de la cuadrícula
+
+#### Scenario: Campos separados
+- **WHEN** se miran «Horizontal», «Vertical» y «Escala» a 1280 px y a 360 px
+- **THEN** ningún campo toca ni cubre al de la fila contigua
+
+### Requirement: Cuándo se ve tras Formato
+En «Diseño», el recuadro «Cuándo se ve» MUST ir a continuación de «Formato» y antes de «Se muestra». Su contenido y su comportamiento no cambian.
+
+#### Scenario: Orden de los recuadros
+- **WHEN** se abre «Diseño»
+- **THEN** los recuadros de ajustes van en este orden: «Formato», «Cuándo se ve», «Se muestra», «Apariencia», «Tamaños», «Caja» y «Posición y escala»
+
+#### Scenario: Sigue guardando
+- **WHEN** se elige «Al comenzar el vídeo» en «Cuándo se ve»
+- **THEN** el cambio se guarda en el proyecto y vale para todos sus diseños, como hasta ahora
+
+### Requirement: Colores generales anidados
+En «Apariencia», tras el interruptor «Usar los colores de cada equipo», «Principal» y «Secundario» MUST ir anidados bajo él y verse solo con el interruptor desactivado. «Fondo» y «Texto» MUST ir después, al mismo nivel que el interruptor y siempre visibles, porque se usan en la caja del marcador y en la presentación en ambos casos. Siguen «Tipografía» y «Acabado». Ocultar un color MUST NOT cambiar su valor.
+
+#### Scenario: Colores de cada equipo
+- **WHEN** está activado «Usar los colores de cada equipo»
+- **THEN** bajo el interruptor no hay colores anidados, y después se ven «Fondo», «Texto», «Tipografía» y «Acabado», sin sangría
+
+#### Scenario: Colores generales
+- **WHEN** se desactiva el interruptor
+- **THEN** aparecen anidados bajo él «Principal» y «Secundario», con los valores que tenían, y «Fondo» y «Texto» siguen sin sangría
+
+### Requirement: Diseño sin textos de ayuda
+«Diseño» MUST NOT mostrar textos explicativos al pie de «Apariencia» ni de «Posición y escala».
+
+#### Scenario: Pies de grupo
+- **WHEN** se abre «Diseño»
+- **THEN** no aparecen los textos sobre los colores y el acabado televisivo ni sobre arrastrar el marcador, y arrastrarlo sigue funcionando
+
+### Requirement: Sección «Vista previa» con interruptor
+«Diseño» MUST mostrar una sola ventana de vista previa, en una sección «Vista previa» con un interruptor «Partido», «Portada» y «Alineación». «Partido» MUST estar elegido al entrar y mostrar el marcador sobre el vídeo o la cuadrícula, que se puede arrastrar; «Portada», la portada que se puede editar; «Alineación», la pantalla de la alineación. Las tres MUST poderse elegir aunque la portada o la alineación no vayan en el vídeo.
+
+#### Scenario: Al entrar
+- **WHEN** se abre «Diseño»
+- **THEN** «Partido» está elegido y la ventana muestra el marcador
+
+#### Scenario: Ver la portada
+- **WHEN** se elige «Portada»
+- **THEN** la misma ventana muestra la portada, y sus elementos se pueden seleccionar y mover
+
+#### Scenario: Portada desactivada
+- **WHEN** «Portada en el vídeo» está desactivada y se elige «Portada»
+- **THEN** la ventana muestra cómo quedaría la portada
+
+#### Scenario: Alineación vacía
+- **WHEN** se elige «Alineación» y ningún equipo la tiene
+- **THEN** la ventana indica que hay que añadirla en «Equipos»

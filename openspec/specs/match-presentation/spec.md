@@ -7,7 +7,15 @@ Presentar el partido antes de que empiece la grabación, con una portada y la al
 ## Requirements
 
 ### Requirement: Presentación opcional
-El sistema MUST permitir activar por separado la portada y la alineación. Las dos MUST estar desactivadas por defecto.
+El sistema MUST permitir activar por separado la portada y la alineación. En un proyecto nuevo, la portada MUST estar activada y la alineación desactivada. Los proyectos ya creados MUST conservar lo que tenían.
+
+#### Scenario: Proyecto nuevo
+- **WHEN** se crea un proyecto
+- **THEN** «Portada en el vídeo» está activada y «Alineación en el vídeo» no
+
+#### Scenario: Proyecto anterior
+- **WHEN** se abre un proyecto guardado con la portada desactivada
+- **THEN** sigue desactivada
 
 #### Scenario: Sin presentación
 - **WHEN** ninguna está activada
@@ -60,11 +68,15 @@ El sistema MUST permitir indicar por equipo una alineación de hasta 14 deportis
 - **THEN** se avisa antes de generar el vídeo y no se incluye esa pantalla
 
 ### Requirement: Duración
-El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos, con 8 para la portada y 10 para la alineación por defecto. Las pantallas que van antes de la grabación se muestran en orden: la portada, si va antes, y después la alineación. Una portada encima del vídeo MUST NOT alargarlo.
+El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos, con 8 para la portada y 10 para la alineación por defecto. Las pantallas que van antes de la grabación se muestran en orden: la portada, si va antes, y después la alineación. Una portada encima del vídeo MUST NOT alargarlo. El campo de los segundos MUST ir en la misma línea que su etiqueta, con el ancho justo para dos cifras e igual en la portada y en la alineación.
 
 #### Scenario: Por defecto
 - **WHEN** se activan las dos sin cambiar nada
 - **THEN** la grabación empieza a los 18 segundos del vídeo final
+
+#### Scenario: Misma línea
+- **WHEN** se abre «Partido» en una ventana de 1280 px de ancho
+- **THEN** «Duración de la portada (segundos)» y «Duración de la alineación (segundos)» tienen su campo a la derecha, en la misma línea y del mismo ancho
 
 #### Scenario: Portada encima del vídeo y alineación
 - **WHEN** la portada va encima del vídeo durante 8 segundos y la alineación dura 10
@@ -129,3 +141,40 @@ Mientras la portada se ve encima del vídeo, el marcador MUST NOT verse; antes y
 #### Scenario: Marcador desde el principio
 - **WHEN** el marcador está visible desde el inicio del vídeo y la portada va encima de 00:00 a 00:08
 - **THEN** el marcador aparece a las 00:08, con el estado que corresponda a ese momento
+
+### Requirement: Portada y alineación en «Diseño»
+La portada y la alineación MUST configurarse en «Diseño», bajo la sección «Vista previa», cada una en un único recuadro: «Portada» y, debajo, «Alineación». Cada recuadro MUST empezar por su interruptor («Portada en el vídeo», «Alineación en el vídeo»); desactivado, el recuadro MUST plegarse y mostrar solo el interruptor, sin perder los ajustes. Sus avisos MUST ir al pie de su recuadro. «Partido» MUST NOT mostrarlas.
+
+#### Scenario: Activar la portada
+- **WHEN** en «Diseño» se activa «Portada en el vídeo» y se ponen 6 segundos
+- **THEN** el vídeo empieza con 6 segundos de portada
+
+#### Scenario: Plegar la portada
+- **WHEN** se desactiva «Portada en el vídeo»
+- **THEN** el recuadro «Portada» muestra solo el interruptor y, al volver a activarlo, reaparecen sus opciones con los valores que tenían
+
+#### Scenario: Alineación
+- **WHEN** se activa «Alineación en el vídeo»
+- **THEN** su recuadro muestra «Duración de la alineación (segundos)»
+
+#### Scenario: «Partido»
+- **WHEN** se abre «Partido»
+- **THEN** solo se ven los datos del partido y el formato, sin portada ni alineación
+
+#### Scenario: Datos de la portada
+- **WHEN** en «Partido» se cambia la competición y se vuelve a «Diseño» con «Portada» elegida en la vista previa
+- **THEN** la vista previa muestra la nueva competición
+
+### Requirement: Nombre del partido en su propia línea
+En «Partido», el campo «Nombre del partido (obligatorio)» MUST ir debajo de su etiqueta, a todo el ancho del grupo, como «Texto libre para la portada (una línea)».
+
+#### Scenario: Nombre largo
+- **WHEN** se escribe «Liga Vasca Cadete Femenina · Jornada 12»
+- **THEN** se ve entero en el campo, debajo de la etiqueta
+
+### Requirement: Contenido del recuadro «Portada»
+Con la portada activada, su recuadro MUST mostrar, en este orden y dentro del mismo recuadro: «Dónde va» (y «Empieza en» si va encima del vídeo), la duración en segundos, «Plantilla» con su desplegable y «Restablecer», y los apartados plegables «Fondo», «Mostrar», «Personalizar elementos» y «Añadir». Ninguna de estas opciones MUST ir en un recuadro propio.
+
+#### Scenario: Portada activada
+- **WHEN** se abre «Diseño» en un proyecto nuevo
+- **THEN** el recuadro «Portada» muestra el interruptor activado, «Dónde va», la duración, «Plantilla» y los cuatro apartados plegados, todo en el mismo recuadro blanco

@@ -97,7 +97,7 @@ La aplicación MUST importar los ZIP exportados por la web publicada y permitir 
 
 #### Scenario: Reglas cambiadas al anotar
 - **WHEN** se importa un partido anotado al mejor de 3 con los sets a 21 puntos y 3 tiempos muertos
-- **THEN** el proyecto tiene esas reglas en «Sets» y el marcador de cada set coincide con el anotado
+- **THEN** el proyecto tiene esas reglas en «Formato», dentro de «Partido» y el marcador de cada set coincide con el anotado
 
 ### Requirement: Importar por código
 La aplicación MUST permitir importar un partido anotado en directo escribiendo en un único campo su código de lectura o su enlace para seguirlo, con conexión, y MUST explicar el problema si el texto no es ninguno de los dos, no hay conexión, el código no existe o el partido ha caducado. El botón «Buscar» MUST estar centrado en esa zona. Importar un ZIP MUST seguir funcionando sin conexión.

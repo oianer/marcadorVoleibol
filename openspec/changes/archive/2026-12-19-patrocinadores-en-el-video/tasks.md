@@ -35,8 +35,8 @@ Cada grupo es una incidencia y un PR. Todo el cambio depende de `portada-persona
 - [x] 4.3 «Añadir › Patrocinador» en el editor de la portada, que lo añade a los del proyecto
 - [x] 4.4 Aviso en «Vídeo» si hay barra siempre visible y peso máximo
 - [x] 4.5 Accesibilidad, claro y oscuro, vertical y horizontal
-- [ ] 4.6 Verificar en el `.exe` de desarrollo: un vídeo corto con logo fijo, carrusel, barra a intervalos, pausas y pantalla final; comparar fotogramas con la vista previa
-- [ ] 4.7 Documentación: la pantalla en `documento-funcional.md` y `guia-de-uso.md` (cómo montar los patrocinadores de un torneo); capturas de la pantalla y de un fotograma del vídeo con piezas
+- [x] 4.6 Verificar en el `.exe` de desarrollo: un vídeo corto con logo fijo, carrusel, barra a intervalos, pausas y pantalla final; comparar fotogramas con la vista previa
+- [x] 4.7 Documentación: la pantalla en `documento-funcional.md` y `guia-de-uso.md` (cómo montar los patrocinadores de un torneo); capturas de la pantalla y de un fotograma del vídeo con piezas
 - [x] 4.8 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up

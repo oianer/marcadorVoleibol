@@ -63,7 +63,7 @@ El programa MUST ofrecer perfiles de calidad comprensibles, con un valor equilib
 - **THEN** puede elegir rápida, equilibrada o alta con una explicación breve
 
 ### Requirement: Espacio en disco
-El programa MUST estimar el tamaño de salida y advertir antes de empezar si puede faltar espacio. Con peso máximo, MUST usar ese peso como tamaño de salida, más lo que ocupen los archivos de apoyo mientras dure el análisis si el modo es «Lento».
+El programa MUST estimar el tamaño de salida y advertir antes de empezar si puede faltar espacio. Con peso máximo, MUST usar ese peso como tamaño de salida, más lo que ocupen los archivos de apoyo mientras dure el análisis si el modo es «Lento». Con vídeos en cola, MUST sumar los que esperan en el mismo disco y MUST volver a comprobarlo antes de empezar cada uno.
 
 #### Scenario: Espacio justo
 - **WHEN** la estimación supera el espacio libre
@@ -72,6 +72,10 @@ El programa MUST estimar el tamaño de salida y advertir antes de empezar si pue
 #### Scenario: Con peso máximo
 - **WHEN** se pide un máximo de 2 GB y en la carpeta de destino quedan 1,5 GB
 - **THEN** se advierte con ambas cifras
+
+#### Scenario: Con otros en cola
+- **WHEN** esperan en cola dos vídeos de 2 GB como máximo en el mismo disco, quedan 5 GB y se encola otro de 2 GB
+- **THEN** se advierte de que los tres pueden ocupar 6 GB y quedan 5 GB libres
 
 ### Requirement: Comprobar el resultado
 El programa MUST informar de éxito solo tras comprobar que cada archivo existe, es legible y tiene la resolución y duración esperadas, y MUST NOT dejar archivos parciales con el nombre definitivo.
@@ -174,3 +178,18 @@ Cuando el aviso sea «se verá bastante peor», el programa MUST proponer una re
 #### Scenario: Sin resolución más baja
 - **WHEN** el vídeo ya es de 1280x720 o menos
 - **THEN** no se propone bajarla y solo se avisa
+
+### Requirement: Carpeta de destino como una fila normal
+En «Vídeo», «Carpeta de destino» MUST mostrarse con el mismo formato de etiqueta que el resto de las filas de «Vídeo con marcador» («Nombre del vídeo», «Calidad»), con la ruta de la carpeta a continuación y el botón «Cambiar carpeta…» después. Cuando no se ha elegido carpeta, MUST mostrarse «La del vídeo.» en lugar de la ruta.
+
+#### Scenario: Etiqueta, ruta y botón
+- **WHEN** se abre «Vídeo» con una carpeta de destino elegida
+- **THEN** «Carpeta de destino» tiene el mismo tamaño y color que «Nombre del vídeo», seguida de la ruta y de «Cambiar carpeta…»
+
+#### Scenario: Sin carpeta elegida
+- **WHEN** no se ha elegido carpeta de destino
+- **THEN** la ruta muestra «La del vídeo.»
+
+#### Scenario: Ruta larga
+- **WHEN** la ruta no cabe en la línea
+- **THEN** la ruta y el botón pasan a la línea siguiente sin perder la etiqueta

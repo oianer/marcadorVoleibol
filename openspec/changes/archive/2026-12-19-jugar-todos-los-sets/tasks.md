@@ -25,7 +25,7 @@ Cada grupo es una incidencia y un PR. Los grupos 2 y 3 dependen del 1 y son inde
 - [x] 3.1 Casilla al crear el partido y en los ajustes, solo en 3 y 5, con los errores de T3. Pruebas de componentes
 - [x] 3.2 Pregunta de cierre «… gana el set y el partido.», descanso y siguiente set; línea del ganador; ventana de fin solo al cerrar el último; deshacer. Pruebas de los escenarios de `live-scoring`
 - [x] 3.3 «Seguir» con la línea del ganador y fin al último set; «Partidos anteriores» con «Continuar» hasta el final. Pruebas
-- [ ] 3.4 Verificar a mano en el móvil un partido al mejor de 3 con todos los sets, siguiéndolo desde otro dispositivo, en vertical y horizontal
+- [x] 3.4 Verificar a mano en el móvil un partido al mejor de 3 con todos los sets, siguiéndolo desde otro dispositivo, en vertical y horizontal
 - [x] 3.5 Documentación: anotar con todos los sets en `documento-funcional.md` y `guia-de-uso.md`; si aplica (T5), «Seguir no muestra bien el partido» en `problemas-frecuentes.md`; captura de anotar con la línea del ganador
 - [x] 3.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
