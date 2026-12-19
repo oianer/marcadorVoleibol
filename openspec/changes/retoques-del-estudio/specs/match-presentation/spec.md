@@ -22,7 +22,7 @@ El sistema MUST permitir activar por separado la portada y la alineación. En un
 - **THEN** el vídeo empieza por ella y sigue con la grabación
 
 ### Requirement: Duración
-El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos, con 8 para la portada y 10 para la alineación por defecto. La portada va primero. El campo de los segundos MUST ir en la misma línea que su etiqueta, con el ancho justo para dos cifras e igual en la portada y en la alineación.
+El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos, con 8 para la portada y 10 para la alineación por defecto. Las pantallas que van antes de la grabación se muestran en orden: la portada, si va antes, y después la alineación. Una portada encima del vídeo MUST NOT alargarlo. El campo de los segundos MUST ir en la misma línea que su etiqueta, con el ancho justo para dos cifras e igual en la portada y en la alineación.
 
 #### Scenario: Por defecto
 - **WHEN** se activan las dos sin cambiar nada
@@ -31,6 +31,14 @@ El sistema MUST permitir indicar cuánto dura cada pantalla, de 3 a 30 segundos,
 #### Scenario: Misma línea
 - **WHEN** se abre «Partido» en una ventana de 1280 px de ancho
 - **THEN** «Duración de la portada (segundos)» y «Duración de la alineación (segundos)» tienen su campo a la derecha, en la misma línea y del mismo ancho
+
+#### Scenario: Portada encima del vídeo y alineación
+- **WHEN** la portada va encima del vídeo durante 8 segundos y la alineación dura 10
+- **THEN** el vídeo empieza por la alineación, la grabación empieza a los 10 segundos y la portada se ve sobre ella de 10 a 18
+
+#### Scenario: Solo la portada encima del vídeo
+- **WHEN** solo está activada la portada, encima del vídeo
+- **THEN** el vídeo final dura lo mismo que la grabación
 
 ## ADDED Requirements
 
