@@ -56,7 +56,7 @@ Cada grupo es una incidencia y un PR. Todo PR que cambie una pantalla actualiza 
 
 ## 9. Capturas (solo tras el ok final)
 
-- [ ] 9.1 Rehacer todas las capturas de `docs/capturas/` (web, `.exe` y vídeo) con el nuevo aspecto, siguiendo `docs/desarrollo.md`; verificar que no queda ninguna con el aspecto anterior y que cada una sigue enlazada desde la documentación
+- [x] 9.1 Rehacer todas las capturas de `docs/capturas/` (web, `.exe` y vídeo) con el nuevo aspecto, siguiendo `docs/desarrollo.md`; verificar que no queda ninguna con el aspecto anterior y que cada una sigue enlazada desde la documentación
 
 ## Workflow follow-up
 
