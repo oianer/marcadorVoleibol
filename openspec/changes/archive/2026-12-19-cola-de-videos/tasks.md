@@ -38,7 +38,7 @@ Cada grupo es una incidencia y un PR, y depende del anterior. El grupo 2 depende
 - [x] 4.2 `close()`: cancela el que está en marcha, espera la limpieza y lo devuelve a la cola el primero; guarda en pausa. Al abrir: reconstruir los que esperan desde su ZIP, el que estaba en marcha vuelve el primero y se borra su archivo a medias; borrar los ZIP huérfanos (C6). Pruebas con un cierre limpio y con un corte simulado
 - [x] 4.3 Cola en pausa: no empieza sola; «Reanudar» en el panel; al encolar con la cola en pausa, el nuevo va al final y se pregunta «Reanudar» o «Dejar en pausa»; la portada dice «N vídeos en pausa»
 - [x] 4.4 Confirmación de cierre con el texto de C6 y las opciones «Cerrar» y «Seguir»
-- [ ] 4.5 Verificar en el `.exe` con grabaciones reales: tres sets en cola durante horas sin tocar el equipo, que no se suspende y se suelta al acabar (`powercfg /requests`), el espacio libre al final y los tiempos; cerrar a mitad y reanudar; apagar de golpe a mitad y reabrir
+- [x] 4.5 Verificar en el `.exe` con grabaciones reales: tres sets en cola durante horas sin tocar el equipo, que no se suspende y se suelta al acabar (`powercfg /requests`), el espacio libre al final y los tiempos; cerrar a mitad y reanudar; apagar de golpe a mitad y reabrir
 - [x] 4.6 Documentación: cierre y reanudación en `documento-funcional.md`; `problemas-frecuentes.md` («Se cerró con vídeos en cola», «Falta espacio para la cola», «El portátil se suspende al cerrar la tapa»); captura de la portada con vídeos en pausa
 - [x] 4.7 `pytest`, `ruff`, `npm test`, `npm run lint` y `npm run build`
 

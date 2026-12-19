@@ -54,11 +54,15 @@ El sistema MUST pedir confirmación, mostrando el nombre, antes de eliminar un p
 - **THEN** el proyecto se conserva
 
 ### Requirement: Navegación
-El sistema MUST dar acceso directo a inicio, partido, equipos, sets, marcador, cronología, diseño con vista previa y vídeo, e indicar el proyecto y la sección actuales. Al inicio se vuelve pulsando el nombre de la aplicación.
+El sistema MUST dar acceso directo a inicio, partido, equipos, marcador, cronología, diseño con vista previa, patrocinadores y vídeo, e indicar el proyecto y la sección actuales. Al inicio se vuelve pulsando el nombre de la aplicación. No hay sección de sets: una dirección guardada de la antigua MUST llevar a «Partido».
 
 #### Scenario: Cambiar de sección
 - **WHEN** el usuario pasa de la cronología al diseño de un proyecto
 - **THEN** ve el diseño de ese proyecto y se indica la sección actual
+
+#### Scenario: Dirección antigua de «Sets»
+- **WHEN** se abre `#/proyecto/<id>/sets`
+- **THEN** se ve «Partido» de ese proyecto
 
 ### Requirement: Interfaz adaptable
 La interfaz MUST ser cómoda a pantalla completa y utilizable en una ventana estrecha.
@@ -79,7 +83,7 @@ La aplicación MUST NOT enviar vídeos ni datos de los proyectos fuera del equip
 - **THEN** se rechaza
 
 ### Requirement: Cabecera del proyecto
-Con un proyecto abierto, la cabecera MUST mostrar su nombre, a su derecha un lápiz para cambiarlo allí mismo y, al final de la línea, «Volver». Intro o salir del campo guarda; Escape cancela; un nombre vacío conserva el anterior. Las secciones MUST NOT repetir su nombre como título visible.
+Con un proyecto abierto, la cabecera MUST mostrar su nombre, a su derecha un lápiz para cambiarlo allí mismo y, al final de la línea, «Volver». El campo que aparece al pulsar el lápiz MUST tener el mismo aspecto que los demás campos de texto, con su línea fina. Intro o salir del campo guarda; Escape cancela; un nombre vacío conserva el anterior. Las secciones MUST NOT repetir su nombre como título visible.
 
 #### Scenario: Cambiar el nombre
 - **WHEN** se pulsa el lápiz, se escribe otro nombre y se confirma con Intro
@@ -89,3 +93,6 @@ Con un proyecto abierto, la cabecera MUST mostrar su nombre, a su derecha un lá
 - **WHEN** se pulsa el lápiz, se escribe y se pulsa Escape
 - **THEN** el nombre sigue siendo el anterior
 
+#### Scenario: Aspecto del campo
+- **WHEN** se pulsa el lápiz
+- **THEN** el campo se ve con el fondo, la línea y el anillo de foco de los demás campos de texto

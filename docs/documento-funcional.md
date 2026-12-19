@@ -1058,6 +1058,8 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
 - Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».
 
+![Fotograma con un logo fijo, una cortinilla y la barra de desplazamiento](capturas/video-04-patrocinadores.png)
+
 ---
 
 ## 7. Reglas transversales
