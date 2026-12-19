@@ -113,6 +113,8 @@ La cabecera del formulario tiene el mismo botón de **luna** o **sol** que la po
 
 La muestra de color del formulario y la de **Ajustes del partido** abren el mismo selector de la web, igual en Android, iPhone y ordenador, en una hoja con el tema de la pantalla:
 
+<img src="capturas/web-34-selector-de-color.png" width="250" alt="Selector de color de un equipo">
+
 | Parte | Contenido |
 |---|---|
 | Título | **Color del local** o **Color del visitante** |
@@ -242,6 +244,8 @@ Con **Se juega › Amistoso** no hay número de sets fijo ni set decisivo: todos
 
 **Estadísticas**, en la ventana de fin de partido, abre una pantalla a la que se llega también desde el enlace para seguir el partido, ya terminado. Con el partido anotado en este dispositivo funciona sin conexión; al seguirlo, lee una vez el registro del partido en la nube, y si ya no está dice «Este partido ya no está disponible». Si no hay conexión, ofrece **Reintentar**.
 
+<img src="capturas/web-32-estadisticas.png" width="250" alt="Estadísticas del partido">
+
 | Elemento | Contenido |
 |---|---|
 | Barra | **Volver** (a la ventana de fin de partido), el título **Estadísticas** y, a la derecha, el icono de compartir, que abre el [menú «Compartir»](#compartir-imagen-pdf-e-historial) |
@@ -254,6 +258,8 @@ Cuando la cronología de un set no cabe, se desliza en horizontal con el dedo mi
 #### Compartir imagen, PDF e historial
 
 **Compartir**, en la ventana de fin de partido y en **Estadísticas**, abre una hoja con tres opciones y, separado, **Cancelar** (o un toque fuera de la hoja). En el móvil sube desde abajo; en el ordenador va centrada.
+
+<img src="capturas/web-33-menu-compartir.png" width="250" alt="Hoja Compartir">
 
 | Opción | Qué hace |
 |---|---|
@@ -480,6 +486,10 @@ Datos del partido y su formato, en listas agrupadas: una fila por dato, con la e
 | **Formato** | Control segmentado, **Se juega al**: **Mejor de 3 sets**, **Mejor de 5 sets** (5 al crear) o **Amistoso**. Al pasar a un amistoso se conserva la regla del primer set para todos. Si el formato no es compatible con el estado inicial (ver [Inicio de set](#inicio-de-set)), se explica y no se cambia: antes del primer set, el aviso añade «Ajústalo antes en Marcador, en «El vídeo no comienza con el principio del partido».»; con algún set empezado, solo da el motivo. Debajo, en el mismo recuadro, las reglas (ver más abajo) |
 
 **Reglas, en el recuadro Formato**: bajo el selector, el interruptor **Según reglas oficiales**, marcado al crear. Marcado, debajo se lee en gris «Sets a 25 puntos, salvo el último, a 15, siempre con diferencia de 2. Dos tiempos muertos por set y equipo.» (en un **Amistoso**, «Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.») y no hay ningún campo de reglas. Un proyecto cuyas reglas no son las oficiales del formato (por ejemplo, el último set a 25) o que juega todos los sets se abre con el interruptor desmarcado y sus valores a la vista.
+
+| Reglas propias | Jugar todos los sets |
+|---|---|
+| ![Formato con reglas propias](capturas/exe-10-sets.png) | ![Formato con Jugar todos los sets](capturas/exe-76-sets-todos-los-sets.png) |
 
 | Campo, al desmarcarlo | Notas |
 |---|---|
