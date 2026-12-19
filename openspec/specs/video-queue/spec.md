@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change arrastrar-en-la-cola. Update Purpose after archive.
+Permitir ordenar a mano los trabajos pendientes de la cola de vídeos arrastrándolos, con el mismo orden de ejecución que se ve en la lista.
 
 ## Requirements
 
